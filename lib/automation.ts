@@ -543,15 +543,25 @@ export class AutomationService {
 
         const board = await prisma.board.findUnique({
             where: { id: boardId },
-            include: { items: true } // We need to cast result or assume config is available if we selected it...
-            // select: { items: true, mccbVariant: true, config: true } // Can't mix select and include easily without strict types
-            // Just use include and assume fields exist on board object (it selects all scalars by default)
+            include: { items: true, quote: true }
         });
 
         if (!board) return;
 
+        // Load deletion overrides from settingsSnapshot
+        let overrides: any = {};
+        if (board.quote?.settingsSnapshot) {
+            try {
+                const settings = JSON.parse(board.quote.settingsSnapshot);
+                if (settings.mccbOverrides && settings.mccbOverrides[boardId]) {
+                    overrides = settings.mccbOverrides[boardId];
+                }
+            } catch (e) { }
+        }
+        const deletedSkus: string[] = (overrides.deletedSkus || []).map((s: string) => s.toUpperCase());
+        const deletedAccessories: Record<string, string[]> = overrides.deletedAccessories || {};
+
         const boardVariant = (board as any).mccbVariant || (board.config ? JSON.parse(board.config as string).faultRating?.includes('36kA') ? 'F3' : 'B3' : 'B3');
-        // Simple default logic for now if new column is empty (which it might be for old boards)
 
         const items = board.items;
 
@@ -578,7 +588,6 @@ export class AutomationService {
             // Is this potentially a trip unit?
             if (knownTripParts.has(partNum)) {
                 if (!variant) {
-                    // Fallback to Board Variant
                     variant = boardVariant;
                 }
 
@@ -586,6 +595,15 @@ export class AutomationService {
                 const basePart = ruleMap.get(key);
 
                 if (basePart) {
+                    const normBase = basePart.toUpperCase();
+                    const parentDeletedAccs = (deletedAccessories[item.id] || []).map((s: string) => s.toUpperCase());
+
+                    // Respect deletion overrides
+                    if (deletedSkus.includes(normBase) || parentDeletedAccs.includes(normBase)) {
+                        console.log(`[MCCB Sync] Respecting user deletion for base ${basePart} on item ${item.id}`);
+                        continue;
+                    }
+
                     const current = requiredBases.get(basePart) || 0;
                     requiredBases.set(basePart, current + item.quantity.toNumber());
                 } else {
@@ -595,19 +613,9 @@ export class AutomationService {
         }
 
         // 3. Sync System Items
-        // FILTER: Only look at items managed by THIS automation (systemTag)
         const systemItems = items.filter(i =>
             i.isSystemManaged &&
-            ((i as any).systemTag === SYSTEM_TAG || i.notes?.includes('[SYS:MCCB_TRIP_BASE]')) // Backward compat for a moment, or strict? Strict is better but for verified items we added tag? No we didn't add tag yet.
-            // Wait, items in DB don't have tag yet.
-            // If we rely on systemTag, legacy items (notes based) will not be picked up and might be duplicated?
-            // Actually, for cleanup we want to capture them.
-            // Should we support both?
-            // "Fix the pairing logic so it actually triggers... prevent system-managed items... from colliding"
-            // Let's assume we are creating NEW items with tags. Old items will be orphaned if we don't include them.
-            // The instructions say "When syncing/deleting old base items: ONLY touch items where systemTag='MCCB_TRIP_BASE'".
-            // If DB doesn't have tags on old items, we might need to manual cleanup or include the note check one last time.
-            // Let's include the note check for safety so we clean them up or update them.
+            ((i as any).systemTag === SYSTEM_TAG || i.notes?.includes('[SYS:MCCB_TRIP_BASE]'))
         );
 
         // A. Update/Create
@@ -621,19 +629,25 @@ export class AutomationService {
                         data: {
                             quantity: qty,
                             cost: existing.unitPrice * qty,
-                            systemTag: SYSTEM_TAG, // Backfill tag if missing
+                            systemTag: SYSTEM_TAG,
                             systemRuleType: 'MCCB_TRIP_BASE'
                         } as any
                     });
                 } else if (!(existing as any).systemTag) {
-                    // Just backfill tag if quantity match
                     await prisma.item.update({
                         where: { id: existing.id },
                         data: { systemTag: SYSTEM_TAG, systemRuleType: 'MCCB_TRIP_BASE' } as any
                     });
                 }
             } else {
-                // Create New
+                // Find matching trip item to set parentItemId
+                const tripItem = items.find(i => {
+                    const p = (i as any).partNumber;
+                    if (!p) return false;
+                    const v = (i as any).mccbVariant || boardVariant;
+                    return ruleMap.get(`${p}::${v}`) === basePart;
+                });
+
                 const catalogItem = await (prisma as any).catalogItem.findFirst({
                     where: { partNumber: basePart }
                 });
@@ -642,9 +656,9 @@ export class AutomationService {
                     await prisma.item.create({
                         data: {
                             boardId,
-                            category: catalogItem.category, // Use Catalog Category
-                            subcategory: catalogItem.subcategory, // Use Catalog Subcategory
-                            name: basePart, // Use Part Number as Name (Standard)
+                            category: catalogItem.category,
+                            subcategory: catalogItem.subcategory,
+                            name: basePart,
                             partNumber: basePart,
                             description: catalogItem.description,
                             unitPrice: catalogItem.unitPrice,
@@ -652,6 +666,7 @@ export class AutomationService {
                             quantity: qty,
                             cost: catalogItem.unitPrice * qty,
                             isSystemManaged: true,
+                            parentItemId: tripItem ? tripItem.id : null,
                             notes: `[SYS] - Do not edit`,
                             productFrame: 'MMC_BASE',
                             mccbVariant: catalogItem.mccbVariant,
@@ -668,7 +683,6 @@ export class AutomationService {
         // B. Cleanup
         for (const item of systemItems) {
             const pNum = (item as any).partNumber;
-            // Only strictly delete what we tracked.
             if (pNum && !requiredBases.has(pNum)) {
                 await prisma.item.delete({ where: { id: item.id } });
             }
@@ -687,10 +701,8 @@ export class AutomationService {
 
         try {
             // 1. Fetch Rules (Safely)
-            // Use explicit try/catch for table existence check as Prisma might throw if table doesn't exist yet (migration pending)
             let rules: any[] = [];
             try {
-                // @ts-ignore - dynamic access or known model
                 if ((prisma as any).pairingRule) {
                     rules = await (prisma as any).pairingRule.findMany({
                         where: { ruleType }
@@ -700,12 +712,11 @@ export class AutomationService {
                     return { warnings: [] };
                 }
             } catch (e: any) {
-                console.warn(`[Automation] Failed to fetch PairingRules (migration maybe pending): ${e.message}`);
+                console.warn(`[Automation] Failed to fetch PairingRules: ${e.message}`);
                 return { warnings: [] };
             }
 
             if (rules.length === 0) {
-                // No rules loaded? Safe no-op.
                 return { warnings: [] };
             }
 
@@ -719,10 +730,26 @@ export class AutomationService {
                 requiredOutputs.add(rule.outputPartNumber);
             }
 
-            // 2. Fetch Board Items and Scope Sources
-            const allItems = await prisma.item.findMany({
-                where: { boardId }
+            // 2. Fetch Board Items and Scope Sources + Load Deletion Overrides
+            const board = await prisma.board.findUnique({
+                where: { id: boardId },
+                include: { items: true, quote: true }
             });
+
+            if (!board) return { warnings: [] };
+
+            let overrides: any = {};
+            if (board.quote?.settingsSnapshot) {
+                try {
+                    const settings = JSON.parse(board.quote.settingsSnapshot);
+                    if (settings.mccbOverrides && settings.mccbOverrides[boardId]) {
+                        overrides = settings.mccbOverrides[boardId];
+                    }
+                } catch (e) { }
+            }
+            const deletedSkus: string[] = (overrides.deletedSkus || []).map((s: string) => s.toUpperCase());
+
+            const allItems = board.items;
 
             // STRICT SOURCING: Normalize partNumber for comparison
             const sourceItems = allItems.filter(i => {
@@ -731,7 +758,7 @@ export class AutomationService {
                 return knownInputs.has(p);
             });
 
-            // 3. Aggregate Requirements
+            // 3. Aggregate Requirements (With Child Base Item Deduplication)
             const requirements = new Map<string, number>(); // Normalized Output Part -> TotalQty
 
             for (const item of sourceItems) {
@@ -739,7 +766,25 @@ export class AutomationService {
                 const outputPart = ruleMap.get(inputNorm);
 
                 if (outputPart) {
-                    // Diagnostic Log
+                    const outputNorm = normalizePartNumber(outputPart);
+
+                    // DEDUPLICATION GUARD:
+                    // If item is an auto-managed/child base item with a parent on the board:
+                    // Check if parent item also maps to the exact same outputPart.
+                    // If so, the parent item has already satisfied the pairing requirement for this assembly.
+                    const parentId = (item as any).parentItemId;
+                    if ((item.isSystemManaged || (item as any).autoAdded) && parentId) {
+                        const parentItem = allItems.find(p => p.id === parentId);
+                        if (parentItem && parentItem.partNumber) {
+                            const parentInputNorm = normalizePartNumber(parentItem.partNumber);
+                            const parentOutputPart = ruleMap.get(parentInputNorm);
+                            if (parentOutputPart && normalizePartNumber(parentOutputPart) === outputNorm) {
+                                console.log(`[Automation] Deduplication: Skipping child pairing rule for ${item.partNumber} (parent ${parentItem.partNumber} already satisfied ${outputNorm})`);
+                                continue;
+                            }
+                        }
+                    }
+
                     console.log(`[Automation] Rule Match: ${inputNorm} -> ${outputPart}`);
 
                     const current = requirements.get(outputPart) || 0;
@@ -747,23 +792,11 @@ export class AutomationService {
                 }
             }
 
-            // 4. Validate Requirements against Catalog (CASE INSENSITIVE / NORMALIZED)
-            const requiredPartNumbers = Array.from(requirements.keys()); // These are already normalized from rules
+            // 4. Validate Requirements against Catalog and Deletion Overrides
+            const requiredPartNumbers = Array.from(requirements.keys());
 
-            // Optimization: Fetch only needed catalog items
             let catalogItems: any[] = [];
             if (requiredPartNumbers.length > 0) {
-                // Fetch broadly then filter
-                // Or fetch all catalog items? Catalog might be large.
-                // We need to match 'enb48' (normalized 'ENB48') to DB value 'ENB48' or 'enb48'.
-                // Since we backfilled catalog to be uppercase, direct match SHOULD work if we trust backfill.
-                // But specifically requested: "Automation must resolve CatalogItem for enb48 even if stored as ENB48" 
-                // (and we defined normalized as UPPERCASE).
-                // So we query by IN normalized list.
-                // BUT if backfill didn't run or missed something, we might still want loose match?
-                // The plan said: "Fetch by normalized part number (or case-insensitive search)".
-                // Given we ran backfill, we can try exact match on normalized values first.
-                // Safest: findMany with partNumber in list.
                 catalogItems = await (prisma as any).catalogItem.findMany({
                     where: {
                         partNumber: { in: requiredPartNumbers }
@@ -774,37 +807,36 @@ export class AutomationService {
             const validRequirements = new Map<string, number>();
 
             for (const [part, qty] of requirements.entries()) {
-                // Canonical lookup
-                // Part from 'requirements' is Normalized (UPPER).
-                // Catalog items from DB should be Normalized (UPPER) if backfill ran.
-                // If DB has mixed case, we might miss it *unless* we normalize catalog items in memory too.
-                const catItem = catalogItems.find((c: any) => normalizePartNumber(c.partNumber) === part);
+                const partNorm = normalizePartNumber(part);
+
+                // Respect user deletion override
+                if (deletedSkus.includes(partNorm)) {
+                    console.log(`[Automation] Respecting user deletion override for paired item ${partNorm}`);
+                    continue;
+                }
+
+                const catItem = catalogItems.find((c: any) => normalizePartNumber(c.partNumber) === partNorm);
 
                 if (!catItem) {
-                    // Try one last fetch attempt with loose sensitive check? (Probably too expensive/complex)
-                    // If proper backfill ran, this shouldn't happen.
                     console.warn(`[Automation] Warning: Required link ${part} missing from Catalog. Item will NOT be created.`);
                     warnings.push(`Missing catalog item for required link: ${part}`);
                 } else {
-                    validRequirements.set(part, qty);
+                    validRequirements.set(partNorm, qty);
                 }
             }
 
             // 5. Transaction-Safe Sync
             await prisma.$transaction(async (tx) => {
-                // A. Fetch Existing System Items strictly scoped
                 const existingSystemItems = await tx.item.findMany({
                     where: {
                         boardId,
-                        // @ts-ignore - Pending client regeneration
-                        systemRuleType: ruleType,       // Provenance
-                        systemTag: SYSTEM_TAG,          // Type
-                        isSystemManaged: true           // Flag
+                        systemRuleType: ruleType,
+                        systemTag: SYSTEM_TAG,
+                        isSystemManaged: true
                     }
                 });
 
-                // B. Runtime Duplicate Cleanup (Uniqueness Guard)
-                // Group by normalized partNumber
+                // Runtime Duplicate Cleanup
                 const byPart = new Map<string, any[]>();
                 for (const item of existingSystemItems) {
                     const p = normalizePartNumber((item as any).partNumber);
@@ -813,10 +845,8 @@ export class AutomationService {
                     byPart.get(p)?.push(item);
                 }
 
-                // If any part has > 1 item, delete duplicates (keep first created or id sort)
                 for (const [p, items] of byPart.entries()) {
                     if (items.length > 1) {
-                        // Sort by createdAt or ID to be deterministic
                         items.sort((a, b) => a.id.localeCompare(b.id));
                         const keep = items[0];
                         const remove = items.slice(1);
@@ -827,24 +857,21 @@ export class AutomationService {
                             where: { id: { in: remove.map(i => i.id) } }
                         });
 
-                        // Fix local list for next steps
                         byPart.set(p, [keep]);
                     }
                 }
 
-                // Re-flatten existing items after cleanup
                 const cleanExistingItems = Array.from(byPart.values()).flat();
 
-                // C. Sync Actions
+                // Sync Actions
                 for (const [part, qty] of validRequirements.entries()) {
-                    // Part is Normalized (UPPER)
                     const existing = cleanExistingItems.find(i => normalizePartNumber((i as any).partNumber) === part);
                     const catItem = catalogItems.find((c: any) => normalizePartNumber(c.partNumber) === part);
 
-                    if (!catItem) continue; // Final safety check
+                    if (!catItem) continue;
 
                     if (existing) {
-                        if (existing.quantity !== qty) {
+                        if (existing.quantity.toNumber() !== qty) {
                             await tx.item.update({
                                 where: { id: existing.id },
                                 data: {
@@ -853,20 +880,13 @@ export class AutomationService {
                                 }
                             });
                         }
-                        // Ensure existing item has normalized part number?
-                        if (existing.partNumber !== part) {
-                            await tx.item.update({ where: { id: existing.id }, data: { partNumber: part } });
-                        }
                     } else {
-                        // Create NEW
-                        // STRICT SOURCING: Use catItem data ONLY.
-                        // Ensure partNumber is canonical.
                         await tx.item.create({
                             data: {
                                 boardId,
                                 category: catItem.category || 'Switchboard',
-                                subcategory: catItem.subcategory || 'Neutral and Earth Links - 165A', // Prefer catalog subcategory
-                                name: catItem.partNumber, // Use PartNumber as name for links
+                                subcategory: catItem.subcategory || 'Neutral and Earth Links - 165A',
+                                name: catItem.partNumber,
                                 description: catItem.description,
                                 quantity: qty,
                                 unitPrice: catItem.unitPrice,
@@ -874,9 +894,9 @@ export class AutomationService {
                                 cost: catItem.unitPrice * qty,
                                 isSystemManaged: true,
                                 systemTag: SYSTEM_TAG,
-                                systemRuleType: ruleType,   // Strict Provenance
-                                partNumber: part, // Strict Match to Requirement (Normalized)
-                                productFrame: null,         // Not a frame itself
+                                systemRuleType: ruleType,
+                                partNumber: part,
+                                productFrame: null,
                                 isSheetmetal: catItem.isSheetmetal,
                                 notes: 'System Managed'
                             } as any
@@ -885,11 +905,11 @@ export class AutomationService {
                     }
                 }
 
-                // D. Delete Orphaned Items
-                // Items in cleanExistingItems that are NOT in validRequirements
+                // Delete Orphaned Items (Items in cleanExistingItems not in validRequirements)
                 for (const item of cleanExistingItems) {
                     const p = (item as any).partNumber;
-                    if (!validRequirements.has(p)) {
+                    const pNorm = p ? normalizePartNumber(p) : '';
+                    if (!validRequirements.has(pNorm)) {
                         console.log(`[Automation] Removing orphaned item ${p} (Rule: ${ruleType})`);
                         await tx.item.delete({
                             where: { id: item.id }
@@ -898,12 +918,10 @@ export class AutomationService {
                 }
             });
 
-            // 6. Return Warnings
             return { warnings };
 
         } catch (error: any) {
             console.error(`[Automation] Error applying rules for ${ruleType}:`, error);
-            // Don't crash, but report
             return { warnings: [`Automation Failed: ${error.message || 'Unknown error'}`] };
         }
     }
