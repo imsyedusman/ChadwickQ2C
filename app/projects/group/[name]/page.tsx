@@ -424,6 +424,7 @@ export default function GroupDetail() {
                     expectedCloseDate: fullDeal.expected_close_date ? new Date(fullDeal.expected_close_date) : undefined,
                     quoteFolder: fullDeal.quote_folder,
                     pipedriveDealUrl: `https://app.pipedrive.com/deal/${project.pipedrive_deal_id}`,
+                    pipedriveDealStatus: fullDeal.status || null,
                     client: fullDeal.organization ? {
                         pipedrive_org_id: fullDeal.organization.id,
                         name: fullDeal.organization.name

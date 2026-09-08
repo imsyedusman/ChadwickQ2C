@@ -22,7 +22,7 @@ export async function PATCH(
         const VALID_PROJECT_FIELDS = [
             'projectName', 'projectReference', 'projectDescription', 'projectStatus',
             'pipedrive_deal_id', 'dealValue', 'currency', 'dealCreatedAt', 
-            'expectedCloseDate', 'quoteFolder', 'pipedriveDealUrl'
+            'expectedCloseDate', 'quoteFolder', 'pipedriveDealUrl', 'pipedriveDealStatus'
         ];
 
         const updates: any = {};
