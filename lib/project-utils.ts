@@ -38,3 +38,22 @@ export function getProjectStatusDisplay(status: string) {
     };
     return statusMap[status] || { label: status, className: 'bg-gray-100 text-gray-700 border-gray-200' };
 }
+
+/**
+ * Priority-based rollup for Pipedrive deal status across a group of projects.
+ * Priority order: Won > Open > Lost. Deleted/null/empty deals are ignored.
+ */
+export function getGroupRollupPipedriveDealStatus(projects: { pipedriveDealStatus?: string | null }[]): string | null {
+    if (!projects || projects.length === 0) return null;
+
+    const statuses = projects
+        .map(p => p.pipedriveDealStatus?.trim().toLowerCase())
+        .filter((s): s is string => !!s);
+
+    if (statuses.includes('won')) return 'won';
+    if (statuses.includes('open')) return 'open';
+    if (statuses.includes('lost')) return 'lost';
+
+    return null;
+}
+

@@ -326,6 +326,7 @@ export async function POST(request: Request) {
                                 expectedCloseDate,
                                 quoteFolder,
                                 pipedriveDealUrl,
+                                pipedriveDealStatus: deal.status || null,
                                 pipedriveOwnerId,
                                 pipedriveOwnerName,
                                 projectStatus: 'Tender',

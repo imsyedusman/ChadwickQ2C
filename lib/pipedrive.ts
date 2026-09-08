@@ -81,7 +81,7 @@ export async function searchPersons(query: string) {
 export async function listDeals(options: { limit?: number, start?: number, sort?: string } = {}) {
     try {
         const { limit = 50, start = 0, sort = 'add_time DESC' } = options;
-        const endpoint = `deals?limit=${limit}&start=${start}&sort=${encodeURIComponent(sort)}`;
+        const endpoint = `deals?limit=${limit}&start=${start}&sort=${encodeURIComponent(sort)}&status=all`;
         const data = await pipedriveFetch(endpoint);
         return data; // Return full response for pagination
     } catch (error: any) {

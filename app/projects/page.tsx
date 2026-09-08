@@ -67,7 +67,8 @@ import {
     getProjectClientDisplay,
     getProjectCompanyDisplay,
     getProjectContactDisplay,
-    normalizeProjectName
+    normalizeProjectName,
+    getGroupRollupPipedriveDealStatus
 } from '@/lib/project-utils';
 import { useMemo } from 'react';
 
@@ -1178,18 +1179,21 @@ export default function ProjectsPage() {
                                         </td>
                                         <td className="px-6 py-4 text-center">
                                             <div className="flex justify-center">
-                                                {group.projects[0].pipedriveDealStatus && group.projects[0].pipedriveDealStatus.trim() !== '' && (
-                                                    <span className={cn(
-                                                        "px-3 py-1 rounded-full text-[10px] font-bold border uppercase tracking-widest shadow-sm",
-                                                        group.projects[0].pipedriveDealStatus.toLowerCase() === 'open' ? 'bg-blue-100 text-blue-700 border-blue-200' :
-                                                        group.projects[0].pipedriveDealStatus.toLowerCase() === 'won' ? 'bg-green-100 text-green-700 border-green-200' :
-                                                        group.projects[0].pipedriveDealStatus.toLowerCase() === 'lost' ? 'bg-red-100 text-red-700 border-red-200' :
-                                                        group.projects[0].pipedriveDealStatus.toLowerCase() === 'deleted' ? 'bg-gray-100 text-gray-600 border-gray-200' :
-                                                        'bg-gray-100 text-gray-600 border-gray-200'
-                                                    )}>
-                                                        {group.projects[0].pipedriveDealStatus.charAt(0).toUpperCase() + group.projects[0].pipedriveDealStatus.slice(1).toLowerCase()}
-                                                    </span>
-                                                )}
+                                                {(() => {
+                                                    const rollupStatus = getGroupRollupPipedriveDealStatus(group.projects);
+                                                    if (!rollupStatus) return null;
+                                                    return (
+                                                        <span className={cn(
+                                                            "px-3 py-1 rounded-full text-[10px] font-bold border uppercase tracking-widest shadow-sm",
+                                                            rollupStatus === 'open' ? 'bg-blue-100 text-blue-700 border-blue-200' :
+                                                            rollupStatus === 'won' ? 'bg-green-100 text-green-700 border-green-200' :
+                                                            rollupStatus === 'lost' ? 'bg-red-100 text-red-700 border-red-200' :
+                                                            'bg-gray-100 text-gray-600 border-gray-200'
+                                                        )}>
+                                                            {rollupStatus.charAt(0).toUpperCase() + rollupStatus.slice(1)}
+                                                        </span>
+                                                    );
+                                                })()}
                                             </div>
                                         </td>
                                         {visibleColumns.created && (
