@@ -1025,7 +1025,7 @@ export default function ProjectsPage() {
                                 <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-[80px] text-center">Est.</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Project</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-[130px] text-center">Status</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-[130px] text-center">Deal Status</th>
+                                <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-[260px] text-center whitespace-nowrap">Deal Status</th>
                                 <th 
                                     className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-[200px] text-right whitespace-nowrap cursor-pointer hover:text-slate-600 transition-colors group"
                                     onClick={() => handleSort('expectedCloseDate')}
@@ -1201,25 +1201,40 @@ export default function ProjectsPage() {
                                                     }
 
                                                     return (
-                                                        <div className="flex items-center justify-center gap-2.5 px-3 py-1 bg-gray-50 rounded-full border border-gray-200/80 shadow-sm w-fit">
-                                                            {counts.open > 0 && (
-                                                                <div className="flex items-center gap-1.5" title={`${counts.open} Open`}>
-                                                                    <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-                                                                    <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.open}</span>
-                                                                </div>
-                                                            )}
-                                                            {counts.won > 0 && (
-                                                                <div className="flex items-center gap-1.5" title={`${counts.won} Won`}>
-                                                                    <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
-                                                                    <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.won}</span>
-                                                                </div>
-                                                            )}
-                                                            {counts.lost > 0 && (
-                                                                <div className="flex items-center gap-1.5" title={`${counts.lost} Lost`}>
-                                                                    <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
-                                                                    <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.lost}</span>
-                                                                </div>
-                                                            )}
+                                                        <div className="flex items-center justify-center gap-2 px-3 py-1 bg-gray-50 rounded-full border border-gray-200/80 shadow-sm w-fit whitespace-nowrap">
+                                                            {(() => {
+                                                                const items = [];
+                                                                if (counts.open > 0) {
+                                                                    items.push(
+                                                                        <div key="open" className="flex items-center gap-1.5" title={`${counts.open} Open`}>
+                                                                            <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+                                                                            <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.open} Open</span>
+                                                                        </div>
+                                                                    );
+                                                                }
+                                                                if (counts.won > 0) {
+                                                                    items.push(
+                                                                        <div key="won" className="flex items-center gap-1.5" title={`${counts.won} Won`}>
+                                                                            <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
+                                                                            <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.won} Won</span>
+                                                                        </div>
+                                                                    );
+                                                                }
+                                                                if (counts.lost > 0) {
+                                                                    items.push(
+                                                                        <div key="lost" className="flex items-center gap-1.5" title={`${counts.lost} Lost`}>
+                                                                            <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
+                                                                            <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.lost} Lost</span>
+                                                                        </div>
+                                                                    );
+                                                                }
+                                                                return items.map((item, idx) => (
+                                                                    <div key={idx} className="flex items-center gap-2">
+                                                                        {idx > 0 && <span className="text-[10px] text-gray-300 select-none">•</span>}
+                                                                        {item}
+                                                                    </div>
+                                                                ));
+                                                            })()}
                                                         </div>
                                                     );
                                                 })()}
