@@ -2,7 +2,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import { searchCatalog } from '@/lib/catalog-service';
+import { searchCatalog } from '@/lib/catalog-server';
 import { searchProjects } from '@/lib/project-service';
 import { createQuote } from '@/lib/quote-service';
 import { createBoard } from '@/lib/board-service';
