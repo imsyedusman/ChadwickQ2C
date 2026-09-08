@@ -403,14 +403,18 @@ export async function PATCH(request: Request) {
             };
 
             for (const item of items) {
-                const sub = item.subcategory || '';
+                let sub = (item.subcategory || '').trim();
                 if (!sub) {
                     stats.malformed++;
                     continue;
                 }
 
+                // Strip redundant Switchboard/Miscellaneous prefixes
+                sub = sub.replace(/^(Miscellaneous > )?(Switchboard|Busbar|Basics) > /i, '');
+                sub = sub.replace(/^(Switchboard|Busbar|Basics) > /i, '');
+
                 let parts = sub.split(' > ').map(s => s.trim()).filter(Boolean);
-                const originalPath = parts.join(' > ');
+                const originalPath = item.subcategory;
 
                 // 1. Map Names
                 parts = parts.map(p => {

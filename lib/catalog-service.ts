@@ -111,19 +111,37 @@ export function classifyCatalogItem(
     // 3. Determine Final Category/Subcategory
     let masterCategory = 'Switchboard'; // Default Master
     
-    // Preserve specialized categories if they are passed in (e.g. from manual entry or specific loaders)
-    const existingCat = vendorCategory1 || '';
-    if (['Basics', 'Busbar'].includes(existingCat)) {
-        masterCategory = existingCat;
+    // Check if vendorCategory1 is an explicit Master Category
+    const cat1Trimmed = (vendorCategory1 || '').trim();
+    if (['Basics', 'Busbar', 'Switchboard'].includes(cat1Trimmed)) {
+        masterCategory = cat1Trimmed;
     }
 
-    let subcategory = cats.filter(c => c).join(' > ');
+    // Clean subcategory helper
+    const cleanSubString = (str: string) => {
+        if (!str) return '';
+        let s = str.trim();
+        s = s.replace(/^(Miscellaneous > )?(Switchboard|Busbar|Basics) > /i, '');
+        s = s.replace(/^(Switchboard|Busbar|Basics) > /i, '');
+        if (['switchboard', 'busbar', 'basics'].includes(s.toLowerCase())) {
+            return '';
+        }
+        return s;
+    };
+
+    const subParts: string[] = [];
+    // If vendorCategory1 was a Master Category name, don't include it in subParts
+    [vendorCategory1, vendorCategory2, vendorCategory3].forEach(c => {
+        const cleaned = cleanSubString(c);
+        if (cleaned) subParts.push(cleaned);
+    });
+
+    let subcategory = subParts.join(' > ');
 
     // Normalize Subcategory for Power Meters
     if (isPowerMeter) {
         subcategory = 'Power Metering';
     }
-    // Legacy mapping mapLegacyCategory logic could be moved here too
     else if (subcategory.includes('Miscellaneous > Metering > Power Meter Accessories')) {
         subcategory = 'Power Meter Accessories';
     }
