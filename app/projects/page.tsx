@@ -68,7 +68,8 @@ import {
     getProjectCompanyDisplay,
     getProjectContactDisplay,
     normalizeProjectName,
-    getGroupRollupPipedriveDealStatus
+    getGroupRollupPipedriveDealStatus,
+    getGroupDealStatusCounts
 } from '@/lib/project-utils';
 import { useMemo } from 'react';
 
@@ -1180,18 +1181,46 @@ export default function ProjectsPage() {
                                         <td className="px-6 py-4 text-center">
                                             <div className="flex justify-center">
                                                 {(() => {
-                                                    const rollupStatus = getGroupRollupPipedriveDealStatus(group.projects);
-                                                    if (!rollupStatus) return null;
+                                                    const counts = getGroupDealStatusCounts(group.projects);
+                                                    if (counts.distinctCount === 0) return null;
+
+                                                    if (counts.distinctCount === 1) {
+                                                        const rollupStatus = getGroupRollupPipedriveDealStatus(group.projects);
+                                                        if (!rollupStatus) return null;
+                                                        return (
+                                                            <span className={cn(
+                                                                "px-3 py-1 rounded-full text-[10px] font-bold border uppercase tracking-widest shadow-sm",
+                                                                rollupStatus === 'open' ? 'bg-blue-100 text-blue-700 border-blue-200' :
+                                                                rollupStatus === 'won' ? 'bg-green-100 text-green-700 border-green-200' :
+                                                                rollupStatus === 'lost' ? 'bg-red-100 text-red-700 border-red-200' :
+                                                                'bg-gray-100 text-gray-600 border-gray-200'
+                                                            )}>
+                                                                {rollupStatus.charAt(0).toUpperCase() + rollupStatus.slice(1)}
+                                                            </span>
+                                                        );
+                                                    }
+
                                                     return (
-                                                        <span className={cn(
-                                                            "px-3 py-1 rounded-full text-[10px] font-bold border uppercase tracking-widest shadow-sm",
-                                                            rollupStatus === 'open' ? 'bg-blue-100 text-blue-700 border-blue-200' :
-                                                            rollupStatus === 'won' ? 'bg-green-100 text-green-700 border-green-200' :
-                                                            rollupStatus === 'lost' ? 'bg-red-100 text-red-700 border-red-200' :
-                                                            'bg-gray-100 text-gray-600 border-gray-200'
-                                                        )}>
-                                                            {rollupStatus.charAt(0).toUpperCase() + rollupStatus.slice(1)}
-                                                        </span>
+                                                        <div className="flex items-center justify-center gap-2.5 px-3 py-1 bg-gray-50 rounded-full border border-gray-200/80 shadow-sm w-fit">
+                                                            {counts.open > 0 && (
+                                                                <div className="flex items-center gap-1.5" title={`${counts.open} Open`}>
+                                                                    <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+                                                                    <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.open}</span>
+                                                                </div>
+                                                            )}
+                                                            {counts.won > 0 && (
+                                                                <div className="flex items-center gap-1.5" title={`${counts.won} Won`}>
+                                                                    <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
+                                                                    <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.won}</span>
+                                                                </div>
+                                                            )}
+                                                            {counts.lost > 0 && (
+                                                                <div className="flex items-center gap-1.5" title={`${counts.lost} Lost`}>
+                                                                    <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
+                                                                    <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.lost}</span>
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     );
                                                 })()}
                                             </div>

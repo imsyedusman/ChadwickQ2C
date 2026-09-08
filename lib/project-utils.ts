@@ -57,3 +57,34 @@ export function getGroupRollupPipedriveDealStatus(projects: { pipedriveDealStatu
     return null;
 }
 
+/**
+ * Returns breakdown counts for valid Pipedrive deal statuses ('open', 'won', 'lost') across a group.
+ * Ignores 'deleted', null, and empty statuses.
+ */
+export function getGroupDealStatusCounts(projects: { pipedriveDealStatus?: string | null }[]): {
+    open: number;
+    won: number;
+    lost: number;
+    distinctCount: number;
+} {
+    const counts = { open: 0, won: 0, lost: 0 };
+    if (!projects || projects.length === 0) {
+        return { ...counts, distinctCount: 0 };
+    }
+
+    projects.forEach(p => {
+        const s = p.pipedriveDealStatus?.trim().toLowerCase();
+        if (s === 'open') counts.open++;
+        else if (s === 'won') counts.won++;
+        else if (s === 'lost') counts.lost++;
+    });
+
+    let distinctCount = 0;
+    if (counts.open > 0) distinctCount++;
+    if (counts.won > 0) distinctCount++;
+    if (counts.lost > 0) distinctCount++;
+
+    return { ...counts, distinctCount };
+}
+
+
