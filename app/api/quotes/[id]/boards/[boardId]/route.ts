@@ -25,6 +25,8 @@ export async function PUT(
             type, 
             config, 
             internalNotes, 
+            isOptional,
+            order,
             useCustomDescription, 
             hideAutoDescription,
             customDescription, 
@@ -52,6 +54,8 @@ export async function PUT(
         if (name !== undefined) data.name = name;
         if (type !== undefined) data.type = type;
         if (internalNotes !== undefined) data.internalNotes = internalNotes;
+        if (typeof isOptional === 'boolean') data.isOptional = isOptional;
+        if (typeof order === 'number' && Number.isInteger(order) && order >= 0) data.order = order;
         if (useCustomDescription !== undefined) data.useCustomDescription = useCustomDescription;
         if (hideAutoDescription !== undefined) data.hideAutoDescription = hideAutoDescription;
         if (customDescription !== undefined) data.customDescription = customDescription?.trim();

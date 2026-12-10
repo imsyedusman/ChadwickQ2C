@@ -347,6 +347,7 @@ export function getEstimatingGroupLabel(
   }
 
   // Miscellaneous
+  if (subLower === 'price adjustment') return 'Price Adjustments';
   if (subLower.includes('power metering') || subLower.includes('metering')) return 'Power Metering';
   if (subLower.includes('fuse')) return 'Fuses';
   if (subLower.includes('wiring')) return 'Wiring';

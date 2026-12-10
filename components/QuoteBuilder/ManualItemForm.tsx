@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Plus, X, Save } from 'lucide-react';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
 interface ManualItemFormProps {
@@ -47,7 +48,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
         e.preventDefault();
 
         if (!description.trim()) {
-            alert('Description is required.');
+            toast.error('Description is required.');
             return;
         }
 
@@ -73,7 +74,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
             }
         } catch (error) {
             console.error('Failed to save manual item', error);
-            alert('Failed to save item.');
+            toast.error('Could not save item.');
         } finally {
             setLoading(false);
         }

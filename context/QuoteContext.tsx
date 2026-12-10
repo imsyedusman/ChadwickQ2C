@@ -66,6 +66,8 @@ export interface Board {
     quoteId: string;
     name: string;
     type: string;
+    order?: number;
+    isOptional?: boolean;
     description: string | null;
     internalNotes: string | null;
     useCustomDescription: boolean;
@@ -128,6 +130,9 @@ interface QuoteContextType {
     clientName: string;
     clientCompany: string;
     projectRef: string;
+    projectId: string | null;
+    pipedriveDealId: number | null;
+    pipedriveDealUrl: string | null;
     pipedriveOwnerName: string | null;
     description: string;
     status: string;
@@ -161,6 +166,8 @@ interface QuoteContextType {
         clientCompany?: string;
         projectRef?: string;
         description?: string;
+        projectId?: string | null;
+        pipedrive_deal_id?: number | null;
         pipedrive_org_id?: number | null;
         pipedrive_person_id?: number | null;
     }) => Promise<void>;
@@ -169,6 +176,7 @@ interface QuoteContextType {
     updateUiState: (key: string, value: any) => void;
     updateBoardConfig: (boardId: string, config: any) => Promise<void>;
     updateBoardDetails: (boardId: string, updates: Partial<Board>) => Promise<void>;
+    reorderBoards: (boardIds: string[]) => Promise<void>;
     toggleCategoryReview: (boardId: string, category: string, isReviewed: boolean) => Promise<void>;
     viewMode: 'raw' | 'consolidated';
     setViewMode: (mode: 'raw' | 'consolidated') => void;
@@ -227,6 +235,9 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
         clientName: '',
         clientCompany: '',
         projectRef: '',
+        projectId: null as string | null,
+        pipedriveDealId: null as number | null,
+        pipedriveDealUrl: null as string | null,
         pipedriveOwnerName: null as string | null,
         description: '',
         status: 'DRAFT',
@@ -279,6 +290,9 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
                     clientName: data.clientName || '',
                     clientCompany: data.clientCompany || '',
                     projectRef: data.projectRef || '',
+                    projectId: data.projectId || null,
+                    pipedriveDealId: data.project?.pipedrive_deal_id ?? null,
+                    pipedriveDealUrl: data.project?.pipedriveDealUrl || null,
                     pipedriveOwnerName: data.project?.pipedriveOwnerName || null,
                     description: data.description || '',
                     status: data.status || 'DRAFT',
@@ -667,6 +681,8 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
         clientCompany?: string;
         projectRef?: string;
         description?: string;
+        projectId?: string | null;
+        pipedrive_deal_id?: number | null;
         pipedrive_org_id?: number | null;
         pipedrive_person_id?: number | null;
     }) => {
@@ -674,13 +690,26 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
         setSaving(true);
 
         try {
-            await fetch(`/api/quotes/${quoteId}`, {
+            const res = await fetch(`/api/quotes/${quoteId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data),
             });
+            if (!res.ok) {
+                const errBody = await res.json().catch(() => ({}));
+                throw new Error(errBody.error || 'Failed to update quote details');
+            }
+            if (
+                data.pipedrive_deal_id !== undefined ||
+                data.projectId !== undefined ||
+                data.pipedrive_org_id !== undefined ||
+                data.pipedrive_person_id !== undefined
+            ) {
+                await fetchQuoteData();
+            }
         } catch (error) {
             console.error("Failed to update metadata", error);
+            throw error;
         } finally {
             setSaving(false);
         }
@@ -774,6 +803,42 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
         }
     };
 
+    const reorderBoards = async (boardIds: string[]) => {
+        const previousBoards = boards;
+        const boardMap = new Map(boards.map((b) => [b.id, b]));
+        const reordered: Board[] = [];
+        for (const id of boardIds) {
+            const board = boardMap.get(id);
+            if (board) {
+                reordered.push({ ...board, order: reordered.length });
+            }
+        }
+        const remaining: Board[] = boards
+            .filter((b) => !boardIds.includes(b.id))
+            .map((b, idx) => ({ ...b, order: reordered.length + idx }));
+
+        setBoards([...reordered, ...remaining]);
+        setSaving(true);
+        try {
+            const res = await fetch(`/api/quotes/${quoteId}/boards/reorder`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ boardIds }),
+            });
+            if (!res.ok) {
+                const errBody = await res.json().catch(() => ({}));
+                throw new Error(errBody.error || 'Failed to reorder boards');
+            }
+            await fetchQuoteData();
+        } catch (error) {
+            console.error('Failed to reorder boards', error);
+            setBoards(previousBoards);
+            throw error;
+        } finally {
+            setSaving(false);
+        }
+    };
+
     const toggleCategoryReview = async (boardId: string, category: string, isReviewed: boolean) => {
         const board = boards.find(b => b.id === boardId);
         if (!board) return;
@@ -813,6 +878,9 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
                 clientName: metadata.clientName,
                 clientCompany: metadata.clientCompany,
                 projectRef: metadata.projectRef,
+                projectId: metadata.projectId,
+                pipedriveDealId: metadata.pipedriveDealId,
+                pipedriveDealUrl: metadata.pipedriveDealUrl,
                 pipedriveOwnerName: metadata.pipedriveOwnerName,
                 description: metadata.description,
                 status: metadata.status,
@@ -846,6 +914,7 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
                 updateUiState,
                 updateBoardConfig,
                 updateBoardDetails,
+                reorderBoards,
                 toggleCategoryReview,
                 viewMode,
                 setViewMode,

@@ -20,6 +20,7 @@ import {
   Layers,
   List,
   CopyPlus,
+  ArrowLeft,
   ArrowRight,
   History,
   Menu,
@@ -30,7 +31,22 @@ import {
   MoreHorizontal,
   Box,
   Wrench,
+  PieChart,
+  RefreshCw,
+  RotateCcw,
+  Tag,
+  Link2,
+  Unlink,
 } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { PipedriveSearchableDropdown } from '@/components/ui/PipedriveSearchableDropdown';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,10 +88,11 @@ import SelectedElementInspector from './SelectedElementInspector';
 import ReviewExportView from './ReviewExportView';
 import AiAssistantDrawer from './AiAssistantDrawer';
 import SmartCatalogDrawer from './SmartCatalogDrawer';
-import { getAvailableBoardTools, type BoardToolId } from '@/lib/board-tools';
+import CommercialPriceAdjustments from './CommercialPriceAdjustments';
+import { getWorkspaceBoardTools, type WorkspaceBoardToolId } from '@/lib/board-tools';
 
 type WorkspaceStage = 'setup' | 'estimating' | 'review';
-type EstimatingTab = 'requirements' | 'drawings' | 'bom' | BoardToolId;
+type EstimatingTab = 'requirements' | 'drawings' | 'bom' | WorkspaceBoardToolId;
 
 interface NewWorkspaceShellProps {
   workspaceMode: WorkspaceMode;
@@ -94,7 +111,9 @@ export default function NewWorkspaceShell({
     clientName,
     clientCompany,
     projectRef,
+    pipedriveDealId,
     pipedriveOwnerName,
+    pipedriveDealStatus,
     status,
     projectStatus,
     saving,
@@ -112,6 +131,7 @@ export default function NewWorkspaceShell({
     removeItem,
     updateBoardConfig,
     updateBoardDetails,
+    reorderBoards,
     updateMetadata,
     updateStatus,
     updateProjectStatus,
@@ -143,6 +163,11 @@ export default function NewWorkspaceShell({
   const [creatingRevision, setCreatingRevision] = useState(false);
   const [renamingBoard, setRenamingBoard] = useState(false);
   const [renameValue, setRenameValue] = useState('');
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [refreshingPrices, setRefreshingPrices] = useState(false);
+  const [restoringAccessories, setRestoringAccessories] = useState(false);
+  const [reorderingBoard, setReorderingBoard] = useState(false);
+  const [linkingDeal, setLinkingDeal] = useState(false);
 
   // Hide global Navbar in New Workspace by default, with accessible reveal toggle
   useEffect(() => {
@@ -179,7 +204,7 @@ export default function NewWorkspaceShell({
   const availableBoardTools = useMemo(
     () =>
       activeBoard
-        ? getAvailableBoardTools(visualModel?.spec.enclosureType, activeBoard.items.length)
+        ? getWorkspaceBoardTools(visualModel?.spec.enclosureType, activeBoard.items.length)
         : [],
     [activeBoard, visualModel?.spec.enclosureType]
   );
@@ -189,7 +214,8 @@ export default function NewWorkspaceShell({
     if (
       (estimatingTab === 'sheetmetal' ||
         estimatingTab === 'cubic' ||
-        estimatingTab === 'workshop') &&
+        estimatingTab === 'workshop' ||
+        estimatingTab === 'composition') &&
       !availableBoardTools.some((t) => t.id === estimatingTab)
     ) {
       setEstimatingTab('requirements');
@@ -273,7 +299,6 @@ export default function NewWorkspaceShell({
 
   const handleDeleteBoard = async () => {
     if (!activeBoard) return;
-    if (!window.confirm(`Delete ${activeBoard.name} and all of its items?`)) return;
     try {
       const res = await fetch(`/api/quotes/${quoteId}/boards/${activeBoard.id}`, {
         method: 'DELETE',
@@ -282,10 +307,93 @@ export default function NewWorkspaceShell({
         toast.error('Could not delete board');
         return;
       }
+      setDeleteConfirmOpen(false);
       await refreshQuote();
       toast.success(`Deleted ${activeBoard.name}`);
     } catch {
       toast.error('Error deleting board');
+    }
+  };
+
+  const handleRefreshCatalogPrices = async () => {
+    if (!activeBoard || refreshingPrices) return;
+    setRefreshingPrices(true);
+    try {
+      const res = await fetch(`/api/boards/${activeBoard.id}/refresh-catalog`, {
+        method: 'POST',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Could not refresh catalogue prices');
+        return;
+      }
+      await refreshQuote();
+      toast.success(data.message || `Refreshed catalogue prices for ${activeBoard.name}`);
+    } catch {
+      toast.error('Error refreshing catalogue prices');
+    } finally {
+      setRefreshingPrices(false);
+    }
+  };
+
+  const handleRestoreAccessories = async () => {
+    if (!activeBoard || restoringAccessories) return;
+    setRestoringAccessories(true);
+    try {
+      const res = await fetch(
+        `/api/quotes/${quoteId}/boards/${activeBoard.id}/restore-accessories`,
+        { method: 'POST' }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Could not restore accessories');
+        return;
+      }
+      await refreshQuote();
+      toast.success(`Restored accessories for ${activeBoard.name}`);
+    } catch {
+      toast.error('Error restoring accessories');
+    } finally {
+      setRestoringAccessories(false);
+    }
+  };
+
+  const handleToggleOptionalBoard = async () => {
+    if (!activeBoard) return;
+    const nextOptional = !activeBoard.isOptional;
+    try {
+      await updateBoardDetails(activeBoard.id, { isOptional: nextOptional });
+      toast.success(
+        nextOptional
+          ? `${activeBoard.name} marked as optional`
+          : `${activeBoard.name} marked as included`
+      );
+    } catch {
+      toast.error('Could not update board optional status');
+    }
+  };
+
+  const activeBoardIndex = activeBoard
+    ? boards.findIndex((b) => b.id === activeBoard.id)
+    : -1;
+
+  const handleMoveBoard = async (direction: 'left' | 'right') => {
+    if (!activeBoard || reorderingBoard || activeBoardIndex < 0) return;
+    const targetIndex = direction === 'left' ? activeBoardIndex - 1 : activeBoardIndex + 1;
+    if (targetIndex < 0 || targetIndex >= boards.length) return;
+
+    const nextIds = boards.map((b) => b.id);
+    const [moved] = nextIds.splice(activeBoardIndex, 1);
+    nextIds.splice(targetIndex, 0, moved);
+
+    setReorderingBoard(true);
+    try {
+      await reorderBoards(nextIds);
+      toast.success(`Moved ${activeBoard.name} ${direction}`);
+    } catch {
+      toast.error('Could not reorder boards');
+    } finally {
+      setReorderingBoard(false);
     }
   };
 
@@ -711,6 +819,11 @@ export default function NewWorkspaceShell({
                 }`}
               >
                 <span>{b.name}</span>
+                {b.isOptional && (
+                  <span className="text-[10px] font-medium px-1.5 py-0.25 rounded bg-amber-50 text-amber-800 border border-amber-200/80">
+                    Optional
+                  </span>
+                )}
                 <span className={`tabular-nums font-normal ${isActive ? 'text-blue-600' : 'text-slate-400'}`}>
                   {b.items.length}
                 </span>
@@ -751,35 +864,80 @@ export default function NewWorkspaceShell({
                   </button>
                 </div>
               ) : (
-                <>
-                  <button
-                    onClick={() => {
-                      setRenameValue(activeBoard.name);
-                      setRenamingBoard(true);
-                    }}
-                    className="p-1.5 rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                    title="Rename board"
-                    aria-label="Rename board"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={handleDuplicateBoard}
-                    className="p-1.5 rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                    title="Duplicate board"
-                    aria-label="Duplicate board"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={handleDeleteBoard}
-                    className="p-1.5 rounded text-slate-500 hover:bg-red-50 hover:text-red-700"
-                    title="Delete board"
-                    aria-label="Delete board"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      aria-label="Board actions"
+                      title="Board actions"
+                    >
+                      <MoreHorizontal className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Board actions</span>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-56 bg-white">
+                    <DropdownMenuItem
+                      onClick={() => {
+                        setRenameValue(activeBoard.name);
+                        setRenamingBoard(true);
+                      }}
+                    >
+                      <Pencil className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      Rename board
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDuplicateBoard}>
+                      <Copy className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      Duplicate board
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleToggleOptionalBoard}>
+                      <Tag className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      {activeBoard.isOptional ? 'Remove optional flag' : 'Mark as optional'}
+                    </DropdownMenuItem>
+                    {boards.length > 1 && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          disabled={activeBoardIndex <= 0 || reorderingBoard}
+                          onClick={() => handleMoveBoard('left')}
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                          Move board left
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={activeBoardIndex >= boards.length - 1 || reorderingBoard}
+                          onClick={() => handleMoveBoard('right')}
+                        >
+                          <ArrowRight className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                          Move board right
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      disabled={refreshingPrices}
+                      onClick={handleRefreshCatalogPrices}
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 mr-2 text-slate-500 ${refreshingPrices ? 'animate-spin' : ''}`} />
+                      {refreshingPrices ? 'Refreshing prices...' : 'Refresh catalogue prices'}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={restoringAccessories}
+                      onClick={handleRestoreAccessories}
+                    >
+                      <RotateCcw className={`w-3.5 h-3.5 mr-2 text-slate-500 ${restoringAccessories ? 'animate-spin' : ''}`} />
+                      {restoringAccessories ? 'Restoring accessories...' : 'Restore accessories'}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => setDeleteConfirmOpen(true)}
+                      className="text-red-700 focus:text-red-700 focus:bg-red-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 mr-2" />
+                      Delete board
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </div>
           )}
@@ -1010,6 +1168,8 @@ export default function NewWorkspaceShell({
                                     ? Layers
                                     : tool.id === 'cubic'
                                     ? Box
+                                    : tool.id === 'composition'
+                                    ? PieChart
                                     : Wrench;
                                 return (
                                   <button
@@ -1171,7 +1331,8 @@ export default function NewWorkspaceShell({
                   {estimatingTab === 'bom' && renderBomTab()}
                   {(estimatingTab === 'sheetmetal' ||
                     estimatingTab === 'cubic' ||
-                    estimatingTab === 'workshop') && (
+                    estimatingTab === 'workshop' ||
+                    estimatingTab === 'composition') && (
                     <BoardToolsView
                       tool={estimatingTab}
                       board={activeBoard}
@@ -1305,6 +1466,7 @@ export default function NewWorkspaceShell({
             </div>
             <div className="flex-1 overflow-y-auto">
               <QuoteCostingOverrides />
+              <CommercialPriceAdjustments />
               {boards.length > 1 && <CostingView />}
               <div className="border-t border-slate-200">
                 <GrandTotalView />
@@ -1397,31 +1559,137 @@ export default function NewWorkspaceShell({
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+              {/* Pipedrive Deal Search & Linking */}
+              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 font-semibold text-slate-800">
+                    <Link2 className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Pipedrive Deal</span>
+                  </div>
+                  {pipedriveDealId ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 tabular-nums">
+                        Deal #{pipedriveDealId}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={linkingDeal}
+                        onClick={async () => {
+                          setLinkingDeal(true);
+                          try {
+                            await updateMetadata({ pipedrive_deal_id: null });
+                            toast.success('Unlinked Pipedrive deal');
+                          } catch {
+                            toast.error('Could not unlink Pipedrive deal');
+                          } finally {
+                            setLinkingDeal(false);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-red-700 px-1.5 py-0.5 rounded hover:bg-red-50"
+                        title="Unlink Pipedrive deal"
+                      >
+                        <Unlink className="w-3 h-3" />
+                        <span>Unlink</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] text-slate-400">Not linked</span>
+                  )}
+                </div>
+
+                <PipedriveSearchableDropdown
+                  type="deal"
+                  value={projectRef ?? ''}
+                  disabled={linkingDeal}
+                  placeholder="Search Pipedrive deals or local projects..."
+                  className="h-9 text-xs border-slate-300"
+                  onSelect={async (item) => {
+                    setLinkingDeal(true);
+                    try {
+                      if (item.pipedriveId) {
+                        await updateMetadata({
+                          projectRef: item.name,
+                          pipedrive_deal_id: item.pipedriveId,
+                        });
+                        toast.success(`Linked Pipedrive deal "${item.name}"`);
+                      } else if (item.id) {
+                        await updateMetadata({
+                          projectRef: item.name,
+                          projectId: String(item.id),
+                        });
+                        toast.success(`Linked project "${item.name}"`);
+                      } else {
+                        await updateMetadata({ projectRef: item.name });
+                      }
+                    } catch {
+                      toast.error('Could not link Pipedrive deal');
+                    } finally {
+                      setLinkingDeal(false);
+                    }
+                  }}
+                />
+
+                {(pipedriveOwnerName || pipedriveDealStatus) && (
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-600">
+                    {pipedriveOwnerName && (
+                      <span>
+                        Owner: <strong className="font-medium text-slate-800">{pipedriveOwnerName}</strong>
+                      </span>
+                    )}
+                    {pipedriveDealStatus && (
+                      <span>
+                        Deal status:{' '}
+                        <strong className="font-medium text-slate-800 capitalize">
+                          {pipedriveDealStatus}
+                        </strong>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-1">
                 <label className="font-medium text-slate-600">Project Reference</label>
                 <input
                   type="text"
+                  key={`projref-${projectRef}`}
                   defaultValue={projectRef}
-                  onBlur={(e) => updateMetadata({ projectRef: e.target.value })}
+                  onBlur={(e) => {
+                    if (e.target.value !== projectRef) {
+                      updateMetadata({ projectRef: e.target.value });
+                    }
+                  }}
                   className="w-full h-9 px-3 rounded-md border border-slate-300 text-sm text-slate-900"
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-medium text-slate-600">Client Name</label>
-                <input
-                  type="text"
-                  defaultValue={clientName}
-                  onBlur={(e) => updateMetadata({ clientName: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md border border-slate-300 text-sm text-slate-900"
+                <label className="font-medium text-slate-600">Client Contact</label>
+                <PipedriveSearchableDropdown
+                  type="person"
+                  value={clientName ?? ''}
+                  placeholder="Search Pipedrive contacts..."
+                  className="h-9 text-xs border-slate-300"
+                  onSelect={(item) => {
+                    updateMetadata({
+                      clientName: item.name,
+                      ...(item.pipedriveId ? { pipedrive_person_id: item.pipedriveId } : {}),
+                    });
+                  }}
                 />
               </div>
               <div className="space-y-1">
                 <label className="font-medium text-slate-600">Client Company</label>
-                <input
-                  type="text"
-                  defaultValue={clientCompany}
-                  onBlur={(e) => updateMetadata({ clientCompany: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md border border-slate-300 text-sm text-slate-900"
+                <PipedriveSearchableDropdown
+                  type="organization"
+                  value={clientCompany ?? ''}
+                  placeholder="Search Pipedrive organisations..."
+                  className="h-9 text-xs border-slate-300"
+                  onSelect={(item) => {
+                    updateMetadata({
+                      clientCompany: item.name,
+                      ...(item.pipedriveId ? { pipedrive_org_id: item.pipedriveId } : {}),
+                    });
+                  }}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1455,6 +1723,36 @@ export default function NewWorkspaceShell({
           </aside>
         </div>
       )}
+
+      {/* DELETE BOARD CONFIRMATION DIALOG */}
+      <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <DialogContent className="sm:max-w-[420px] bg-white font-sans">
+          <DialogHeader>
+            <DialogTitle className="text-base font-semibold text-slate-900">
+              Delete {activeBoard?.name || 'board'}?
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-600">
+              This will permanently remove the board and all of its items from this quotation.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setDeleteConfirmOpen(false)}
+              className="h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteBoard}
+              className="h-8 px-3 rounded-md bg-red-600 text-white text-xs font-semibold hover:bg-red-700"
+            >
+              Delete board
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ON-DEMAND AI ASSISTANT DRAWER */}
       <AiAssistantDrawer

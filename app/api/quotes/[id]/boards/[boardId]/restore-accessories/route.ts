@@ -1,13 +1,16 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { AutomationService } from '@/lib/automation';
+import { requireQuoteEditAccess } from '@/lib/api-auth';
 
 export async function POST(
     request: Request,
     { params }: { params: Promise<{ id: string; boardId: string }> }
 ) {
     try {
-        const { boardId } = await params;
+        const { id: quoteId, boardId } = await params;
+        const authError = await requireQuoteEditAccess(quoteId);
+        if (authError) return authError;
 
         // 1. Fetch current settings
         const board = await prisma.board.findUnique({
@@ -15,7 +18,7 @@ export async function POST(
             include: { quote: true }
         });
 
-        if (!board || !board.quote) {
+        if (!board || !board.quote || board.quoteId !== quoteId) {
             return NextResponse.json({ error: 'Board or Quote not found' }, { status: 404 });
         }
 
@@ -26,6 +29,7 @@ export async function POST(
             console.error('Failed to parse settings', e);
         }
 
+        let restored = false;
         if (settings.mccbOverrides && settings.mccbOverrides[boardId]) {
             // clear the overrides for this board
             delete settings.mccbOverrides[boardId];
@@ -35,11 +39,13 @@ export async function POST(
                 data: { settingsSnapshot: JSON.stringify(settings) }
             });
 
-            // Trigger Sync
-            await AutomationService.syncBoardAccessories(boardId);
+            restored = true;
         }
 
-        return NextResponse.json({ success: true });
+        // Always run accessory sync so missing standard accessories are reconciled
+        await AutomationService.syncBoardAccessories(boardId);
+
+        return NextResponse.json({ success: true, restored });
 
     } catch (error) {
         console.error('Failed to restore accessories', error);

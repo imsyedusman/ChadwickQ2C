@@ -232,9 +232,16 @@ export default function ReviewExportView({
             return (
               <div key={board.id} className="pb-4 border-b border-slate-100 last:border-b-0">
                 <div className="flex items-baseline justify-between gap-4 mb-1.5">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    {board.name} {board.type ? `— ${board.type}` : ''}
-                  </h3>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h3 className="text-sm font-semibold text-slate-900 truncate">
+                      {board.name} {board.type ? `— ${board.type}` : ''}
+                    </h3>
+                    {board.isOptional && (
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+                        Optional
+                      </span>
+                    )}
+                  </div>
                   <span className="text-sm font-semibold text-slate-900 tabular-nums shrink-0">
                     {formatCurrency(bt?.sellPriceRounded || 0)}
                   </span>

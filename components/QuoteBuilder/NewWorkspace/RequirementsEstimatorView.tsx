@@ -41,6 +41,7 @@ import { getSystemItemExplanation } from '@/lib/system-explanations';
 import { getDisplayPartNumber } from '@/lib/display-utils';
 import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
 import { formatCurrency } from '@/lib/utils';
+import ManualItemForm from '@/components/QuoteBuilder/ManualItemForm';
 
 export type RequirementId = EstimatingCategoryId;
 
@@ -97,6 +98,7 @@ export default function RequirementsEstimatorView({
   const [loadingCategory, setLoadingCategory] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
+  const [showManualForm, setShowManualForm] = useState(false);
 
   // Restore manually expanded groups for the current session (all groups start collapsed by default)
   useEffect(() => {
@@ -473,6 +475,19 @@ export default function RequirementsEstimatorView({
 
             <button
               type="button"
+              onClick={() => setShowManualForm((v) => !v)}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border text-xs font-medium transition-colors ${
+                showManualForm
+                  ? 'border-blue-300 bg-blue-50 text-blue-700'
+                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Manual item</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() =>
                 onOpenCatalog(
                   activeCategoryDef.catalogCategory,
@@ -581,6 +596,33 @@ export default function RequirementsEstimatorView({
           )}
         </div>
       </div>
+
+      {/* Inline Manual Item Creation Form (reuses Classic ManualItemForm & Other category contract) */}
+      {showManualForm && (
+        <div className="px-5 pt-4 pb-1 bg-slate-50/70 border-b border-slate-200">
+          <ManualItemForm
+            onSave={async (data) => {
+              await onAddPrelistedItem({
+                category: 'Other',
+                name: data.partNumber || data.description,
+                description: data.description,
+                unitPrice: data.unitPrice,
+                labourHours: data.labourHours,
+                quantity: data.quantity,
+                partNumber: data.partNumber || null,
+                subcategory: data.type === 'Price Adjustment' ? 'Price Adjustment' : undefined,
+              });
+              setShowManualForm(false);
+              toast.success(
+                data.type === 'Price Adjustment'
+                  ? `Added price adjustment "${data.description}"`
+                  : `Added manual item "${data.description}"`
+              );
+            }}
+            onCancel={() => setShowManualForm(false)}
+          />
+        </div>
+      )}
 
       {/* Incompatible Preselection Review Notice (Never hides existing selected items) */}
       {incompatibleRowsCount > 0 && (

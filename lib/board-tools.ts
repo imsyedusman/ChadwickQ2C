@@ -1,11 +1,19 @@
 import type { Item } from '@/context/QuoteContext';
+import { resolveCostCategory } from '@/lib/items/categorization';
 import { resolveWorkshopActivity } from '@/lib/items/workshop-categorization';
 import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
 
 export type BoardToolId = 'sheetmetal' | 'cubic' | 'workshop';
+export type WorkspaceBoardToolId = BoardToolId | 'composition';
 
 export interface BoardToolDefinition {
   id: BoardToolId;
+  label: string;
+  description: string;
+}
+
+export interface WorkspaceBoardToolDefinition {
+  id: WorkspaceBoardToolId;
   label: string;
   description: string;
 }
@@ -48,6 +56,128 @@ export function getAvailableBoardTools(
   }
 
   return tools;
+}
+
+/**
+ * Full New Workspace Board Tools list including Board Composition
+ * (preserves getAvailableBoardTools contract for existing callers/tests).
+ */
+export function getWorkspaceBoardTools(
+  enclosureType: string | null | undefined,
+  itemCount: number
+): WorkspaceBoardToolDefinition[] {
+  const tools: WorkspaceBoardToolDefinition[] = [...getAvailableBoardTools(enclosureType, itemCount)];
+
+  if (itemCount > 0) {
+    tools.push({
+      id: 'composition',
+      label: 'Board Composition',
+      description: 'Material and labour breakdown by cost category',
+    });
+  }
+
+  return tools;
+}
+
+export interface BoardCompositionGroup {
+  key: string;
+  label: string;
+  description: string;
+  dotColor: string;
+  items: Item[];
+  labourHours: number;
+  materialCost: number;
+}
+
+const COMPOSITION_GROUP_ORDER: Array<{
+  key: string;
+  label: string;
+  description: string;
+  dotColor: string;
+}> = [
+  {
+    key: 'circuitBreakers',
+    label: 'Circuit Breakers',
+    description: 'All MCCB, MCB, ACB and trip units',
+    dotColor: 'bg-blue-500',
+  },
+  {
+    key: 'busbars',
+    label: 'Busbars',
+    description: 'Main copper bars and distribution busbars',
+    dotColor: 'bg-orange-500',
+  },
+  {
+    key: 'miscellaneous',
+    label: 'Miscellaneous',
+    description: 'Meters, fuses, CTs, wiring and control items',
+    dotColor: 'bg-slate-500',
+  },
+  {
+    key: 'busbarInsulation',
+    label: 'Busbar Insulation',
+    description: 'Heatshrink, barriers and busbar insulation',
+    dotColor: 'bg-purple-500',
+  },
+  {
+    key: 'isolators',
+    label: 'Isolators & Switches',
+    description: 'Main switches, isolators and changeovers',
+    dotColor: 'bg-amber-500',
+  },
+  {
+    key: 'basics',
+    label: 'Basics / Enclosure',
+    description: 'Steelwork, enclosure tiers and core basics',
+    dotColor: 'bg-indigo-500',
+  },
+  {
+    key: 'ctMetering',
+    label: 'CT Metering (System)',
+    description: 'Automated CT metering components',
+    dotColor: 'bg-teal-500',
+  },
+  {
+    key: 'other',
+    label: 'Other',
+    description: 'Manual items and uncategorised allowances',
+    dotColor: 'bg-slate-400',
+  },
+];
+
+export function aggregateBoardComposition(
+  items: Item[],
+  copperPricePerKg: number
+): BoardCompositionGroup[] {
+  const buckets = new Map<string, BoardCompositionGroup>();
+
+  for (const def of COMPOSITION_GROUP_ORDER) {
+    buckets.set(def.label, {
+      key: def.key,
+      label: def.label,
+      description: def.description,
+      dotColor: def.dotColor,
+      items: [],
+      labourHours: 0,
+      materialCost: 0,
+    });
+  }
+
+  for (const item of items) {
+    if (item.subcategory === 'Price Adjustment') continue;
+    const qty = Number(item.quantity) || 0;
+    const labour = qty * (Number(item.labourHours) || 0);
+    const cost = computeItemMaterialCost(item, copperPricePerKg);
+    const label = resolveCostCategory(item);
+    const group = buckets.get(label) || buckets.get('Other');
+    if (group) {
+      group.items.push(item);
+      group.labourHours += labour;
+      group.materialCost += cost;
+    }
+  }
+
+  return Array.from(buckets.values()).filter((g) => g.items.length > 0);
 }
 
 export interface WorkshopActivityGroup {

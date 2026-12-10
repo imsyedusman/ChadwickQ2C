@@ -6,7 +6,7 @@ import { authOptions } from '@/lib/auth';
 import { canEditQuote } from '@/lib/permissions';
 import { logAction } from '@/lib/audit';
 import { getResolvedUserId } from '@/lib/user-utils';
-import { upsertPipedriveOrganization, upsertPipedrivePerson } from '@/lib/pipedrive-sync-utils';
+import { upsertPipedriveOrganization, upsertPipedrivePerson, upsertPipedriveDealAsProject } from '@/lib/pipedrive-sync-utils';
 import { calculateQuoteTotalsServerSide } from '@/lib/pricing-service';
 import { ensureQuoteSnapshot, getEffectiveSettingsForQuote } from '@/lib/settings-service';
 import { calculateQuoteTotals } from '@/lib/pricing';
@@ -181,6 +181,25 @@ export async function PUT(
             updateData.settingsSnapshot = body.settingsSnapshot;
         }
 
+        if (body.pipedrive_deal_id !== undefined) {
+            if (body.pipedrive_deal_id === null) {
+                updateData.projectId = null;
+            } else {
+                const dealIdNum = Number(body.pipedrive_deal_id);
+                if (Number.isInteger(dealIdNum) && dealIdNum > 0) {
+                    const project = await upsertPipedriveDealAsProject(dealIdNum);
+                    if (project) {
+                        updateData.projectId = project.id;
+                        if (project.clientId && !updateData.clientId) updateData.clientId = project.clientId;
+                        if (project.contactId && !updateData.contactId) updateData.contactId = project.contactId;
+                        if (!updateData.projectRef && project.projectName) updateData.projectRef = project.projectName;
+                        if (!updateData.clientName && project.clientName) updateData.clientName = project.clientName;
+                        if (!updateData.clientCompany && project.companyName) updateData.clientCompany = project.companyName;
+                    }
+                }
+            }
+        }
+
         if (body.pipedrive_org_id) {
             const client = await upsertPipedriveOrganization(body.pipedrive_org_id);
             if (client) updateData.clientId = client.id;
@@ -197,10 +216,12 @@ export async function PUT(
             where: { id },
             data: updateData,
             include: {
+                project: true,
                 modifier: { select: { name: true } },
                 creator: { select: { name: true } },
                 boards: {
-                    include: { items: true }
+                    include: { items: true },
+                    orderBy: { order: 'asc' },
                 }
             }
         } as any);
