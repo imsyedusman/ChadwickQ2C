@@ -1,4 +1,8 @@
 import prisma from './prisma';
+
+if (typeof window !== 'undefined') {
+    throw new Error('lib/board-item-service.ts is server-only and cannot be imported in client components.');
+}
 import { Item, CatalogItem as PrismaCatalogItem } from '@prisma/client';
 import { getBusbarPartNumber, getLabourPartNumber, getCtTypeFromRating } from './busbar-mapping';
 import { calculateBusbarUnitPrice } from './pricing';

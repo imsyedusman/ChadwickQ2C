@@ -39,13 +39,15 @@
 
 ---
 
-## Phase 3 — Unified Estimating Workspace & Category Governance (UI Layer Over Preserved Engine)
+## Phase 3 — Additive Guided Estimator View & Category Governance (IMPLEMENTED)
+
+> **Additive Principle:** Preserve existing `Standard` and `Estimator` views, workflows, and default (`standard`) behaviour unchanged. Add `Guided` as a third opt-in view sharing the exact same quote data, APIs, pricing engine, and automation.
 
 | # | Workstream | Target Files | Acceptance Criteria |
 |---|---|---|---|
-| **3.1** | **Design Tokens & WCAG AA Remediation** | `app/globals.css`, `Navbar.tsx`, QuoteBuilder modals/drawers | Restore Chadwick `#2b95ff` accent + `#0066CC` AA button primary; replace raw `<div>` modals/drawers and clickable `<div>`s with semantic Radix components; zero `impeccable detect` warnings. |
-| **3.2** | **Category Governance, Completeness & Validation Overlay** | New `BoardCategoryStatus` + additive validation layer | Mandatory / Optional / N/A (reason required) category tracking; per-category review invalidation; true completeness %; live compatibility flags with plain-English provenance. |
-| **3.3** | **Dual-Speed Unified Workspace (Guided + Fast)** | Unified Quote Workspace replacing fragmented `Standard`/`Estimator`/`SgSheetView` UIs | Consumes existing preserved pricing/automation APIs unchanged; adds inline spec strip with live preview, inline category quick-add, and Final Quote Validation Gate. |
+| **3.1** | **3-Way View Selector & Preference Persistence** | `context/QuoteContext.tsx`, `components/QuoteBuilder/ViewModeToggle.tsx`, `BoardContent.tsx`, `EstimatorBoardContent.tsx` | `Standard` remains default; switching between `Standard`, `Estimator`, and `Guided` is seamless on the same quote data and persists per-quote and globally in `localStorage`. |
+| **3.2** | **Grounded Category Completeness & Review Flags** | `lib/guided-estimator.ts` | Reuses `resolveCostCategory`, `computeBusbarPrice`, and `getSystemItemExplanation`; tracks `Reviewed`, `Needs Review`, `Not Applicable (with reason stored in Board.descriptionOptions)`, and `No Items`; surfaces only real Q2C review flags without inventing external rules or schema migrations. |
+| **3.3** | **Accessible Guided Estimator Workspace** | `components/QuoteBuilder/GuidedBoardContent.tsx`, `tests/regression/08-guided-estimator.test.ts` | Visible 5-category navigation, completeness progress bar, inline catalog search & quick-add, clickable plain-English auto-selection explanations, contextual recommendations, live board costing, and progressive disclosure for advanced tender description preview. Zero `impeccable detect` warnings; all 56+ existing tests pass. |
 
 ---
 

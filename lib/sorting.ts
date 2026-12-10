@@ -1,4 +1,4 @@
-import { CatalogItem } from '@prisma/client';
+import type { CatalogItem } from '@prisma/client';
 import { normalizeSubcategory } from './category-utils';
 // Define a type that covers both CatalogItem and board Item (which has similar fields)
 // We align fields to ensure both can be passed in.

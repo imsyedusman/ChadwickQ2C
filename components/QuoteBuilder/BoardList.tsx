@@ -5,7 +5,7 @@ import { Plus, Trash2, Settings, AlertCircle, Copy, ArrowLeftRight } from 'lucid
 import { cn } from '@/lib/utils';
 import PreSelectionWizard from './PreSelectionWizard';
 import BoardComparisonModal from './BoardComparisonModal';
-import { BoardConfig } from '@/lib/board-item-service';
+import type { BoardConfig } from '@/lib/board-item-service';
 import { useQuote } from '@/context/QuoteContext';
 
 interface Board {

@@ -3,9 +3,10 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
-import { calculateQuoteTotals } from '@/lib/pricing';
+import { calculateQuoteTotals } from '@/lib/pricing-calc';
 import { isAutoManaged } from '@/lib/system-definitions';
 import { formatQuoteNumber } from '@/lib/utils';
+import { PresentationMode, resolveInitialPresentationMode } from '@/lib/guided-estimator';
 export interface QuoteSettings {
     labourRate: number;
     consumablesPct: number;
@@ -154,11 +155,11 @@ interface QuoteContextType {
     refreshQuote: () => Promise<void>;
     updateOverrides: (overrides: Partial<QuoteOverrides>) => Promise<void>;
     resetToGlobalDefaults: () => Promise<void>;
-    updateMetadata: (data: { 
-        quoteNumber?: string; 
-        clientName?: string; 
-        clientCompany?: string; 
-        projectRef?: string; 
+    updateMetadata: (data: {
+        quoteNumber?: string;
+        clientName?: string;
+        clientCompany?: string;
+        projectRef?: string;
         description?: string;
         pipedrive_org_id?: number | null;
         pipedrive_person_id?: number | null;
@@ -171,8 +172,8 @@ interface QuoteContextType {
     toggleCategoryReview: (boardId: string, category: string, isReviewed: boolean) => Promise<void>;
     viewMode: 'raw' | 'consolidated';
     setViewMode: (mode: 'raw' | 'consolidated') => void;
-    presentationMode: 'standard' | 'estimator';
-    setPresentationMode: (mode: 'standard' | 'estimator') => void;
+    presentationMode: 'standard' | 'estimator' | 'guided';
+    setPresentationMode: (mode: 'standard' | 'estimator' | 'guided') => void;
 }
 
 const QuoteContext = createContext<QuoteContextType | undefined>(undefined);
@@ -207,11 +208,16 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
         updateUiState('viewMode', mode);
     };
 
-    const [presentationMode, _setPresentationMode] = useState<'standard' | 'estimator'>('standard');
+    const [presentationMode, _setPresentationMode] = useState<PresentationMode>('standard');
 
-    const setPresentationMode = (mode: 'standard' | 'estimator') => {
+    const setPresentationMode = (mode: PresentationMode) => {
         _setPresentationMode(mode);
         updateUiState('presentationMode', mode);
+        try {
+            localStorage.setItem('chadwick_preferred_presentation_mode', mode);
+        } catch {
+            // Ignore storage quota/privacy errors
+        }
     };
     const [metadata, setMetadata] = useState({
         quoteNumber: '',
@@ -369,11 +375,13 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
                         if (parsed.viewMode) {
                             _setViewMode(parsed.viewMode);
                         }
-                        if (parsed.presentationMode) {
-                            _setPresentationMode(parsed.presentationMode);
-                        }
+                        const globalPreferred = localStorage.getItem('chadwick_preferred_presentation_mode');
+                        _setPresentationMode(resolveInitialPresentationMode(parsed.presentationMode, globalPreferred));
+                    } else {
+                        const globalPreferred = localStorage.getItem('chadwick_preferred_presentation_mode');
+                        _setPresentationMode(resolveInitialPresentationMode(undefined, globalPreferred));
                     }
-                } catch (e) {}
+                } catch (e) { }
             }
         } catch (error) {
             console.error('Failed to fetch quote data', error);
@@ -416,11 +424,11 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
             const boardTotals = selectedBoardId && serverTotals.boardTotals[selectedBoardId]
                 ? serverTotals.boardTotals[selectedBoardId]
                 : emptyTotals;
-            
-            return { 
-                boardTotals, 
-                allBoardTotals: serverTotals.boardTotals, 
-                grandTotals: serverTotals.grandTotals 
+
+            return {
+                boardTotals,
+                allBoardTotals: serverTotals.boardTotals,
+                grandTotals: serverTotals.grandTotals
             };
         }
 
@@ -461,7 +469,7 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
                 await fetchQuoteData();
 
                 // Explicitly select and persist the new board
-                setSelectedBoardId(data.board.id); 
+                setSelectedBoardId(data.board.id);
             }
         } catch (error) {
             console.error('Failed to add board', error);
@@ -566,7 +574,7 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
             });
 
             if (!res.ok) throw new Error('Failed to remove item');
-            
+
             const data = await res.json();
             if (data.success && Array.isArray(data.items)) {
                 setServerTotals(data.calculatedTotals);
@@ -649,11 +657,11 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
         }
     };
 
-    const updateMetadata = async (data: { 
-        quoteNumber?: string; 
-        clientName?: string; 
-        clientCompany?: string; 
-        projectRef?: string; 
+    const updateMetadata = async (data: {
+        quoteNumber?: string;
+        clientName?: string;
+        clientCompany?: string;
+        projectRef?: string;
         description?: string;
         pipedrive_org_id?: number | null;
         pipedrive_person_id?: number | null;
@@ -728,7 +736,7 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
             const data = await response.json();
             // data = { ...board, calculatedTotals }
             setServerTotals(data.calculatedTotals);
-            
+
             await fetchQuoteData();
         } catch (error) {
             console.error('Error updating board config:', error);

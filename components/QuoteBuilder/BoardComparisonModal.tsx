@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowRight, AlertCircle, ArrowLeftRight, ChevronDown, ChevronRight, TrendingUp } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { aggregateBoardItems, compareAggregations, ComparisonRow } from '@/lib/board-comparison';
-import { Item } from '@prisma/client';
+import type { Item } from '@prisma/client';
 
 interface BoardData {
     id: string;

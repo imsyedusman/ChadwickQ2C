@@ -1,11 +1,11 @@
-import { Item } from '@/context/QuoteContext';
+import type { Item } from '@/context/QuoteContext';
 import {
     ATS_BREAKER_GROUPS,
     ATS_ACCESSORIES,
     ACCESSORY_MAP,
     getAccessoryFrame,
     SYSTEM_RULES
-} from './automation';
+} from './automation-rules';
 
 export interface SystemExplanation {
     reason: string;

@@ -1,6 +1,10 @@
 import prisma from '@/lib/prisma';
 import { syncBoardItems, BoardConfig } from '@/lib/board-item-service';
 
+if (typeof window !== 'undefined') {
+    throw new Error('lib/board-service.ts is server-only and cannot be imported in client components.');
+}
+
 export async function createBoard(params: {
     quoteId: string;
     name: string;

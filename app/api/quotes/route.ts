@@ -9,10 +9,10 @@ import { getGlobalSettings, getEffectiveSettingsForQuote, ensureQuoteSnapshot } 
 import { calculateQuoteTotals } from '@/lib/pricing';
 import { enrichItems } from '@/lib/enrichment';
 import { getOrCreateDefaultAdminUser } from '@/lib/user-utils';
-import { 
-    upsertPipedriveDealAsProject, 
-    upsertPipedriveOrganization, 
-    upsertPipedrivePerson 
+import {
+    upsertPipedriveDealAsProject,
+    upsertPipedriveOrganization,
+    upsertPipedrivePerson
 } from '@/lib/pipedrive-sync-utils';
 
 export async function GET(request: Request) {
@@ -186,7 +186,7 @@ export async function POST(request: Request) {
 
         // --- Robust User Resolution Chain ---
         let dbUser = null;
-        
+
         // 1. Resolve by Session ID
         if (userId) {
             dbUser = await (prisma as any).user.findUnique({ where: { id: userId } });
@@ -213,7 +213,7 @@ export async function POST(request: Request) {
         // 4. Critical Block: No Users available
         if (!dbUser || !userId) {
             console.error('[Quote Creation] CRITICAL FAILURE: No users found in database.');
-            return NextResponse.json({ 
+            return NextResponse.json({
                 error: 'Quote creation failed: No valid users found in database.',
                 details: 'A user record is required to assign quote ownership. Please ensure at least one active user exists.'
             }, { status: 400 });
@@ -273,7 +273,7 @@ export async function POST(request: Request) {
                 if (!finalDescription) finalDescription = createdProject.projectDescription;
             }
         }
- else if (projectId) {
+        else if (projectId) {
             const project = await (prisma as any).project.findUnique({
                 where: { id: projectId }
             });
@@ -317,17 +317,17 @@ export async function POST(request: Request) {
         return NextResponse.json(newQuote);
     } catch (error: any) {
         console.error('Failed to create quote:', error);
-        
+
         // Check for Prisma Foreign Key violation (P2003)
         if (error.code === 'P2003') {
-            return NextResponse.json({ 
+            return NextResponse.json({
                 error: 'Quote creation failed due to inconsistent data state.',
                 details: 'The assigned creator or project could not be found. This often happens after a database reset.'
             }, { status: 400 });
         }
 
-        return NextResponse.json({ 
-            error: 'Failed to create quote', 
+        return NextResponse.json({
+            error: 'Failed to create quote',
             details: error.message || 'An unexpected error occurred'
         }, { status: 500 });
     }
@@ -361,9 +361,9 @@ export async function DELETE(request: Request) {
         return NextResponse.json({ success: true, count: ids.length });
     } catch (error: any) {
         console.error('[API DELETE Quotes] Bulk delete error:', error);
-        return NextResponse.json({ 
-            error: 'Failed to delete quotes', 
-            details: error.message 
+        return NextResponse.json({
+            error: 'Failed to delete quotes',
+            details: error.message
         }, { status: 500 });
     }
 }

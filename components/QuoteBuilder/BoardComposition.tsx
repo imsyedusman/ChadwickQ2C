@@ -130,7 +130,7 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
         ...compositionGroupMeta[key],
         bucket: compositionBuckets[key]
     })).filter(g => g.bucket.items.length > 0 || mandatoryOrderKeys.includes(g.key))
-       .filter(g => g.bucket.items.length > 0);
+        .filter(g => g.bucket.items.length > 0);
 
     const workshopGroups = Object.keys(workshopGroupMeta)
         .map(key => ({
@@ -165,14 +165,14 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                 isExpanded ? "py-3" : "py-2.5 h-12"
             )}>
                 {/* Left side: Injected Header Content */}
-                <div 
-                    className="flex-1 overflow-hidden" 
-                    onClick={isExpanded ? undefined : e => e.stopPropagation()} 
+                <div
+                    className="flex-1 overflow-hidden"
+                    onClick={isExpanded ? undefined : e => e.stopPropagation()}
                 >
                     {leftHeaderContent}
                 </div>
                 {/* Right side: Inline controls for both breakdowns */}
-                <div 
+                <div
                     className="flex items-center gap-6 text-[11px] font-medium shrink-0 ml-4"
                     onClick={e => e.stopPropagation()}
                 >
@@ -335,7 +335,7 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                 )}
 
                 <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
-                    <div 
+                    <div
                         className="text-[11px] text-gray-400 flex items-center gap-1.5 transition-colors hover:text-gray-600 cursor-pointer"
                         onClick={() => setActiveView(null)}
                     >

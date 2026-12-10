@@ -1,6 +1,10 @@
 import { PrismaClient } from '@prisma/client'
 import { logItemMutation } from './telemetry'
 
+if (typeof window !== 'undefined') {
+    throw new Error('lib/prisma.ts is server-only and cannot be imported in client components.');
+}
+
 const prismaClientSingleton = () => {
     const client = new PrismaClient()
 

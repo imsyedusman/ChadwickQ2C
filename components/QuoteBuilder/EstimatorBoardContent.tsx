@@ -184,9 +184,11 @@ const TreeNodeView = ({ node, depth, group, matches, activeMatchIndex, searchQue
     );
 };
 
+import type { PresentationMode } from '@/lib/guided-estimator';
+
 interface EstimatorBoardContentProps {
     items: Item[];
-    setPresentationMode?: (mode: 'standard' | 'estimator') => void;
+    setPresentationMode?: (mode: PresentationMode) => void;
     onQuantityChange?: (itemId: string, newQty: number) => void;
     onRemoveItem?: (itemId: string) => void;
     onAddItems?: (category?: 'Basics' | 'Switchboard' | 'Busbar', l1?: string, l2?: string, l3?: string) => void;

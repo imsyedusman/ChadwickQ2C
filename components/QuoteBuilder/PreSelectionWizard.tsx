@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Check, ArrowRight, ArrowLeft, AlertCircle, Plus, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { BoardConfig } from '@/lib/board-item-service';
+import type { BoardConfig } from '@/lib/board-item-service';
 import { getBusbarPartNumber, getLabourPartNumber } from '@/lib/busbar-mapping';
 import { applyBoardPrefix } from '@/lib/board-naming';
 

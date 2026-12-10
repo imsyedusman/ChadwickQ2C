@@ -1,4 +1,4 @@
-import { Item } from '@prisma/client';
+import type { Item } from '@prisma/client';
 import { resolveCostCategory } from './items/categorization';
 
 export interface AggregateItem {
@@ -80,7 +80,7 @@ export const aggregateBoardItems = (items: Item[]): Map<string, AggregateItem> =
         const qty = toNum(item.quantity);
         const cost = item.cost || 0; // Use stored extended cost
         const labour = (item.labourHours || 0) * qty;
-        
+
         // Resolve cost category using single source of truth
         const cat = resolveCostCategory(item as any);
 
