@@ -551,3 +551,97 @@ test('DB Integration: Composite items add, edit qty, duplicate board, revise quo
   assert.equal(items.some((i) => i.partNumber === 'COMP-CHILD-A'), false, 'Orphaned Child A removed when parent deleted');
   assert.equal(items.some((i) => i.partNumber === 'COMP-CHILD-B'), false, 'Orphaned Child B removed when parent deleted');
 });
+
+test('DB Integration: Multi-product catalogue additions trigger dependencies, composite expansion, copper pricing and totals', async () => {
+  const { syncBoardItems } = await import('@/lib/board-item-service');
+
+  const qNum = await generateNextQuoteNumber();
+  const quote = await prisma.quote.create({
+    data: { quoteNumber: qNum, clientName: 'Catalogue Multi-Select Test', status: 'DRAFT' },
+  });
+
+  const board = await createBoard({
+    quoteId: quote.id,
+    name: 'MSB-CAT-SELECT',
+    type: 'Main Switchboard (MSB)',
+    config: {
+      enclosureType: 'Custom',
+      tierCount: 2,
+      currentRating: '800A',
+      faultRating: '36kA',
+      ctMetering: 'No',
+      meterPanel: 'No',
+      insulationLevel: 'air',
+    },
+  });
+  const cfg = JSON.parse(board.config || '{}');
+
+  // Simulate multi-select catalogue add: 2x MCCB breaker, 2x composite assembly, 3m copper busbar
+  await prisma.item.createMany({
+    data: [
+      {
+        boardId: board.id,
+        category: 'Switchboard',
+        subcategory: 'Circuit Breakers',
+        name: 'LV429630',
+        partNumber: 'LV429630',
+        description: 'NSX100F 100A',
+        quantity: 2,
+        unitPrice: 350,
+        labourHours: 1,
+        cost: 700,
+        productFrame: 'NSX100-250',
+      },
+      {
+        boardId: board.id,
+        category: 'Switchboard',
+        subcategory: 'Assemblies',
+        name: 'COMP-PARENT-1',
+        partNumber: 'COMP-PARENT-1',
+        description: 'Composite Assembly Parent',
+        quantity: 2,
+        unitPrice: 400,
+        labourHours: 1,
+        cost: 800,
+      },
+      {
+        boardId: board.id,
+        category: 'Busbar',
+        subcategory: 'Main Busbar',
+        name: 'BB-800A',
+        partNumber: 'BB-800A',
+        description: '800A Copper Bar',
+        quantity: 3,
+        unitPrice: 225, // 15 kg/m * $15/kg
+        labourHours: 2,
+        cost: 675,
+      },
+    ],
+  });
+
+  await syncBoardItems(board.id, cfg, { forceTiers: false });
+  await AutomationService.runBoardAutomationReconciliation(board.id);
+
+  const items = await prisma.item.findMany({ where: { boardId: board.id } });
+  const byKey = (k: string) => items.find((i) => i.partNumber === k || i.name === k);
+
+  // Verify MCCB dependencies
+  assert.equal(Number(byKey('LV429517')?.quantity), 4, '2x NSX100-250 adds 4 terminal shields');
+  assert.equal(Number(byKey('LV429338T')?.quantity), 2, '2x NSX100-250 adds 2 rotary handles');
+  // Verify composite children
+  assert.equal(Number(byKey('COMP-CHILD-A')?.quantity), 4, '2x COMP-PARENT-1 expands 4x COMP-CHILD-A');
+  assert.equal(Number(byKey('COMP-CHILD-B')?.quantity), 2, '2x COMP-PARENT-1 expands 2x COMP-CHILD-B');
+  // Verify Busbar Insulation created from added 3m copper busbar
+  const ins = byKey('Busbar Insulation');
+  assert.ok(ins, 'Busbar Insulation must be generated after adding copper busbar');
+  assert.ok(Number(ins.unitPrice) > 0, 'Busbar Insulation material cost must be positive');
+
+  // Verify server-side pricing
+  const fullQuote = await prisma.quote.findUnique({
+    where: { id: quote.id },
+    include: { boards: { include: { items: true } } },
+  });
+  const totals = await calculateQuoteTotalsServerSide(fullQuote);
+  assert.ok(totals.grandTotals.sellPriceRounded > 0, 'Quote sell price must be positive');
+  assert.ok(totals.grandTotals.labourHours > 0, 'Quote labour hours must be positive');
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Search,
   Sparkles,
@@ -9,35 +9,54 @@ import {
   Minus,
   Check,
   Loader2,
-  SlidersHorizontal,
-  Info,
+  ChevronRight,
+  ChevronDown,
+  Clock,
+  Layers,
   AlertCircle,
   RotateCcw,
+  SlidersHorizontal,
+  Info,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import ItemSelection from '@/components/QuoteBuilder/ItemSelection';
-import { POWER_METER_DEPENDENCIES } from '@/lib/automation-rules';
+import { useQuote } from '@/context/QuoteContext';
+import { isAutoManaged, isPermanentManualCategory } from '@/lib/system-definitions';
+import { compareItems } from '@/lib/sorting';
+import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
+import { formatSubcategoryLabel } from '@/lib/category-utils';
+import { getDisplayPartNumber } from '@/lib/display-utils';
 import { formatCurrency } from '@/lib/utils';
+import {
+  CATALOG_CATEGORIES,
+  CatalogProduct,
+  MasterCatalogCategory,
+  MCCB_CAPACITIES,
+  MCCB_CONFIG_TYPES,
+  MCCB_ITEM_TYPES,
+  METER_TYPES,
+  MccbFilterState,
+  PowerMeterFilterState,
+  buildCategoryTree,
+  filterAndSortMccbProducts,
+  filterPowerMeterProducts,
+  getAvailableBrands,
+  getDependencyHint,
+  groupSearchResults,
+  isMccbContext,
+  isPowerMeterContext,
+  loadRecentCatalogProducts,
+  normalizeBrandLabel,
+  parseCompositeComponents,
+  recordRecentCatalogProducts,
+} from '@/lib/catalog-selector-utils';
 
-export interface CatalogRow {
-  id: string;
-  partNumber: string;
-  description: string;
-  brand?: string;
-  category: string;
-  subcategory: string;
-  unitPrice: number;
-  labourHours: number;
-  productFrame?: string | null;
-  isCopperPriced?: boolean;
-  totalCopperWeightKgPerMeter?: number | null;
-}
+export type CatalogRow = CatalogProduct;
 
 interface SmartCatalogDrawerProps {
   isOpen: boolean;
   quoteId: string;
   boardId: string;
-  initialCategory?: 'Basics' | 'Switchboard' | 'Busbar';
+  initialCategory?: MasterCatalogCategory;
   initialL1?: string;
   initialL2?: string;
   requirementHint?: string;
@@ -45,24 +64,16 @@ interface SmartCatalogDrawerProps {
   onAddItems: (items: Array<{ item: CatalogRow; qty: number }>) => Promise<void>;
 }
 
-function getDependencyPreview(item: CatalogRow): string | null {
-  const part = (item.partNumber || '').toUpperCase();
-  const desc = (item.description || '').toLowerCase();
-  if (part.startsWith('NSX100') || part.startsWith('NSX160') || part.startsWith('NSX250')) {
-    return 'Auto adds 2 terminal shields and 1 rotary handle (NSX100 to 250)';
-  }
-  if (part.startsWith('NSX400') || part.startsWith('NSX630')) {
-    return 'Auto adds 2 terminal shields and 1 rotary handle (NSX400 to 630)';
-  }
-  const meterDep = (POWER_METER_DEPENDENCIES as Record<string, string>)[part];
-  if (meterDep) {
-    return `Auto adds required meter accessory (${meterDep})`;
-  }
-  if (desc.includes('power meter') || desc.includes('pm5')) {
-    return 'Auto adds digital meter fuses, test link and wiring';
-  }
-  return null;
-}
+const DEFAULT_MCCB_FILTERS: MccbFilterState = {
+  itemType: 'All',
+  capacity: 'All',
+  configType: 'All',
+};
+
+const DEFAULT_METER_FILTERS: PowerMeterFilterState = {
+  brand: 'All',
+  meterType: 'All',
+};
 
 export default function SmartCatalogDrawer({
   isOpen,
@@ -75,88 +86,254 @@ export default function SmartCatalogDrawer({
   onClose,
   onAddItems,
 }: SmartCatalogDrawerProps) {
-  const [mode, setMode] = useState<'guided' | 'filters'>('guided');
-  const [category, setCategory] = useState<'Basics' | 'Switchboard' | 'Busbar'>(initialCategory);
+  const { boards, effectiveSettings, updateBoardConfig } = useQuote();
+
+  // Navigation state
+  const [category, setCategory] = useState<MasterCatalogCategory>(initialCategory);
+  const [showRecent, setShowRecent] = useState(false);
+  const [treeSubcategories, setTreeSubcategories] = useState<string[]>([]);
+  const [treeLoading, setTreeLoading] = useState(false);
+  const [selectedL1, setSelectedL1] = useState<string | null>(null);
+  const [selectedL2, setSelectedL2] = useState<string | null>(null);
+  const [selectedL3, setSelectedL3] = useState<string | null>(null);
+
+  // Search & results state
   const [search, setSearch] = useState('');
-  const [activeGroup, setActiveGroup] = useState<string>('');
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  const [brandFilter, setBrandFilter] = useState<string>('All');
   const [rows, setRows] = useState<CatalogRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
   const [aiSearching, setAiSearching] = useState(false);
+
+  // Specialised filters (only revealed when relevant)
+  const [mccbFilters, setMccbFilters] = useState<MccbFilterState>(DEFAULT_MCCB_FILTERS);
+  const [meterFilters, setMeterFilters] = useState<PowerMeterFilterState>(DEFAULT_METER_FILTERS);
+  const [brandFilter, setBrandFilter] = useState<string>('All');
+  const [showBrandBar, setShowBrandBar] = useState(false);
+
+  // Selection, composite expansion & recently used
   const [selected, setSelected] = useState<Record<string, { item: CatalogRow; qty: number }>>({});
+  const [expandedAssemblies, setExpandedAssemblies] = useState<Record<string, boolean>>({});
+  const [recentProducts, setRecentProducts] = useState<CatalogProduct[]>([]);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const mccbCacheRef = useRef<CatalogRow[] | null>(null);
+
+  const activeBoard = useMemo(
+    () => boards.find((b) => b.id === boardId) || null,
+    [boards, boardId]
+  );
+
+  const activeBoardConfig = useMemo(() => {
+    if (!activeBoard?.config) return {};
+    if (typeof activeBoard.config === 'string') {
+      try {
+        return JSON.parse(activeBoard.config);
+      } catch {
+        return {};
+      }
+    }
+    return activeBoard.config;
+  }, [activeBoard]);
+
+  // Existing quantities on active board keyed by partNumber/name
+  const existingBoardQtyMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of activeBoard?.items || []) {
+      const key = (item.partNumber || item.name || '').trim();
+      if (!key) continue;
+      map.set(key, (map.get(key) || 0) + (Number(item.quantity) || 0));
+    }
+    return map;
+  }, [activeBoard]);
+
+  // Reset modal state on open
+  useEffect(() => {
+    if (!isOpen) return;
+    const loadedRecent = loadRecentCatalogProducts();
+    setRecentProducts(loadedRecent);
+    setCategory(initialCategory || 'Basics');
+    setSelectedL1(initialL1 || null);
+    setSelectedL2(initialL2 || null);
+    setSelectedL3(null);
+    setShowRecent(false);
+    setSearch('');
+    setSelected({});
+    setExpandedAssemblies({});
+    setSummaryOpen(false);
+    setMccbFilters(DEFAULT_MCCB_FILTERS);
+    setMeterFilters(DEFAULT_METER_FILTERS);
+    setBrandFilter('All');
+    setShowBrandBar(false);
+    setErrorMsg(null);
+    mccbCacheRef.current = null;
+  }, [isOpen, initialCategory, initialL1, initialL2]);
+
+  // Keyboard shortcuts: `/` focuses search, `Escape` closes modal
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key === '/') {
+        const el = document.activeElement as HTMLElement | null;
+        if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
+          return;
+        }
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  // Fetch category tree when category changes
+  useEffect(() => {
+    if (!isOpen) return;
+    const controller = new AbortController();
+    setTreeLoading(true);
+    fetch(`/api/catalog?mode=tree&category=${encodeURIComponent(category)}`, {
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: string[]) => {
+        if (!controller.signal.aborted) {
+          setTreeSubcategories(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch((err) => {
+        if (err?.name !== 'AbortError' && !controller.signal.aborted) {
+          setTreeSubcategories([]);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setTreeLoading(false);
+      });
+    return () => controller.abort();
+  }, [isOpen, category]);
+
+  const tree = useMemo(
+    () => buildCategoryTree(treeSubcategories, category),
+    [treeSubcategories, category]
+  );
+
+  // Auto-select first L1 if none selected (so opening any category shows real products immediately)
+  useEffect(() => {
+    if (!isOpen || showRecent || search.trim()) return;
+    if (tree.l1Options.length === 0) return;
+
+    if (!selectedL1 || !tree.l1Options.includes(selectedL1)) {
+      const firstL1 = tree.l1Options[0];
+      setSelectedL1(firstL1);
+      const l2Opts = tree.l2ByL1[firstL1] || [];
+      setSelectedL2(l2Opts[0] || null);
+      setSelectedL3(null);
+      return;
+    }
+
+    const l2Opts = tree.l2ByL1[selectedL1] || [];
+    if (l2Opts.length > 0 && (!selectedL2 || !l2Opts.includes(selectedL2))) {
+      setSelectedL2(l2Opts[0]);
+      setSelectedL3(null);
+    }
+  }, [isOpen, showRecent, search, tree, selectedL1, selectedL2]);
+
+  const isPowerMeter = useMemo(
+    () => !search.trim() && !showRecent && isPowerMeterContext(selectedL1, selectedL2, selectedL3),
+    [search, showRecent, selectedL1, selectedL2, selectedL3]
+  );
+
+  const isMccb = useMemo(
+    () => !search.trim() && !showRecent && isMccbContext(category, selectedL1, selectedL2),
+    [search, showRecent, category, selectedL1, selectedL2]
+  );
+
+  // Fetch products for active search or tree selection
+  const fetchCatalogRows = useCallback(
+    async (signal: AbortSignal) => {
+      const trimmedSearch = search.trim();
+      if (showRecent && !trimmedSearch) {
+        setRows(recentProducts);
+        setLoading(false);
+        setErrorMsg(null);
+        return;
+      }
+
+      const isMccbFetch = !trimmedSearch && isMccbContext(category, selectedL1, selectedL2);
+      if (isMccbFetch && mccbCacheRef.current) {
+        setRows(mccbCacheRef.current);
+        setLoading(false);
+        setErrorMsg(null);
+        return;
+      }
+
+      setLoading(true);
+      setErrorMsg(null);
+
+      try {
+        const params = new URLSearchParams();
+        if (trimmedSearch) {
+          params.set('search', trimmedSearch);
+          params.set('take', '120');
+        } else {
+          params.set('category', category);
+          if (category === 'Switchboard' || category === 'Busbar') {
+            if (selectedL3 && selectedL1 && selectedL2) {
+              params.set('subcategory', `${selectedL1} > ${selectedL2} > ${selectedL3}`);
+            } else if (selectedL2 && selectedL1) {
+              params.set('subcategory', `${selectedL1} > ${selectedL2}`);
+            } else if (selectedL1) {
+              params.set('subcategory', selectedL1);
+            }
+          } else if (selectedL1) {
+            params.set('subcategory', selectedL1);
+          }
+          params.set('take', isMccbFetch ? '1000' : '250');
+        }
+
+        const res = await fetch(`/api/catalog?${params.toString()}`, { signal });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `Catalogue request failed (${res.status})`);
+        }
+
+        const json = await res.json();
+        const rawList: CatalogRow[] = Array.isArray(json) ? json : json.data || json.items || [];
+        const normalized = rawList.map((item) => ({
+          ...item,
+          brand: normalizeBrandLabel(item.brand),
+        }));
+
+        const finalRows = trimmedSearch ? normalized : [...normalized].sort(compareItems as any);
+        if (isMccbFetch) {
+          mccbCacheRef.current = finalRows;
+        }
+        if (!signal.aborted) {
+          setRows(finalRows);
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+        if (!signal.aborted) {
+          setRows([]);
+          setErrorMsg(err?.message || 'Could not load catalogue items. Please retry.');
+        }
+      } finally {
+        if (!signal.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [category, selectedL1, selectedL2, selectedL3, search, showRecent, recentProducts]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
-    setCategory(initialCategory || 'Basics');
-    setSelected({});
-    setSearch('');
-    setBrandFilter('All');
-    setShowAdvancedFilters(false);
-    setErrorMsg(null);
-    const defaultGroup =
-      initialL2 === 'Power Metering'
-        ? 'Meter'
-        : initialL2 === 'MCCB'
-        ? 'NSX'
-        : initialCategory === 'Busbar'
-        ? 'BB-'
-        : '';
-    setActiveGroup(defaultGroup);
-    // Open directly in specialised filters if Power Metering was requested explicitly
-    setMode(initialL2 === 'Power Metering' ? 'filters' : 'guided');
-  }, [isOpen, initialCategory, initialL2]);
-
-  const fetchCatalogRows = useCallback(async (signal: AbortSignal) => {
-    setLoading(true);
-    setErrorMsg(null);
-    const term = (search.trim() || activeGroup).trim();
-
-    try {
-      const params = new URLSearchParams({
-        category,
-        take: '40',
-      });
-      if (term) params.set('search', term);
-      if (brandFilter !== 'All') params.set('brand', brandFilter);
-
-      const timeoutId = setTimeout(() => {
-        if (!signal.aborted) {
-          // Handled via outer AbortController
-        }
-      }, 10000);
-
-      const res = await fetch(`/api/catalog?${params.toString()}`, { signal });
-      clearTimeout(timeoutId);
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || `Catalogue request failed (${res.status})`);
-      }
-
-      const json = await res.json();
-      const list: CatalogRow[] = Array.isArray(json) ? json : json.data || json.items || [];
-      if (!signal.aborted) {
-        setRows(list);
-      }
-    } catch (err: any) {
-      if (err?.name === 'AbortError') return;
-      if (!signal.aborted) {
-        setRows([]);
-        setErrorMsg(err?.message || 'Could not load catalogue items. Please retry.');
-      }
-    } finally {
-      if (!signal.aborted) {
-        setLoading(false);
-      }
-    }
-  }, [category, search, activeGroup, brandFilter]);
-
-  useEffect(() => {
-    if (!isOpen || mode !== 'guided') return;
     const controller = new AbortController();
     const timeout = setTimeout(() => {
       controller.abort();
@@ -166,35 +343,133 @@ export default function SmartCatalogDrawer({
 
     const debounce = setTimeout(() => {
       fetchCatalogRows(controller.signal).finally(() => clearTimeout(timeout));
-    }, 150);
+    }, search.trim() ? 180 : 40);
 
     return () => {
       clearTimeout(debounce);
       clearTimeout(timeout);
       controller.abort();
-      setLoading(false);
     };
-  }, [isOpen, mode, fetchCatalogRows, retryToken]);
+  }, [isOpen, fetchCatalogRows, retryToken, search]);
+
+  const availableBrands = useMemo(() => getAvailableBrands(rows), [rows]);
+
+  // Apply specialised filters only when active context matches
+  const visibleRows = useMemo(() => {
+    if (showRecent && !search.trim()) return recentProducts;
+    if (search.trim()) {
+      if (brandFilter !== 'All') {
+        return rows.filter((r) => normalizeBrandLabel(r.brand) === brandFilter);
+      }
+      return rows;
+    }
+    if (isMccb) {
+      return filterAndSortMccbProducts(rows, mccbFilters);
+    }
+    if (isPowerMeter) {
+      return filterPowerMeterProducts(rows, meterFilters);
+    }
+    if (brandFilter !== 'All') {
+      return rows.filter((r) => normalizeBrandLabel(r.brand) === brandFilter);
+    }
+    return rows;
+  }, [rows, recentProducts, showRecent, search, isMccb, isPowerMeter, mccbFilters, meterFilters, brandFilter]);
+
+  const groupedSearch = useMemo(
+    () => (search.trim() ? groupSearchResults(visibleRows, search) : null),
+    [visibleRows, search]
+  );
+
+  // Helpers for live pricing (copper-aware)
+  const getEffectiveUnitPrice = useCallback(
+    (item: CatalogRow): number => {
+      if (item.isCopperPriced && item.totalCopperWeightKgPerMeter) {
+        return computeBusbarPrice({
+          copperWeightKgPerMeter: item.totalCopperWeightKgPerMeter,
+          isCopperPriced: true,
+          length: 1,
+          copperPricePerKg: effectiveSettings.copperPricePerKg,
+        }).unitPrice;
+      }
+      return Number(item.unitPrice) || 0;
+    },
+    [effectiveSettings.copperPricePerKg]
+  );
+
+  const selectedEntries = useMemo(() => Object.values(selected), [selected]);
+  const totalSelectedUnits = useMemo(
+    () => selectedEntries.reduce((sum, entry) => sum + entry.qty, 0),
+    [selectedEntries]
+  );
+  const selectedSubtotal = useMemo(
+    () =>
+      selectedEntries.reduce(
+        (sum, entry) => sum + getEffectiveUnitPrice(entry.item) * entry.qty,
+        0
+      ),
+    [selectedEntries, getEffectiveUnitPrice]
+  );
 
   if (!isOpen) return null;
 
+  const isRowLocked = (item: CatalogRow) => {
+    const manual = isPermanentManualCategory(item.category, item.subcategory);
+    return !manual && isAutoManaged(item.partNumber);
+  };
+
   const toggleSelect = (item: CatalogRow) => {
+    if (isRowLocked(item)) {
+      toast.info('This item is managed automatically from Board Setup.');
+      return;
+    }
     setSelected((prev) => {
       const next = { ...prev };
-      if (next[item.id]) delete next[item.id];
-      else next[item.id] = { item, qty: 1 };
+      if (next[item.id]) {
+        delete next[item.id];
+      } else {
+        next[item.id] = { item, qty: 1 };
+      }
       return next;
     });
   };
 
-  const setSelectedQty = (itemId: string, qty: number) => {
-    const safe = Math.max(1, qty);
-    setSelected((prev) => (prev[itemId] ? { ...prev, [itemId]: { ...prev[itemId], qty: safe } } : prev));
+  const setItemQty = (item: CatalogRow, nextQty: number) => {
+    if (isRowLocked(item)) {
+      toast.info('This item is managed automatically from Board Setup.');
+      return;
+    }
+    if (nextQty <= 0) {
+      setSelected((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      return;
+    }
+    setSelected((prev) => ({
+      ...prev,
+      [item.id]: { item, qty: nextQty },
+    }));
+  };
+
+  const handleCategorySwitch = (nextCat: MasterCatalogCategory) => {
+    setCategory(nextCat);
+    setShowRecent(false);
+    setSelectedL1(null);
+    setSelectedL2(null);
+    setSelectedL3(null);
+    setSearch('');
+    setMccbFilters(DEFAULT_MCCB_FILTERS);
+    setMeterFilters(DEFAULT_METER_FILTERS);
+    setBrandFilter('All');
+    setShowBrandBar(false);
+    mccbCacheRef.current = null;
   };
 
   const handleAiSearch = async () => {
-    if (!search.trim()) {
-      toast.info('Describe what you need, then select AI Search');
+    const q = search.trim();
+    if (!q) {
+      toast.info('Enter a description or rating, then choose AI Search.');
       return;
     }
     setAiSearching(true);
@@ -206,7 +481,7 @@ export default function SmartCatalogDrawer({
         body: JSON.stringify({
           quoteId,
           boardId,
-          prompt: search.trim(),
+          prompt: q,
           intent: 'extract_spec',
         }),
       });
@@ -218,31 +493,41 @@ export default function SmartCatalogDrawer({
             id: g.id,
             partNumber: g.partNumber,
             description: g.description,
+            brand: normalizeBrandLabel(g.brand),
             category: g.category,
             subcategory: g.subcategory,
             unitPrice: g.unitPrice,
             labourHours: g.labourHours,
+            components: g.components,
           }))
         );
-        toast.success(`Found ${data.groundedCatalogSuggestions.length} matching catalogue items`);
+        toast.success(`Found ${data.groundedCatalogSuggestions.length} matching products`);
         return;
       }
       toast.info('Showing standard catalogue search results');
     } catch {
-      toast.error('AI search unavailable right now');
+      toast.error('AI search is unavailable right now');
     } finally {
       setAiSearching(false);
     }
   };
 
-  const selectedEntries = Object.values(selected);
-
   const handleConfirmAdd = async () => {
     if (selectedEntries.length === 0 || saving) return;
     setSaving(true);
     try {
-      await onAddItems(selectedEntries);
+      const normalizedEntries = selectedEntries.map(({ item, qty }) => {
+        const unitPrice = getEffectiveUnitPrice(item);
+        return {
+          item: { ...item, unitPrice },
+          qty,
+        };
+      });
+      await onAddItems(normalizedEntries);
+      const updatedRecent = recordRecentCatalogProducts(selectedEntries.map((e) => e.item));
+      setRecentProducts(updatedRecent);
       setSelected({});
+      setSummaryOpen(false);
       onClose();
     } catch (err: any) {
       toast.error(err?.message || 'Could not add selected items');
@@ -251,205 +536,711 @@ export default function SmartCatalogDrawer({
     }
   };
 
-  // Familiar groupings aligned with Chadwick's Excel tender tool (Basic, CBs, Special CBs, Switches, Misc, Busbars)
-  const groupChips =
-    category === 'Basics'
-      ? [
-          { label: 'All Basics', value: '' },
-          { label: 'Enclosures', value: 'TIER' },
-          { label: 'Busbar Supports', value: 'Cleat' },
-          { label: 'Testing and Delivery', value: 'MISC' },
-        ]
-      : category === 'Switchboard'
-      ? [
-          { label: 'All Switchgear', value: '' },
-          { label: 'CBs (MCCB)', value: 'NSX' },
-          { label: 'Special CBs (ACB / ATS)', value: 'ATS' },
-          { label: 'Switches', value: 'Switch' },
-          { label: 'Power Metering', value: 'Meter' },
-          { label: 'Misc and Control', value: 'Relay' },
-        ]
-      : [
-          { label: 'All Busbars', value: '' },
-          { label: 'Main Copper', value: 'BB-' },
-          { label: 'Insulation', value: 'Insul' },
-          { label: 'Supports', value: 'Cleat' },
-        ];
+  const hasActiveMccbFilter =
+    mccbFilters.itemType !== 'All' ||
+    mccbFilters.capacity !== 'All' ||
+    mccbFilters.configType !== 'All';
 
-  const uniqueBrands = Array.from(new Set(rows.map((r) => r.brand).filter(Boolean) as string[])).slice(0, 6);
+  const hasActiveMeterFilter =
+    meterFilters.brand !== 'All' || meterFilters.meterType !== 'All';
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="fixed inset-0 bg-slate-900/30" onClick={onClose} />
-      <aside
-        aria-label="Catalogue selection"
-        className="relative w-[860px] max-w-[95vw] h-screen bg-white shadow-2xl flex flex-col z-10 font-sans"
+  const renderProductRow = (item: CatalogRow) => {
+    const sel = selected[item.id];
+    const isSelected = Boolean(sel);
+    const locked = isRowLocked(item);
+    const onBoardQty = existingBoardQtyMap.get((item.partNumber || item.description || '').trim()) || 0;
+    const unitPrice = getEffectiveUnitPrice(item);
+    const comps = parseCompositeComponents(item.components);
+    const isExpanded = Boolean(expandedAssemblies[item.id]);
+    const depHint = getDependencyHint(item);
+    const displayPart = item.partNumber ? getDisplayPartNumber(item.partNumber) : '';
+
+    return (
+      <div
+        key={item.id}
+        className={`border-b border-slate-100 transition-colors ${
+          isSelected ? 'bg-slate-50' : 'bg-white hover:bg-slate-50/70'
+        }`}
       >
-        {/* Fixed Header */}
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <h2 className="text-sm font-semibold text-slate-900 truncate">
-              {requirementHint ? `Add to ${requirementHint}` : 'Catalogue'}
-            </h2>
-            <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-              <button
-                onClick={() => setMode('guided')}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium ${
-                  mode === 'guided'
-                    ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Quick Select
-              </button>
-              <button
-                onClick={() => setMode('filters')}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium ${
-                  mode === 'filters'
-                    ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <SlidersHorizontal className="w-3 h-3" />
-                <span>Specialised Filters</span>
-              </button>
+        <div className="px-4 py-2.5 flex items-center gap-3">
+          {/* Checkbox */}
+          <button
+            type="button"
+            onClick={() => toggleSelect(item)}
+            disabled={locked}
+            aria-label={isSelected ? `Deselect ${item.description}` : `Select ${item.description}`}
+            className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+              locked
+                ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                : isSelected
+                ? 'bg-slate-900 border-slate-900 text-white'
+                : 'border-slate-300 bg-white hover:border-slate-500'
+            }`}
+          >
+            {isSelected && <Check className="w-3 h-3" />}
+          </button>
+
+          {/* Product details */}
+          <div
+            className="flex-1 min-w-0 cursor-pointer"
+            onClick={() => toggleSelect(item)}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[13px] font-medium text-slate-900 truncate" title={item.description}>
+                {item.description}
+              </span>
+              {onBoardQty > 0 && (
+                <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded shrink-0 tabular-nums">
+                  {onBoardQty} on board
+                </span>
+              )}
+              {locked && (
+                <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                  Auto
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
+              {displayPart && <span className="font-medium text-slate-700 tabular-nums">{displayPart}</span>}
+              {item.brand && <span>· {item.brand}</span>}
+              {item.subcategory && (
+                <span className="truncate max-w-[260px]" title={item.subcategory}>
+                  · {formatSubcategoryLabel(item.subcategory, item.category)}
+                </span>
+              )}
+              {item.isCopperPriced && <span className="text-amber-700 font-medium">· Copper rate</span>}
+              {item.supplierMeta?.stockStatus && (
+                <span className="text-slate-600">· {item.supplierMeta.stockStatus}</span>
+              )}
+            </div>
+
+            {(depHint || comps.length > 0) && (
+              <div className="flex items-center gap-3 mt-1">
+                {depHint && (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                    <Info className="w-3 h-3 shrink-0 text-slate-400" />
+                    <span>{depHint}</span>
+                  </span>
+                )}
+                {comps.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setExpandedAssemblies((prev) => ({
+                        ...prev,
+                        [item.id]: !prev[item.id],
+                      }));
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 hover:text-slate-900 underline underline-offset-2"
+                  >
+                    <Layers className="w-3 h-3" />
+                    <span>
+                      {isExpanded
+                        ? 'Hide components'
+                        : `View ${comps.length} component${comps.length === 1 ? '' : 's'}`}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Price & Labour */}
+          <div className="text-right shrink-0 w-24 tabular-nums">
+            <div className="text-[13px] font-semibold text-slate-900">
+              {formatCurrency(unitPrice)}
+              {item.isCopperPriced ? <span className="text-[11px] font-normal text-slate-500">/m</span> : null}
+            </div>
+            <div className="text-[11px] text-slate-500">
+              {Number(item.labourHours) > 0 ? `${Number(item.labourHours)}h labour` : 'No labour'}
             </div>
           </div>
+
+          {/* Quantity Controls (- / editable input / +) */}
+          <div className="shrink-0 w-24 flex justify-end" onClick={(e) => e.stopPropagation()}>
+            {locked ? (
+              <span className="text-[11px] text-slate-400">Board Setup</span>
+            ) : isSelected ? (
+              <div className="inline-flex items-center border border-slate-300 rounded-md bg-white overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setItemQty(item, sel.qty - 1)}
+                  className="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-100"
+                  aria-label={`Decrease quantity for ${item.description}`}
+                >
+                  <Minus className="w-3 h-3" />
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  step="any"
+                  value={sel.qty}
+                  onChange={(e) => {
+                    const parsed = parseFloat(e.target.value);
+                    if (!Number.isNaN(parsed) && parsed > 0) {
+                      setItemQty(item, parsed);
+                    }
+                  }}
+                  aria-label={`Quantity for ${item.description}`}
+                  className="w-10 h-7 text-center text-xs font-semibold text-slate-900 tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setItemQty(item, sel.qty + 1)}
+                  className="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-100"
+                  aria-label={`Increase quantity for ${item.description}`}
+                >
+                  <Plus className="w-3 h-3" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setItemQty(item, 1)}
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-100"
+              >
+                <Plus className="w-3 h-3" />
+                <span>Select</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Expandable Composite Assembly Component Breakdown */}
+        {comps.length > 0 && isExpanded && (
+          <div className="mx-11 mb-2.5 px-3 py-2 rounded-md bg-slate-50 border border-slate-200/80">
+            <div className="text-[11px] font-medium text-slate-600 mb-1">
+              Assembly components (added automatically when selected)
+            </div>
+            <ul className="space-y-1">
+              {comps.map((comp) => (
+                <li
+                  key={comp.partNumber}
+                  className="flex items-center justify-between text-xs text-slate-700 tabular-nums"
+                >
+                  <span className="truncate">
+                    <span className="font-medium text-slate-900">{comp.partNumber}</span>
+                    {comp.description ? ` — ${comp.description}` : ''}
+                  </span>
+                  <span className="text-slate-500 shrink-0 ml-3">
+                    {sel ? `${comp.quantity * sel.qty} total` : `${comp.quantity} per unit`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderSearchGroups = () => {
+    if (!groupedSearch) return null;
+    const sections: Array<{ title: string; items: CatalogRow[] }> = [
+      { title: 'Best matches', items: groupedSearch.topHits },
+      { title: 'Basics', items: groupedSearch.basics },
+      { title: 'Switchgear', items: groupedSearch.switchgear },
+      { title: 'Busbar', items: groupedSearch.busbar },
+      { title: 'Other', items: groupedSearch.other },
+    ].filter((s) => s.items.length > 0);
+
+    return sections.map((section) => (
+      <div key={section.title}>
+        <div className="sticky top-0 z-10 px-4 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <span className="text-xs font-semibold text-slate-700">{section.title}</span>
+          <span className="text-[11px] text-slate-500 tabular-nums">{section.items.length}</span>
+        </div>
+        {section.items.map(renderProductRow)}
+      </div>
+    ));
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 font-sans"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Catalogue selector"
+    >
+      <div className="fixed inset-0 bg-slate-900/40" onClick={onClose} />
+
+      {/* Consistent Fixed Modal Dimensions Across All Categories & Loading States */}
+      <div className="relative z-10 w-[1040px] max-w-[96vw] h-[82vh] min-h-[580px] max-h-[820px] bg-white rounded-xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+        {/* Top Header + Search */}
+        <header className="px-5 py-3.5 border-b border-slate-200 flex items-center gap-3 shrink-0 bg-white">
+          <div className="min-w-[160px] max-w-[240px]">
+            <h2 className="text-sm font-semibold text-slate-900 truncate">
+              {requirementHint ? `Add to ${requirementHint}` : 'Add from catalogue'}
+            </h2>
+          </div>
+
+          <div className="flex-1 flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  if (e.target.value.trim()) setShowRecent(false);
+                }}
+                placeholder="Search by part number or description (press / to focus)..."
+                className="w-full h-9 pl-9 pr-8 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={aiSearching}
+              onClick={handleAiSearch}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 shrink-0"
+            >
+              {aiSearching ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5" />
+              )}
+              <span>AI Search</span>
+            </button>
+          </div>
+
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             aria-label="Close catalogue"
+            className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
-        </div>
+        </header>
 
-        {mode === 'filters' ? (
-          <div className="flex-1 min-h-0 overflow-hidden">
-            <ItemSelection
-              onClose={onClose}
-              initialCategory={category}
-              initialL1={initialL1}
-              initialL2={initialL2}
-            />
-          </div>
-        ) : (
-          <>
-            {/* Fixed Search + Category Order (Basics, Switchgear, Busbar) + Progressive Groupings */}
-            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 space-y-3 shrink-0">
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleAiSearch();
-                    }}
-                    placeholder="Search part number, description, or rating..."
-                    className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-slate-900"
-                  />
-                </div>
-                <button
-                  disabled={aiSearching}
-                  onClick={handleAiSearch}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50"
-                >
-                  {aiSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  <span>AI Search</span>
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {/* Exact Category Order: Basics, Switchgear, Busbar */}
-                <div className="inline-flex bg-white p-0.5 rounded-lg border border-slate-200">
-                  {[
-                    { id: 'Basics' as const, label: 'Basics' },
-                    { id: 'Switchboard' as const, label: 'Switchgear' },
-                    { id: 'Busbar' as const, label: 'Busbar' },
-                  ].map((c) => (
+        {/* Main 2-Pane Body */}
+        <div className="flex-1 min-h-0 flex overflow-hidden">
+          {/* Left Category & Subcategory Rail */}
+          <aside className="w-60 shrink-0 border-r border-slate-200 bg-slate-50/70 flex flex-col overflow-hidden">
+            {/* Exact Category Order: Basics, Switchgear, Busbar */}
+            <div className="p-2.5 border-b border-slate-200">
+              <div className="grid grid-cols-3 gap-1 bg-slate-200/70 p-0.5 rounded-lg">
+                {CATALOG_CATEGORIES.map((c) => {
+                  const active = !showRecent && category === c.id;
+                  return (
                     <button
                       key={c.id}
-                      onClick={() => {
-                        setCategory(c.id);
-                        setActiveGroup('');
-                        setBrandFilter('All');
-                      }}
-                      className={`px-3 py-1 rounded-md text-xs font-medium ${
-                        category === c.id
-                          ? 'bg-slate-900 text-white font-semibold'
+                      type="button"
+                      onClick={() => handleCategorySwitch(c.id)}
+                      className={`py-1.5 rounded-md text-xs font-medium transition-colors ${
+                        active
+                          ? 'bg-white text-slate-900 shadow-xs font-semibold'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       {c.label}
                     </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {groupChips.map((g) => (
-                    <button
-                      key={g.label}
-                      onClick={() => {
-                        setSearch('');
-                        setActiveGroup(g.value);
-                      }}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${
-                        activeGroup === g.value && !search
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      {g.label}
-                    </button>
-                  ))}
-
-                  {uniqueBrands.length > 1 && (
-                    <button
-                      onClick={() => setShowAdvancedFilters((v) => !v)}
-                      className="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:bg-slate-200/70"
-                    >
-                      {showAdvancedFilters ? 'Hide Brand' : 'Filter Brand'}
-                    </button>
-                  )}
-                </div>
+                  );
+                })}
               </div>
-
-              {/* Progressive Disclosure: Brand Filter Only When Requested */}
-              {showAdvancedFilters && uniqueBrands.length > 1 && (
-                <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-slate-200">
-                  <span className="text-[11px] font-medium text-slate-500 mr-1">Brand:</span>
-                  {['All', ...uniqueBrands].map((b) => (
-                    <button
-                      key={b}
-                      onClick={() => setBrandFilter(b)}
-                      className={`px-2.5 py-0.5 rounded-md text-xs font-medium border ${
-                        brandFilter === b
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      {b}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
 
-            {/* Consistent Scrollable Results Area */}
-            <div className="flex-1 min-h-0 overflow-y-auto px-5 divide-y divide-slate-100">
+            {/* Recently Used + Clean Vertical Category Tree */}
+            <nav aria-label="Catalogue categories" className="flex-1 overflow-y-auto p-2 space-y-1">
+              {recentProducts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowRecent(true);
+                    setSearch('');
+                  }}
+                  className={`w-full px-2.5 py-2 rounded-lg text-left text-xs font-medium flex items-center justify-between transition-colors ${
+                    showRecent && !search.trim()
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-700 hover:bg-slate-200/60'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>Recently used</span>
+                  </span>
+                  <span className="text-[11px] opacity-80 tabular-nums">{recentProducts.length}</span>
+                </button>
+              )}
+
+              {treeLoading ? (
+                <div className="p-2 space-y-2">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="h-7 rounded-md bg-slate-200/70 animate-pulse" />
+                  ))}
+                </div>
+              ) : (
+                tree.l1Options.map((l1) => {
+                  const l2Opts = tree.l2ByL1[l1] || [];
+                  const isL1Active = !showRecent && !search.trim() && selectedL1 === l1;
+                  return (
+                    <div key={l1} className="space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowRecent(false);
+                          setSearch('');
+                          setSelectedL1(l1);
+                          setSelectedL2(l2Opts[0] || null);
+                          setSelectedL3(null);
+                          setMccbFilters(DEFAULT_MCCB_FILTERS);
+                          setMeterFilters(DEFAULT_METER_FILTERS);
+                          setBrandFilter('All');
+                        }}
+                        className={`w-full px-2.5 py-2 rounded-lg text-left text-xs font-medium flex items-center justify-between transition-colors ${
+                          isL1Active && l2Opts.length === 0
+                            ? 'bg-slate-900 text-white'
+                            : isL1Active
+                            ? 'bg-white text-slate-900 font-semibold border border-slate-200'
+                            : 'text-slate-700 hover:bg-slate-200/60'
+                        }`}
+                      >
+                        <span className="truncate">{l1}</span>
+                        {l2Opts.length > 0 &&
+                          (isL1Active ? (
+                            <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                          ) : (
+                            <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                          ))}
+                      </button>
+
+                      {isL1Active && l2Opts.length > 0 && (
+                        <div className="pl-3 space-y-0.5">
+                          {l2Opts.map((l2) => {
+                            const l3Opts = tree.l3ByL1L2[`${l1} > ${l2}`] || [];
+                            const isL2Active = selectedL2 === l2;
+                            const showL3Children =
+                              isL2Active &&
+                              l3Opts.length > 0 &&
+                              l1 !== 'Miscellaneous' &&
+                              l2 !== 'MCCB';
+
+                            return (
+                              <div key={l2} className="space-y-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedL2(l2);
+                                    setSelectedL3(null);
+                                    setMccbFilters(DEFAULT_MCCB_FILTERS);
+                                    setMeterFilters(DEFAULT_METER_FILTERS);
+                                    setBrandFilter('All');
+                                  }}
+                                  className={`w-full px-2.5 py-1.5 rounded-md text-left text-xs transition-colors flex items-center justify-between ${
+                                    isL2Active && !selectedL3
+                                      ? 'bg-slate-900 text-white font-medium'
+                                      : isL2Active
+                                      ? 'text-slate-900 font-semibold bg-slate-200/60'
+                                      : 'text-slate-600 hover:bg-slate-200/50 hover:text-slate-900'
+                                  }`}
+                                >
+                                  <span className="truncate">{l2}</span>
+                                </button>
+
+                                {showL3Children && (
+                                  <div className="pl-3 space-y-0.5">
+                                    {l3Opts.map((l3) => (
+                                      <button
+                                        key={l3}
+                                        type="button"
+                                        onClick={() => setSelectedL3(l3)}
+                                        className={`w-full px-2 py-1 rounded text-left text-[11px] truncate transition-colors ${
+                                          selectedL3 === l3
+                                            ? 'bg-slate-900 text-white font-medium'
+                                            : 'text-slate-600 hover:bg-slate-200/50 hover:text-slate-900'
+                                        }`}
+                                      >
+                                        {l3}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </nav>
+          </aside>
+
+          {/* Right Product List + Contextual Specialised Filters */}
+          <section className="flex-1 min-w-0 flex flex-col overflow-hidden bg-white">
+            {/* Context Bar (Current location + result count + optional brand filter toggle) */}
+            <div className="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
+              <div className="text-xs text-slate-600 truncate">
+                {search.trim() ? (
+                  <span>
+                    Search results for <strong className="text-slate-900">&ldquo;{search.trim()}&rdquo;</strong>
+                  </span>
+                ) : showRecent ? (
+                  <strong className="text-slate-900">Recently used products</strong>
+                ) : (
+                  <span className="font-medium text-slate-900">
+                    {[
+                      CATALOG_CATEGORIES.find((c) => c.id === category)?.label,
+                      selectedL1,
+                      selectedL2,
+                      selectedL3,
+                    ]
+                      .filter(Boolean)
+                      .join(' / ')}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3 shrink-0">
+                {!loading && (
+                  <span className="text-xs text-slate-500 tabular-nums">
+                    {visibleRows.length} product{visibleRows.length === 1 ? '' : 's'}
+                  </span>
+                )}
+                {!isPowerMeter && !isMccb && availableBrands.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowBrandBar((v) => !v)}
+                    className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md border transition-colors ${
+                      showBrandBar || brandFilter !== 'All'
+                        ? 'border-slate-900 text-slate-900 bg-slate-100'
+                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3 h-3" />
+                    <span>{brandFilter === 'All' ? 'Brand' : brandFilter}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Progressive Brand Filter Bar (Only when explicitly toggled on generic lists) */}
+            {showBrandBar && !isPowerMeter && !isMccb && availableBrands.length > 1 && (
+              <div className="px-4 py-2 border-b border-slate-200 bg-slate-50 flex items-center gap-2 shrink-0">
+                <label className="text-xs font-medium text-slate-600" htmlFor="generic-brand-filter">
+                  Brand
+                </label>
+                <select
+                  id="generic-brand-filter"
+                  value={brandFilter}
+                  onChange={(e) => setBrandFilter(e.target.value)}
+                  className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                >
+                  <option value="All">All brands</option>
+                  {availableBrands.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+                {brandFilter !== 'All' && (
+                  <button
+                    type="button"
+                    onClick={() => setBrandFilter('All')}
+                    className="text-xs text-slate-600 hover:text-slate-900 underline"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Specialised Filter Bar 1: Power Metering (Revealed ONLY in Power Metering) */}
+            {isPowerMeter && (
+              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center gap-4 shrink-0">
+                <div className="flex items-center gap-2">
+                  <label htmlFor="meter-brand-select" className="text-xs font-medium text-slate-600">
+                    Brand
+                  </label>
+                  <select
+                    id="meter-brand-select"
+                    value={meterFilters.brand}
+                    onChange={(e) =>
+                      setMeterFilters((prev) => ({ ...prev, brand: e.target.value }))
+                    }
+                    className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                  >
+                    <option value="All">All brands</option>
+                    {availableBrands.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label htmlFor="meter-type-select" className="text-xs font-medium text-slate-600">
+                    Meter type
+                  </label>
+                  <select
+                    id="meter-type-select"
+                    value={meterFilters.meterType}
+                    onChange={(e) =>
+                      setMeterFilters((prev) => ({
+                        ...prev,
+                        meterType: e.target.value as PowerMeterFilterState['meterType'],
+                      }))
+                    }
+                    className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                  >
+                    {METER_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t === 'All' ? 'All types' : t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {hasActiveMeterFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setMeterFilters(DEFAULT_METER_FILTERS)}
+                    className="text-xs font-medium text-slate-600 hover:text-slate-900 underline ml-auto"
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Specialised Filter Bar 2: MCCB (Revealed ONLY in Circuit Breakers > MCCB) */}
+            {isMccb && (
+              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center gap-4 shrink-0">
+                <div className="flex items-center gap-2">
+                  <label htmlFor="mccb-item-type" className="text-xs font-medium text-slate-600">
+                    Type
+                  </label>
+                  <select
+                    id="mccb-item-type"
+                    value={mccbFilters.itemType}
+                    onChange={(e) =>
+                      setMccbFilters((prev) => ({
+                        ...prev,
+                        itemType: e.target.value as MccbFilterState['itemType'],
+                      }))
+                    }
+                    className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                  >
+                    {MCCB_ITEM_TYPES.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label htmlFor="mccb-capacity" className="text-xs font-medium text-slate-600">
+                    Breaking capacity
+                  </label>
+                  <select
+                    id="mccb-capacity"
+                    value={mccbFilters.capacity}
+                    onChange={(e) =>
+                      setMccbFilters((prev) => ({ ...prev, capacity: e.target.value }))
+                    }
+                    className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                  >
+                    {MCCB_CAPACITIES.map((cap) => (
+                      <option key={cap} value={cap === 'All' ? 'All' : cap.toUpperCase()}>
+                        {cap === 'All' ? 'All ratings' : cap}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label htmlFor="mccb-config" className="text-xs font-medium text-slate-600">
+                    Configuration
+                  </label>
+                  <select
+                    id="mccb-config"
+                    value={mccbFilters.configType}
+                    onChange={(e) =>
+                      setMccbFilters((prev) => ({
+                        ...prev,
+                        configType: e.target.value as MccbFilterState['configType'],
+                      }))
+                    }
+                    className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                  >
+                    {MCCB_CONFIG_TYPES.map((cfg) => (
+                      <option key={cfg.value} value={cfg.value}>
+                        {cfg.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {hasActiveMccbFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setMccbFilters(DEFAULT_MCCB_FILTERS)}
+                    className="text-xs font-medium text-slate-600 hover:text-slate-900 underline ml-auto"
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Specialised Busbar Control: Busbar Insulation (Revealed ONLY in Busbar category) */}
+            {category === 'Busbar' && !search.trim() && !showRecent && activeBoard && (
+              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-4 shrink-0">
+                <div className="text-xs text-slate-700">
+                  <span className="font-semibold text-slate-900">Busbar insulation</span>
+                  <span className="text-slate-500 ml-2">
+                    Applies to all copper busbars on {activeBoard.name}
+                  </span>
+                </div>
+                <select
+                  aria-label="Busbar insulation"
+                  value={activeBoardConfig.insulationLevel || 'air'}
+                  onChange={(e) => {
+                    updateBoardConfig(activeBoard.id, {
+                      ...activeBoardConfig,
+                      insulationLevel: e.target.value,
+                    });
+                  }}
+                  className="h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-900"
+                >
+                  <option value="none">None</option>
+                  <option value="air">Air Insulated (0.25)</option>
+                  <option value="fully">Fully Insulated (1.0)</option>
+                </select>
+              </div>
+            )}
+
+            {/* Scrollable Results List */}
+            <div className="flex-1 min-h-0 overflow-y-auto">
               {loading ? (
-                <div className="py-4 space-y-3">
-                  {Array.from({ length: 6 }).map((_, idx) => (
-                    <div key={idx} className="h-14 rounded-lg bg-slate-100 animate-pulse" />
+                <div className="p-4 space-y-2.5">
+                  {Array.from({ length: 8 }).map((_, idx) => (
+                    <div key={idx} className="h-12 rounded-lg bg-slate-100 animate-pulse" />
                   ))}
                 </div>
               ) : errorMsg ? (
-                <div className="py-16 text-center space-y-3">
-                  <AlertCircle className="w-6 h-6 text-amber-600 mx-auto" />
-                  <p className="text-xs font-medium text-slate-800">{errorMsg}</p>
+                <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-3">
+                  <AlertCircle className="w-6 h-6 text-amber-600" />
+                  <p className="text-xs text-slate-700 max-w-sm">{errorMsg}</p>
                   <button
+                    type="button"
                     onClick={() => setRetryToken((t) => t + 1)}
                     className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
                   >
@@ -457,127 +1248,110 @@ export default function SmartCatalogDrawer({
                     <span>Retry</span>
                   </button>
                 </div>
-              ) : rows.length === 0 ? (
-                <div className="py-16 text-center space-y-2">
-                  <p className="text-xs font-medium text-slate-700">No matching catalogue items.</p>
-                  <button
-                    onClick={() => setMode('filters')}
-                    className="text-xs font-semibold text-blue-700 hover:underline"
-                  >
-                    Open Specialised Filters
-                  </button>
+              ) : visibleRows.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-2">
+                  <p className="text-sm font-medium text-slate-700">No matching products</p>
+                  <p className="text-xs text-slate-500 max-w-sm">
+                    {search.trim()
+                      ? 'Try a different part number or description, or use AI Search.'
+                      : 'Try clearing a filter or choosing another subcategory.'}
+                  </p>
                 </div>
+              ) : search.trim() ? (
+                renderSearchGroups()
               ) : (
-                rows.map((item) => {
-                  const sel = selected[item.id];
-                  const dep = getDependencyPreview(item);
-                  return (
-                    <div
-                      key={item.id}
-                      className={`py-3 flex items-center justify-between gap-4 ${
-                        sel ? 'bg-blue-50/40 -mx-5 px-5' : ''
-                      }`}
-                    >
-                      <div className="flex items-start gap-3 min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => toggleSelect(item)}
-                          className={`mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0 ${
-                            sel
-                              ? 'bg-slate-900 border-slate-900 text-white'
-                              : 'bg-white border-slate-300 hover:border-slate-500'
-                          }`}
-                          aria-label={`Select ${item.description}`}
-                        >
-                          {sel && <Check className="w-3.5 h-3.5" />}
-                        </button>
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-slate-900 truncate">
-                            {item.description}
-                          </div>
-                          <div className="text-[11.5px] text-slate-600 tabular-nums mt-0.5">
-                            {item.partNumber} {item.brand ? `· ${item.brand}` : ''} ·{' '}
-                            {formatCurrency(item.unitPrice)} · {item.labourHours}h
-                          </div>
-                          {dep && (
-                            <div className="mt-1 inline-flex items-center gap-1 text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
-                              <Info className="w-3 h-3 text-slate-500 shrink-0" />
-                              <span>{dep}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {sel ? (
-                        <div className="inline-flex items-center border border-slate-300 rounded-md bg-white shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedQty(item.id, sel.qty - 1)}
-                            className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100"
-                            aria-label="Decrease quantity"
-                          >
-                            <Minus className="w-3 h-3" />
-                          </button>
-                          <input
-                            type="number"
-                            min="1"
-                            value={sel.qty}
-                            onChange={(e) => setSelectedQty(item.id, parseInt(e.target.value, 10) || 1)}
-                            className="w-10 h-7 text-center text-xs font-semibold tabular-nums border-x border-slate-200 focus:outline-none"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setSelectedQty(item.id, sel.qty + 1)}
-                            className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100"
-                            aria-label="Increase quantity"
-                          >
-                            <Plus className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => toggleSelect(item)}
-                          className="h-7 px-3 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50 shrink-0"
-                        >
-                          Select
-                        </button>
-                      )}
-                    </div>
-                  );
-                })
+                visibleRows.map(renderProductRow)
               )}
             </div>
+          </section>
+        </div>
 
-            {/* Fixed Footer */}
-            <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
-              <div className="text-xs text-slate-600 tabular-nums">
-                {selectedEntries.length === 0
-                  ? 'Select products to add to this board'
-                  : `${selectedEntries.length} product${selectedEntries.length === 1 ? '' : 's'} selected`}
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={onClose}
-                  className="h-8 px-3 rounded-md text-xs font-medium text-slate-600 hover:bg-slate-200/60"
+        {/* Expandable Selection Summary Strip */}
+        {summaryOpen && selectedEntries.length > 0 && (
+          <div className="border-t border-slate-200 bg-slate-50 px-5 py-2.5 max-h-36 overflow-y-auto shrink-0">
+            <div className="space-y-1.5">
+              {selectedEntries.map(({ item, qty }) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-3 text-xs text-slate-700"
                 >
-                  Cancel
-                </button>
-                <button
-                  disabled={selectedEntries.length === 0 || saving}
-                  onClick={handleConfirmAdd}
-                  className="inline-flex items-center gap-1.5 h-8 px-4 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-40"
-                >
-                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                  <span>
-                    Add {selectedEntries.length > 0 ? `${selectedEntries.length} Selected` : 'Selected'}
+                  <span className="truncate">
+                    <strong className="text-slate-900 tabular-nums">{qty} ×</strong>{' '}
+                    {item.description}{' '}
+                    {item.partNumber && (
+                      <span className="text-slate-500">({getDisplayPartNumber(item.partNumber)})</span>
+                    )}
                   </span>
-                </button>
-              </div>
+                  <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                    <span className="font-medium text-slate-900">
+                      {formatCurrency(getEffectiveUnitPrice(item) * qty)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setItemQty(item, 0)}
+                      aria-label={`Remove ${item.description} from selection`}
+                      className="text-slate-400 hover:text-slate-800"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
-          </>
+          </div>
         )}
-      </aside>
+
+        {/* Sticky Selection Summary Footer — One Primary Action */}
+        <footer className="px-5 py-3 border-t border-slate-200 bg-white flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            {selectedEntries.length === 0 ? (
+              <span className="text-xs text-slate-500">Select one or more products to add</span>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setSummaryOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 hover:underline tabular-nums"
+                >
+                  <span>
+                    {selectedEntries.length} product{selectedEntries.length === 1 ? '' : 's'} ({totalSelectedUnits} qty)
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${summaryOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                <span className="text-xs text-slate-500 tabular-nums">
+                  Est. {formatCurrency(selectedSubtotal)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelected({});
+                    setSummaryOpen(false);
+                  }}
+                  className="text-xs text-slate-500 hover:text-slate-900 underline"
+                >
+                  Clear
+                </button>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={selectedEntries.length === 0 || saving}
+            onClick={handleConfirmAdd}
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+          >
+            {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>
+              {selectedEntries.length === 0
+                ? 'Add to board'
+                : `Add ${selectedEntries.length} item${selectedEntries.length === 1 ? '' : 's'} to board`}
+            </span>
+          </button>
+        </footer>
+      </div>
     </div>
   );
 }
