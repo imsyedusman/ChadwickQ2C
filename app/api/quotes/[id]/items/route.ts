@@ -64,6 +64,19 @@ export async function POST(
                 },
             });
 
+            // Trigger board sync (composites, digital meters, busbar insulation) before full reconciliation
+            const existingBoard = await prisma.board.findUnique({
+                where: { id: boardId },
+                select: { config: true }
+            });
+            if (existingBoard && existingBoard.config) {
+                const parsedConfig = typeof existingBoard.config === 'string'
+                    ? JSON.parse(existingBoard.config)
+                    : existingBoard.config;
+                const { syncBoardItems } = await import('@/lib/board-item-service');
+                await syncBoardItems(boardId, parsedConfig, { forceTiers: false });
+            }
+
             // Reconcile full board automation pipeline on quantity update
             const { AutomationService } = await import('@/lib/automation');
             await AutomationService.runBoardAutomationReconciliation(boardId);

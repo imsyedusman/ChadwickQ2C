@@ -1127,59 +1127,11 @@ export async function syncBoardItems(boardId: string, config: BoardConfig, optio
     }
 
 
-    // --- 2.5 IDENTIFY BUSBARS & CALCULATE CLEATS (Pre-Catalog Fetch) ---
-    // We need to identify busbars early to calculate auto-cleats, 
-    // so that the cleat Part Numbers are added to targets BEFORE we fetch the catalog.
-
-    // Identify Busbars on this board
-    const effectiveBusbarItems = new Map<string, { qty: number, price: number, labour: number, category: string }>();
-
-    // 1. Process Existing Items first
-    existingItems.forEach((item: Item) => {
-        if (item.name === BUSBAR_INSULATION_ITEM) return;
-        
-        // Identify if item is a true busbar (excluding cleats/supports)
-        const isBusbar = ((item.category?.toUpperCase() === 'BUSBAR') ||
-            (item.name.startsWith('BB-') || item.name.startsWith('BBC-'))) &&
-            !isPermanentManualCategory(item.category, item.subcategory);
-
-        if (isBusbar) {
-            effectiveBusbarItems.set(item.name, {
-                qty: Number(item.quantity), // Convert Decimal to Number for logic math
-                price: item.unitPrice,
-                labour: item.labourHours,
-                category: item.category
-            });
-        }
-    });
-
-    // 2. Process Targets (Overrides existing)
-    targetItemPartNumbers.forEach(pn => {
-        if (pn === BUSBAR_INSULATION_ITEM) return;
-        const qty = itemQuantities.get(pn) || 0;
-        if (qty <= 0) {
-            effectiveBusbarItems.delete(pn);
-            return;
-        }
-
-        // Try to identify if target is busbar (basic heuristic + existing check)
-        let isBusbar = false;
-        let category = 'Basics';
-
-        const existing = existingItems.find((i: Item) => i.name === pn);
-        if (existing) category = existing.category;
-
-        if ((category?.toUpperCase() === 'BUSBAR' || pn.startsWith('BB-') || pn.startsWith('BBC-')) &&
-            !isPermanentManualCategory(category, existing?.subcategory)) {
-            isBusbar = true;
-        }
-
-        if (isBusbar) {
-            const price = customPricing.get(pn) ?? (existing?.unitPrice || 0);
-            const labour = customLabour.get(pn) ?? (existing?.labourHours || 0);
-            effectiveBusbarItems.set(pn, { qty, price, labour, category });
-        }
-    });
+    // --- 2.5 BUSBAR IDENTIFICATION MOVED POST-CATALOG FETCH (See Step 4) ---
+    // Busbars from baseBusbars (e.g. CT busbars) are added to targetItemPartNumbers
+    // in Step 3 below and their catalog/copper prices are fetched in catalogMap.
+    // Computing effectiveBusbarItems after Step 3 ensures Busbar Insulation is
+    // calculated accurately on initial preselection as well as subsequent syncs.
 
 
 
@@ -1348,8 +1300,59 @@ export async function syncBoardItems(boardId: string, config: BoardConfig, optio
     const hasInsulation = insulationLevel === 'air' || insulationLevel === 'fully';
     const insulationFactor = insulationLevel === 'fully' ? 1.0 : (insulationLevel === 'air' ? 0.25 : 0);
 
-    // Identify Busbars on this board
-    // (Already done in Step 2.5 - reusing effectiveBusbarItems)
+    // Identify Busbars on this board (after baseBusbars and catalogMap are resolved)
+    const effectiveBusbarItems = new Map<string, { qty: number, price: number, labour: number, category: string }>();
+
+    // 1. Process Existing Items first
+    existingItems.forEach((item: Item) => {
+        if (item.name === BUSBAR_INSULATION_ITEM) return;
+
+        const isBusbar = ((item.category?.toUpperCase() === 'BUSBAR') ||
+            (item.name.startsWith('BB-') || item.name.startsWith('BBC-'))) &&
+            !isPermanentManualCategory(item.category, item.subcategory);
+
+        if (isBusbar) {
+            effectiveBusbarItems.set(item.name, {
+                qty: Number(item.quantity),
+                price: item.unitPrice,
+                labour: item.labourHours,
+                category: item.category
+            });
+        }
+    });
+
+    // 2. Process Targets (Overrides existing and includes newly added baseBusbars with catalog/copper pricing)
+    targetItemPartNumbers.forEach(pn => {
+        if (pn === BUSBAR_INSULATION_ITEM) return;
+        const qty = Number(itemQuantities.get(pn) || 0);
+        if (qty <= 0) {
+            effectiveBusbarItems.delete(pn);
+            return;
+        }
+
+        const existing = existingItems.find((i: Item) => i.name === pn);
+        const catItem = catalogMap.get(pn);
+        const category = existing?.category || catItem?.category || 'Basics';
+        const subcategory = existing?.subcategory || catItem?.subcategory;
+
+        const isBusbar = ((category?.toUpperCase() === 'BUSBAR' || pn.startsWith('BB-') || pn.startsWith('BBC-')) &&
+            !isPermanentManualCategory(category, subcategory));
+
+        if (isBusbar) {
+            let resolvedPrice = customPricing.get(pn);
+            if (resolvedPrice === undefined) {
+                if (catItem && catItem.isCopperPriced) {
+                    resolvedPrice = Number(calculateBusbarUnitPrice(catItem as any, pricingContext));
+                } else if (catItem) {
+                    resolvedPrice = catItem.unitPrice;
+                } else {
+                    resolvedPrice = existing?.unitPrice || 0;
+                }
+            }
+            const resolvedLabour = customLabour.get(pn) ?? (catItem ? catItem.labourHours : (existing?.labourHours || 0));
+            effectiveBusbarItems.set(pn, { qty, price: resolvedPrice, labour: resolvedLabour, category });
+        }
+    });
 
     // 3. Calculate Totals
     let totalBusbarMaterial = 0;

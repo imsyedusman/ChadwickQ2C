@@ -242,3 +242,312 @@ test('DB Integration: applyAtsRules cleans up orphaned ATS accessories when ATS 
   assert.equal(items.some((i) => i.partNumber === '29472'), false, 'Orphaned ATS Logic Panel must be removed');
   assert.equal(items.some((i) => i.partNumber === 'RM17TG00'), false, 'Orphaned ATS PFR must be removed');
 });
+
+test('DB Integration: Preselection auto-creates CT busbar AND Busbar Insulation on initial sync (Custom & Cubic)', async () => {
+  const { syncBoardItems } = await import('@/lib/board-item-service');
+
+  // Seed additional catalog items for Custom/Cubic preselection + busbars + WC metering
+  const extraCatalog = [
+    { partNumber: '1A-TIERS', brand: 'Chadwick', category: 'Basics', subcategory: 'Cubic Switchboard Enclosures (includes busbar supports)', description: 'Cubic Tiers', unitPrice: 1500, labourHours: 6 },
+    { partNumber: '1A-COMPARTMENTS', brand: 'Chadwick', category: 'Basics', subcategory: 'Cubic Switchboard Enclosures (includes busbar supports)', description: 'Cubic Compartments', unitPrice: 300, labourHours: 1.2 },
+    { partNumber: '1A-50KA', brand: 'Chadwick', category: 'Basics', subcategory: 'Cubic Switchboard Enclosures (includes busbar supports)', description: 'Over 50kA Upgrade', unitPrice: 0, labourHours: 0 },
+    { partNumber: '1A-COLOUR', brand: 'Chadwick', category: 'Basics', subcategory: 'Cubic Switchboard Enclosures (includes busbar supports)', description: 'Non Standard Colour', unitPrice: 80, labourHours: 0.1 },
+    { partNumber: '1B-800MM', brand: 'Chadwick', category: 'Basics', subcategory: 'Custom Enclosure', description: '800mm Depth', unitPrice: 1000, labourHours: 0.5, isSheetmetal: true },
+    { partNumber: '1B-DOORS', brand: 'Chadwick', category: 'Basics', subcategory: 'Custom Enclosure', description: 'Extra Doors Over', unitPrice: 400, labourHours: 1, isSheetmetal: true },
+    { partNumber: 'MISC-DELIVERY-HIAB', brand: 'Chadwick', category: 'Basics', subcategory: 'Misc', description: 'HIAB Delivery', unitPrice: 650, labourHours: 0 },
+    { partNumber: 'MISC-CABLE-TRAY', brand: 'Chadwick', category: 'Basics', subcategory: 'Misc', description: 'Cable Tray', unitPrice: 120, labourHours: 0.5 },
+    { partNumber: 'MISC-SITE-RECONNECTION', brand: 'Chadwick', category: 'Basics', subcategory: 'Misc', description: 'Site Reconnection', unitPrice: 800, labourHours: 4 },
+    { partNumber: 'BB-800A-2', brand: 'Chadwick', category: 'Busbar', subcategory: 'Main Busbar', description: '800A Custom Busbar', unitPrice: 0, labourHours: 2, isCopperPriced: true, totalCopperWeightKgPerMeter: 15 },
+    { partNumber: 'BBC-1800A', brand: 'Chadwick', category: 'Basics', subcategory: 'Cubic Busbars', description: '1800A Cubic Busbar', unitPrice: 0, labourHours: 4, isCopperPriced: true, totalCopperWeightKgPerMeter: 40 },
+    { partNumber: 'CT-2000A', brand: 'Chadwick', category: 'Switchboard', subcategory: 'CT Metering', description: 'CT 2000A Labour', unitPrice: 0, labourHours: 5 },
+    { partNumber: 'CT-U-TYPE', brand: 'Chadwick', category: 'Switchboard', subcategory: 'CT Metering', description: 'Type U CTs', unitPrice: 600, labourHours: 2 },
+    { partNumber: '100A-PANEL', brand: 'Chadwick', category: 'Switchboard', subcategory: 'Whole Current', description: '100A Meter Panel', unitPrice: 180, labourHours: 1 },
+    { partNumber: '100A-NEUTRAL-LINK', brand: 'Chadwick', category: 'Switchboard', subcategory: 'Whole Current', description: '100A Neutral Link', unitPrice: 35, labourHours: 0.2 },
+    { partNumber: '100A-FUSE', brand: 'Chadwick', category: 'Switchboard', subcategory: 'Whole Current', description: '100A Fuse', unitPrice: 45, labourHours: 0.25 },
+    { partNumber: '100A-MCB-3PH', brand: 'Chadwick', category: 'Switchboard', subcategory: 'Whole Current', description: '100A 3Ph MCB', unitPrice: 120, labourHours: 0.5 },
+    { partNumber: '100A-WIRING-3PH', brand: 'Chadwick', category: 'Switchboard', subcategory: 'Whole Current', description: '100A 3Ph Wiring', unitPrice: 90, labourHours: 1 },
+    { partNumber: '100A-CHASSIS-18', brand: 'Chadwick', category: 'Switchboard', subcategory: 'Whole Current', description: '18-Way Fuse Chassis', unitPrice: 260, labourHours: 1 },
+  ];
+
+  for (const item of extraCatalog) {
+    await prisma.catalogItem.upsert({
+      where: { partNumber_brand: { partNumber: item.partNumber, brand: item.brand } },
+      update: item,
+      create: item,
+    });
+  }
+
+  const qNum = await generateNextQuoteNumber();
+  const quote = await prisma.quote.create({
+    data: { quoteNumber: qNum, clientName: 'Preselection Parity Test', status: 'DRAFT' },
+  });
+
+  // 1. Cubic board with CT Metering = Yes, >50kA, Non-Standard Colour, Air Insulation (default)
+  const cubicBoard = await createBoard({
+    quoteId: quote.id,
+    name: '5MSB1-CUBIC',
+    type: 'Main Switchboard (MSB)',
+    config: {
+      location: 'Indoor',
+      ipRating: 'IP42',
+      form: 'Form 3b',
+      faultRating: '50kA',
+      currentRating: '2000A',
+      enclosureType: 'Cubic',
+      tierCount: 4,
+      totalCompartments: 16,
+      isOver50kA: 'Yes',
+      isNonStandardColour: 'Yes',
+      ctMetering: 'Yes',
+      meterPanel: 'Yes',
+      ctAssemblies: [{ rating: '2000A', quantity: 1 }],
+      insulationLevel: 'air',
+      boardWidth: 4800,
+      shippingSections: 2,
+    },
+  });
+
+  const cubicItems = await prisma.item.findMany({ where: { boardId: cubicBoard.id } });
+  const getCubic = (name: string) => cubicItems.find((i) => i.name === name || i.partNumber === name);
+
+  assert.equal(Number(getCubic('1A-TIERS')?.quantity), 4, 'Cubic tiers = 4');
+  assert.equal(Number(getCubic('1A-COMPARTMENTS')?.quantity), 16, 'Cubic compartments = 16');
+  // 1A-50KA: (16 * 300) / 4 = 1200, labour = 1200 / 250 = 4.8
+  assert.equal(Number(getCubic('1A-50KA')?.unitPrice), 1200, '1A-50KA formula price');
+  assert.equal(Number(getCubic('1A-50KA')?.labourHours), 4.8, '1A-50KA formula labour');
+  assert.equal(Number(getCubic('1A-COLOUR')?.quantity), 16, '1A-COLOUR qty = compartments');
+  assert.equal(Number(getCubic('MISC-DELIVERY-HIAB')?.quantity), 1, 'Multi-tier uses HIAB delivery');
+  assert.equal(Number(getCubic('MISC-SITE-RECONNECTION')?.quantity), 1, 'Width > 4000mm triggers site reconnection');
+  assert.equal(Number(getCubic('BBC-1800A')?.quantity), 1, 'Cubic 2000A CT metering adds BBC-1800A');
+
+  // CRITICAL: Busbar Insulation MUST be created on initial preselection when CT busbar is added!
+  const cubicIns = getCubic('Busbar Insulation');
+  assert.ok(cubicIns, 'Busbar Insulation must exist on initial preselection when CT busbar is auto-added');
+  assert.ok(Number(cubicIns.unitPrice) > 0, 'Busbar Insulation must have positive copper-derived material cost');
+  assert.ok(Number(cubicIns.labourHours) > 0, 'Busbar Insulation must have positive labour hours');
+
+  // Switching insulationLevel to 'none' must remove Busbar Insulation
+  const cubicCfg = JSON.parse(cubicBoard.config || '{}');
+  await syncBoardItems(cubicBoard.id, { ...cubicCfg, insulationLevel: 'none' }, { forceTiers: false });
+  const afterNone = await prisma.item.findMany({ where: { boardId: cubicBoard.id } });
+  assert.equal(afterNone.some((i) => i.name === 'Busbar Insulation'), false, 'insulationLevel=none removes Busbar Insulation');
+
+  // 2. Custom board with Base, 800mm depth, Doors Over, Cable Zones, Whole Current 3ph x 3 (9 fuses -> 18-way chassis), NO CT
+  const customBoard = await createBoard({
+    quoteId: quote.id,
+    name: 'DB-CUSTOM-WC',
+    type: 'Distribution Board (DB)',
+    config: {
+      location: 'Outdoor',
+      ipRating: 'IP56',
+      form: 'Form 2',
+      faultRating: '25kA',
+      currentRating: '2000A',
+      includesAcbs: 'Yes',
+      enclosureType: 'Custom',
+      enclosureDepth: '800',
+      tierCount: 2,
+      totalCompartments: 6,
+      baseRequired: 'Yes',
+      extraForDoorsOver: true,
+      cableZones: 'Yes',
+      cableZoneCount: 2,
+      ctMetering: 'No',
+      meterPanel: 'No',
+      wholeCurrentMetering: 'Yes',
+      wholeCurrentMeters: [{ type: '100A wiring 3-phase', quantity: 3 }],
+    },
+  });
+
+  const customItems = await prisma.item.findMany({ where: { boardId: customBoard.id } });
+  const getCustom = (name: string) => customItems.find((i) => i.name === name || i.partNumber === name);
+
+  assert.equal(Number(getCustom('1B-TIERS-400')?.quantity), 2);
+  assert.equal(Number(getCustom('1B-TIERS-400')?.unitPrice), 1400, '>1 tier = $1400/tier');
+  assert.equal(Number(getCustom('1B-COMPARTMENTS')?.quantity), 6);
+  // Base formula: (200 + 2*200) / 2 = 300 per tier
+  assert.equal(Number(getCustom('1B-BASE')?.unitPrice), 300, '1B-BASE formula unit price');
+  assert.equal(Number(getCustom('1B-800MM')?.unitPrice), 1000, '800mm depth = $1000/tier');
+  assert.equal(Number(getCustom('1B-DOORS')?.quantity), 2, 'Extra doors over = tier count');
+  assert.equal(Number(getCustom('MISC-CABLE-TRAY')?.quantity), 2, 'Cable zones = 2');
+  // Whole current: 3 x 3ph => 9 fuses (>6 -> 1x 100A-CHASSIS-18)
+  assert.equal(Number(getCustom('100A-FUSE')?.quantity), 9, '3x 3-phase WC meters = 9 fuses');
+  assert.equal(Number(getCustom('100A-CHASSIS-18')?.quantity), 1, '9 fuses adds 1x 18-way fuse chassis');
+  assert.equal(Number(getCustom('100A-PANEL')?.quantity), 3, '3 WC meters = 3 panels');
+  // Preserve 2026-06-10 rule: without CT metering, no main board busbar auto-added
+  assert.equal(customItems.some((i) => i.name.startsWith('BB-')), false, 'No auto main busbar when CT metering is No');
+});
+
+test('DB Integration: Composite items add, edit qty, duplicate board, revise quote, and remove parent cleanly', async () => {
+  const { syncBoardItems } = await import('@/lib/board-item-service');
+  const { prepareBoardCloneData } = await import('@/lib/board-service');
+
+  // Seed composite parent + 2 children
+  await prisma.catalogItem.upsert({
+    where: { partNumber_brand: { partNumber: 'COMP-CHILD-A', brand: 'Chadwick' } },
+    update: { unitPrice: 50, labourHours: 0.25 },
+    create: { partNumber: 'COMP-CHILD-A', brand: 'Chadwick', category: 'Switchboard', subcategory: 'Composite Parts', description: 'Composite Child A', unitPrice: 50, labourHours: 0.25 },
+  });
+  await prisma.catalogItem.upsert({
+    where: { partNumber_brand: { partNumber: 'COMP-CHILD-B', brand: 'Chadwick' } },
+    update: { unitPrice: 120, labourHours: 0.5 },
+    create: { partNumber: 'COMP-CHILD-B', brand: 'Chadwick', category: 'Switchboard', subcategory: 'Composite Parts', description: 'Composite Child B', unitPrice: 120, labourHours: 0.5 },
+  });
+  await prisma.catalogItem.upsert({
+    where: { partNumber_brand: { partNumber: 'COMP-PARENT-1', brand: 'Chadwick' } },
+    update: {
+      components: [
+        { partNumber: 'COMP-CHILD-A', quantity: 2 },
+        { partNumber: 'COMP-CHILD-B', quantity: 1 },
+      ],
+    },
+    create: {
+      partNumber: 'COMP-PARENT-1',
+      brand: 'Chadwick',
+      category: 'Switchboard',
+      subcategory: 'Assemblies',
+      description: 'Composite Assembly Parent',
+      unitPrice: 400,
+      labourHours: 1,
+      components: [
+        { partNumber: 'COMP-CHILD-A', quantity: 2 },
+        { partNumber: 'COMP-CHILD-B', quantity: 1 },
+      ],
+    },
+  });
+
+  const qNum = await generateNextQuoteNumber();
+  const quote = await prisma.quote.create({
+    data: { quoteNumber: qNum, clientName: 'Composite Lifecycle Test', status: 'DRAFT' },
+  });
+
+  const board = await createBoard({
+    quoteId: quote.id,
+    name: 'COMP-BOARD',
+    type: 'Main Switchboard (MSB)',
+    config: { enclosureType: 'Custom', tierCount: 1, currentRating: '400A', faultRating: '25kA', ctMetering: 'No', meterPanel: 'No' },
+  });
+  const cfg = JSON.parse(board.config || '{}');
+
+  // 1. Add composite parent (qty 1) -> sync creates children (A=2, B=1)
+  const parent = await prisma.item.create({
+    data: {
+      boardId: board.id,
+      category: 'Switchboard',
+      subcategory: 'Assemblies',
+      name: 'COMP-PARENT-1',
+      partNumber: 'COMP-PARENT-1',
+      description: 'Composite Assembly Parent',
+      quantity: 1,
+      unitPrice: 400,
+      labourHours: 1,
+      cost: 400,
+    },
+  });
+
+  await syncBoardItems(board.id, cfg, { forceTiers: false });
+  let items = await prisma.item.findMany({ where: { boardId: board.id } });
+  const childA1 = items.find((i) => i.partNumber === 'COMP-CHILD-A');
+  const childB1 = items.find((i) => i.partNumber === 'COMP-CHILD-B');
+  assert.equal(Number(childA1?.quantity), 2, 'Composite child A qty = 1 * 2');
+  assert.equal(Number(childB1?.quantity), 1, 'Composite child B qty = 1 * 1');
+  assert.equal(childA1?.systemTag, 'COMPOSITE');
+  assert.equal(childA1?.isSystemManaged, true);
+
+  // 2. Edit parent qty (1 -> 3) -> sync scales children (A=6, B=3)
+  await prisma.item.update({
+    where: { id: parent.id },
+    data: { quantity: 3, cost: 1200 },
+  });
+  await syncBoardItems(board.id, cfg, { forceTiers: false });
+  items = await prisma.item.findMany({ where: { boardId: board.id } });
+  assert.equal(Number(items.find((i) => i.partNumber === 'COMP-CHILD-A')?.quantity), 6, 'Child A scaled to 6');
+  assert.equal(Number(items.find((i) => i.partNumber === 'COMP-CHILD-B')?.quantity), 3, 'Child B scaled to 3');
+
+  // 3. Duplicate board (exact clone) -> subsequent sync must NOT duplicate composite children
+  const sourceBoard = await prisma.board.findUnique({ where: { id: board.id }, include: { items: true } });
+  const clonedBoard = await prisma.board.create({
+    data: {
+      ...prepareBoardCloneData(sourceBoard!, { name: 'COMP-BOARD (Rev A)', order: 1, quoteId: quote.id }),
+      items: {
+        create: sourceBoard!.items.map((item) => ({
+          category: item.category,
+          subcategory: item.subcategory,
+          name: item.name,
+          description: item.description,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          labourHours: item.labourHours,
+          cost: item.cost,
+          notes: item.notes,
+          isDefault: item.isDefault,
+          isSheetmetal: item.isSheetmetal,
+          isSystemManaged: item.isSystemManaged,
+          systemTag: item.systemTag,
+          partNumber: item.partNumber,
+          productFrame: item.productFrame,
+          mccbVariant: item.mccbVariant,
+          systemRuleType: item.systemRuleType,
+          manualQuantity: item.manualQuantity,
+          requiredQty: item.requiredQty,
+          autoAdded: item.autoAdded,
+          isIncluded: item.isIncluded,
+          mergeable: item.mergeable,
+          order: item.order,
+        })),
+      },
+    },
+  });
+  await syncBoardItems(clonedBoard.id, cfg, { forceTiers: false });
+  const clonedItems = await prisma.item.findMany({ where: { boardId: clonedBoard.id } });
+  assert.equal(clonedItems.filter((i) => i.partNumber === 'COMP-CHILD-A').length, 1, 'No duplicate Child A after board duplication + sync');
+  assert.equal(Number(clonedItems.find((i) => i.partNumber === 'COMP-CHILD-A')?.quantity), 6);
+
+  // 4. Revise quote (exact clone) -> subsequent sync must NOT duplicate composite children
+  const revNumber = await generateRevisionNumber(quote.quoteNumber, quote.id);
+  const revisedQuote = await prisma.quote.create({
+    data: {
+      quoteNumber: revNumber,
+      revisionGroupId: quote.id,
+      clientName: quote.clientName,
+      status: 'DRAFT',
+      boards: {
+        create: [
+          {
+            ...prepareBoardCloneData(sourceBoard!),
+            items: {
+              create: sourceBoard!.items.map((item) => ({
+                category: item.category,
+                subcategory: item.subcategory,
+                name: item.name,
+                description: item.description,
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+                labourHours: item.labourHours,
+                cost: item.cost,
+                isDefault: item.isDefault,
+                isSystemManaged: item.isSystemManaged,
+                systemTag: item.systemTag,
+                partNumber: item.partNumber,
+                systemRuleType: item.systemRuleType,
+              })),
+            },
+          },
+        ],
+      },
+    },
+    include: { boards: true },
+  });
+  const revisedBoardId = revisedQuote.boards[0].id;
+  await syncBoardItems(revisedBoardId, cfg, { forceTiers: false });
+  const revisedItems = await prisma.item.findMany({ where: { boardId: revisedBoardId } });
+  assert.equal(revisedItems.filter((i) => i.partNumber === 'COMP-CHILD-A').length, 1, 'No duplicate Child A after quote revision + sync');
+  assert.equal(Number(revisedItems.find((i) => i.partNumber === 'COMP-CHILD-A')?.quantity), 6);
+
+  // 5. Remove composite parent -> sync cleans up orphaned composite children
+  await prisma.item.delete({ where: { id: parent.id } });
+  await syncBoardItems(board.id, cfg, { forceTiers: false });
+  items = await prisma.item.findMany({ where: { boardId: board.id } });
+  assert.equal(items.some((i) => i.partNumber === 'COMP-CHILD-A'), false, 'Orphaned Child A removed when parent deleted');
+  assert.equal(items.some((i) => i.partNumber === 'COMP-CHILD-B'), false, 'Orphaned Child B removed when parent deleted');
+});

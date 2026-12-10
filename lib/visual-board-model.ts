@@ -130,7 +130,16 @@ export function classifyItemRole(item: Item): VisualDeviceRole {
   const part = (item.partNumber || item.name || '').toUpperCase();
   const combined = `${sub} ${name} ${desc}`;
 
-  if (cat === 'busbar' || part.startsWith('BB-')) return 'busbar';
+  if (
+    cat === 'busbar' ||
+    cat === 'busbars' ||
+    part.startsWith('BB-') ||
+    part.startsWith('BBC-') ||
+    name === 'busbar insulation' ||
+    sub.includes('busbar')
+  ) {
+    return 'busbar';
+  }
   if (
     sub.includes('accessories') ||
     item.systemRuleType === 'MCCB_ACCESSORIES' ||
