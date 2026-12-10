@@ -172,8 +172,8 @@ interface QuoteContextType {
     toggleCategoryReview: (boardId: string, category: string, isReviewed: boolean) => Promise<void>;
     viewMode: 'raw' | 'consolidated';
     setViewMode: (mode: 'raw' | 'consolidated') => void;
-    presentationMode: 'standard' | 'estimator' | 'guided';
-    setPresentationMode: (mode: 'standard' | 'estimator' | 'guided') => void;
+    presentationMode: PresentationMode;
+    setPresentationMode: (mode: PresentationMode) => void;
 }
 
 const QuoteContext = createContext<QuoteContextType | undefined>(undefined);
@@ -211,10 +211,11 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
     const [presentationMode, _setPresentationMode] = useState<PresentationMode>('standard');
 
     const setPresentationMode = (mode: PresentationMode) => {
-        _setPresentationMode(mode);
-        updateUiState('presentationMode', mode);
+        const safeMode = resolveInitialPresentationMode(mode);
+        _setPresentationMode(safeMode);
+        updateUiState('presentationMode', safeMode);
         try {
-            localStorage.setItem('chadwick_preferred_presentation_mode', mode);
+            localStorage.setItem('chadwick_preferred_presentation_mode', safeMode);
         } catch {
             // Ignore storage quota/privacy errors
         }

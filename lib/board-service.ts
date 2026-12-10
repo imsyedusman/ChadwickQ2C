@@ -247,12 +247,23 @@ export function prepareBoardCloneData(board: any, overrides: any = {}) {
         items,
         quote,
         quoteId,
+        descriptionOptions,
+        reviewedCategories,
         ...rest
     } = board;
 
-    // Merge with overrides
-    return {
+    const sanitized: any = {
         ...rest,
-        ...overrides
+        ...overrides,
     };
+
+    // Prisma rejects raw `null` for nullable Json columns inside nested `create`
+    if (descriptionOptions !== null && descriptionOptions !== undefined) {
+        sanitized.descriptionOptions = descriptionOptions;
+    }
+    if (reviewedCategories !== null && reviewedCategories !== undefined) {
+        sanitized.reviewedCategories = reviewedCategories;
+    }
+
+    return sanitized;
 }

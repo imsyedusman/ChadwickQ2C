@@ -7,6 +7,7 @@ import { resolve, sep } from 'path';
 import { existsSync } from 'fs';
 import { DocxGenerator } from '@/lib/docx-generator';
 import { calculateQuoteTotalsServerSide } from '@/lib/pricing-service';
+import { getGlobalSettings } from '@/lib/settings-service';
 
 export async function GET(
     request: Request,
@@ -32,14 +33,8 @@ export async function GET(
             return NextResponse.json({ error: 'Quote not found' }, { status: 404 });
         }
 
-        // Fetch settings
-        const settings = await prisma.settings.findUnique({
-            where: { id: 'global' }
-        });
-
-        if (!settings) {
-            return NextResponse.json({ error: 'Settings not found' }, { status: 404 });
-        }
+        // Fetch settings (fallback to default settings if global row not yet seeded)
+        const settings = await getGlobalSettings();
 
         // Fetch default template
         let templatePath = '';
@@ -93,11 +88,23 @@ export async function GET(
             creator: quote.creator,
         };
 
-        // Load template from public/templates on disk and render DOCX server-side
+        // Load template from public/templates (with safe fallback to tracked default templates)
         const templatesDir = resolve(process.cwd(), 'public', 'templates');
-        const templateFilename = templatePath.split('/').pop() || 'Estimating Standard Tender Template (2026).docx';
-        const resolvedTemplatePath = resolve(templatesDir, templateFilename);
-        if (!resolvedTemplatePath.startsWith(templatesDir + sep) || !existsSync(resolvedTemplatePath)) {
+        const requestedFilename = templatePath.split('/').pop() || 'Estimating Standard Tender Template (2026).docx';
+        const candidatePaths = [
+            resolve(templatesDir, requestedFilename),
+            resolve(templatesDir, 'Estimating Standard Tender Template (2026).docx'),
+            resolve(process.cwd(), 'templates', 'tender-default.docx'),
+        ];
+
+        const resolvedTemplatePath = candidatePaths.find((candidate) => {
+            const insideAllowed =
+                candidate.startsWith(templatesDir + sep) ||
+                candidate === resolve(process.cwd(), 'templates', 'tender-default.docx');
+            return insideAllowed && existsSync(candidate);
+        });
+
+        if (!resolvedTemplatePath) {
             return NextResponse.json({ error: 'Template file not found' }, { status: 404 });
         }
 

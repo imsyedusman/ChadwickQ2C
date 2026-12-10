@@ -3,7 +3,7 @@ import { resolveCostCategory, COST_CATEGORIES } from './items/categorization';
 import { getSystemItemExplanation } from './system-explanations';
 import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
 
-export type PresentationMode = 'standard' | 'estimator' | 'guided';
+export type PresentationMode = 'standard' | 'estimator';
 
 export type GuidedCategoryId = 'basics' | 'switchgear' | 'busbars' | 'metering' | 'other';
 
@@ -109,8 +109,12 @@ export interface GuidedItemExplanation {
   calculation: string;
 }
 
-const VALID_MODES: readonly PresentationMode[] = ['standard', 'estimator', 'guided'];
+const VALID_MODES: readonly PresentationMode[] = ['standard', 'estimator'];
 
+/**
+ * Resolves the initial Classic presentation mode from saved quote/global preferences.
+ * Legacy 'guided' preferences (removed from Classic) safely normalize to 'standard'.
+ */
 export function resolveInitialPresentationMode(
   quoteSavedMode?: string | null,
   globalSavedMode?: string | null

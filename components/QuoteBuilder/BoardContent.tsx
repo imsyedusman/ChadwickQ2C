@@ -11,7 +11,6 @@ import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
 import { isAutoManaged, isFormulaPriced } from '@/lib/system-definitions';
 import { ItemBadges } from './ItemBadges';
 import { ViewModeToggle } from './ViewModeToggle';
-import GuidedBoardContent from './GuidedBoardContent';
 import { getDisplayPartNumber } from '@/lib/display-utils';
 import { compareItems } from '@/lib/sorting';
 import { consolidateItems, ConsolidatedItem } from '@/lib/items/consolidation';
@@ -908,16 +907,6 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                 <EstimatorBoardContent 
                     items={items} 
                     setPresentationMode={setPresentationMode} 
-                    onQuantityChange={handleQuantityChange}
-                    onRemoveItem={handleRemoveItem}
-                    onAddItems={onAddItems}
-                    boardId={selectedBoardId!}
-                    onOpenDocxDescription={() => setIsDescDialogOpen(true)}
-                />
-            ) : presentationMode === 'guided' ? (
-                <GuidedBoardContent
-                    items={items}
-                    setPresentationMode={setPresentationMode}
                     onQuantityChange={handleQuantityChange}
                     onRemoveItem={handleRemoveItem}
                     onAddItems={onAddItems}

@@ -646,11 +646,10 @@ test('DB Integration: Multi-product catalogue additions trigger dependencies, co
   assert.ok(totals.grandTotals.labourHours > 0, 'Quote labour hours must be positive');
 });
 
-test('DB Integration: Workspace preference persists per user account across sessions and isolates accounts', async () => {
+test('DB Integration: Workspace preference persists per user account via controlled migration and isolates accounts', async () => {
   const {
     getUserWorkspacePreference,
     setUserWorkspacePreference,
-    resetWorkspacePreferenceColumnCacheForTest,
   } = await import('@/lib/user-preferences-service');
 
   const role = await prisma.role.upsert({
@@ -685,11 +684,162 @@ test('DB Integration: Workspace preference persists per user account across sess
   assert.equal(await getUserWorkspacePreference(userA.id), 'new');
   assert.equal(await getUserWorkspacePreference(userB.id), 'classic', 'Account B must remain isolated from Account A');
 
-  // 3. Simulate missing column (migration not yet applied) -> auto-heals idempotently and persists
-  await prisma.$executeRawUnsafe(`ALTER TABLE "User" DROP COLUMN IF EXISTS "workspacePreference"`);
-  resetWorkspacePreferenceColumnCacheForTest();
-  assert.equal(await getUserWorkspacePreference(userA.id), 'classic');
-  assert.equal(await setUserWorkspacePreference(userA.id, 'new'), 'new');
-  assert.equal(await getUserWorkspacePreference(userA.id), 'new');
-  assert.equal(await getUserWorkspacePreference(userB.id), 'classic');
+  // 3. Re-reading via raw Prisma confirms column is persisted via migration (no runtime DDL)
+  const freshA = await prisma.user.findUnique({ where: { id: userA.id } });
+  const freshB = await prisma.user.findUnique({ where: { id: userB.id } });
+  assert.equal(freshA?.workspacePreference, 'new');
+  assert.equal(freshB?.workspacePreference, 'classic');
+});
+
+test('DB Integration: Revision creation clones boards with null Json columns and DOCX export renders valid document', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const PizZip = (await import('pizzip')).default;
+  const Docxtemplater = (await import('docxtemplater')).default;
+  const { prepareBoardCloneData } = await import('@/lib/board-service');
+  const { generateRevisionNumber } = await import('@/lib/quote-numbering');
+  const { DocxGenerator } = await import('@/lib/docx-generator');
+  const { getGlobalSettings } = await import('@/lib/settings-service');
+
+  const client = await prisma.client.create({
+    data: { name: 'Acme Test Client Pty Ltd' },
+  });
+  const contact = await prisma.contact.create({
+    data: { name: 'Alex Estimator', email: 'alex@acme.test', clientId: client.id },
+  });
+
+  const baseQuote = await prisma.quote.create({
+    data: {
+      quoteNumber: 'Q26-9901',
+      revision: 0,
+      revisionGroupId: 'rev-group-9901',
+      clientName: 'Alex Estimator',
+      clientCompany: 'Acme Test Client Pty Ltd',
+      clientId: client.id,
+      contactId: contact.id,
+      projectRef: 'Disposable Revision & Export Test',
+      status: 'DRAFT',
+      boards: {
+        create: [
+          {
+            name: 'MSB-REV-1',
+            type: 'Main Switchboard (MSB)',
+            config: JSON.stringify({
+              enclosureType: 'Custom',
+              currentRating: '800A',
+              ipRating: 'IP42',
+              faultRating: '36kA',
+              form: 'Form 3b',
+            }),
+            useCustomDescription: true,
+            customDescription: 'Verified Custom Bullet Alpha\nVerified Custom Bullet Beta',
+            items: {
+              create: [
+                {
+                  category: 'Basics',
+                  subcategory: 'Outdoor & Custom Switchboard Enclosures',
+                  name: '1B-TIERS-400',
+                  description: 'Custom 400mm Tier',
+                  quantity: 2,
+                  unitPrice: 1400,
+                  labourHours: 1,
+                  cost: 2800,
+                  isSheetmetal: true,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    include: {
+      boards: { include: { items: true } },
+    },
+  });
+
+  const newQuoteNumber = await generateRevisionNumber(baseQuote.quoteNumber);
+  const revisionNumber = (baseQuote.revision || 0) + 1;
+  assert.equal(revisionNumber, 1);
+  assert.ok(newQuoteNumber.startsWith('Q26-9901'));
+
+  const revisedQuote = await prisma.quote.create({
+    data: {
+      quoteNumber: newQuoteNumber,
+      revision: revisionNumber,
+      revisionGroupId: baseQuote.revisionGroupId,
+      clientName: baseQuote.clientName,
+      clientCompany: baseQuote.clientCompany,
+      clientId: baseQuote.clientId,
+      contactId: baseQuote.contactId,
+      projectRef: baseQuote.projectRef,
+      status: 'DRAFT',
+      boards: {
+        create: baseQuote.boards.map((board: any) =>
+          prepareBoardCloneData(
+            {
+              ...board,
+              // Explicitly simulate legacy null Json values that previously triggered PrismaClientValidationError
+              descriptionOptions: null,
+              reviewedCategories: null,
+            },
+            {
+              items: {
+                create: board.items.map(
+                  ({ id: _id, boardId: _bid, createdAt: _c, updatedAt: _u, ...itemRest }: any) =>
+                    itemRest
+                ),
+              },
+            }
+          )
+        ),
+      },
+    },
+    include: {
+      boards: { include: { items: true } },
+    },
+  });
+
+  assert.equal(revisedQuote.revision, 1);
+  assert.equal(revisedQuote.clientId, client.id);
+  assert.equal(revisedQuote.contactId, contact.id);
+  assert.equal(revisedQuote.boards.length, 1);
+  assert.equal(revisedQuote.boards[0].items.length, 1);
+  assert.equal(revisedQuote.boards[0].useCustomDescription, true);
+
+  // Verify DOCX export renders a valid OpenXML ZIP archive containing the revised quote number and custom bullets
+  const settings = await getGlobalSettings();
+  const calculated = await calculateQuoteTotalsServerSide(revisedQuote);
+  const enrichedQuote = {
+    ...revisedQuote,
+    totals: { sellPrice: calculated.grandTotals.sellPriceRounded },
+    boards: revisedQuote.boards.map((b: any) => ({
+      ...b,
+      totalSellPrice: calculated.boardTotals[b.id]?.sellPriceRounded || 0,
+    })),
+  };
+  const docxData = DocxGenerator.prepareData(enrichedQuote as any, settings as any);
+  const templatePath = path.join(
+    process.cwd(),
+    'public',
+    'templates',
+    'Estimating Standard Tender Template (2026).docx'
+  );
+  const templateBuf = fs.readFileSync(templatePath);
+  const zip = new PizZip(templateBuf);
+  const doc = new Docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
+  doc.render(docxData);
+  const outBuf = doc.getZip().generate({ type: 'nodebuffer', compression: 'DEFLATE' });
+
+  // Validate ZIP magic bytes PK\x03\x04
+  assert.equal(outBuf[0], 0x50);
+  assert.equal(outBuf[1], 0x4b);
+  assert.equal(outBuf[2], 0x03);
+  assert.equal(outBuf[3], 0x04);
+
+  const renderedZip = new PizZip(outBuf);
+  const docXml = renderedZip.file('word/document.xml')?.asText() || '';
+  assert.ok(docXml.includes('Disposable Revision &amp; Export Test'), 'Rendered DOCX must include projectName');
+  assert.ok(docXml.includes('Alex Estimator'), 'Rendered DOCX must include clientName');
+  assert.ok(docXml.includes('MSB-REV-1'), 'Rendered DOCX must include boardTitle');
+  assert.ok(docXml.includes('Verified Custom Bullet Alpha'), 'Rendered DOCX must include custom edited bullets');
 });

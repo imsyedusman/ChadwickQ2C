@@ -254,7 +254,7 @@ export default function GuidedBoardContent({
               }
             }}
           />
-          <ViewModeToggle presentationMode="guided" setPresentationMode={setPresentationMode} />
+          <ViewModeToggle presentationMode="standard" setPresentationMode={setPresentationMode} />
         </div>
       </div>
 

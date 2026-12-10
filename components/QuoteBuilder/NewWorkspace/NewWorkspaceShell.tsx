@@ -28,6 +28,8 @@ import {
   Trash2,
   DollarSign,
   MoreHorizontal,
+  Box,
+  Wrench,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -65,13 +67,15 @@ import {
   resolveCategoryReviewState,
 } from '@/lib/estimating-sheet-model';
 import BoardDrawingsView from './BoardDrawingsView';
+import BoardToolsView from './BoardToolsView';
 import SelectedElementInspector from './SelectedElementInspector';
 import ReviewExportView from './ReviewExportView';
 import AiAssistantDrawer from './AiAssistantDrawer';
 import SmartCatalogDrawer from './SmartCatalogDrawer';
+import { getAvailableBoardTools, type BoardToolId } from '@/lib/board-tools';
 
 type WorkspaceStage = 'setup' | 'estimating' | 'review';
-type EstimatingTab = 'requirements' | 'drawings' | 'bom';
+type EstimatingTab = 'requirements' | 'drawings' | 'bom' | BoardToolId;
 
 interface NewWorkspaceShellProps {
   workspaceMode: WorkspaceMode;
@@ -171,6 +175,26 @@ export default function NewWorkspaceShell({
       activeBoard ? buildVisualBoardModel(activeBoard, activeBoardTotals, effectiveSettings) : null,
     [activeBoard, activeBoardTotals, effectiveSettings]
   );
+
+  const availableBoardTools = useMemo(
+    () =>
+      activeBoard
+        ? getAvailableBoardTools(visualModel?.spec.enclosureType, activeBoard.items.length)
+        : [],
+    [activeBoard, visualModel?.spec.enclosureType]
+  );
+
+  // If the selected board or its enclosure type changes so the active Board Tool is no longer applicable, return to Estimating Sheet
+  useEffect(() => {
+    if (
+      (estimatingTab === 'sheetmetal' ||
+        estimatingTab === 'cubic' ||
+        estimatingTab === 'workshop') &&
+      !availableBoardTools.some((t) => t.id === estimatingTab)
+    ) {
+      setEstimatingTab('requirements');
+    }
+  }, [estimatingTab, availableBoardTools]);
 
   const allChecks = useMemo(() => {
     return boards.flatMap((b) => {
@@ -973,6 +997,44 @@ export default function NewWorkspaceShell({
                               </button>
                             );
                           })}
+
+                          {availableBoardTools.length > 0 && (
+                            <div className="pt-2 mt-2 border-t border-slate-100 space-y-0.5">
+                              <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                Board Tools
+                              </div>
+                              {availableBoardTools.map((tool) => {
+                                const isToolActive = estimatingTab === tool.id;
+                                const ToolIcon =
+                                  tool.id === 'sheetmetal'
+                                    ? Layers
+                                    : tool.id === 'cubic'
+                                    ? Box
+                                    : Wrench;
+                                return (
+                                  <button
+                                    key={tool.id}
+                                    type="button"
+                                    onClick={() => setEstimatingTab(tool.id)}
+                                    className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 border transition-colors ${
+                                      isToolActive
+                                        ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
+                                        : 'border-transparent text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                                    }`}
+                                  >
+                                    <span className="inline-flex items-center gap-2 min-w-0">
+                                      <ToolIcon
+                                        className={`w-3.5 h-3.5 shrink-0 ${
+                                          isToolActive ? 'text-blue-600' : 'text-slate-400'
+                                        }`}
+                                      />
+                                      <span className="text-xs truncate">{tool.label}</span>
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
                         </nav>
                       )}
                     </div>
@@ -1107,6 +1169,17 @@ export default function NewWorkspaceShell({
                     />
                   )}
                   {estimatingTab === 'bom' && renderBomTab()}
+                  {(estimatingTab === 'sheetmetal' ||
+                    estimatingTab === 'cubic' ||
+                    estimatingTab === 'workshop') && (
+                    <BoardToolsView
+                      tool={estimatingTab}
+                      board={activeBoard}
+                      boardTotals={activeBoardTotals}
+                      copperPricePerKg={effectiveSettings.copperPricePerKg}
+                      onBackToEstimating={() => setEstimatingTab('requirements')}
+                    />
+                  )}
                 </>
               ) : (
                 <ReviewExportView

@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { Compass, FileSpreadsheet } from 'lucide-react';
+import { FileSpreadsheet } from 'lucide-react';
 import type { PresentationMode } from '@/lib/guided-estimator';
 
 interface ViewModeToggleProps {
@@ -47,25 +47,6 @@ export function ViewModeToggle({ presentationMode, setPresentationMode }: ViewMo
                     className={presentationMode === 'estimator' ? "text-green-600" : "text-gray-500"}
                 />
                 Estimator
-            </button>
-            <button
-                type="button"
-                role="radio"
-                aria-checked={presentationMode === 'guided'}
-                onClick={() => setPresentationMode('guided')}
-                className={cn(
-                    "px-3 py-1.5 text-xs font-semibold rounded-md transition-all duration-200 flex items-center gap-1.5",
-                    presentationMode === 'guided'
-                        ? "bg-white text-gray-900 shadow-sm ring-1 ring-black/5"
-                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-200/50"
-                )}
-            >
-                <Compass
-                    size={14}
-                    aria-hidden="true"
-                    className={presentationMode === 'guided' ? "text-[#0066CC]" : "text-gray-500"}
-                />
-                Guided
             </button>
         </div>
     );

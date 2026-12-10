@@ -62,6 +62,8 @@ export async function POST(
                     revisionGroupId: groupId,
                     clientName: originalQuote.clientName,
                     clientCompany: originalQuote.clientCompany,
+                    clientId: originalQuote.clientId,
+                    contactId: originalQuote.contactId,
                     projectId: originalQuote.projectId,
                     projectRef: originalQuote.projectRef,
                     description: originalQuote.description,

@@ -17,12 +17,14 @@ test('Phase 0 Isolation check', () => {
   assertIsolatedEnvironment();
 });
 
-test('View Mode Persistence: defaults to standard and restores valid saved preferences', () => {
+test('View Mode Persistence: defaults to standard, restores estimator, and safely normalizes legacy guided preferences', () => {
   assert.equal(resolveInitialPresentationMode(undefined, undefined), 'standard');
   assert.equal(resolveInitialPresentationMode('invalid', undefined), 'standard');
-  assert.equal(resolveInitialPresentationMode('guided', 'estimator'), 'guided');
-  assert.equal(resolveInitialPresentationMode(undefined, 'guided'), 'guided');
+  assert.equal(resolveInitialPresentationMode('guided', undefined), 'standard');
+  assert.equal(resolveInitialPresentationMode(undefined, 'guided'), 'standard');
+  assert.equal(resolveInitialPresentationMode('guided', 'estimator'), 'estimator');
   assert.equal(resolveInitialPresentationMode(undefined, 'estimator'), 'estimator');
+  assert.equal(resolveInitialPresentationMode('estimator', 'standard'), 'estimator');
 });
 
 test('Guided Estimator: categorizes board items, tracks Reviewed and explicit N/A with reason', () => {
@@ -170,17 +172,16 @@ test('Guided Estimator: explains auto-selected items using existing system-expla
   assert.match(exp.calculation, /2 Shields/i);
 });
 
-test('View Switching Wiring: Standard, Estimator, and Guided coexist with Standard as default', () => {
+test('View Switching Wiring: Classic retains Standard and Estimator only (Guided removed)', () => {
   const ctxSrc = readSrc('context/QuoteContext.tsx');
-  assert.match(ctxSrc, /'standard'\s*\|\s*'estimator'\s*\|\s*'guided'/);
-  assert.match(ctxSrc, /useState<PresentationMode>\('standard'\)|useState<'standard' \| 'estimator' \| 'guided'>\('standard'\)/);
+  assert.match(ctxSrc, /useState<PresentationMode>\('standard'\)/);
 
   const toggleSrc = readSrc('components/QuoteBuilder/ViewModeToggle.tsx');
-  assert.match(toggleSrc, /Guided/);
   assert.match(toggleSrc, /Standard/);
   assert.match(toggleSrc, /Estimator/);
+  assert.doesNotMatch(toggleSrc, /\bGuided\b/);
 
   const boardContentSrc = readSrc('components/QuoteBuilder/BoardContent.tsx');
-  assert.match(boardContentSrc, /GuidedBoardContent/);
   assert.match(boardContentSrc, /EstimatorBoardContent/);
+  assert.doesNotMatch(boardContentSrc, /GuidedBoardContent/);
 });

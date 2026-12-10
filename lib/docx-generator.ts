@@ -174,7 +174,13 @@ export class DocxGenerator {
 
         let bullets: { text: string }[] = [];
 
-        if (draft && draft.length > 0) {
+        if (board.useCustomDescription && board.customDescription && board.customDescription.trim().length > 0) {
+            bullets = board.customDescription
+                .split('\n')
+                .map(line => line.replace(/^[•\-\*]\s*/, '').trim())
+                .filter(Boolean)
+                .map(text => ({ text }));
+        } else if (draft && draft.length > 0) {
             // SYNC LOGIC: Live-update system bullets and append new ones
             // This uses the EXACT SAME shared helper as the UI for consistency.
             const latestSystem = generateDescriptionBullets(board);
@@ -184,7 +190,7 @@ export class DocxGenerator {
             bullets = generateDescriptionBullets(board).map(b => ({ text: b.text }));
         }
 
-        const cleanType = board.type.replace(/\s*\(.*?\)\s*/g, ' ').trim();
+        const cleanType = (board.type || 'Switchboard').replace(/\s*\(.*?\)\s*/g, ' ').trim();
         const boardTitle = `${cleanType} ${board.name}`;
 
         return {
