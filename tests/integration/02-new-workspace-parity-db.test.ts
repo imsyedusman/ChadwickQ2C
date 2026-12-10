@@ -11,7 +11,6 @@ if (!testDbUrl || !testDbUrl.includes('q2c_test')) {
 process.env.DATABASE_URL = testDbUrl;
 
 import prisma from '@/lib/prisma';
-import { createBoard } from '@/lib/board-service';
 import { AutomationService } from '@/lib/automation';
 import { calculateQuoteTotalsServerSide } from '@/lib/pricing-service';
 import { generateNextQuoteNumber } from '@/lib/quote-numbering';
@@ -33,21 +32,22 @@ test('DB Integration (Parity): Manual items and Price Adjustments persist and ca
     },
   });
 
-  const board = await createBoard({
-    quoteId: quote.id,
-    name: 'MSB-PARITY',
-    type: 'MSB',
-    config: {
-      location: 'Indoor',
-      ipRating: 'IP42',
-      form: 'Form 3b',
-      faultRating: '25kA',
-      currentRating: '800A',
-      enclosureType: 'Custom',
-      enclosureDepth: '600',
-      tierCount: 2,
-      ctMetering: 'No',
-      meterPanel: 'No',
+  const board = await prisma.board.create({
+    data: {
+      quoteId: quote.id,
+      name: 'MSB-PARITY',
+      type: 'MSB',
+      order: 0,
+      config: JSON.stringify({
+        location: 'Indoor',
+        ipRating: 'IP42',
+        form: 'Form 3b',
+        faultRating: '25kA',
+        currentRating: '800A',
+        enclosureType: 'Custom',
+        enclosureDepth: '600',
+        tierCount: 2,
+      }),
     },
   });
 
@@ -180,6 +180,33 @@ test('DB Integration (Parity): Optional board toggle, board reordering, and Pipe
 });
 
 test('DB Integration (Parity): Restore accessories clears board MCCB overrides and reconciles accessories', async () => {
+  await prisma.catalogItem.upsert({
+    where: { partNumber_brand: { partNumber: 'LV429338T', brand: 'Schneider Electric' } },
+    update: {},
+    create: {
+      partNumber: 'LV429338T',
+      brand: 'Schneider Electric',
+      category: 'Switchboard',
+      subcategory: 'MCCB Accessories',
+      description: 'Rotary Handle',
+      unitPrice: 120,
+      labourHours: 0.5,
+    },
+  });
+  await prisma.catalogItem.upsert({
+    where: { partNumber_brand: { partNumber: 'LV429517', brand: 'Schneider Electric' } },
+    update: {},
+    create: {
+      partNumber: 'LV429517',
+      brand: 'Schneider Electric',
+      category: 'Switchboard',
+      subcategory: 'MCCB Accessories',
+      description: 'Terminal Shield',
+      unitPrice: 45,
+      labourHours: 0.25,
+    },
+  });
+
   const quoteNumber = await generateNextQuoteNumber();
   const quote = await prisma.quote.create({
     data: {

@@ -73,6 +73,8 @@ interface RequirementsEstimatorViewProps {
     status: 'reviewed' | 'not_required' | null
   ) => Promise<void>;
   onOpenChecks: () => void;
+  focusedItemId?: string | null;
+  onClearFocusedItem?: () => void;
 }
 
 export default function RequirementsEstimatorView({
@@ -87,6 +89,8 @@ export default function RequirementsEstimatorView({
   onUpdateBoardConfig,
   onSetCategoryReview,
   onOpenChecks,
+  focusedItemId,
+  onClearFocusedItem,
 }: RequirementsEstimatorViewProps) {
   const [search, setSearch] = useState('');
   const [selectedOnly, setSelectedOnly] = useState(false);
@@ -257,6 +261,43 @@ export default function RequirementsEstimatorView({
       ),
     [activeCategoryDef.id, activeCatalogRows, board.items, parsedBoardConfig]
   );
+
+  // When navigated from Drawing Component Details, auto-expand the target item's group and scroll it into view
+  useEffect(() => {
+    if (!focusedItemId) return;
+    const matchGroup = allGroups.find((g) =>
+      g.rows.some((r) => r.boardItem?.id === focusedItemId)
+    );
+    if (!matchGroup) return;
+
+    const groupKey = `${activeCategoryDef.id}:${matchGroup.label}`;
+    setExpandedGroups((prev) => {
+      if (prev[groupKey]) return prev;
+      const next = { ...prev, [groupKey]: true };
+      try {
+        window.sessionStorage.setItem(EXPANDED_SESSION_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(`est-row-${focusedItemId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 60);
+
+    const clearTimer = window.setTimeout(() => {
+      onClearFocusedItem?.();
+    }, 4000);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [focusedItemId, allGroups, activeCategoryDef.id, onClearFocusedItem]);
 
   const incompatibleRowsCount = useMemo(
     () =>
@@ -735,11 +776,18 @@ export default function RequirementsEstimatorView({
                           ? getSystemItemExplanation(row.boardItem, board.items || [])?.reason || null
                           : null;
 
+                        const isFocused = Boolean(
+                          focusedItemId && row.boardItem?.id === focusedItemId
+                        );
+
                         return (
                           <div
                             key={row.rowKey}
+                            id={row.boardItem ? `est-row-${row.boardItem.id}` : undefined}
                             className={`px-5 py-2.5 transition-colors ${
-                              isSelected
+                              isFocused
+                                ? 'bg-blue-50 ring-1 ring-inset ring-blue-400'
+                                : isSelected
                                 ? 'bg-blue-50/40 hover:bg-blue-50/60'
                                 : 'bg-white hover:bg-slate-50/60'
                             }`}

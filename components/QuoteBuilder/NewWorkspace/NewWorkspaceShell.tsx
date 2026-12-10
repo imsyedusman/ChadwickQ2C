@@ -145,6 +145,7 @@ export default function NewWorkspaceShell({
   const [estimatingTab, setEstimatingTab] = useState<EstimatingTab>('requirements');
   const [activeRequirementId, setActiveRequirementId] = useState<RequirementId>('basics');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [focusedEstimatingItemId, setFocusedEstimatingItemId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
   // Overlays & Drawers
@@ -554,7 +555,7 @@ export default function NewWorkspaceShell({
             <h2 className="text-sm font-semibold text-slate-900">
               Detailed BOM — {activeBoard.name}
             </h2>
-            <p className="text-xs text-slate-500">Select any row to inspect or edit.</p>
+            <p className="text-xs text-slate-500">Select any row to inspect component details.</p>
           </div>
           <button
             onClick={() => handleOpenCatalog('Switchboard')}
@@ -1313,6 +1314,8 @@ export default function NewWorkspaceShell({
                       onUpdateBoardConfig={updateBoardConfig}
                       onSetCategoryReview={handleSetCategoryReview}
                       onOpenChecks={() => setValidationOpen(true)}
+                      focusedItemId={focusedEstimatingItemId}
+                      onClearFocusedItem={() => setFocusedEstimatingItemId(null)}
                     />
                   )}
                   {estimatingTab === 'drawings' && (
@@ -1375,10 +1378,12 @@ export default function NewWorkspaceShell({
                 boardTotals={activeBoardTotals}
                 selectedItem={selectedItem}
                 copperPricePerKg={effectiveSettings.copperPricePerKg}
-                onUpdateItem={updateItem}
-                onRemoveItem={async (id) => {
-                  await removeItem(id);
+                onNavigateToEstimatingItem={(item) => {
                   setInspectorOpen(false);
+                  setStage('estimating');
+                  setEstimatingTab('requirements');
+                  setActiveRequirementId(classifyBoardItemToExcelCategory(item));
+                  setFocusedEstimatingItemId(item.id);
                 }}
                 onOpenSettings={() => {
                   setInspectorOpen(false);
@@ -1758,6 +1763,8 @@ export default function NewWorkspaceShell({
       <AiAssistantDrawer
         isOpen={aiOpen}
         quoteId={quoteId}
+        quoteNumber={formattedQuoteNumber}
+        projectRef={projectRef}
         board={activeBoard}
         onClose={() => setAiOpen(false)}
         onOpenCatalogForSuggestion={handleAiSuggestionBrowse}
