@@ -127,7 +127,7 @@ export async function PUT(
     try {
         const { id } = await params;
         const body = await request.json() as any;
-        
+
         const existingQuote: any = await prisma.quote.findUnique({
             where: { id },
             select: { quoteNumber: true, createdBy: true, settingsSnapshot: true } // Include snapshot check
@@ -217,10 +217,10 @@ export async function PUT(
         });
     } catch (error: any) {
         console.error('Failed to update quote:', error);
-        return NextResponse.json({ 
-            error: 'Failed to update quote', 
+        return NextResponse.json({
+            error: 'Failed to update quote',
             details: error.message,
-            success: false 
+            success: false
         }, { status: 500 });
     }
 }

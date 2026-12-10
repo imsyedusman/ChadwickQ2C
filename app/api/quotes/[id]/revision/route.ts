@@ -41,7 +41,7 @@ export async function POST(
 
         const newQuote = await prisma.$transaction(async (tx) => {
             const groupId = originalQuote.revisionGroupId || originalQuote.id;
-            
+
             // Ensure the original quote is marked as part of its own group if it wasn't already
             if (!originalQuote.revisionGroupId) {
                 await tx.quote.update({
@@ -62,7 +62,7 @@ export async function POST(
                     revisionGroupId: groupId,
                     clientName: originalQuote.clientName,
                     clientCompany: originalQuote.clientCompany,
-                    projectId: originalQuote.projectId, 
+                    projectId: originalQuote.projectId,
                     projectRef: originalQuote.projectRef,
                     description: originalQuote.description,
                     status: 'DRAFT',
@@ -70,7 +70,7 @@ export async function POST(
                     globalDiscount: originalQuote.globalDiscount,
                     globalContingency: originalQuote.globalContingency,
                     gridInternalNotes: originalQuote.gridInternalNotes,
-                    
+
                     // Copy exact Financial Overrides
                     overrideLabourRate: originalQuote.overrideLabourRate,
                     overrideOverheadPct: originalQuote.overrideOverheadPct,
@@ -80,7 +80,7 @@ export async function POST(
                     overrideGstPct: originalQuote.overrideGstPct,
                     overrideRoundingIncrement: originalQuote.overrideRoundingIncrement,
                     overrideCopperPricePerKg: originalQuote.overrideCopperPricePerKg,
-                    
+
                     // Ownership (already resolved outside)
                     createdBy: resolvedUserId,
                     lastModifiedBy: resolvedUserId,
@@ -150,9 +150,9 @@ export async function POST(
             }
         });
 
-        await logAction(resolvedUserId, 'REVISE_QUOTE', 'QUOTE', finalizedQuote.id, { 
-            originalId: id, 
-            newQuoteNumber: finalizedQuote.quoteNumber 
+        await logAction(resolvedUserId, 'REVISE_QUOTE', 'QUOTE', finalizedQuote.id, {
+            originalId: id,
+            newQuoteNumber: finalizedQuote.quoteNumber
         });
 
         // Add calculated totals to the JSON response (Frontend expects them)
@@ -167,10 +167,10 @@ export async function POST(
         });
     } catch (error: any) {
         console.error('Failed to create revision:', error);
-        return NextResponse.json({ 
-            error: 'Failed to create revision', 
+        return NextResponse.json({
+            error: 'Failed to create revision',
             details: error.message,
-            success: false 
+            success: false
         }, { status: 500 });
     }
 }

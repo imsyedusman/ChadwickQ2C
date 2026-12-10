@@ -41,11 +41,11 @@ export async function PUT(
         if (item?.systemTag === 'POWER_METER_DEP' && quantity !== undefined) {
             const reqQty = Number(item.requiredQty || 0);
             const newTotalQty = parseFloat(quantity);
-            
+
             if (newTotalQty < reqQty) {
                 return NextResponse.json({ error: `Quantity cannot be less than required quantity (${reqQty})` }, { status: 400 });
             }
-            
+
             finalManualQuantity = newTotalQty - reqQty;
             finalQuantityToSave = newTotalQty;
             finalIsSystemManaged = true; // KEEP system managed so sync rules still pick it up
@@ -160,7 +160,7 @@ export async function PUT(
                 select: { quote: { include: { boards: { include: { items: true } } } } }
             })
         ]);
-        
+
         const calculatedTotals = await calculateQuoteTotalsServerSide(quoteWithBoards?.quote);
 
         return NextResponse.json({
@@ -185,11 +185,11 @@ export async function DELETE(
         // Get the item before deletion to check if it's a tier item OR a breaker
         const item = await prisma.item.findUnique({
             where: { id: itemId },
-            select: { 
-                name: true, 
-                boardId: true, 
-                category: true, 
-                productFrame: true, 
+            select: {
+                name: true,
+                boardId: true,
+                category: true,
+                productFrame: true,
                 partNumber: true,
                 isSystemManaged: true,
                 isDefault: true,
@@ -210,7 +210,7 @@ export async function DELETE(
 
         const isSwitchboardAuto = (item.category === 'Switchboard' && (item.isSystemManaged || (item as any).autoAdded));
         const isTrackableAutoItem = isSwitchboardAuto || (item.category === 'Busbar' && item.isDefault);
-        
+
         if (isTrackableAutoItem) {
             const boardId = item.boardId;
             const parentItemId = (item as any).parentItemId;
@@ -337,7 +337,7 @@ export async function DELETE(
                 select: { quote: { include: { boards: { include: { items: true } } } } }
             })
         ]);
-        
+
         const calculatedTotals = await calculateQuoteTotalsServerSide(quoteWithBoards?.quote);
 
         return NextResponse.json({
