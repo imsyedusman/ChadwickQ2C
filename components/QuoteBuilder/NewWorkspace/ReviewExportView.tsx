@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { FileDown, Plus, RotateCcw, Trash2, GitCompare, CopyPlus, Loader2 } from 'lucide-react';
+import { FileDown, Plus, RotateCcw, Trash2, CopyPlus, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuote, type Board } from '@/context/QuoteContext';
 import { generateDescriptionBullets } from '@/lib/description-logic';
@@ -9,7 +9,6 @@ import { formatCurrency } from '@/lib/utils';
 import { ExportBomDropdown } from '@/components/QuoteBuilder/ExportBomDropdown';
 
 interface ReviewExportViewProps {
-  onOpenCompare: () => void;
   onCreateRevision: () => Promise<void>;
   creatingRevision: boolean;
 }
@@ -26,7 +25,6 @@ function getBulletsForBoard(board: Board): string[] {
 }
 
 export default function ReviewExportView({
-  onOpenCompare,
   onCreateRevision,
   creatingRevision,
 }: ReviewExportViewProps) {
@@ -196,14 +194,6 @@ export default function ReviewExportView({
             </button>
 
             {activeBoard && <ExportBomDropdown quoteId={quoteId} boardId={activeBoard.id} />}
-
-            <button
-              onClick={onOpenCompare}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 text-xs font-medium text-slate-800 hover:bg-slate-50"
-            >
-              <GitCompare className="w-3.5 h-3.5" />
-              <span>Compare Boards</span>
-            </button>
 
             <button
               disabled={creatingRevision}

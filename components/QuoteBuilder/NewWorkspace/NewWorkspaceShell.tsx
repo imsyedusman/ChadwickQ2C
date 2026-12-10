@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Sparkles,
@@ -9,26 +9,54 @@ import {
   Check,
   Loader2,
   AlertCircle,
-  GitCompare,
-  ArrowLeft,
+  ChevronRight,
+  Sliders,
+  ListChecks,
+  Layers,
+  List,
+  CopyPlus,
+  ArrowRight,
+  History,
+  Menu,
+  Pencil,
+  Copy,
+  Trash2,
+  DollarSign,
+  MoreHorizontal,
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import { useQuote } from '@/context/QuoteContext';
 import { buildVisualBoardModel } from '@/lib/visual-board-model';
+import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import type { WorkspaceMode } from '@/lib/workspace-preference';
-import type { AiMissingItemSuggestion } from '@/lib/ai-assistant';
+import type {
+  AiMissingItemSuggestion,
+  AiPreselectionPatch,
+  GroundedCatalogSuggestion,
+} from '@/lib/ai-assistant';
+import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
 import { formatCurrency } from '@/lib/utils';
 import PreSelectionWizard from '@/components/QuoteBuilder/PreSelectionWizard';
-import ItemSelection from '@/components/QuoteBuilder/ItemSelection';
 import QuoteCostingOverrides from '@/components/QuoteBuilder/QuoteCostingOverrides';
 import CostingView from '@/components/QuoteBuilder/CostingView';
 import GrandTotalView from '@/components/QuoteBuilder/GrandTotalView';
-import BoardComparisonModal from '@/components/QuoteBuilder/BoardComparisonModal';
 import RevisionSelector from '@/components/QuoteBuilder/RevisionSelector';
-import BoardVisualCanvas from './BoardVisualCanvas';
+import RequirementsEstimatorView, { type RequirementId } from './RequirementsEstimatorView';
+import BoardDrawingsView from './BoardDrawingsView';
 import SelectedElementInspector from './SelectedElementInspector';
 import ReviewExportView from './ReviewExportView';
 import AiAssistantDrawer from './AiAssistantDrawer';
+import SmartCatalogDrawer from './SmartCatalogDrawer';
+
+type WorkspaceStage = 'setup' | 'estimating' | 'review';
+type EstimatingTab = 'requirements' | 'drawings' | 'bom';
 
 interface NewWorkspaceShellProps {
   workspaceMode: WorkspaceMode;
@@ -51,6 +79,7 @@ export default function NewWorkspaceShell({
     status,
     projectStatus,
     saving,
+    isSyncing,
     boards,
     selectedBoardId,
     setSelectedBoardId,
@@ -63,13 +92,21 @@ export default function NewWorkspaceShell({
     updateItem,
     removeItem,
     updateBoardConfig,
+    updateBoardDetails,
     updateMetadata,
     updateStatus,
     updateProjectStatus,
+    refreshQuote,
   } = useQuote();
 
-  const [mode, setMode] = useState<'build' | 'review'>('build');
+  const { confirmNavigation } = useUnsavedChangesGuard(Boolean(saving || isSyncing));
+
+  const [navRevealed, setNavRevealed] = useState(false);
+  const [stage, setStage] = useState<WorkspaceStage>('estimating');
+  const [estimatingTab, setEstimatingTab] = useState<EstimatingTab>('requirements');
+  const [activeRequirementId, setActiveRequirementId] = useState<RequirementId>('incomer');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
 
   // Overlays & Drawers
   const [preselectionOpen, setPreselectionOpen] = useState(false);
@@ -78,13 +115,34 @@ export default function NewWorkspaceShell({
   const [catalogCat, setCatalogCat] = useState<'Basics' | 'Switchboard' | 'Busbar' | undefined>('Switchboard');
   const [catalogL1, setCatalogL1] = useState<string | undefined>(undefined);
   const [catalogL2, setCatalogL2] = useState<string | undefined>(undefined);
+  const [catalogHint, setCatalogHint] = useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [validationOpen, setValidationOpen] = useState(false);
   const [quoteDetailsOpen, setQuoteDetailsOpen] = useState(false);
-  const [compareOpen, setCompareOpen] = useState(false);
   const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [creatingRevision, setCreatingRevision] = useState(false);
+  const [renamingBoard, setRenamingBoard] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+
+  // Hide global Navbar in New Workspace by default, with accessible reveal toggle
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('chadwick:navbar-visibility', { detail: { hidden: !navRevealed } })
+    );
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent('chadwick:navbar-visibility', { detail: { hidden: false } })
+      );
+    };
+  }, [navRevealed]);
+
+  // Always keep QuoteContext.selectedBoardId synchronised so catalogue additions always have a valid boardId
+  useEffect(() => {
+    if (boards.length > 0 && (!selectedBoardId || !boards.some((b) => b.id === selectedBoardId))) {
+      setSelectedBoardId(boards[0].id);
+    }
+  }, [boards, selectedBoardId, setSelectedBoardId]);
 
   const activeBoard = useMemo(
     () => boards.find((b) => b.id === selectedBoardId) || boards[0] || null,
@@ -94,7 +152,8 @@ export default function NewWorkspaceShell({
   const activeBoardTotals = activeBoard ? allBoardTotals[activeBoard.id] || totals : totals;
 
   const visualModel = useMemo(
-    () => (activeBoard ? buildVisualBoardModel(activeBoard, activeBoardTotals, effectiveSettings) : null),
+    () =>
+      activeBoard ? buildVisualBoardModel(activeBoard, activeBoardTotals, effectiveSettings) : null,
     [activeBoard, activeBoardTotals, effectiveSettings]
   );
 
@@ -106,8 +165,8 @@ export default function NewWorkspaceShell({
   }, [boards, allBoardTotals, effectiveSettings]);
 
   const selectedItem = useMemo(() => {
-    if (!activeBoard) return null;
-    return activeBoard.items.find((i) => i.id === selectedItemId) || activeBoard.items[0] || null;
+    if (!activeBoard || !selectedItemId) return null;
+    return activeBoard.items.find((i) => i.id === selectedItemId) || null;
   }, [activeBoard, selectedItemId]);
 
   const grossMarginPct =
@@ -118,11 +177,13 @@ export default function NewWorkspaceShell({
   const handleOpenCatalog = (
     cat?: 'Basics' | 'Switchboard' | 'Busbar',
     l1?: string,
-    l2?: string
+    l2?: string,
+    hint?: string
   ) => {
     setCatalogCat(cat || 'Switchboard');
     setCatalogL1(l1);
     setCatalogL2(l2);
+    setCatalogHint(hint);
     setCatalogOpen(true);
   };
 
@@ -134,12 +195,90 @@ export default function NewWorkspaceShell({
         config,
         internalNotes: config.internalNotes || '',
       });
+      setStage('estimating');
+      setEstimatingTab('requirements');
       toast.success(`Created ${config.name || 'new board'}`);
     } else if (activeBoard) {
       await updateBoardConfig(activeBoard.id, config);
-      toast.success(`Updated ${activeBoard.name} specification`);
+      toast.success(`Updated ${activeBoard.name}`);
     }
     setPreselectionOpen(false);
+  };
+
+  const handleRenameBoard = async () => {
+    if (!activeBoard || !renameValue.trim()) {
+      setRenamingBoard(false);
+      return;
+    }
+    await updateBoardDetails(activeBoard.id, { name: renameValue.trim() });
+    setRenamingBoard(false);
+    toast.success('Board renamed');
+  };
+
+  const handleDuplicateBoard = async () => {
+    if (!activeBoard) return;
+    try {
+      const res = await fetch(`/api/quotes/${quoteId}/boards/${activeBoard.id}/duplicate`, {
+        method: 'POST',
+      });
+      if (!res.ok) {
+        toast.error('Could not duplicate board');
+        return;
+      }
+      await refreshQuote();
+      toast.success(`Duplicated ${activeBoard.name}`);
+    } catch {
+      toast.error('Error duplicating board');
+    }
+  };
+
+  const handleDeleteBoard = async () => {
+    if (!activeBoard) return;
+    if (!window.confirm(`Delete ${activeBoard.name} and all of its items?`)) return;
+    try {
+      const res = await fetch(`/api/quotes/${quoteId}/boards/${activeBoard.id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        toast.error('Could not delete board');
+        return;
+      }
+      await refreshQuote();
+      toast.success(`Deleted ${activeBoard.name}`);
+    } catch {
+      toast.error('Error deleting board');
+    }
+  };
+
+  const handleApplyPreselectionPatch = async (patch: AiPreselectionPatch) => {
+    if (!activeBoard) return;
+    const existing =
+      typeof activeBoard.config === 'string'
+        ? (() => {
+            try {
+              return JSON.parse(activeBoard.config);
+            } catch {
+              return {};
+            }
+          })()
+        : activeBoard.config || {};
+    await updateBoardConfig(activeBoard.id, { ...existing, ...patch });
+    toast.success(`Applied specification to ${activeBoard.name}`);
+  };
+
+  const handleAddGroundedCatalogItem = async (item: GroundedCatalogSuggestion) => {
+    if (!activeBoard) return;
+    await addItemToBoard(activeBoard.id, {
+      category: item.category,
+      subcategory: item.subcategory,
+      name: item.partNumber || item.description,
+      description: item.description,
+      quantity: 1,
+      unitPrice: item.unitPrice,
+      labourHours: item.labourHours,
+      partNumber: item.partNumber,
+    });
+    toast.success(`Added ${item.description}`);
   };
 
   const handleCreateRevision = async () => {
@@ -165,70 +304,272 @@ export default function NewWorkspaceShell({
 
   const handleAiSuggestionBrowse = (suggestion: AiMissingItemSuggestion) => {
     setAiOpen(false);
-    handleOpenCatalog(suggestion.suggestedCategory);
+    handleOpenCatalog(suggestion.suggestedCategory, undefined, undefined, suggestion.title);
+  };
+
+  const renderBoardSetupStage = () => {
+    if (!activeBoard || !visualModel) return null;
+    const s = visualModel.spec;
+    return (
+      <div className="max-w-[1440px] mx-auto px-6 py-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-lg font-bold text-slate-900 tracking-tight">
+              Board Setup: {activeBoard.name}
+            </h1>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Preselection choices automatically generate enclosure tiers, busbars and metering items.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setAiOpen(true)}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Upload SLD or Spec</span>
+            </button>
+            <button
+              onClick={() => {
+                setPreselectionMode('edit');
+                setPreselectionOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              <span>Edit Preselection</span>
+            </button>
+            <button
+              onClick={() => {
+                setStage('estimating');
+                setEstimatingTab('requirements');
+              }}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+            >
+              <span>Continue to Estimating</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left 7 cols: Live Indicative Board Visualisation */}
+          <div className="lg:col-span-7">
+            <BoardDrawingsView
+              board={activeBoard}
+              model={visualModel}
+              quoteNumber={formattedQuoteNumber}
+              projectRef={projectRef}
+              selectedItemId={selectedItemId}
+              onSelectItem={(id) => {
+                setSelectedItemId(id);
+                setInspectorOpen(true);
+              }}
+            />
+          </div>
+
+          {/* Right 5 cols: Unified Specification Table (replaces sparse read-only cards) */}
+          <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900">Board Specifications</h2>
+              <button
+                onClick={() => {
+                  setPreselectionMode('edit');
+                  setPreselectionOpen(true);
+                }}
+                className="text-xs font-semibold text-blue-700 hover:underline"
+              >
+                Edit all fields
+              </button>
+            </div>
+            <dl className="divide-y divide-slate-100 text-xs tabular-nums">
+              {[
+                ['Board Type', activeBoard.type || 'Not set'],
+                ['Location and Enclosure', `${s.location} · ${s.enclosureType}`],
+                ['Material', s.material || 'Not set'],
+                ['IP Rating', s.ipRating || 'Not set'],
+                ['Current and Fault Rating', `${s.currentRating || 'TBC'} · ${s.faultRating || 'TBC'}`],
+                ['Form of Segregation', s.form ? `Form ${s.form}` : 'Not set'],
+                ['Tiers and Width', `${s.tierCount || 0} tiers · ${s.boardWidth ? `${s.boardWidth} mm` : 'Width TBC'} · ${s.enclosureDepth} deep`],
+                ['Shipping Sections', String(s.shippingSections)],
+                ['CT Metering', s.ctMetering],
+                ['Whole Current Metering', s.wholeCurrentMetering],
+                ['Surge Protection', s.spd],
+              ].map(([label, val]) => (
+                <div key={label} className="px-5 py-2.5 flex items-center justify-between gap-4">
+                  <dt className="text-slate-500">{label}</dt>
+                  <dd className="font-medium text-slate-900 text-right">{val}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
+      </div>
+    );
+  };
+
+  const renderBomTab = () => {
+    if (!activeBoard) return null;
+    return (
+      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">
+              Detailed BOM — {activeBoard.name}
+            </h2>
+            <p className="text-xs text-slate-500">Select any row to inspect or edit.</p>
+          </div>
+          <button
+            onClick={() => handleOpenCatalog('Switchboard')}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add from Catalogue</span>
+          </button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-500">
+                <th className="py-2.5 px-4">Component</th>
+                <th className="py-2.5 px-3">Part Number</th>
+                <th className="py-2.5 px-3">Category</th>
+                <th className="py-2.5 px-3">Source</th>
+                <th className="py-2.5 px-3 text-right">Qty</th>
+                <th className="py-2.5 px-3 text-right">Unit</th>
+                <th className="py-2.5 px-3 text-right">Labour</th>
+                <th className="py-2.5 px-4 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-[13px]">
+              {activeBoard.items.map((item) => {
+                const unit =
+                  item.isCopperPriced && item.totalCopperWeightKgPerMeter
+                    ? computeBusbarPrice({
+                        copperWeightKgPerMeter: item.totalCopperWeightKgPerMeter,
+                        isCopperPriced: true,
+                        length: 1,
+                        copperPricePerKg: effectiveSettings.copperPricePerKg,
+                      }).unitPrice
+                    : Number(item.unitPrice) || 0;
+                const qty = Number(item.quantity) || 0;
+                return (
+                  <tr
+                    key={item.id}
+                    onClick={() => {
+                      setSelectedItemId(item.id);
+                      setInspectorOpen(true);
+                    }}
+                    className="cursor-pointer hover:bg-slate-50"
+                  >
+                    <td className="py-2.5 px-4 font-medium text-slate-900">
+                      {item.description || item.name}
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-600 tabular-nums">
+                      {item.partNumber || item.name}
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-600">{item.category}</td>
+                    <td className="py-2.5 px-3 text-slate-500">
+                      {item.isSystemManaged ? 'Auto' : 'Manual'}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-semibold tabular-nums">{qty}</td>
+                    <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">
+                      {formatCurrency(unit)}
+                    </td>
+                    <td className="py-2.5 px-3 text-right tabular-nums text-slate-600">
+                      {((Number(item.labourHours) || 0) * qty).toFixed(1)}h
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-semibold tabular-nums text-slate-900">
+                      {formatCurrency(unit * qty)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
-      {/* TOP BAR: Single primary action, Inter exclusively, existing assets, NO Share Links */}
-      <header className="sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
+      {/* CLEAN TWO-TIER QUOTE HEADER (Secondary actions grouped in More menu) */}
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-5 h-13 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
-            onClick={() => router.push('/')}
-            className="shrink-0 flex items-center"
-            title="Back to Quotes"
+            type="button"
+            onClick={() => setNavRevealed((v) => !v)}
+            className={`p-1.5 rounded-md border text-slate-700 hover:bg-slate-100 ${
+              navRevealed ? 'bg-slate-100 border-slate-300' : 'border-transparent'
+            }`}
+            aria-label={navRevealed ? 'Hide site navigation' : 'Show site navigation'}
+            title={navRevealed ? 'Hide site menu' : 'Show site menu'}
           >
-            <img src="/chadwick-logo.svg" alt="Chadwick" className="h-6 w-auto" />
+            <Menu className="w-4 h-4" />
           </button>
 
-          <span className="w-px h-5 bg-slate-200 shrink-0" />
-
-          <button
-            onClick={() => setQuoteDetailsOpen(true)}
-            className="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-slate-100 transition-colors min-w-0 text-left"
-            title="Edit quote metadata & Pipedrive details"
-          >
-            <span className="font-semibold text-[13.5px] text-slate-900 tabular-nums whitespace-nowrap">
-              {formattedQuoteNumber || 'Quote'}
-            </span>
-            <span className="text-xs text-slate-600 truncate max-w-[200px]">
-              {projectRef || clientName || 'Untitled Project'}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setRevisionsOpen((v) => !v)}
-            className="h-7 px-2.5 rounded-md border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap"
-          >
-            Revisions
-          </button>
-
-          {pipedriveOwnerName && (
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500 min-w-0">
+            <button
+              onClick={() => confirmNavigation(() => router.push('/'))}
+              className="hover:text-slate-900 font-medium shrink-0"
+            >
+              Quotes
+            </button>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <button
               onClick={() => setQuoteDetailsOpen(true)}
-              className="hidden xl:inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-slate-600 hover:bg-slate-100"
-              title={`Pipedrive Owner: ${pipedriveOwnerName}`}
+              className="font-semibold text-slate-900 hover:underline tabular-nums shrink-0"
+              title="Edit quote details"
             >
-              <img src="/pipedrive.jpeg" alt="Pipedrive" className="w-4 h-4 rounded-xs object-cover" />
-              <span className="truncate max-w-[110px]">{pipedriveOwnerName}</span>
+              {formattedQuoteNumber || 'Quote'}
             </button>
-          )}
+            {(projectRef || clientName) && (
+              <span className="text-slate-500 truncate max-w-[200px] hidden lg:inline">
+                · {projectRef || clientName}
+              </span>
+            )}
+          </nav>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          {/* Save indicator */}
-          <span className="text-slate-400" title={saving ? 'Saving...' : 'Saved'}>
-            {saving ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-600" />
-            ) : (
-              <Check className="w-3.5 h-3.5 text-emerald-600" />
-            )}
-          </span>
+        {/* Center: 3 Clear Workflow Steps */}
+        <div
+          className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0"
+          role="tablist"
+          aria-label="Quotation stages"
+        >
+          {[
+            { id: 'setup' as const, label: 'Board Setup' },
+            { id: 'estimating' as const, label: 'Estimating' },
+            { id: 'review' as const, label: 'Review & Export' },
+          ].map((st) => (
+            <button
+              key={st.id}
+              role="tab"
+              aria-selected={stage === st.id}
+              onClick={() => setStage(st.id)}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-all whitespace-nowrap ${
+                stage === st.id
+                  ? 'bg-slate-900 text-white font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {st.label}
+            </button>
+          ))}
+        </div>
 
-          {/* Continuous Validation Pill */}
+        {/* Right: Focused Primary Utilities + Overflow Menu */}
+        <div className="flex items-center gap-2 shrink-0">
+          {saving ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-500" aria-label="Saving" />
+          ) : (
+            <Check className="w-3.5 h-3.5 text-emerald-600" aria-label="Saved" />
+          )}
+
           <button
             onClick={() => setValidationOpen(true)}
-            className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full border text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium ${
               allChecks.length > 0
                 ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100/70'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -240,79 +581,68 @@ export default function NewWorkspaceShell({
               }`}
             />
             <span className="tabular-nums">
-              {allChecks.length > 0 ? `${allChecks.length} Checks` : 'All Clear'}
+              {allChecks.length > 0 ? `${allChecks.length} Checks` : 'Clear'}
             </span>
           </button>
 
-          {/* On-Demand AI Assistant Trigger */}
           <button
             onClick={() => setAiOpen(true)}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Assistant</span>
+            <span className="hidden sm:inline">Assistant</span>
           </button>
 
-          {/* On-Demand Costing & Settings Trigger */}
           <button
             onClick={() => setSettingsOpen(true)}
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs tabular-nums"
-            title="Open commercial costing & quote overrides"
+            title="Open Commercial Settings"
           >
+            <DollarSign className="w-3.5 h-3.5 text-slate-500" />
             <strong className="text-slate-900">{formatCurrency(grandTotals.sellPriceRounded)}</strong>
-            <span className="text-slate-500 hidden sm:inline">
-              ex GST · {grossMarginPct.toFixed(1)}%
-            </span>
+            <span className="text-slate-500 hidden xl:inline">· {grossMarginPct.toFixed(1)}%</span>
           </button>
 
-          {/* Workspace Preference Switcher (Classic vs New Workspace) */}
-          <div
-            className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200"
-            role="group"
-            aria-label="Workspace preference"
-          >
-            <button
-              onClick={() => onSwitchWorkspace('classic')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-                workspaceMode === 'classic'
-                  ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Classic
-            </button>
-            <button
-              onClick={() => onSwitchWorkspace('new')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-                workspaceMode === 'new'
-                  ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              New Workspace
-            </button>
-          </div>
-
-          {/* Single Primary CTA */}
-          <button
-            onClick={() => setMode(mode === 'build' ? 'review' : 'build')}
-            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
-          >
-            {mode === 'review' && <ArrowLeft className="w-3.5 h-3.5" />}
-            <span>{mode === 'build' ? 'Review & Export' : 'Back to Builder'}</span>
-          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                aria-label="More quote actions"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52 bg-white">
+              <DropdownMenuItem onClick={() => setRevisionsOpen((v) => !v)}>
+                <History className="w-3.5 h-3.5 mr-2" />
+                {revisionsOpen ? 'Hide Revisions' : 'Show Revisions'}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={creatingRevision} onClick={handleCreateRevision}>
+                <CopyPlus className="w-3.5 h-3.5 mr-2" />
+                Create New Revision
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setQuoteDetailsOpen(true)}>
+                <Sliders className="w-3.5 h-3.5 mr-2" />
+                Quote Details
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => onSwitchWorkspace('classic')}>
+                Switch to Classic Workspace
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
-      {/* Optional Expandable Revision Bar */}
+      {/* Expandable Revision Strip */}
       {revisionsOpen && (
         <div className="border-b border-slate-200 bg-white">
           <RevisionSelector currentId={quoteId} revisionGroupId={revisionGroupId} />
         </div>
       )}
 
-      {/* BOARD STRIP + COLLAPSED PRESELECTION SPEC SUMMARY */}
-      {mode === 'build' && (
+      {/* BOARD NAVIGATION & BOARD MANAGEMENT ACTIONS (Rename, Edit, Duplicate, Delete — NO Comparison) */}
+      {stage !== 'review' && (
         <nav className="bg-white border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 overflow-x-auto">
             {boards.map((b) => {
@@ -323,6 +653,8 @@ export default function NewWorkspaceShell({
                   onClick={() => {
                     setSelectedBoardId(b.id);
                     setSelectedItemId(null);
+                    setInspectorOpen(false);
+                    setRenamingBoard(false);
                   }}
                   className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
                     isActive
@@ -331,9 +663,7 @@ export default function NewWorkspaceShell({
                   }`}
                 >
                   <span>{b.name}</span>
-                  <span className="text-slate-500 tabular-nums font-normal">
-                    {b.items.length}
-                  </span>
+                  <span className="text-slate-500 tabular-nums font-normal">{b.items.length}</span>
                 </button>
               );
             })}
@@ -347,82 +677,108 @@ export default function NewWorkspaceShell({
               <Plus className="w-3.5 h-3.5" />
               <span>New Board</span>
             </button>
+
+            {activeBoard && (
+              <div className="flex items-center gap-1 pl-2 ml-1 border-l border-slate-200">
+                {renamingBoard ? (
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="text"
+                      value={renameValue}
+                      onChange={(e) => setRenameValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleRenameBoard();
+                        if (e.key === 'Escape') setRenamingBoard(false);
+                      }}
+                      autoFocus
+                      className="h-7 w-32 px-2 text-xs border border-slate-300 rounded"
+                    />
+                    <button
+                      onClick={handleRenameBoard}
+                      className="h-7 px-2 rounded bg-slate-900 text-white text-xs font-medium"
+                    >
+                      Save
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => {
+                        setRenameValue(activeBoard.name);
+                        setRenamingBoard(true);
+                      }}
+                      className="p-1.5 rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      title="Rename board"
+                      aria-label="Rename board"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={handleDuplicateBoard}
+                      className="p-1.5 rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      title="Duplicate board"
+                      aria-label="Duplicate board"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={handleDeleteBoard}
+                      className="p-1.5 rounded text-slate-500 hover:bg-red-50 hover:text-red-700"
+                      title="Delete board"
+                      aria-label="Delete board"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
-          {activeBoard && visualModel && (
+          {stage === 'estimating' && activeBoard && (
             <div className="flex items-center gap-2">
+              <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                {[
+                  { id: 'requirements' as const, label: 'Requirements', icon: ListChecks },
+                  { id: 'drawings' as const, label: 'Drawings', icon: Layers },
+                  { id: 'bom' as const, label: `BOM (${activeBoard.items.length})`, icon: List },
+                ].map((t) => {
+                  const Icon = t.icon;
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => setEstimatingTab(t.id)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                        estimatingTab === t.id
+                          ? 'bg-white text-slate-900 shadow-xs font-semibold'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{t.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
               <button
-                onClick={() => {
-                  setPreselectionMode('edit');
-                  setPreselectionOpen(true);
-                }}
-                className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
-                title="Edit full board preselection"
+                onClick={() => handleOpenCatalog('Switchboard')}
+                className="h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
               >
-                <span className="tabular-nums">
-                  {visualModel.spec.summaryChips.length > 0
-                    ? visualModel.spec.summaryChips.join(' · ')
-                    : 'No preselection configured'}
-                </span>
-                <span className="font-semibold text-blue-700">Edit</span>
+                Catalogue
               </button>
-              {boards.length > 1 && (
-                <button
-                  onClick={() => setCompareOpen(true)}
-                  className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                  title="Compare boards"
-                >
-                  <GitCompare className="w-3.5 h-3.5" />
-                </button>
-              )}
             </div>
           )}
         </nav>
       )}
 
-      {/* MAIN CONTENT */}
-      {mode === 'build' ? (
-        activeBoard && visualModel ? (
-          <div className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <BoardVisualCanvas
-              board={activeBoard}
-              model={visualModel}
-              boardSellRounded={activeBoardTotals.sellPriceRounded}
-              copperPricePerKg={effectiveSettings.copperPricePerKg}
-              selectedItemId={selectedItem?.id || null}
-              onSelectItem={(id) => setSelectedItemId(id)}
-              onOpenCatalog={handleOpenCatalog}
-              onAddCatalogItem={async (item) => {
-                await addItemToBoard(activeBoard.id, {
-                  category: item.category,
-                  subcategory: item.subcategory,
-                  name: item.partNumber || item.description,
-                  description: item.description,
-                  quantity: 1,
-                  unitPrice: item.unitPrice,
-                  labourHours: item.labourHours,
-                  partNumber: item.partNumber,
-                  isCopperPriced: item.isCopperPriced,
-                  totalCopperWeightKgPerMeter: item.totalCopperWeightKgPerMeter,
-                });
-                toast.success(`Added ${item.description}`);
-              }}
-            />
-            <SelectedElementInspector
-              board={activeBoard}
-              boardTotals={activeBoardTotals}
-              selectedItem={selectedItem}
-              copperPricePerKg={effectiveSettings.copperPricePerKg}
-              onUpdateItem={updateItem}
-              onRemoveItem={removeItem}
-              onOpenSettings={() => setSettingsOpen(true)}
-            />
-          </div>
-        ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-            <h2 className="text-lg font-semibold text-slate-900">Start by creating a switchboard</h2>
+      {/* MAIN SURFACE */}
+      <main className="flex-1">
+        {boards.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 px-6 text-center">
+            <h2 className="text-lg font-semibold text-slate-900">Create your first switchboard</h2>
             <p className="text-sm text-slate-600 mt-1 max-w-md">
-              Complete the standard preselection to generate enclosure tiers, busbars, and metering automatically.
+              Complete preselection to generate enclosure tiers, busbars and metering items automatically.
             </p>
             <button
               onClick={() => {
@@ -435,16 +791,87 @@ export default function NewWorkspaceShell({
               <span>Create First Board</span>
             </button>
           </div>
-        )
-      ) : (
-        <ReviewExportView
-          onOpenCompare={() => setCompareOpen(true)}
-          onCreateRevision={handleCreateRevision}
-          creatingRevision={creatingRevision}
-        />
+        ) : stage === 'setup' ? (
+          renderBoardSetupStage()
+        ) : stage === 'estimating' && activeBoard && visualModel ? (
+          <div className="max-w-[1440px] mx-auto px-6 py-5">
+            {estimatingTab === 'requirements' && (
+              <RequirementsEstimatorView
+                quoteId={quoteId}
+                board={activeBoard}
+                model={visualModel}
+                copperPricePerKg={effectiveSettings.copperPricePerKg}
+                activeRequirementId={activeRequirementId}
+                onSelectRequirement={setActiveRequirementId}
+                onOpenCatalog={handleOpenCatalog}
+                onUpdateItem={updateItem}
+                onRemoveItem={removeItem}
+                onUpdateBoardDetails={updateBoardDetails}
+                onProceedToReview={() => setStage('review')}
+                onOpenBoardSetup={() => setStage('setup')}
+              />
+            )}
+            {estimatingTab === 'drawings' && (
+              <BoardDrawingsView
+                board={activeBoard}
+                model={visualModel}
+                quoteNumber={formattedQuoteNumber}
+                projectRef={projectRef}
+                selectedItemId={selectedItemId}
+                onSelectItem={(id) => {
+                  setSelectedItemId(id);
+                  setInspectorOpen(true);
+                }}
+              />
+            )}
+            {estimatingTab === 'bom' && renderBomTab()}
+          </div>
+        ) : (
+          <ReviewExportView
+            onCreateRevision={handleCreateRevision}
+            creatingRevision={creatingRevision}
+          />
+        )}
+      </main>
+
+      {/* CONTEXTUAL SLIDE-OVER INSPECTOR */}
+      {inspectorOpen && activeBoard && selectedItem && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="fixed inset-0 bg-slate-900/25" onClick={() => setInspectorOpen(false)} />
+          <div className="relative w-[360px] max-w-[92vw] h-full bg-white shadow-2xl z-10 flex flex-col">
+            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Component Details
+              </span>
+              <button
+                onClick={() => setInspectorOpen(false)}
+                className="p-1 rounded-md text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              <SelectedElementInspector
+                board={activeBoard}
+                boardTotals={activeBoardTotals}
+                selectedItem={selectedItem}
+                copperPricePerKg={effectiveSettings.copperPricePerKg}
+                onUpdateItem={updateItem}
+                onRemoveItem={async (id) => {
+                  await removeItem(id);
+                  setInspectorOpen(false);
+                }}
+                onOpenSettings={() => {
+                  setInspectorOpen(false);
+                  setSettingsOpen(true);
+                }}
+              />
+            </div>
+          </div>
+        </div>
       )}
 
-      {/* EXISTING FULL PRESELECTION WIZARD (100% Parity) */}
+      {/* EXISTING PRESELECTION WIZARD */}
       <PreSelectionWizard
         isOpen={preselectionOpen}
         onClose={() => setPreselectionOpen(false)}
@@ -468,30 +895,48 @@ export default function NewWorkspaceShell({
         }
       />
 
-      {/* EXISTING MANUAL CATALOGUE DRAWER (Preserves ALL custom filters incl. Power Metering & MCCB) */}
-      {catalogOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div className="fixed inset-0 bg-slate-900/30" onClick={() => setCatalogOpen(false)} />
-          <div className="relative w-[60%] max-w-[820px] min-w-[360px] bg-white shadow-2xl h-full flex flex-col z-10">
-            <ItemSelection
-              onClose={() => setCatalogOpen(false)}
-              initialCategory={catalogCat}
-              initialL1={catalogL1}
-              initialL2={catalogL2}
-            />
-          </div>
-        </div>
+      {/* REDESIGNED SMART CATALOGUE DRAWER (Guided + Multi-Select + AI Search + All Specialised Filters) */}
+      {activeBoard && (
+        <SmartCatalogDrawer
+          isOpen={catalogOpen}
+          quoteId={quoteId}
+          boardId={activeBoard.id}
+          initialCategory={catalogCat}
+          initialL1={catalogL1}
+          initialL2={catalogL2}
+          requirementHint={catalogHint}
+          onClose={() => setCatalogOpen(false)}
+          onAddItems={async (entries) => {
+            for (const { item, qty } of entries) {
+              await addItemToBoard(activeBoard.id, {
+                category: item.category || catalogCat || 'Switchboard',
+                subcategory: item.subcategory,
+                name: item.partNumber || item.description,
+                description: item.description,
+                partNumber: item.partNumber,
+                quantity: qty,
+                unitPrice: item.unitPrice,
+                labourHours: item.labourHours,
+                isCopperPriced: item.isCopperPriced,
+                totalCopperWeightKgPerMeter: item.totalCopperWeightKgPerMeter,
+              });
+            }
+            toast.success(
+              `Added ${entries.length} item${entries.length === 1 ? '' : 's'} to ${activeBoard.name}`
+            );
+          }}
+        />
       )}
 
-      {/* ON-DEMAND COMMERCIAL COSTING & SETTINGS DRAWER (Global / Snapshot / Override Precedence) */}
+      {/* COMMERCIAL SETTINGS DRAWER (Global, Snapshot & Quote Overrides) */}
       {settingsOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div className="fixed inset-0 bg-slate-900/30" onClick={() => setSettingsOpen(false)} />
           <aside className="relative w-[480px] max-w-[95vw] bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col z-10">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Costing &amp; Settings</h3>
-                <p className="text-xs text-slate-500">Global defaults, frozen snapshot &amp; quote overrides</p>
+                <h3 className="text-sm font-semibold text-slate-900">Commercial Settings</h3>
+                <p className="text-xs text-slate-500">Global defaults, frozen snapshot and quote overrides</p>
               </div>
               <button
                 onClick={() => setSettingsOpen(false)}
@@ -511,15 +956,15 @@ export default function NewWorkspaceShell({
         </div>
       )}
 
-      {/* ON-DEMAND CONTINUOUS VALIDATION DRAWER */}
+      {/* CONTINUOUS VALIDATION DRAWER (Contextual Actions — No Vague "Fix" Buttons) */}
       {validationOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div className="fixed inset-0 bg-slate-900/30" onClick={() => setValidationOpen(false)} />
           <aside className="relative w-[440px] max-w-[95vw] bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col z-10">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Continuous Validation</h3>
-                <p className="text-xs text-slate-500">Deterministic Q2C checks across all boards</p>
+                <h3 className="text-sm font-semibold text-slate-900">Estimate Checks</h3>
+                <p className="text-xs text-slate-500">Deterministic rules across all boards</p>
               </div>
               <button
                 onClick={() => setValidationOpen(false)}
@@ -531,11 +976,14 @@ export default function NewWorkspaceShell({
             <div className="flex-1 overflow-y-auto p-5 divide-y divide-slate-100">
               {allChecks.length === 0 ? (
                 <p className="text-xs text-emerald-700 font-medium py-4">
-                  All deterministic board checks are clear.
+                  All checks are clear.
                 </p>
               ) : (
                 allChecks.map(({ board, check }, idx) => (
-                  <div key={`${board.id}-${check.code}-${idx}`} className="py-3 flex items-start justify-between gap-3">
+                  <div
+                    key={`${board.id}-${check.code}-${idx}`}
+                    className="py-3 flex items-start justify-between gap-3"
+                  >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
                         <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
@@ -549,11 +997,30 @@ export default function NewWorkspaceShell({
                       onClick={() => {
                         setSelectedBoardId(board.id);
                         setValidationOpen(false);
-                        setMode('build');
+                        if (check.code === 'SHIPPING_SPLIT_WIDTH' || check.code === 'MISSING_BOARD_CONFIG') {
+                          setPreselectionMode('edit');
+                          setPreselectionOpen(true);
+                        } else if (check.code === 'LOW_MARGIN_ALERT') {
+                          setSettingsOpen(true);
+                        } else {
+                          setStage('estimating');
+                          setEstimatingTab('requirements');
+                          setActiveRequirementId(
+                            check.targetCategoryId === 'metering'
+                              ? 'metering'
+                              : check.targetCategoryId === 'busbars'
+                              ? 'busbars'
+                              : 'feeders'
+                          );
+                        }
                       }}
                       className="h-7 px-2.5 rounded-md border border-slate-300 text-xs font-medium text-slate-800 hover:bg-slate-50 shrink-0"
                     >
-                      Open
+                      {check.code === 'SHIPPING_SPLIT_WIDTH'
+                        ? 'Edit Shipping'
+                        : check.code === 'LOW_MARGIN_ALERT'
+                        ? 'Check Margin'
+                        : 'Open Section'}
                     </button>
                   </div>
                 ))
@@ -644,14 +1111,8 @@ export default function NewWorkspaceShell({
         board={activeBoard}
         onClose={() => setAiOpen(false)}
         onOpenCatalogForSuggestion={handleAiSuggestionBrowse}
-      />
-
-      {/* BOARD COMPARISON MODAL */}
-      <BoardComparisonModal
-        isOpen={compareOpen}
-        onClose={() => setCompareOpen(false)}
-        boards={boards as any}
-        initialBoardId={activeBoard?.id}
+        onApplyPreselectionPatch={handleApplyPreselectionPatch}
+        onAddGroundedCatalogItem={handleAddGroundedCatalogItem}
       />
     </div>
   );

@@ -52,21 +52,21 @@ export async function POST(
 
         if (existingItem) {
             // Item already exists - update to the user's requested quantity (set, not increment)
-            const newQuantity = quantity || 1;
+            const newQuantity = Number(quantity) || 1;
             await prisma.item.update({
                 where: { id: existingItem.id },
                 data: {
                     quantity: newQuantity,
-                    cost: newQuantity * existingItem.unitPrice,
+                    cost: newQuantity * Number(existingItem.unitPrice),
                     isSheetmetal: isSheetmetal,
                     // Ensure partNumber is backfilled if found in catalog
                     partNumber: existingItem.partNumber || catalogItem?.partNumber || null
                 },
             });
 
-            // Hook: General Control Automation (must run even on update path)
+            // Reconcile full board automation pipeline on quantity update
             const { AutomationService } = await import('@/lib/automation');
-            await AutomationService.applyGeneralControlRules(boardId);
+            await AutomationService.runBoardAutomationReconciliation(boardId);
 
             // Return full enriched item list and updated totals
             const [allItems, quoteWithBoards] = await Promise.all([
@@ -96,20 +96,23 @@ export async function POST(
                                    (catalogItem && isPermanentManualCategory(catalogItem.category, catalogItem.subcategory));
         
         const finalIsSystemManaged = isPermanentlyManual ? false : (isDefault || false);
-        const cost = (unitPrice || 0) * (quantity || 1);
+        const safeQty = Number(quantity) || 1;
+        const safeUnitPrice = Number(unitPrice) || 0;
+        const safeLabour = Number(labourHours) || 0;
+        const cost = safeUnitPrice * safeQty;
 
         const newItem = await prisma.item.create({
             data: {
                 boardId,
                 category: category || 'Switchboard',
-                subcategory,
+                subcategory: subcategory || null,
                 name: catalogItem?.partNumber || name,
-                description,
-                quantity: quantity || 1,
-                unitPrice: unitPrice || 0,
-                labourHours: labourHours || 0,
+                description: description || null,
+                quantity: safeQty,
+                unitPrice: safeUnitPrice,
+                labourHours: safeLabour,
                 cost,
-                notes,
+                notes: notes || null,
                 isSystemManaged: finalIsSystemManaged,
                 partNumber: (body.partNumber || (catalogItem as any)?.partNumber || (name && !name.includes(' ') ? name : null)),
                 isSheetmetal: isSheetmetal,

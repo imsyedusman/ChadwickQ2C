@@ -9,7 +9,8 @@ import {
   normalizeWorkspaceMode,
 } from '@/lib/workspace-preference';
 import { buildVisualBoardModel } from '@/lib/visual-board-model';
-import { buildDeterministicFallback } from '@/lib/ai-assistant';
+import { buildDeterministicFallback, parseSpecPatchDeterministically } from '@/lib/ai-assistant';
+import { isValidOpenAiModel, ALLOWED_OPENAI_MODELS } from '@/lib/ai-settings-service';
 import type { Board } from '@/context/QuoteContext';
 
 const repoRoot = path.resolve(__dirname, '..', '..');
@@ -172,4 +173,95 @@ test('New Workspace Security & Scope: auth-gated APIs, server-side OpenAI key, a
   );
   assert.doesNotMatch(shellSrc, /ShareDialog|\/share/);
   assert.doesNotMatch(reviewSrc, /ShareDialog|\/share/);
+  // No redundant Chadwick logo inside NewWorkspaceShell (global Navbar renders it)
+  assert.doesNotMatch(shellSrc, /chadwick-logo\.svg/);
+  // Default stage is estimating with Requirements as default tab
+  assert.match(shellSrc, /useState<WorkspaceStage>\('estimating'\)/);
+  assert.match(shellSrc, /useState<EstimatingTab>\('requirements'\)/);
+});
+
+test('Admin AI Settings & SLD Extraction: RBAC-protected admin APIs, model allowlist, and Outdoor->Custom rule', () => {
+  const adminAiRoute = fs.readFileSync(
+    path.join(repoRoot, 'app', 'api', 'admin', 'ai', 'route.ts'),
+    'utf8'
+  );
+  const adminAiTestRoute = fs.readFileSync(
+    path.join(repoRoot, 'app', 'api', 'admin', 'ai', 'test', 'route.ts'),
+    'utf8'
+  );
+  assert.match(adminAiRoute, /requireAdmin\(\)/);
+  assert.match(adminAiTestRoute, /requireAdmin\(\)/);
+  assert.equal(isValidOpenAiModel(ALLOWED_OPENAI_MODELS[0]), true);
+  assert.equal(isValidOpenAiModel('unapproved-model'), false);
+
+  const patch = parseSpecPatchDeterministically(
+    'Outdoor Cubic 800A 36kA IP56 Form 3b MSB with CT metering and SPD'
+  );
+  assert.ok(patch);
+  assert.equal(patch!.location, 'Outdoor');
+  assert.equal(patch!.enclosureType, 'Custom'); // Outdoor forces Custom
+  assert.equal(patch!.currentRating, '800A');
+  assert.equal(patch!.faultRating, '36kA');
+  assert.equal(patch!.ipRating, 'IP56');
+  assert.equal(patch!.form, '3b');
+  assert.equal(patch!.ctMetering, 'Yes');
+  assert.equal(patch!.spd, 'Yes');
+});
+
+test('Indicative Drawings & shadcn AI Primitives: SVG/PDF export, physical busbars, and non-overlapping title block', () => {
+  const drawingsSrc = fs.readFileSync(
+    path.join(repoRoot, 'components', 'QuoteBuilder', 'NewWorkspace', 'BoardDrawingsView.tsx'),
+    'utf8'
+  );
+  assert.match(drawingsSrc, /Download SVG/);
+  assert.match(drawingsSrc, /Download PDF/);
+  assert.match(drawingsSrc, /INDICATIVE ESTIMATE DRAWING/);
+  assert.match(drawingsSrc, /Not engineering approved/);
+  assert.match(drawingsSrc, /3Ph\+N COPPER BUSBAR/);
+  assert.match(drawingsSrc, /y="454"/);
+
+  const aiDrawerSrc = fs.readFileSync(
+    path.join(repoRoot, 'components', 'QuoteBuilder', 'NewWorkspace', 'AiAssistantDrawer.tsx'),
+    'utf8'
+  );
+  assert.match(aiDrawerSrc, /@\/components\/ui\/ai/);
+  assert.match(aiDrawerSrc, /ToolConfirmation/);
+  assert.match(aiDrawerSrc, /\/api\/ai\/extract-sld/);
+});
+
+test('Catalogue Mutation Fix, Knowledge Base, SLD Upload Auth, and Board Actions in New Workspace', () => {
+  const itemsRouteSrc = fs.readFileSync(
+    path.join(repoRoot, 'app', 'api', 'quotes', '[id]', 'items', 'route.ts'),
+    'utf8'
+  );
+  assert.match(itemsRouteSrc, /runBoardAutomationReconciliation\(boardId\)/);
+
+  const quoteCtxSrc = fs.readFileSync(
+    path.join(repoRoot, 'context', 'QuoteContext.tsx'),
+    'utf8'
+  );
+  assert.match(quoteCtxSrc, /throw new Error\(errBody\.error/);
+
+  const kbRouteSrc = fs.readFileSync(
+    path.join(repoRoot, 'app', 'api', 'admin', 'ai', 'knowledge', 'route.ts'),
+    'utf8'
+  );
+  assert.match(kbRouteSrc, /requireAdmin\(\)/);
+
+  const sldRouteSrc = fs.readFileSync(
+    path.join(repoRoot, 'app', 'api', 'ai', 'extract-sld', 'route.ts'),
+    'utf8'
+  );
+  assert.match(sldRouteSrc, /requireQuoteEditAccess\(quoteId\)/);
+  assert.match(sldRouteSrc, /ALLOWED_MIME_TYPES/);
+
+  const shellSrc = fs.readFileSync(
+    path.join(repoRoot, 'components', 'QuoteBuilder', 'NewWorkspace', 'NewWorkspaceShell.tsx'),
+    'utf8'
+  );
+  assert.doesNotMatch(shellSrc, /BoardComparisonModal/);
+  assert.match(shellSrc, /handleDuplicateBoard/);
+  assert.match(shellSrc, /handleDeleteBoard/);
+  assert.match(shellSrc, /handleRenameBoard/);
+  assert.match(shellSrc, /chadwick:navbar-visibility/);
 });

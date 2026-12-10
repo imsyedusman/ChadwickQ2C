@@ -488,16 +488,18 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
                 }),
             });
 
-            if (res.ok) {
-                const data = await res.json();
+            if (!res.ok) {
+                const errBody = await res.json().catch(() => ({}));
+                throw new Error(errBody.error || `Failed to add item (${res.status})`);
+            }
+
+            const data = await res.json();
+            if (data.calculatedTotals) {
                 setServerTotals(data.calculatedTotals);
+            }
+            if (Array.isArray(data.items)) {
                 setBoards(prev => prev.map(b => {
                     if (b.id === boardId) {
-                        // Invalidate review status for this board
-                        const categoryName = item.category === 'Basics' ? 'Basics' : (item.category === 'Busbar' ? 'Busbars' : item.category);
-                        // Using simplistic invalidation: wipe them all or just the affected? The requirement says "its acknowledgement must automatically reset".
-                        // Wait, to be safe and comprehensive since categories map differently across views, let's just clear the review array for this board if an item is added. Or we can clear it completely to be safe.
-                        // Actually, let's do a more surgical update later if needed, or for now just wipe it because of backend synchronization, we don't have the current state reliably here without another API call. Let's just clear reviewedCategories.
                         return { ...b, items: data.items, reviewedCategories: [] };
                     }
                     return b;
@@ -505,6 +507,7 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
             }
         } catch (error) {
             console.error('Failed to add item', error);
+            throw error;
         } finally {
             setIsSyncing(false);
         }

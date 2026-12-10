@@ -13,7 +13,8 @@ import {
     FileText,
     DollarSign,
     Briefcase,
-    Trash2
+    Trash2,
+    Sparkles
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -79,6 +80,13 @@ const ADMIN_SECTIONS = [
                 href: '/admin/audit',
                 icon: <ClipboardList className="w-6 h-6 text-amber-600" />,
                 color: 'bg-amber-50',
+            },
+            {
+                title: 'AI Assistant Settings',
+                description: 'Configure OpenAI models, feature controls, connection tests, and usage.',
+                href: '/admin/ai',
+                icon: <Sparkles className="w-6 h-6 text-slate-800" />,
+                color: 'bg-slate-100',
             },
             {
                 title: 'Backup & Restore',

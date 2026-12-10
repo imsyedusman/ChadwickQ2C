@@ -10,6 +10,8 @@ const SERVER_ONLY_MODULES = new Set([
   '@prisma/client',
   'lib/prisma.ts',
   'lib/ai-assistant.ts',
+  'lib/ai-settings-service.ts',
+  'lib/ai-knowledge-service.ts',
   'lib/automation.ts',
   'lib/board-item-service.ts',
   'lib/board-service.ts',
@@ -173,6 +175,8 @@ test('Server-Only Guards: Core server modules explicitly reject browser executio
   const guardedServerFiles = [
     'lib/prisma.ts',
     'lib/ai-assistant.ts',
+    'lib/ai-settings-service.ts',
+    'lib/ai-knowledge-service.ts',
     'lib/automation.ts',
     'lib/board-item-service.ts',
     'lib/board-service.ts',

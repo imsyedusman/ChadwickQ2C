@@ -14,13 +14,23 @@ import {
     DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { LogOut, User, Shield, ChevronDown, FileText, Briefcase, Settings, Menu, X, Search, Boxes } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function Navbar() {
     const pathname = usePathname();
     const { data: session } = useSession();
     const user = session?.user as any;
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [hiddenForNewWorkspace, setHiddenForNewWorkspace] = useState(false);
+
+    useEffect(() => {
+        const handler = (e: Event) => {
+            const detail = (e as CustomEvent<{ hidden?: boolean }>).detail;
+            setHiddenForNewWorkspace(Boolean(detail?.hidden));
+        };
+        window.addEventListener('chadwick:navbar-visibility', handler);
+        return () => window.removeEventListener('chadwick:navbar-visibility', handler);
+    }, []);
 
     const isQuotePage = pathname?.startsWith('/quote');
     const isSettings = pathname?.startsWith('/settings');
@@ -41,7 +51,7 @@ export default function Navbar() {
             .substring(0, 2);
     };
 
-    if (pathname === '/login' || pathname?.startsWith('/shared-quote/')) {
+    if (pathname === '/login' || pathname?.startsWith('/shared-quote/') || (isQuotePage && hiddenForNewWorkspace)) {
         return null;
     }
 

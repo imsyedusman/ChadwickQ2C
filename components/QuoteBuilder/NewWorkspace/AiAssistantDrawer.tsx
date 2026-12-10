@@ -1,23 +1,46 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Sparkles, X, Send, Loader2, CheckCircle2, AlertTriangle, Search } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Sparkles, X, CheckCircle2, AlertTriangle, Search, FileUp, Plus } from 'lucide-react';
 import type { Board } from '@/context/QuoteContext';
-import type { AiAssistResponse, AiAssistIntent, AiMissingItemSuggestion } from '@/lib/ai-assistant';
+import type {
+  AiAssistResponse,
+  AiAssistIntent,
+  AiMissingItemSuggestion,
+  AiPreselectionPatch,
+  GroundedCatalogSuggestion,
+} from '@/lib/ai-assistant';
+import {
+  Conversation,
+  Message,
+  Suggestions,
+  Suggestion,
+  PromptInput,
+  PromptInputTextarea,
+  PromptInputToolbar,
+  PromptInputSubmit,
+  ToolConfirmation,
+} from '@/components/ui/ai';
+import { formatCurrency } from '@/lib/utils';
 
 interface ChatTurn {
   id: string;
   role: 'user' | 'assistant';
   text?: string;
   data?: AiAssistResponse;
+  appliedPatch?: boolean;
+  addedSkus?: string[];
 }
 
 interface AiAssistantDrawerProps {
   isOpen: boolean;
   quoteId: string;
   board: Board | null;
+  initialIntent?: AiAssistIntent;
   onClose: () => void;
   onOpenCatalogForSuggestion: (suggestion: AiMissingItemSuggestion) => void;
+  onApplyPreselectionPatch: (patch: AiPreselectionPatch) => Promise<void>;
+  onAddGroundedCatalogItem: (item: GroundedCatalogSuggestion) => Promise<void>;
 }
 
 export default function AiAssistantDrawer({
@@ -26,14 +49,18 @@ export default function AiAssistantDrawer({
   board,
   onClose,
   onOpenCatalogForSuggestion,
+  onApplyPreselectionPatch,
+  onAddGroundedCatalogItem,
 }: AiAssistantDrawerProps) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const [messages, setMessages] = useState<ChatTurn[]>([
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Ask for plain-English explanations of board rules, auto-added dependencies, or a missing-item check. Suggestions always require your confirmation before anything is added.',
+      text: 'Paste a tender specification or SLD schedule to extract board preselection fields and matching catalogue items, or ask for missing-item checks and rule explanations. Every change requires your confirmation.',
     },
   ]);
 
@@ -44,8 +71,7 @@ export default function AiAssistantDrawer({
     const trimmed = promptText.trim();
     if (!trimmed) return;
 
-    const userTurn: ChatTurn = { id: `u-${Date.now()}`, role: 'user', text: trimmed };
-    setMessages((prev) => [...prev, userTurn]);
+    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', text: trimmed }]);
     setInput('');
     setLoading(true);
 
@@ -65,30 +91,110 @@ export default function AiAssistantDrawer({
         const err = await res.json().catch(() => ({}));
         setMessages((prev) => [
           ...prev,
-          {
-            id: `e-${Date.now()}`,
-            role: 'assistant',
-            text: err.error || 'Unable to reach assistant right now. Please try again.',
-          },
+          { id: `e-${Date.now()}`, role: 'assistant', text: err.error || 'Assistant request failed.' },
         ]);
       } else {
         const data: AiAssistResponse = await res.json();
         setMessages((prev) => [
           ...prev,
-          { id: `a-${Date.now()}`, role: 'assistant', data },
+          { id: `a-${Date.now()}`, role: 'assistant', data, addedSkus: [] },
         ]);
       }
     } catch {
       setMessages((prev) => [
         ...prev,
-        {
-          id: `e-${Date.now()}`,
-          role: 'assistant',
-          text: 'Network error while contacting the estimating assistant.',
-        },
+        { id: `e-${Date.now()}`, role: 'assistant', text: 'Network error contacting estimating assistant.' },
       ]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !board) return;
+    setMessages((prev) => [
+      ...prev,
+      { id: `u-${Date.now()}`, role: 'user', text: `Uploaded SLD file: ${file.name}` },
+    ]);
+    setLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append('quoteId', quoteId);
+      formData.append('boardId', board.id);
+      formData.append('file', file);
+      if (input.trim()) formData.append('notes', input.trim());
+
+      const res = await fetch('/api/ai/extract-sld', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMessages((prev) => [
+          ...prev,
+          { id: `e-${Date.now()}`, role: 'assistant', text: data.error || 'Could not process uploaded SLD.' },
+        ]);
+      } else {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `a-${Date.now()}`,
+            role: 'assistant',
+            data: {
+              mode: data.mode || 'deterministic_fallback',
+              configured: Boolean(data.configured),
+              model: data.model || 'deterministic',
+              summary: data.summary,
+              explanations: (data.engineeringConcerns || []).map((c: string) => ({
+                title: 'Engineering Note',
+                detail: c,
+                basis: 'board_data',
+              })),
+              missingItems: [],
+              preselectionPatch: data.preselectionPatch || null,
+              groundedCatalogSuggestions: data.groundedCatalogSuggestions || [],
+              citations: data.citations || [],
+              disclaimer: data.disclaimer || 'Advisory only. Confirm all changes before applying.',
+            },
+            addedSkus: [],
+          },
+        ]);
+      }
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { id: `e-${Date.now()}`, role: 'assistant', text: `Upload failed for ${file.name}.` },
+      ]);
+    } finally {
+      setLoading(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const handleConfirmPatch = async (turnId: string, patch: AiPreselectionPatch) => {
+    setBusyId(turnId);
+    try {
+      await onApplyPreselectionPatch(patch);
+      setMessages((prev) =>
+        prev.map((m) => (m.id === turnId ? { ...m, appliedPatch: true } : m))
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleConfirmAddCatalog = async (turnId: string, item: GroundedCatalogSuggestion) => {
+    setBusyId(`${turnId}-${item.id}`);
+    try {
+      await onAddGroundedCatalogItem(item);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === turnId ? { ...m, addedSkus: [...(m.addedSkus || []), item.id] } : m
+        )
+      );
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -97,15 +203,14 @@ export default function AiAssistantDrawer({
       <div className="fixed inset-0 bg-slate-900/30" onClick={onClose} />
       <aside
         aria-label="Estimating Assistant"
-        className="relative w-[480px] max-w-[95vw] bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col z-10"
+        className="relative w-[500px] max-w-[95vw] bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col z-10 font-sans"
       >
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-slate-900" />
             <h3 className="text-sm font-semibold text-slate-900">Estimating Assistant</h3>
             <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
-              {board?.name || 'Board'}
+              {board?.name || 'No board'}
             </span>
           </div>
           <button
@@ -117,31 +222,84 @@ export default function AiAssistantDrawer({
           </button>
         </div>
 
-        {/* Message Stream */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+        <Conversation>
           {messages.map((m) => (
-            <div
-              key={m.id}
-              className={`rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed ${
-                m.role === 'user'
-                  ? 'bg-slate-900 text-white ml-10'
-                  : 'bg-slate-100 text-slate-800 mr-4'
-              }`}
-            >
-              {m.text && <p>{m.text}</p>}
+            <Message key={m.id} from={m.role}>
+              {m.text && <p className="whitespace-pre-wrap">{m.text}</p>}
 
               {m.data && (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium text-slate-600">
-                      {m.data.mode === 'openai' ? 'OpenAI Assisted' : 'Deterministic Q2C Analysis'}
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>
+                      {m.data.mode === 'openai'
+                        ? `OpenAI (${m.data.model})`
+                        : 'Deterministic Q2C Analysis'}
                     </span>
                   </div>
 
                   <p className="font-medium text-slate-900">{m.data.summary}</p>
 
+                  {m.data.preselectionPatch && (
+                    <ToolConfirmation
+                      title="Proposed Preselection Autofill"
+                      description="Confirm to update this board's specification and re-sync automatic items."
+                      confirmLabel={m.appliedPatch ? 'Applied' : 'Apply to Board Setup'}
+                      busy={busyId === m.id}
+                      onConfirm={() =>
+                        !m.appliedPatch &&
+                        handleConfirmPatch(m.id, m.data!.preselectionPatch!)
+                      }
+                    >
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {Object.entries(m.data.preselectionPatch).map(([k, v]) => (
+                          <span
+                            key={k}
+                            className="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-800 tabular-nums"
+                          >
+                            <strong>{k}:</strong> {String(v)}
+                          </span>
+                        ))}
+                      </div>
+                    </ToolConfirmation>
+                  )}
+
+                  {m.data.groundedCatalogSuggestions.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Matched Chadwick Catalogue Items
+                      </div>
+                      {m.data.groundedCatalogSuggestions.map((catItem) => {
+                        const alreadyAdded = m.addedSkus?.includes(catItem.id);
+                        return (
+                          <div
+                            key={catItem.id}
+                            className="bg-white border border-slate-200 rounded-lg p-2.5 flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-slate-900 truncate">
+                                {catItem.description}
+                              </div>
+                              <div className="text-[11px] text-slate-600 tabular-nums">
+                                {catItem.partNumber} · {formatCurrency(catItem.unitPrice)} ·{' '}
+                                {catItem.labourHours}h
+                              </div>
+                            </div>
+                            <button
+                              disabled={alreadyAdded || busyId === `${m.id}-${catItem.id}`}
+                              onClick={() => handleConfirmAddCatalog(m.id, catItem)}
+                              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-50 shrink-0"
+                            >
+                              <Plus className="w-3 h-3" />
+                              <span>{alreadyAdded ? 'Added' : 'Confirm Add'}</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   {m.data.explanations.length > 0 && (
-                    <div className="space-y-2 pt-1">
+                    <div className="space-y-1.5">
                       {m.data.explanations.map((exp, idx) => (
                         <div key={idx} className="bg-white border border-slate-200 rounded-lg p-2.5">
                           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
@@ -155,9 +313,9 @@ export default function AiAssistantDrawer({
                   )}
 
                   {m.data.missingItems.length > 0 && (
-                    <div className="space-y-2 pt-1">
+                    <div className="space-y-1.5">
                       <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Suggested Checks (Confirmation Required)
+                        Missing-Item Checks
                       </div>
                       {m.data.missingItems.map((sug, idx) => (
                         <div
@@ -169,7 +327,7 @@ export default function AiAssistantDrawer({
                               <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                               <span>{sug.title}</span>
                             </div>
-                            <p className="text-xs text-slate-600 mt-1">{sug.reason}</p>
+                            <p className="text-xs text-slate-600 mt-0.5">{sug.reason}</p>
                           </div>
                           <button
                             onClick={() => onOpenCatalogForSuggestion(sug)}
@@ -183,73 +341,97 @@ export default function AiAssistantDrawer({
                     </div>
                   )}
 
-                  <p className="text-[11px] text-slate-500 pt-1 border-t border-slate-200">
+                  {m.data.citations && m.data.citations.length > 0 && (
+                    <div className="space-y-1 pt-1 border-t border-slate-200">
+                      <div className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                        Cited Sources
+                      </div>
+                      {m.data.citations.map((cit, idx) => (
+                        <div key={idx} className="text-[11px] text-slate-600">
+                          <strong className="text-slate-800">{cit.referenceCode}</strong> — {cit.title}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <p className="text-[11px] text-slate-500 pt-1.5 border-t border-slate-200">
                     {m.data.disclaimer}
                   </p>
                 </div>
               )}
-            </div>
+            </Message>
           ))}
+        </Conversation>
 
-          {loading && (
-            <div className="flex items-center gap-2 text-xs text-slate-500 px-2">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Analysing board configuration and items...</span>
-            </div>
-          )}
-        </div>
-
-        {/* Prompt Chips + Composer */}
         <div className="p-4 border-t border-slate-200 bg-white space-y-2.5">
-          <div className="flex flex-wrap gap-1.5">
-            <button
+          <Suggestions>
+            <Suggestion
               disabled={loading || !board}
-              onClick={() => sendPrompt(`Check ${board?.name} for missing items or unaddressed requirements`, 'missing_items')}
-              className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-            >
-              Check missing items
-            </button>
-            <button
+              suggestion="Check missing items"
+              onClick={() =>
+                sendPrompt(`Check ${board?.name} for missing items or unaddressed requirements`, 'missing_items')
+              }
+            />
+            <Suggestion
               disabled={loading || !board}
-              onClick={() => sendPrompt(`Explain the automatic items and pricing rules on ${board?.name}`, 'explain')}
-              className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-            >
-              Explain auto rules
-            </button>
-            <button
+              suggestion="Explain auto rules"
+              onClick={() =>
+                sendPrompt(`Explain the automatic items and pricing rules on ${board?.name}`, 'explain')
+              }
+            />
+            <Suggestion
               disabled={loading || !board}
-              onClick={() => sendPrompt(`Summarise ${board?.name} for engineering review`, 'general')}
-              className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-            >
-              Review summary
-            </button>
-          </div>
+              suggestion="Extract Outdoor 800A spec"
+              onClick={() =>
+                sendPrompt(
+                  'Outdoor Custom 800A 36kA IP56 Form 3b MSB with CT metering, SPD, and PM5340 power meter',
+                  'extract_spec'
+                )
+              }
+            />
+          </Suggestions>
 
-          <div className="border border-slate-300 rounded-xl p-2 bg-white focus-within:border-slate-900">
-            <textarea
-              rows={2}
+          <PromptInput
+            onSubmit={(e) => {
+              e.preventDefault();
+              const isSpec = /\b(IP\d{2}|Form\s*\d|\d+kA|\d+A|outdoor|indoor|extract|SLD)\b/i.test(input);
+              sendPrompt(input, isSpec ? 'extract_spec' : 'general');
+            }}
+          >
+            <PromptInputTextarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
-                  sendPrompt(input, 'general');
+                  const isSpec = /\b(IP\d{2}|Form\s*\d|\d+kA|\d+A|outdoor|indoor|extract|SLD)\b/i.test(input);
+                  sendPrompt(input, isSpec ? 'extract_spec' : 'general');
                 }
               }}
-              placeholder="Ask about pricing rules, auto-paired accessories, or missing items..."
-              className="w-full text-xs text-slate-900 placeholder:text-slate-500 resize-none focus:outline-none bg-transparent"
+              placeholder="Paste SLD/spec text to autofill setup, or ask about rules and missing items..."
             />
-            <div className="flex justify-end mt-1.5">
-              <button
-                disabled={loading || !input.trim() || !board}
-                onClick={() => sendPrompt(input, 'general')}
-                className="inline-flex items-center gap-1.5 h-7 px-3 rounded-md bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-40"
-              >
-                <Send className="w-3 h-3" />
-                <span>Send</span>
-              </button>
-            </div>
-          </div>
+            <PromptInputToolbar>
+              <div>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.txt"
+                  className="hidden"
+                  onChange={handleFileUpload}
+                />
+                <button
+                  type="button"
+                  disabled={loading || !board}
+                  onClick={() => fileRef.current?.click()}
+                  className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <FileUp className="w-3.5 h-3.5" />
+                  <span>Upload PDF or Image SLD</span>
+                </button>
+              </div>
+              <PromptInputSubmit loading={loading} disabled={!input.trim() || !board} />
+            </PromptInputToolbar>
+          </PromptInput>
         </div>
       </aside>
     </div>
