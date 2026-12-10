@@ -20,7 +20,6 @@ import { PipedriveSearchableDropdown } from '@/components/ui/PipedriveSearchable
 import NewWorkspaceShell from '@/components/QuoteBuilder/NewWorkspace/NewWorkspaceShell';
 import {
     DEFAULT_WORKSPACE_MODE,
-    WORKSPACE_PREF_STORAGE_KEY,
     normalizeWorkspaceMode,
     type WorkspaceMode,
 } from '@/lib/workspace-preference';
@@ -38,34 +37,23 @@ function QuoteBuilderContent() {
     const [isShareOpen, setIsShareOpen] = useState(false);
     const [activeStep, setActiveStep] = useState<string | undefined>('switchgear');
     const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>(DEFAULT_WORKSPACE_MODE);
+    const [workspacePrefLoaded, setWorkspacePrefLoaded] = useState(false);
 
-    // Load account-level workspace preference (Classic remains default until user chooses New)
+    // Load account-level workspace preference from PostgreSQL (Classic remains initial default)
     useEffect(() => {
         let cancelled = false;
-        try {
-            const cached = localStorage.getItem(WORKSPACE_PREF_STORAGE_KEY);
-            if (cached) {
-                setWorkspaceMode(normalizeWorkspaceMode(cached));
-            }
-        } catch {
-            // ignore storage errors
-        }
-
-        fetch('/api/user/preferences')
+        fetch('/api/user/preferences', { cache: 'no-store' })
             .then((res) => (res.ok ? res.json() : null))
             .then((data) => {
                 if (!cancelled && data && typeof data.workspacePreference === 'string') {
-                    const normalized = normalizeWorkspaceMode(data.workspacePreference);
-                    setWorkspaceMode(normalized);
-                    try {
-                        localStorage.setItem(WORKSPACE_PREF_STORAGE_KEY, normalized);
-                    } catch {
-                        // ignore
-                    }
+                    setWorkspaceMode(normalizeWorkspaceMode(data.workspacePreference));
                 }
             })
             .catch(() => {
-                // ignore network fallback
+                // Keep default Classic if preference endpoint is unreachable
+            })
+            .finally(() => {
+                if (!cancelled) setWorkspacePrefLoaded(true);
             });
 
         return () => {
@@ -74,19 +62,20 @@ function QuoteBuilderContent() {
     }, []);
 
     const handleSwitchWorkspace = (nextMode: WorkspaceMode) => {
+        const previousMode = workspaceMode;
         setWorkspaceMode(nextMode);
-        try {
-            localStorage.setItem(WORKSPACE_PREF_STORAGE_KEY, nextMode);
-        } catch {
-            // ignore
-        }
         fetch('/api/user/preferences', {
             method: 'PATCH',
+            cache: 'no-store',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ workspacePreference: nextMode }),
-        }).catch(() => {
-            // ignore
-        });
+        })
+            .then((res) => {
+                if (!res.ok) throw new Error('Failed to save workspace preference');
+            })
+            .catch(() => {
+                setWorkspaceMode(previousMode);
+            });
     };
 
     // Load persisted preferences on mount
@@ -113,7 +102,7 @@ function QuoteBuilderContent() {
         }
     }, [leftCollapsed, rightCollapsed, quoteId]);
 
-    if (loading) {
+    if (loading || !workspacePrefLoaded) {
         return (
             <div className="flex h-[calc(100vh-64px)] items-center justify-center">
                 <Loader2 className="animate-spin text-blue-600" size={32} />

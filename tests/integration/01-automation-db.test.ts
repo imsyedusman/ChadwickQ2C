@@ -645,3 +645,51 @@ test('DB Integration: Multi-product catalogue additions trigger dependencies, co
   assert.ok(totals.grandTotals.sellPriceRounded > 0, 'Quote sell price must be positive');
   assert.ok(totals.grandTotals.labourHours > 0, 'Quote labour hours must be positive');
 });
+
+test('DB Integration: Workspace preference persists per user account across sessions and isolates accounts', async () => {
+  const {
+    getUserWorkspacePreference,
+    setUserWorkspacePreference,
+    resetWorkspacePreferenceColumnCacheForTest,
+  } = await import('@/lib/user-preferences-service');
+
+  const role = await prisma.role.upsert({
+    where: { name: 'ESTIMATOR_TEST_ROLE' },
+    update: {},
+    create: { name: 'ESTIMATOR_TEST_ROLE', description: 'Disposable test role' },
+  });
+
+  const userA = await prisma.user.create({
+    data: {
+      email: 'estimator-a@example.test',
+      name: 'Estimator A',
+      password: 'hashed-test-password',
+      roleId: role.id,
+    },
+  });
+  const userB = await prisma.user.create({
+    data: {
+      email: 'estimator-b@example.test',
+      name: 'Estimator B',
+      password: 'hashed-test-password',
+      roleId: role.id,
+    },
+  });
+
+  // 1. Initial default is always classic for both accounts
+  assert.equal(await getUserWorkspacePreference(userA.id), 'classic');
+  assert.equal(await getUserWorkspacePreference(userB.id), 'classic');
+
+  // 2. User A switches to 'new' -> persists in DB; User B remains 'classic' (strict isolation)
+  assert.equal(await setUserWorkspacePreference(userA.id, 'new'), 'new');
+  assert.equal(await getUserWorkspacePreference(userA.id), 'new');
+  assert.equal(await getUserWorkspacePreference(userB.id), 'classic', 'Account B must remain isolated from Account A');
+
+  // 3. Simulate missing column (migration not yet applied) -> auto-heals idempotently and persists
+  await prisma.$executeRawUnsafe(`ALTER TABLE "User" DROP COLUMN IF EXISTS "workspacePreference"`);
+  resetWorkspacePreferenceColumnCacheForTest();
+  assert.equal(await getUserWorkspacePreference(userA.id), 'classic');
+  assert.equal(await setUserWorkspacePreference(userA.id, 'new'), 'new');
+  assert.equal(await getUserWorkspacePreference(userA.id), 'new');
+  assert.equal(await getUserWorkspacePreference(userB.id), 'classic');
+});

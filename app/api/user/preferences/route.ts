@@ -1,34 +1,32 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
+import { isValidWorkspaceMode } from '@/lib/workspace-preference';
 import {
-  DEFAULT_WORKSPACE_MODE,
-  isValidWorkspaceMode,
-  normalizeWorkspaceMode,
-} from '@/lib/workspace-preference';
+  getUserWorkspacePreference,
+  setUserWorkspacePreference,
+} from '@/lib/user-preferences-service';
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, max-age=0',
+};
 
 export async function GET() {
   const session = await getServerSession(authOptions);
   const userId = (session?.user as { id?: string } | undefined)?.id;
   if (!userId) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: NO_STORE_HEADERS });
   }
 
   try {
-    const rows = await prisma.$queryRaw<Array<{ workspacePreference: string | null }>>`
-      SELECT "workspacePreference" FROM "User" WHERE "id" = ${userId} LIMIT 1
-    `;
-    return NextResponse.json({
-      workspacePreference: normalizeWorkspaceMode(rows[0]?.workspacePreference),
-    });
+    const workspacePreference = await getUserWorkspacePreference(userId);
+    return NextResponse.json({ workspacePreference }, { headers: NO_STORE_HEADERS });
   } catch (err) {
-    // Graceful fallback if migration has not yet been applied in a local environment
-    console.warn('[Preferences] Falling back to default workspacePreference:', err);
-    return NextResponse.json({
-      workspacePreference: DEFAULT_WORKSPACE_MODE,
-      fallback: true,
-    });
+    console.error('[Preferences] Failed to load workspacePreference:', err);
+    return NextResponse.json(
+      { error: 'Failed to load workspace preference' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }
 
@@ -36,37 +34,38 @@ export async function PATCH(request: Request) {
   const session = await getServerSession(authOptions);
   const userId = (session?.user as { id?: string } | undefined)?.id;
   if (!userId) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: NO_STORE_HEADERS });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400, headers: NO_STORE_HEADERS });
   }
 
   const requested = (body as { workspacePreference?: unknown })?.workspacePreference;
   if (!isValidWorkspaceMode(requested)) {
     return NextResponse.json(
       { error: 'Invalid workspacePreference. Expected "classic" or "new".' },
-      { status: 400 }
+      { status: 400, headers: NO_STORE_HEADERS }
     );
   }
 
   try {
-    await prisma.$executeRaw`
-      UPDATE "User" SET "workspacePreference" = ${requested} WHERE "id" = ${userId}
-    `;
-    return NextResponse.json({
-      workspacePreference: requested,
-      persisted: true,
-    });
+    const saved = await setUserWorkspacePreference(userId, requested);
+    return NextResponse.json(
+      {
+        workspacePreference: saved,
+        persisted: true,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (err) {
-    console.warn('[Preferences] Failed to persist workspacePreference to DB:', err);
-    return NextResponse.json({
-      workspacePreference: requested,
-      persisted: false,
-    });
+    console.error('[Preferences] Failed to persist workspacePreference:', err);
+    return NextResponse.json(
+      { error: 'Failed to save workspace preference' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }

@@ -251,8 +251,8 @@ test('Unified New Workspace Layout & UI: persistent vertical stepper, status ico
   assert.match(viewSrc, /sticky top-0/);
   assert.match(viewSrc, /Expand all/);
   assert.match(viewSrc, /Collapse all/);
-  assert.match(viewSrc, /q2c_estimating_collapsed_groups_v1/);
-  assert.match(viewSrc, /const isCollapsed = isSearching \? false :/);
+  assert.match(viewSrc, /q2c_estimating_expanded_groups_v1/);
+  assert.match(viewSrc, /isEstimatingGroupExpanded\(/);
   assert.match(viewSrc, /Mark reviewed/);
   assert.match(viewSrc, /Not required/);
   assert.match(viewSrc, /Add from catalogue/);

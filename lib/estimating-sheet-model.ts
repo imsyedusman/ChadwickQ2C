@@ -767,3 +767,40 @@ export function computeWorkflowStageStatuses(
 
   return { setup, estimating, review, reviewedCategoryCount };
 }
+
+/**
+ * Pure group-expansion state helpers.
+ * All estimating groups default to collapsed (`false`).
+ * Searching auto-expands matching groups without mutating the user's manual
+ * expansion map, so clearing search restores prior manually expanded groups.
+ */
+export function isEstimatingGroupExpanded(
+  groupKey: string,
+  expandedGroups: Record<string, boolean>,
+  isSearching: boolean
+): boolean {
+  if (isSearching) return true;
+  return Boolean(expandedGroups[groupKey]);
+}
+
+export function toggleEstimatingGroupExpanded(
+  expandedGroups: Record<string, boolean>,
+  groupKey: string
+): Record<string, boolean> {
+  return {
+    ...expandedGroups,
+    [groupKey]: !expandedGroups[groupKey],
+  };
+}
+
+export function setAllGroupsExpanded(
+  expandedGroups: Record<string, boolean>,
+  groupKeys: string[],
+  expanded: boolean
+): Record<string, boolean> {
+  const next = { ...expandedGroups };
+  for (const key of groupKeys) {
+    next[key] = expanded;
+  }
+  return next;
+}
