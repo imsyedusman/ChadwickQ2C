@@ -17,6 +17,13 @@ import RevisionSelector from '@/components/QuoteBuilder/RevisionSelector';
 import ShareDialog from '@/components/QuoteBuilder/ShareDialog';
 import { Share2 } from 'lucide-react';
 import { PipedriveSearchableDropdown } from '@/components/ui/PipedriveSearchableDropdown';
+import NewWorkspaceShell from '@/components/QuoteBuilder/NewWorkspace/NewWorkspaceShell';
+import {
+    DEFAULT_WORKSPACE_MODE,
+    WORKSPACE_PREF_STORAGE_KEY,
+    normalizeWorkspaceMode,
+    type WorkspaceMode,
+} from '@/lib/workspace-preference';
 
 function QuoteBuilderContent() {
     const { boards, loading, saving, quoteNumber, revisionGroupId, formattedQuoteNumber, clientName, clientCompany, projectRef, pipedriveOwnerName, status, projectStatus, pipedriveDealStatus, creator, updateMetadata, updateStatus, updateProjectStatus, quoteId, selectedBoardId, setSelectedBoardId, refreshQuote } = useQuote();
@@ -30,6 +37,57 @@ function QuoteBuilderContent() {
     const [isHeaderExpanded, setIsHeaderExpanded] = useState(false);
     const [isShareOpen, setIsShareOpen] = useState(false);
     const [activeStep, setActiveStep] = useState<string | undefined>('switchgear');
+    const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>(DEFAULT_WORKSPACE_MODE);
+
+    // Load account-level workspace preference (Classic remains default until user chooses New)
+    useEffect(() => {
+        let cancelled = false;
+        try {
+            const cached = localStorage.getItem(WORKSPACE_PREF_STORAGE_KEY);
+            if (cached) {
+                setWorkspaceMode(normalizeWorkspaceMode(cached));
+            }
+        } catch {
+            // ignore storage errors
+        }
+
+        fetch('/api/user/preferences')
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                if (!cancelled && data && typeof data.workspacePreference === 'string') {
+                    const normalized = normalizeWorkspaceMode(data.workspacePreference);
+                    setWorkspaceMode(normalized);
+                    try {
+                        localStorage.setItem(WORKSPACE_PREF_STORAGE_KEY, normalized);
+                    } catch {
+                        // ignore
+                    }
+                }
+            })
+            .catch(() => {
+                // ignore network fallback
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const handleSwitchWorkspace = (nextMode: WorkspaceMode) => {
+        setWorkspaceMode(nextMode);
+        try {
+            localStorage.setItem(WORKSPACE_PREF_STORAGE_KEY, nextMode);
+        } catch {
+            // ignore
+        }
+        fetch('/api/user/preferences', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ workspacePreference: nextMode }),
+        }).catch(() => {
+            // ignore
+        });
+    };
 
     // Load persisted preferences on mount
     useEffect(() => {
@@ -60,6 +118,15 @@ function QuoteBuilderContent() {
             <div className="flex h-[calc(100vh-64px)] items-center justify-center">
                 <Loader2 className="animate-spin text-blue-600" size={32} />
             </div>
+        );
+    }
+
+    if (workspaceMode === 'new') {
+        return (
+            <NewWorkspaceShell
+                workspaceMode={workspaceMode}
+                onSwitchWorkspace={handleSwitchWorkspace}
+            />
         );
     }
 
@@ -159,6 +226,17 @@ function QuoteBuilderContent() {
                             ) : (
                                 <Check className="w-3 h-3 text-green-500" />
                             )}
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleSwitchWorkspace('new');
+                                }}
+                                className="ml-2 px-2.5 py-1 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                                title="Switch to New Workspace (saved to your account)"
+                            >
+                                New Workspace
+                            </button>
                         </div>
                     </div>
                 ) : (

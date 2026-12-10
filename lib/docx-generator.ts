@@ -45,9 +45,9 @@ export class DocxGenerator {
     static async generate(quote: QuoteData, settings: any, templatePath?: string) {
         const actualPath = (templatePath && templatePath.trim().length > 0) ? templatePath : DEFAULT_TEMPLATE;
         const isUsingFallback = actualPath === DEFAULT_TEMPLATE;
-        
+
         console.log(`[DOCX] Starting generation. Template: '${actualPath}' ${isUsingFallback ? '(FALLBACK TRIGGERED)' : '(USER SPECIFIED)'}`);
-        
+
         try {
             // 1. Load the template
             console.log(`[DOCX] Fetching template from internal API...`);

@@ -9,6 +9,7 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 const SERVER_ONLY_MODULES = new Set([
   '@prisma/client',
   'lib/prisma.ts',
+  'lib/ai-assistant.ts',
   'lib/automation.ts',
   'lib/board-item-service.ts',
   'lib/board-service.ts',
@@ -130,6 +131,14 @@ test('Client Bundle Isolation: All three quote views, QuoteContext, and all Quot
     .filter((f) => f.endsWith('.tsx') || f.endsWith('.ts'))
     .map((f) => `components/QuoteBuilder/${f}`);
 
+  const newWorkspaceDir = path.join(quoteBuilderDir, 'NewWorkspace');
+  const newWorkspaceFiles = fs.existsSync(newWorkspaceDir)
+    ? fs
+        .readdirSync(newWorkspaceDir)
+        .filter((f) => f.endsWith('.tsx') || f.endsWith('.ts'))
+        .map((f) => `components/QuoteBuilder/NewWorkspace/${f}`)
+    : [];
+
   const clientEntries = Array.from(
     new Set([
       'app/quote/[id]/page.tsx',
@@ -138,7 +147,10 @@ test('Client Bundle Isolation: All three quote views, QuoteContext, and all Quot
       'lib/system-explanations.ts',
       'lib/automation-rules.ts',
       'lib/pricing-calc.ts',
+      'lib/visual-board-model.ts',
+      'lib/workspace-preference.ts',
       ...quoteBuilderFiles,
+      ...newWorkspaceFiles,
     ])
   );
 
@@ -160,6 +172,7 @@ test('Client Bundle Isolation: All three quote views, QuoteContext, and all Quot
 test('Server-Only Guards: Core server modules explicitly reject browser execution at runtime', () => {
   const guardedServerFiles = [
     'lib/prisma.ts',
+    'lib/ai-assistant.ts',
     'lib/automation.ts',
     'lib/board-item-service.ts',
     'lib/board-service.ts',
