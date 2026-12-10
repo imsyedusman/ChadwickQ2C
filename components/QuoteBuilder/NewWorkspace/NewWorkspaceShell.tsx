@@ -9,8 +9,13 @@ import {
   Check,
   Loader2,
   AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Circle,
+  MinusCircle,
   ChevronRight,
   Sliders,
+  SlidersHorizontal,
   ListChecks,
   Layers,
   List,
@@ -49,7 +54,16 @@ import CostingView from '@/components/QuoteBuilder/CostingView';
 import GrandTotalView from '@/components/QuoteBuilder/GrandTotalView';
 import RevisionSelector from '@/components/QuoteBuilder/RevisionSelector';
 import RequirementsEstimatorView, { type RequirementId } from './RequirementsEstimatorView';
-import { mapCheckToExcelCategory } from '@/lib/estimating-sheet-model';
+import {
+  ESTIMATING_CATEGORIES,
+  EstimatingCategoryId,
+  classifyBoardItemToExcelCategory,
+  computeCategoryFingerprint,
+  computeWorkflowStageStatuses,
+  getPersistedCategoryReviews,
+  mapCheckToExcelCategory,
+  resolveCategoryReviewState,
+} from '@/lib/estimating-sheet-model';
 import BoardDrawingsView from './BoardDrawingsView';
 import SelectedElementInspector from './SelectedElementInspector';
 import ReviewExportView from './ReviewExportView';
@@ -312,20 +326,20 @@ export default function NewWorkspaceShell({
     if (!activeBoard || !visualModel) return null;
     const s = visualModel.spec;
     return (
-      <div className="max-w-[1440px] mx-auto px-6 py-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="space-y-5">
+        <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-lg font-bold text-slate-900 tracking-tight">
-              Board Setup: {activeBoard.name}
+            <h1 className="text-base font-semibold text-slate-900">
+              Board Setup — {activeBoard.name}
             </h1>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Preselection choices automatically generate enclosure tiers, busbars and metering items.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setAiOpen(true)}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Upload SLD or Spec</span>
@@ -335,27 +349,17 @@ export default function NewWorkspaceShell({
                 setPreselectionMode('edit');
                 setPreselectionOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
             >
               <Sliders className="w-3.5 h-3.5" />
               <span>Edit Preselection</span>
             </button>
-            <button
-              onClick={() => {
-                setStage('estimating');
-                setEstimatingTab('requirements');
-              }}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
-            >
-              <span>Continue to Estimating</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           {/* Left 7 cols: Live Indicative Board Visualisation */}
-          <div className="lg:col-span-7">
+          <div className="xl:col-span-7">
             <BoardDrawingsView
               board={activeBoard}
               model={visualModel}
@@ -369,8 +373,8 @@ export default function NewWorkspaceShell({
             />
           </div>
 
-          {/* Right 5 cols: Unified Specification Table (replaces sparse read-only cards) */}
-          <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+          {/* Right 5 cols: Unified Specification Table */}
+          <section className="xl:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-900">Board Specifications</h2>
               <button
@@ -493,9 +497,74 @@ export default function NewWorkspaceShell({
     );
   };
 
+  // Per-category selected counts, check counts, review states, and workflow stage statuses
+  const sidebarMetrics = useMemo(() => {
+    const selectedByCategory: Record<EstimatingCategoryId, number> = {
+      basics: 0,
+      circuit_breakers: 0,
+      special_circuit_breakers: 0,
+      miscellaneous: 0,
+      switches: 0,
+      busbars: 0,
+    };
+    const checksByCategory: Record<EstimatingCategoryId, number> = {
+      basics: 0,
+      circuit_breakers: 0,
+      special_circuit_breakers: 0,
+      miscellaneous: 0,
+      switches: 0,
+      busbars: 0,
+    };
+
+    if (activeBoard) {
+      for (const item of activeBoard.items || []) {
+        if (item.systemTag === 'COMPOSITE' && item.isSystemManaged) continue;
+        if ((Number(item.quantity) || 0) <= 0) continue;
+        const cid = classifyBoardItemToExcelCategory(item);
+        selectedByCategory[cid] = (selectedByCategory[cid] || 0) + 1;
+      }
+    }
+
+    if (visualModel) {
+      for (const check of visualModel.continuousChecks) {
+        const cid = mapCheckToExcelCategory(check);
+        checksByCategory[cid] = (checksByCategory[cid] || 0) + 1;
+      }
+    }
+
+    const stages = computeWorkflowStageStatuses(activeBoard, visualModel, status);
+    const totalSelected = Object.values(selectedByCategory).reduce((s, n) => s + n, 0);
+
+    return { selectedByCategory, checksByCategory, stages, totalSelected };
+  }, [activeBoard, visualModel, status]);
+
+  const handleSetCategoryReview = async (
+    categoryId: EstimatingCategoryId,
+    nextStatus: 'reviewed' | 'not_required' | null
+  ) => {
+    if (!activeBoard) return;
+    const existingOpts = (activeBoard.descriptionOptions || {}) as Record<string, any>;
+    const existingReviews = { ...getPersistedCategoryReviews(activeBoard) };
+    if (nextStatus === null) {
+      delete existingReviews[categoryId];
+    } else {
+      existingReviews[categoryId] = {
+        status: nextStatus,
+        fingerprint: computeCategoryFingerprint(categoryId, activeBoard),
+        updatedAt: new Date().toISOString(),
+      };
+    }
+    await updateBoardDetails(activeBoard.id, {
+      descriptionOptions: {
+        ...existingOpts,
+        estimatingReviewStates: existingReviews,
+      },
+    });
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
-      {/* CLEAN TWO-TIER QUOTE HEADER (Secondary actions grouped in More menu) */}
+      {/* SIMPLIFIED HEADER (Workflow stepper lives in the persistent sidebar) */}
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-5 h-13 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
@@ -526,38 +595,11 @@ export default function NewWorkspaceShell({
               {formattedQuoteNumber || 'Quote'}
             </button>
             {(projectRef || clientName) && (
-              <span className="text-slate-500 truncate max-w-[200px] hidden lg:inline">
+              <span className="text-slate-500 truncate max-w-[260px] hidden md:inline">
                 · {projectRef || clientName}
               </span>
             )}
           </nav>
-        </div>
-
-        {/* Center: 3 Clear Workflow Steps */}
-        <div
-          className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0"
-          role="tablist"
-          aria-label="Quotation stages"
-        >
-          {[
-            { id: 'setup' as const, label: 'Board Setup' },
-            { id: 'estimating' as const, label: 'Estimating' },
-            { id: 'review' as const, label: 'Review & Export' },
-          ].map((st) => (
-            <button
-              key={st.id}
-              role="tab"
-              aria-selected={stage === st.id}
-              onClick={() => setStage(st.id)}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-all whitespace-nowrap ${
-                stage === st.id
-                  ? 'bg-slate-900 text-white font-semibold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {st.label}
-            </button>
-          ))}
         </div>
 
         {/* Right: Focused Primary Utilities + Overflow Menu */}
@@ -567,24 +609,6 @@ export default function NewWorkspaceShell({
           ) : (
             <Check className="w-3.5 h-3.5 text-emerald-600" aria-label="Saved" />
           )}
-
-          <button
-            onClick={() => setValidationOpen(true)}
-            className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium ${
-              allChecks.length > 0
-                ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100/70'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                allChecks.length > 0 ? 'bg-amber-600' : 'bg-emerald-600'
-              }`}
-            />
-            <span className="tabular-nums">
-              {allChecks.length > 0 ? `${allChecks.length} Checks` : 'Clear'}
-            </span>
-          </button>
 
           <button
             onClick={() => setAiOpen(true)}
@@ -642,138 +666,131 @@ export default function NewWorkspaceShell({
         </div>
       )}
 
-      {/* BOARD NAVIGATION & BOARD MANAGEMENT ACTIONS (Rename, Edit, Duplicate, Delete — NO Comparison) */}
-      {stage !== 'review' && (
-        <nav className="bg-white border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto">
-            {boards.map((b) => {
-              const isActive = activeBoard?.id === b.id;
-              return (
-                <button
-                  key={b.id}
-                  onClick={() => {
-                    setSelectedBoardId(b.id);
-                    setSelectedItemId(null);
-                    setInspectorOpen(false);
-                    setRenamingBoard(false);
-                  }}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                    isActive
-                      ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'
-                  }`}
-                >
-                  <span>{b.name}</span>
-                  <span className="text-slate-500 tabular-nums font-normal">{b.items.length}</span>
-                </button>
-              );
-            })}
-            <button
-              onClick={() => {
-                setPreselectionMode('create');
-                setPreselectionOpen(true);
-              }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Board</span>
-            </button>
-
-            {activeBoard && (
-              <div className="flex items-center gap-1 pl-2 ml-1 border-l border-slate-200">
-                {renamingBoard ? (
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="text"
-                      value={renameValue}
-                      onChange={(e) => setRenameValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleRenameBoard();
-                        if (e.key === 'Escape') setRenamingBoard(false);
-                      }}
-                      autoFocus
-                      className="h-7 w-32 px-2 text-xs border border-slate-300 rounded"
-                    />
-                    <button
-                      onClick={handleRenameBoard}
-                      className="h-7 px-2 rounded bg-slate-900 text-white text-xs font-medium"
-                    >
-                      Save
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => {
-                        setRenameValue(activeBoard.name);
-                        setRenamingBoard(true);
-                      }}
-                      className="p-1.5 rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                      title="Rename board"
-                      aria-label="Rename board"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={handleDuplicateBoard}
-                      className="p-1.5 rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                      title="Duplicate board"
-                      aria-label="Duplicate board"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={handleDeleteBoard}
-                      className="p-1.5 rounded text-slate-500 hover:bg-red-50 hover:text-red-700"
-                      title="Delete board"
-                      aria-label="Delete board"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
-          {stage === 'estimating' && activeBoard && (
-            <div className="flex items-center gap-2">
-              <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-                {[
-                  { id: 'requirements' as const, label: 'Requirements', icon: ListChecks },
-                  { id: 'drawings' as const, label: 'Drawings', icon: Layers },
-                  { id: 'bom' as const, label: `BOM (${activeBoard.items.length})`, icon: List },
-                ].map((t) => {
-                  const Icon = t.icon;
-                  return (
-                    <button
-                      key={t.id}
-                      onClick={() => setEstimatingTab(t.id)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-                        estimatingTab === t.id
-                          ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{t.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
+      {/* SIMPLIFIED SECONDARY BOARD BAR (Persistent across all three stages) */}
+      <nav className="bg-white border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto">
+          {boards.map((b) => {
+            const isActive = activeBoard?.id === b.id;
+            return (
               <button
-                onClick={() => handleOpenCatalog('Switchboard')}
-                className="h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+                key={b.id}
+                onClick={() => {
+                  setSelectedBoardId(b.id);
+                  setSelectedItemId(null);
+                  setInspectorOpen(false);
+                  setRenamingBoard(false);
+                }}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors border ${
+                  isActive
+                    ? 'bg-blue-50 text-blue-700 font-semibold border-blue-200'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-transparent'
+                }`}
               >
-                Catalogue
+                <span>{b.name}</span>
+                <span className={`tabular-nums font-normal ${isActive ? 'text-blue-600' : 'text-slate-400'}`}>
+                  {b.items.length}
+                </span>
               </button>
+            );
+          })}
+          <button
+            onClick={() => {
+              setPreselectionMode('create');
+              setPreselectionOpen(true);
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New Board</span>
+          </button>
+
+          {activeBoard && (
+            <div className="flex items-center gap-1 pl-2 ml-1 border-l border-slate-200">
+              {renamingBoard ? (
+                <div className="flex items-center gap-1">
+                  <input
+                    type="text"
+                    value={renameValue}
+                    onChange={(e) => setRenameValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleRenameBoard();
+                      if (e.key === 'Escape') setRenamingBoard(false);
+                    }}
+                    autoFocus
+                    className="h-7 w-32 px-2 text-xs border border-blue-400 rounded focus:outline-none"
+                  />
+                  <button
+                    onClick={handleRenameBoard}
+                    className="h-7 px-2 rounded bg-blue-600 text-white text-xs font-medium"
+                  >
+                    Save
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <button
+                    onClick={() => {
+                      setRenameValue(activeBoard.name);
+                      setRenamingBoard(true);
+                    }}
+                    className="p-1.5 rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                    title="Rename board"
+                    aria-label="Rename board"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={handleDuplicateBoard}
+                    className="p-1.5 rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                    title="Duplicate board"
+                    aria-label="Duplicate board"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={handleDeleteBoard}
+                    className="p-1.5 rounded text-slate-500 hover:bg-red-50 hover:text-red-700"
+                    title="Delete board"
+                    aria-label="Delete board"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
             </div>
           )}
-        </nav>
-      )}
+        </div>
 
-      {/* MAIN SURFACE */}
+        {stage === 'estimating' && activeBoard && (
+          <div className="flex items-center gap-2">
+            <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+              {[
+                { id: 'requirements' as const, label: 'Estimating Sheet', icon: ListChecks },
+                { id: 'drawings' as const, label: 'Drawings', icon: Layers },
+                { id: 'bom' as const, label: `Detailed BOM (${activeBoard.items.length})`, icon: List },
+              ].map((t) => {
+                const Icon = t.icon;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setEstimatingTab(t.id)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                      estimatingTab === t.id
+                        ? 'bg-white text-blue-700 shadow-xs font-semibold'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{t.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </nav>
+
+      {/* ONE UNIFIED TWO-COLUMN SHELL ACROSS ALL THREE STAGES */}
       <main className="flex-1">
         {boards.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 px-6 text-center">
@@ -786,57 +803,319 @@ export default function NewWorkspaceShell({
                 setPreselectionMode('create');
                 setPreselectionOpen(true);
               }}
-              className="mt-5 inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+              className="mt-5 inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
             >
               <Plus className="w-4 h-4" />
               <span>Create First Board</span>
             </button>
           </div>
-        ) : stage === 'setup' ? (
-          renderBoardSetupStage()
-        ) : stage === 'estimating' && activeBoard && visualModel ? (
-          <div className="max-w-[1440px] mx-auto px-6 py-5">
-            {estimatingTab === 'requirements' && (
-              <RequirementsEstimatorView
-                quoteId={quoteId}
-                board={activeBoard}
-                model={visualModel}
-                copperPricePerKg={effectiveSettings.copperPricePerKg}
-                activeRequirementId={activeRequirementId}
-                onSelectRequirement={setActiveRequirementId}
-                onOpenCatalog={handleOpenCatalog}
-                onAddPrelistedItem={(item) => addItemToBoard(activeBoard.id, item)}
-                onUpdateItem={updateItem}
-                onRemoveItem={removeItem}
-                onUpdateBoardConfig={updateBoardConfig}
-                onEditPreselection={() => {
-                  setPreselectionMode('edit');
-                  setPreselectionOpen(true);
-                }}
-                onOpenChecks={() => setValidationOpen(true)}
-                onProceedToReview={() => setStage('review')}
-              />
-            )}
-            {estimatingTab === 'drawings' && (
-              <BoardDrawingsView
-                board={activeBoard}
-                model={visualModel}
-                quoteNumber={formattedQuoteNumber}
-                projectRef={projectRef}
-                selectedItemId={selectedItemId}
-                onSelectItem={(id) => {
-                  setSelectedItemId(id);
-                  setInspectorOpen(true);
-                }}
-              />
-            )}
-            {estimatingTab === 'bom' && renderBomTab()}
-          </div>
         ) : (
-          <ReviewExportView
-            onCreateRevision={handleCreateRevision}
-            creatingRevision={creatingRevision}
-          />
+          <div className="max-w-[1440px] mx-auto px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* PERSISTENT UNIFIED SIDEBAR (Identical 25% width & alignment across Setup, Estimating & Review) */}
+            <aside
+              aria-label="Quotation workflow"
+              className="lg:col-span-3 lg:sticky lg:top-20 space-y-3"
+            >
+              {/* Persistent Vertical Stepper */}
+              <div className="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1">
+                {[
+                  {
+                    id: 'setup' as const,
+                    num: 1,
+                    label: 'Board Setup',
+                    status: sidebarMetrics.stages.setup,
+                    meta:
+                      activeBoard && visualModel
+                        ? [
+                            visualModel.spec.enclosureType,
+                            visualModel.spec.currentRating,
+                            visualModel.spec.faultRating,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ') || 'Configure board'
+                        : 'Configure board',
+                  },
+                  {
+                    id: 'estimating' as const,
+                    num: 2,
+                    label: 'Estimating',
+                    status: sidebarMetrics.stages.estimating,
+                    meta: `${sidebarMetrics.stages.reviewedCategoryCount} of ${ESTIMATING_CATEGORIES.length} reviewed`,
+                  },
+                  {
+                    id: 'review' as const,
+                    num: 3,
+                    label: 'Review & Export',
+                    status: sidebarMetrics.stages.review,
+                    meta: `${sidebarMetrics.totalSelected} items priced`,
+                  },
+                ].map((step) => {
+                  const isCurrent = stage === step.id;
+                  const isComplete = step.status === 'complete';
+                  const isAttention = step.status === 'attention';
+
+                  return (
+                    <div key={step.id} className="space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => setStage(step.id)}
+                        className={`w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 border transition-colors ${
+                          isCurrent
+                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                            : 'border-transparent text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                        }`}
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 tabular-nums ${
+                            isComplete
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : isCurrent
+                              ? 'bg-blue-600 text-white'
+                              : isAttention
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {isComplete ? <Check className="w-3.5 h-3.5" /> : step.num}
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className={`text-xs truncate ${
+                              isCurrent ? 'font-semibold text-blue-700' : 'font-medium text-slate-900'
+                            }`}
+                          >
+                            {step.label}
+                          </div>
+                          <div
+                            className={`text-[11px] truncate tabular-nums ${
+                              isCurrent ? 'text-blue-600/80' : 'text-slate-500'
+                            }`}
+                          >
+                            {step.meta}
+                          </div>
+                        </div>
+
+                        {isAttention && !isComplete && (
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        )}
+                      </button>
+
+                      {/* Estimating Categories Nested Under Step 2 */}
+                      {step.id === 'estimating' && stage === 'estimating' && activeBoard && (
+                        <nav
+                          aria-label="Estimating categories"
+                          className="pl-3 ml-3 border-l border-slate-200 space-y-0.5 py-1"
+                        >
+                          {ESTIMATING_CATEGORIES.map((cat) => {
+                            const isCatActive =
+                              estimatingTab === 'requirements' && activeRequirementId === cat.id;
+                            const selCount = sidebarMetrics.selectedByCategory[cat.id] || 0;
+                            const chkCount = sidebarMetrics.checksByCategory[cat.id] || 0;
+                            const reviewState = resolveCategoryReviewState(
+                              cat.id,
+                              activeBoard,
+                              chkCount
+                            );
+
+                            return (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => {
+                                  setEstimatingTab('requirements');
+                                  setActiveRequirementId(cat.id);
+                                }}
+                                className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 border transition-colors ${
+                                  isCatActive
+                                    ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
+                                    : 'border-transparent text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-2 min-w-0">
+                                  {reviewState === 'needs_attention' ? (
+                                    <AlertTriangle
+                                      className="w-3.5 h-3.5 text-amber-600 shrink-0"
+                                      aria-label="Needs attention"
+                                    />
+                                  ) : reviewState === 'reviewed' ? (
+                                    <CheckCircle2
+                                      className="w-3.5 h-3.5 text-emerald-600 shrink-0"
+                                      aria-label="Reviewed"
+                                    />
+                                  ) : reviewState === 'not_required' ? (
+                                    <MinusCircle
+                                      className="w-3.5 h-3.5 text-slate-400 shrink-0"
+                                      aria-label="Not required"
+                                    />
+                                  ) : (
+                                    <Circle
+                                      className={`w-3.5 h-3.5 shrink-0 ${
+                                        isCatActive ? 'text-blue-400' : 'text-slate-300'
+                                      }`}
+                                      aria-label="Not reviewed"
+                                    />
+                                  )}
+                                  <span className="text-xs truncate">{cat.label}</span>
+                                </span>
+
+                                <span
+                                  className={`text-[11px] shrink-0 tabular-nums ${
+                                    isCatActive
+                                      ? 'text-blue-700 font-medium'
+                                      : selCount > 0
+                                      ? 'text-slate-600 font-medium'
+                                      : 'text-slate-400 font-normal'
+                                  }`}
+                                >
+                                  {selCount} selected
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </nav>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Active Board Summary + Direct Preselection Edit */}
+              {activeBoard && visualModel && (
+                <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-slate-900 truncate">
+                      {activeBoard.name}
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate tabular-nums">
+                      {[
+                        visualModel.spec.enclosureType,
+                        visualModel.spec.currentRating,
+                        visualModel.spec.tierCount ? `${visualModel.spec.tierCount} tiers` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreselectionMode('edit');
+                      setPreselectionOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-[11px] font-medium text-slate-800 hover:bg-slate-50 shrink-0"
+                  >
+                    <SlidersHorizontal className="w-3 h-3" />
+                    <span>Preselection</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Sidebar Checks Access + Primary Blue Stage CTA */}
+              <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setValidationOpen(true)}
+                  className={`w-full h-8 px-3 rounded-lg border text-xs font-medium flex items-center justify-between transition-colors ${
+                    allChecks.length > 0
+                      ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100/70'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <AlertCircle
+                      className={`w-3.5 h-3.5 ${
+                        allChecks.length > 0 ? 'text-amber-600' : 'text-emerald-600'
+                      }`}
+                    />
+                    <span>Estimating checks</span>
+                  </span>
+                  <span className="text-[11px] font-semibold tabular-nums">
+                    {allChecks.length > 0 ? `${allChecks.length} to review` : 'Clear'}
+                  </span>
+                </button>
+
+                {stage === 'setup' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStage('estimating');
+                      setEstimatingTab('requirements');
+                    }}
+                    className="w-full h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-between transition-colors shadow-xs"
+                  >
+                    <span>Continue to Estimating</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                ) : stage === 'estimating' ? (
+                  <button
+                    type="button"
+                    onClick={() => setStage('review')}
+                    className="w-full h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-between transition-colors shadow-xs"
+                  >
+                    <span>Review &amp; Export</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStage('estimating');
+                      setEstimatingTab('requirements');
+                    }}
+                    className="w-full h-8 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-medium flex items-center justify-center transition-colors"
+                  >
+                    Back to Estimating
+                  </button>
+                )}
+              </div>
+            </aside>
+
+            {/* UNIFIED 75% MAIN CONTENT AREA ACROSS ALL THREE STAGES */}
+            <div className="lg:col-span-9 min-w-0">
+              {stage === 'setup' ? (
+                renderBoardSetupStage()
+              ) : stage === 'estimating' && activeBoard && visualModel ? (
+                <>
+                  {estimatingTab === 'requirements' && (
+                    <RequirementsEstimatorView
+                      quoteId={quoteId}
+                      board={activeBoard}
+                      model={visualModel}
+                      copperPricePerKg={effectiveSettings.copperPricePerKg}
+                      activeRequirementId={activeRequirementId}
+                      onOpenCatalog={handleOpenCatalog}
+                      onAddPrelistedItem={(item) => addItemToBoard(activeBoard.id, item)}
+                      onUpdateItem={updateItem}
+                      onRemoveItem={removeItem}
+                      onUpdateBoardConfig={updateBoardConfig}
+                      onSetCategoryReview={handleSetCategoryReview}
+                      onOpenChecks={() => setValidationOpen(true)}
+                    />
+                  )}
+                  {estimatingTab === 'drawings' && (
+                    <BoardDrawingsView
+                      board={activeBoard}
+                      model={visualModel}
+                      quoteNumber={formattedQuoteNumber}
+                      projectRef={projectRef}
+                      selectedItemId={selectedItemId}
+                      onSelectItem={(id) => {
+                        setSelectedItemId(id);
+                        setInspectorOpen(true);
+                      }}
+                    />
+                  )}
+                  {estimatingTab === 'bom' && renderBomTab()}
+                </>
+              ) : (
+                <ReviewExportView
+                  onCreateRevision={handleCreateRevision}
+                  creatingRevision={creatingRevision}
+                />
+              )}
+            </div>
+          </div>
         )}
       </main>
 

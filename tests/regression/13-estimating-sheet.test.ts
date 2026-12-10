@@ -5,9 +5,12 @@ import path from 'node:path';
 import {
   ESTIMATING_CATEGORIES,
   classifyBoardItemToExcelCategory,
+  computeCategoryFingerprint,
+  computeWorkflowStageStatuses,
   doesCatalogProductBelongToCategory,
   mapCheckToExcelCategory,
   mergeCategoryRows,
+  resolveCategoryReviewState,
 } from '@/lib/estimating-sheet-model';
 import type { CatalogProduct } from '@/lib/catalog-selector-utils';
 
@@ -154,33 +157,104 @@ test('Estimating Sheet: excludes raw Miscellaneous > Switchboard vendor dump and
   assert.equal(mapCheckToExcelCategory({ targetCategoryId: 'metering' }), 'miscellaneous');
 });
 
-test('Estimating Page UI: 25/75 layout, Chadwick blue styling, labour column, sticky header, expand/collapse memory and auto-expand search', () => {
-  const src = fs.readFileSync(
+test('Category Review States: never auto-completes from item presence, persists and invalidates on selection change', () => {
+  const board: any = {
+    config: JSON.stringify({ enclosureType: 'Custom', currentRating: '800A', faultRating: '36kA', tierCount: 2 }),
+    items: [
+      { id: 'i1', category: 'Switchboard', subcategory: 'Circuit Breakers > MCCB > 36kA TM', name: 'LV429630', partNumber: 'LV429630', quantity: 2, unitPrice: 350, labourHours: 1 },
+    ],
+    descriptionOptions: {},
+  };
+
+  // Having items alone MUST NOT mark a section reviewed
+  assert.equal(resolveCategoryReviewState('circuit_breakers', board, 0), 'not_reviewed');
+
+  // Explicit reviewed state persists while fingerprint matches
+  const fp = computeCategoryFingerprint('circuit_breakers', board);
+  board.descriptionOptions = {
+    estimatingReviewStates: {
+      circuit_breakers: { status: 'reviewed', fingerprint: fp },
+      switches: { status: 'not_required', fingerprint: computeCategoryFingerprint('switches', board) },
+    },
+  };
+  assert.equal(resolveCategoryReviewState('circuit_breakers', board, 0), 'reviewed');
+  assert.equal(resolveCategoryReviewState('switches', board, 0), 'not_required');
+
+  // Open check takes precedence -> needs_attention
+  assert.equal(resolveCategoryReviewState('circuit_breakers', board, 1), 'needs_attention');
+
+  // Changing item quantity invalidates persisted reviewed state automatically
+  const mutatedBoard = {
+    ...board,
+    items: [{ ...board.items[0], quantity: 3 }],
+  };
+  assert.equal(resolveCategoryReviewState('circuit_breakers', mutatedBoard, 0), 'not_reviewed');
+
+  // Stage status: estimating is only complete when all 6 categories are reviewed or not_required
+  const stageBefore = computeWorkflowStageStatuses(
+    board,
+    { spec: { enclosureType: 'Custom', currentRating: '800A', faultRating: '36kA', tierCount: 2 } as any, continuousChecks: [] },
+    'DRAFT'
+  );
+  assert.equal(stageBefore.setup, 'complete');
+  assert.equal(stageBefore.estimating, 'pending');
+  assert.equal(stageBefore.reviewedCategoryCount, 2);
+
+  // Mark all 6 reviewed/not_required -> estimating becomes complete
+  const allReviewed: Record<string, any> = {};
+  for (const cat of ESTIMATING_CATEGORIES) {
+    allReviewed[cat.id] = { status: 'reviewed', fingerprint: computeCategoryFingerprint(cat.id, board) };
+  }
+  const completedBoard = { ...board, descriptionOptions: { estimatingReviewStates: allReviewed } };
+  const stageDone = computeWorkflowStageStatuses(
+    completedBoard,
+    { spec: { enclosureType: 'Custom', currentRating: '800A', faultRating: '36kA', tierCount: 2 } as any, continuousChecks: [] },
+    'DRAFT'
+  );
+  assert.equal(stageDone.estimating, 'complete');
+  assert.equal(stageDone.reviewedCategoryCount, 6);
+});
+
+test('Unified New Workspace Layout & UI: persistent vertical stepper, status icons, Chadwick blue, labour column, sticky header', () => {
+  const shellSrc = fs.readFileSync(
+    path.join(process.cwd(), 'components', 'QuoteBuilder', 'NewWorkspace', 'NewWorkspaceShell.tsx'),
+    'utf8'
+  );
+  const viewSrc = fs.readFileSync(
     path.join(process.cwd(), 'components', 'QuoteBuilder', 'NewWorkspace', 'RequirementsEstimatorView.tsx'),
     'utf8'
   );
-  assert.match(src, /lg:col-span-3/);
-  assert.match(src, /lg:col-span-9/);
-  assert.doesNotMatch(src, /font-mono/);
-  assert.doesNotMatch(src, /Schneider/);
-  // Chadwick blue active sidebar & primary Review & Export
-  assert.match(src, /bg-blue-50 text-blue-700 border-blue-200/);
-  assert.match(src, /bg-blue-600 hover:bg-blue-700 text-white/);
-  assert.match(src, /Review &amp; Export/);
-  // Subtle selected row highlight
-  assert.match(src, /bg-blue-50\/40/);
-  // Dedicated labour column + per-unit vs total distinction
-  assert.match(src, />Labour</);
-  assert.match(src, /\/ea/);
-  // Sticky table header, expand/collapse all, remembered state, auto-expand on search
-  assert.match(src, /sticky top-0/);
-  assert.match(src, /Expand all/);
-  assert.match(src, /Collapse all/);
-  assert.match(src, /q2c_estimating_collapsed_groups_v1/);
-  assert.match(src, /const isCollapsed = isSearching \? false :/);
-  assert.match(src, /Preselection/);
-  assert.match(src, /Estimating checks/);
-  assert.match(src, /Add from catalogue/);
-  assert.match(src, /Selected \(/);
-  assert.match(src, /est-busbar-insulation/);
+
+  // Unified 25/75 layout across all 3 stages in NewWorkspaceShell
+  assert.match(shellSrc, /lg:col-span-3/);
+  assert.match(shellSrc, /lg:col-span-9/);
+  assert.match(shellSrc, /aria-label="Quotation workflow"/);
+  assert.doesNotMatch(shellSrc, /aria-label="Quotation stages"/); // Moved out of header
+  // Chadwick blue active navigation & primary CTAs
+  assert.match(shellSrc, /bg-blue-50 text-blue-700 border-blue-200/);
+  assert.match(shellSrc, /bg-blue-600 hover:bg-blue-700 text-white/);
+  assert.match(shellSrc, /Review &amp; Export/);
+  // Clear status icons + labelled selected counts
+  assert.match(shellSrc, /aria-label="Needs attention"/);
+  assert.match(shellSrc, /aria-label="Reviewed"/);
+  assert.match(shellSrc, /aria-label="Not required"/);
+  assert.match(shellSrc, /aria-label="Not reviewed"/);
+  assert.match(shellSrc, /\{selCount\} selected/);
+  assert.match(shellSrc, /Estimating checks/);
+
+  // Estimating sheet refinements
+  assert.doesNotMatch(viewSrc, /font-mono/);
+  assert.doesNotMatch(viewSrc, /Schneider/);
+  assert.match(viewSrc, /bg-blue-50\/40/);
+  assert.match(viewSrc, />Labour</);
+  assert.match(viewSrc, /\/ea/);
+  assert.match(viewSrc, /sticky top-0/);
+  assert.match(viewSrc, /Expand all/);
+  assert.match(viewSrc, /Collapse all/);
+  assert.match(viewSrc, /q2c_estimating_collapsed_groups_v1/);
+  assert.match(viewSrc, /const isCollapsed = isSearching \? false :/);
+  assert.match(viewSrc, /Mark reviewed/);
+  assert.match(viewSrc, /Not required/);
+  assert.match(viewSrc, /Add from catalogue/);
+  assert.match(viewSrc, /est-busbar-insulation/);
 });

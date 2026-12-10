@@ -8,11 +8,13 @@ import {
   X,
   ChevronDown,
   ChevronRight,
-  SlidersHorizontal,
   AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Circle,
+  MinusCircle,
   Layers,
   Info,
-  ArrowRight,
   RotateCcw,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -21,12 +23,14 @@ import { toast } from 'sonner';
 import type { Board, Item } from '@/context/QuoteContext';
 import type { VisualBoardModel } from '@/lib/visual-board-model';
 import {
+  CategoryReviewStatus,
   ESTIMATING_CATEGORIES,
   EstimatingCategoryId,
   EstimatingRowModel,
   classifyBoardItemToExcelCategory,
   mapCheckToExcelCategory,
   mergeCategoryRows,
+  resolveCategoryReviewState,
 } from '@/lib/estimating-sheet-model';
 import { CatalogProduct, normalizeBrandLabel } from '@/lib/catalog-selector-utils';
 import { isAutoManaged, isPermanentManualCategory } from '@/lib/system-definitions';
@@ -50,7 +54,6 @@ interface RequirementsEstimatorViewProps {
   model: VisualBoardModel;
   copperPricePerKg: number;
   activeRequirementId: RequirementId;
-  onSelectRequirement: (id: RequirementId) => void;
   onOpenCatalog: (
     category?: 'Basics' | 'Switchboard' | 'Busbar',
     l1?: string,
@@ -61,9 +64,11 @@ interface RequirementsEstimatorViewProps {
   onUpdateItem: (itemId: string, updates: Partial<Item>) => Promise<void>;
   onRemoveItem: (itemId: string) => Promise<void>;
   onUpdateBoardConfig: (boardId: string, config: any) => Promise<void>;
-  onEditPreselection: () => void;
+  onSetCategoryReview: (
+    categoryId: EstimatingCategoryId,
+    status: 'reviewed' | 'not_required' | null
+  ) => Promise<void>;
   onOpenChecks: () => void;
-  onProceedToReview: () => void;
 }
 
 export default function RequirementsEstimatorView({
@@ -71,21 +76,20 @@ export default function RequirementsEstimatorView({
   model,
   copperPricePerKg,
   activeRequirementId,
-  onSelectRequirement,
   onOpenCatalog,
   onAddPrelistedItem,
   onUpdateItem,
   onRemoveItem,
   onUpdateBoardConfig,
-  onEditPreselection,
+  onSetCategoryReview,
   onOpenChecks,
-  onProceedToReview,
 }: RequirementsEstimatorViewProps) {
   const [search, setSearch] = useState('');
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [expandedAssemblies, setExpandedAssemblies] = useState<Record<string, boolean>>({});
   const [pendingRowKeys, setPendingRowKeys] = useState<Record<string, boolean>>({});
+  const [savingReview, setSavingReview] = useState(false);
   const [catalogCache, setCatalogCache] = useState<Record<string, CatalogProduct[]>>({});
   const [loadingCategory, setLoadingCategory] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -213,39 +217,30 @@ export default function RequirementsEstimatorView({
     return board.config;
   }, [board.config]);
 
-  const selectedCountsByCategory = useMemo(() => {
-    const counts: Record<EstimatingCategoryId, number> = {
-      basics: 0,
-      circuit_breakers: 0,
-      special_circuit_breakers: 0,
-      miscellaneous: 0,
-      switches: 0,
-      busbars: 0,
-    };
+  const activeCategorySelectedCount = useMemo(() => {
+    let count = 0;
     for (const item of board.items || []) {
       if (item.systemTag === 'COMPOSITE' && item.isSystemManaged) continue;
       if ((Number(item.quantity) || 0) <= 0) continue;
-      const catId = classifyBoardItemToExcelCategory(item);
-      counts[catId] = (counts[catId] || 0) + 1;
+      if (classifyBoardItemToExcelCategory(item) === activeCategoryDef.id) {
+        count++;
+      }
     }
-    return counts;
-  }, [board.items]);
+    return count;
+  }, [board.items, activeCategoryDef.id]);
 
-  const checkCountsByCategory = useMemo(() => {
-    const counts: Record<EstimatingCategoryId, number> = {
-      basics: 0,
-      circuit_breakers: 0,
-      special_circuit_breakers: 0,
-      miscellaneous: 0,
-      switches: 0,
-      busbars: 0,
-    };
-    for (const check of model.continuousChecks) {
-      const catId = mapCheckToExcelCategory(check);
-      counts[catId] = (counts[catId] || 0) + 1;
-    }
-    return counts;
-  }, [model.continuousChecks]);
+  const activeCategoryCheckCount = useMemo(
+    () =>
+      model.continuousChecks.filter(
+        (c) => mapCheckToExcelCategory(c) === activeCategoryDef.id
+      ).length,
+    [model.continuousChecks, activeCategoryDef.id]
+  );
+
+  const activeReviewStatus: CategoryReviewStatus = useMemo(
+    () => resolveCategoryReviewState(activeCategoryDef.id, board, activeCategoryCheckCount),
+    [activeCategoryDef.id, board, activeCategoryCheckCount]
+  );
 
   const allGroups = useMemo(
     () => mergeCategoryRows(activeCategoryDef.id, activeCatalogRows, board.items || []),
@@ -367,147 +362,100 @@ export default function RequirementsEstimatorView({
     }
   };
 
-  const totalSelectedAcrossBoard = Object.values(selectedCountsByCategory).reduce(
-    (sum, n) => sum + n,
-    0
-  );
-  const totalChecks = model.continuousChecks.length;
+  const handleReviewAction = async (nextStatus: 'reviewed' | 'not_required' | null) => {
+    if (savingReview) return;
+    setSavingReview(true);
+    try {
+      await onSetCategoryReview(activeCategoryDef.id, nextStatus);
+    } finally {
+      setSavingReview(false);
+    }
+  };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start font-sans">
-      {/* LEFT 25% (3 of 12 cols): Sticky Category Navigation + Direct Preselection Edit + On-Demand Checks */}
-      <aside className="lg:col-span-3 lg:sticky lg:top-24 space-y-3">
-        {/* Compact Board Specification & Direct Preselection Edit */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-slate-900 truncate">{board.name}</div>
-              <div className="text-[11px] text-slate-500 truncate mt-0.5 tabular-nums">
-                {[
-                  model.spec.enclosureType,
-                  model.spec.currentRating,
-                  model.spec.faultRating,
-                  model.spec.tierCount ? `${model.spec.tierCount} tiers` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onEditPreselection}
-              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-[11px] font-medium text-slate-800 hover:bg-slate-50 shrink-0"
-            >
-              <SlidersHorizontal className="w-3 h-3" />
-              <span>Preselection</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Excel-Ordered Sticky Category Navigation — Subtle Chadwick Blue Active Selection */}
-        <nav
-          aria-label="Estimating categories"
-          className="bg-white border border-slate-200 rounded-xl p-2 space-y-0.5"
-        >
-          {ESTIMATING_CATEGORIES.map((cat) => {
-            const isActive = cat.id === activeCategoryDef.id;
-            const selectedCount = selectedCountsByCategory[cat.id] || 0;
-            const checkCount = checkCountsByCategory[cat.id] || 0;
-
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => onSelectRequirement(cat.id)}
-                className={`w-full px-3 py-2.5 rounded-lg text-left flex items-center justify-between gap-2 border transition-colors ${
-                  isActive
-                    ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
-                    : 'border-transparent text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium'
-                }`}
-              >
-                <span className="text-xs truncate">{cat.label}</span>
-                <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
-                  {checkCount > 0 && (
-                    <span
-                      title={`${checkCount} estimating check${checkCount === 1 ? '' : 's'}`}
-                      className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800"
-                    >
-                      {checkCount}
-                    </span>
-                  )}
-                  <span
-                    className={`text-[11px] min-w-[16px] text-right ${
-                      isActive
-                        ? 'text-blue-700 font-semibold'
-                        : selectedCount > 0
-                        ? 'text-slate-900 font-semibold'
-                        : 'text-slate-400 font-normal'
-                    }`}
-                  >
-                    {selectedCount}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* On-Demand Checks Trigger + Chadwick Primary Blue Review & Export Action */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
-          <button
-            type="button"
-            onClick={onOpenChecks}
-            className="w-full h-8 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-800 flex items-center justify-between transition-colors"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <AlertCircle
-                className={`w-3.5 h-3.5 ${totalChecks > 0 ? 'text-amber-600' : 'text-emerald-600'}`}
-              />
-              <span>Estimating checks</span>
-            </span>
-            <span className="text-[11px] font-semibold tabular-nums text-slate-600">
-              {totalChecks > 0 ? `${totalChecks} to review` : 'Clear'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onProceedToReview}
-            className="w-full h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-between transition-colors shadow-xs"
-          >
-            <span>Review &amp; Export</span>
-            <span className="inline-flex items-center gap-1 text-[11px] text-blue-100 tabular-nums">
-              {totalSelectedAcrossBoard} items
-              <ArrowRight className="w-3.5 h-3.5 text-white" />
-            </span>
-          </button>
-        </div>
-      </aside>
-
-      {/* RIGHT 75% (9 of 12 cols): Active Category Prelisted Product Sheet */}
-      <section className="lg:col-span-9 bg-white border border-slate-200 rounded-xl overflow-hidden">
-        {/* Category Header & Controls */}
-        <div className="px-5 py-4 border-b border-slate-200 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-base font-semibold text-slate-900">{activeCategoryDef.label}</h2>
-                <span className="text-xs text-slate-500 tabular-nums">
-                  {selectedCountsByCategory[activeCategoryDef.id]} selected
+    <section className="bg-white border border-slate-200 rounded-xl overflow-hidden font-sans">
+      {/* Category Header, Explicit Review Controls & Catalogue Trigger */}
+      <div className="px-5 py-4 border-b border-slate-200 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-base font-semibold text-slate-900">{activeCategoryDef.label}</h2>
+              <span className="text-xs text-slate-500 tabular-nums">
+                {activeCategorySelectedCount} selected
+              </span>
+              {activeCategoryMaterialTotal > 0 && (
+                <span className="text-xs font-semibold text-slate-900 tabular-nums">
+                  · {formatCurrency(activeCategoryMaterialTotal)}
                 </span>
-                {activeCategoryMaterialTotal > 0 && (
-                  <span className="text-xs font-semibold text-slate-900 tabular-nums">
-                    · {formatCurrency(activeCategoryMaterialTotal)}
-                  </span>
-                )}
-                {activeCategoryLabourTotal > 0 && (
-                  <span className="text-xs text-slate-500 tabular-nums">
-                    · {formatHours(activeCategoryLabourTotal)} labour
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">{activeCategoryDef.description}</p>
+              )}
+              {activeCategoryLabourTotal > 0 && (
+                <span className="text-xs text-slate-500 tabular-nums">
+                  · {formatHours(activeCategoryLabourTotal)} labour
+                </span>
+              )}
             </div>
+            <p className="text-xs text-slate-500 mt-0.5">{activeCategoryDef.description}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Explicit Category Review State Controls */}
+            {activeReviewStatus === 'needs_attention' ? (
+              <button
+                type="button"
+                onClick={onOpenChecks}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-amber-200 bg-amber-50 text-xs font-medium text-amber-800 hover:bg-amber-100/70"
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>
+                  Needs attention ({activeCategoryCheckCount})
+                </span>
+              </button>
+            ) : activeReviewStatus === 'reviewed' ? (
+              <button
+                type="button"
+                disabled={savingReview}
+                onClick={() => handleReviewAction(null)}
+                title="Click to clear review status"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-medium text-emerald-700 hover:bg-emerald-100/70 disabled:opacity-50"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Reviewed</span>
+              </button>
+            ) : activeReviewStatus === 'not_required' ? (
+              <button
+                type="button"
+                disabled={savingReview}
+                onClick={() => handleReviewAction(null)}
+                title="Click to clear status"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-slate-100 text-xs font-medium text-slate-700 hover:bg-slate-200/70 disabled:opacity-50"
+              >
+                <MinusCircle className="w-3.5 h-3.5" />
+                <span>Not required</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={savingReview}
+                  onClick={() => handleReviewAction('reviewed')}
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-50"
+                >
+                  <Circle className="w-3.5 h-3.5" />
+                  <span>Mark reviewed</span>
+                </button>
+                {activeCategorySelectedCount === 0 && (
+                  <button
+                    type="button"
+                    disabled={savingReview}
+                    onClick={() => handleReviewAction('not_required')}
+                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    <MinusCircle className="w-3.5 h-3.5" />
+                    <span>Not required</span>
+                  </button>
+                )}
+              </>
+            )}
 
             <button
               type="button"
@@ -519,408 +467,408 @@ export default function RequirementsEstimatorView({
                   activeCategoryDef.label
                 )
               }
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50 shrink-0"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add from catalogue</span>
             </button>
           </div>
-
-          {/* Search + Selected-Only Filter + Expand/Collapse All + Busbar Insulation Selector */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 min-w-[210px]">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={`Filter ${activeCategoryDef.label.toLowerCase()} by description or part number...`}
-                className="w-full h-8 pl-8 pr-7 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  aria-label="Clear filter"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
-              <button
-                type="button"
-                onClick={() => setSelectedOnly(false)}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                  !selectedOnly
-                    ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedOnly(true)}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors tabular-nums ${
-                  selectedOnly
-                    ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Selected ({selectedCountsByCategory[activeCategoryDef.id]})
-              </button>
-            </div>
-
-            {filteredGroups.length > 1 && !isSearching && (
-              <button
-                type="button"
-                onClick={handleToggleAllGroups}
-                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shrink-0"
-              >
-                {allVisibleCollapsed ? (
-                  <>
-                    <ChevronsUpDown className="w-3.5 h-3.5" />
-                    <span>Expand all</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronsDownUp className="w-3.5 h-3.5" />
-                    <span>Collapse all</span>
-                  </>
-                )}
-              </button>
-            )}
-
-            {activeCategoryDef.id === 'busbars' && (
-              <div className="flex items-center gap-2 ml-auto shrink-0">
-                <label htmlFor="est-busbar-insulation" className="text-xs font-medium text-slate-600">
-                  Insulation
-                </label>
-                <select
-                  id="est-busbar-insulation"
-                  value={parsedBoardConfig.insulationLevel || 'air'}
-                  onChange={(e) =>
-                    onUpdateBoardConfig(board.id, {
-                      ...parsedBoardConfig,
-                      insulationLevel: e.target.value,
-                    })
-                  }
-                  className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900"
-                >
-                  <option value="none">None</option>
-                  <option value="air">Air Insulated (0.25)</option>
-                  <option value="fully">Fully Insulated (1.0)</option>
-                </select>
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* Sticky Table Header with Dedicated Labour Column */}
-        <div className="max-h-[calc(100vh-270px)] overflow-y-auto">
-          <div className="sticky top-0 z-10 hidden sm:grid sm:grid-cols-12 gap-3 px-5 py-2 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-            <div className="col-span-5">Component</div>
-            <div className="col-span-2 text-right">Labour</div>
-            <div className="col-span-1 text-right">Unit</div>
-            <div className="col-span-2 text-center">Qty</div>
-            <div className="col-span-2 text-right">Total</div>
-          </div>
-
-          {/* Grouped Compact Product Rows */}
-          {loadingCategory && activeCatalogRows.length === 0 ? (
-            <div className="p-5 space-y-2.5">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-10 rounded-lg bg-slate-100 animate-pulse" />
-              ))}
-            </div>
-          ) : loadError && filteredGroups.length === 0 ? (
-            <div className="py-12 px-5 text-center space-y-3">
-              <AlertCircle className="w-5 h-5 text-amber-600 mx-auto" />
-              <p className="text-xs text-slate-700">{loadError}</p>
+        {/* Search + Selected-Only Filter + Expand/Collapse All + Busbar Insulation Selector */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[210px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`Filter ${activeCategoryDef.label.toLowerCase()} by description or part number...`}
+              className="w-full h-8 pl-8 pr-7 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+            />
+            {search && (
               <button
                 type="button"
-                onClick={() => setRetryTick((t) => t + 1)}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+                onClick={() => setSearch('')}
+                aria-label="Clear filter"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Retry</span>
+                <X className="w-3.5 h-3.5" />
               </button>
-            </div>
-          ) : filteredGroups.length === 0 ? (
-            <div className="py-14 px-5 text-center space-y-2">
-              <p className="text-sm font-medium text-slate-700">
-                {selectedOnly
-                  ? `No ${activeCategoryDef.label.toLowerCase()} selected yet`
-                  : 'No matching components'}
-              </p>
-              <p className="text-xs text-slate-500">
-                {selectedOnly
-                  ? 'Switch to All to enter quantities directly, or open the full catalogue.'
-                  : 'Try a different filter term or open the full catalogue.'}
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-200">
-              {filteredGroups.map((group) => {
-                const collapseKey = `${activeCategoryDef.id}:${group.label}`;
-                // Automatically expand groups containing search matches
-                const isCollapsed = isSearching ? false : Boolean(collapsedGroups[collapseKey]);
+            )}
+          </div>
 
-                return (
-                  <div key={group.label}>
-                    {/* Collapsible Section Heading with Selected Count */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        persistCollapsedGroups({
-                          ...collapsedGroups,
-                          [collapseKey]: !collapsedGroups[collapseKey],
-                        })
-                      }
-                      className="w-full px-5 py-2 bg-slate-50/90 hover:bg-slate-100/80 flex items-center justify-between gap-2 text-left transition-colors"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {isCollapsed ? (
-                          <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        ) : (
-                          <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        )}
-                        <span className="text-xs font-semibold text-slate-800 truncate">
-                          {group.label}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                        {group.selectedCount > 0 && (
-                          <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 rounded">
-                            {group.selectedCount} selected
-                          </span>
-                        )}
-                        <span className="text-[11px] text-slate-500">
-                          {group.rows.length} items
-                        </span>
-                      </div>
-                    </button>
+          <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSelectedOnly(false)}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                !selectedOnly
+                  ? 'bg-white text-slate-900 shadow-xs font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              All
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedOnly(true)}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors tabular-nums ${
+                selectedOnly
+                  ? 'bg-white text-slate-900 shadow-xs font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Selected ({activeCategorySelectedCount})
+            </button>
+          </div>
 
-                    {!isCollapsed && (
-                      <div className="divide-y divide-slate-100">
-                        {group.rows.map((row) => {
-                          const unitPrice = getEffectiveUnitPrice(row);
-                          const lineTotal = unitPrice * row.quantity;
-                          const unitLabour = Number(row.labourHours) || 0;
-                          const totalLabour = unitLabour * row.quantity;
-                          const locked = isRowLocked(row);
-                          const isBusy = Boolean(pendingRowKeys[row.rowKey]);
-                          const isSelected = row.quantity > 0;
-                          const isExpanded = Boolean(expandedAssemblies[row.rowKey]);
-                          const displayPart = row.partNumber
-                            ? getDisplayPartNumber(row.partNumber)
-                            : '';
-                          const autoNote = row.boardItem
-                            ? getSystemItemExplanation(row.boardItem, board.items || [])?.reason || null
-                            : null;
+          {filteredGroups.length > 1 && !isSearching && (
+            <button
+              type="button"
+              onClick={handleToggleAllGroups}
+              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shrink-0"
+            >
+              {allVisibleCollapsed ? (
+                <>
+                  <ChevronsUpDown className="w-3.5 h-3.5" />
+                  <span>Expand all</span>
+                </>
+              ) : (
+                <>
+                  <ChevronsDownUp className="w-3.5 h-3.5" />
+                  <span>Collapse all</span>
+                </>
+              )}
+            </button>
+          )}
 
-                          return (
-                            <div
-                              key={row.rowKey}
-                              className={`px-5 py-2.5 transition-colors ${
-                                isSelected
-                                  ? 'bg-blue-50/40 hover:bg-blue-50/60'
-                                  : 'bg-white hover:bg-slate-50/60'
-                              }`}
-                            >
-                              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
-                                {/* Stronger Product Name + Smaller Muted Part Number */}
-                                <div className="sm:col-span-5 min-w-0">
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <span
-                                      className={`text-[13px] leading-snug truncate ${
-                                        isSelected
-                                          ? 'font-semibold text-slate-900'
-                                          : 'font-medium text-slate-800'
-                                      }`}
-                                      title={row.description}
-                                    >
-                                      {row.description}
-                                    </span>
-                                    {row.isAutoGenerated && (
-                                      <span
-                                        title={
-                                          autoNote ||
-                                          'Automatically added by Preselection or estimating rules'
-                                        }
-                                        className="inline-flex items-center gap-0.5 text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200/70 px-1.5 py-0.5 rounded shrink-0"
-                                      >
-                                        <Info className="w-2.5 h-2.5" />
-                                        Auto
-                                      </span>
-                                    )}
-                                    {row.isComposite && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setExpandedAssemblies((prev) => ({
-                                            ...prev,
-                                            [row.rowKey]: !prev[row.rowKey],
-                                          }))
-                                        }
-                                        className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded shrink-0"
-                                      >
-                                        <Layers className="w-2.5 h-2.5" />
-                                        <span>Assembly ({row.compositeComponents.length})</span>
-                                      </button>
-                                    )}
-                                  </div>
-
-                                  <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5 tabular-nums">
-                                    {displayPart && displayPart !== row.description && (
-                                      <span>{displayPart}</span>
-                                    )}
-                                    {row.isCopperPriced && (
-                                      <span className="text-amber-700 font-medium">· Copper rate</span>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* Dedicated Labour Hours Column (Per-Unit vs Total) */}
-                                <div className="sm:col-span-2 text-right tabular-nums">
-                                  {unitLabour <= 0 ? (
-                                    <span className="text-xs text-slate-300">—</span>
-                                  ) : isSelected && row.quantity !== 1 ? (
-                                    <div className="leading-tight">
-                                      <div className="text-xs font-semibold text-slate-900">
-                                        {formatHours(totalLabour)}
-                                      </div>
-                                      <div className="text-[10px] text-slate-400">
-                                        {formatHours(unitLabour)}/ea
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <span
-                                      className={`text-xs ${
-                                        isSelected ? 'font-semibold text-slate-900' : 'text-slate-500'
-                                      }`}
-                                    >
-                                      {formatHours(unitLabour)}
-                                    </span>
-                                  )}
-                                </div>
-
-                                {/* Unit Price */}
-                                <div className="sm:col-span-1 text-right text-xs text-slate-600 tabular-nums">
-                                  {formatCurrency(unitPrice)}
-                                  {row.isCopperPriced ? (
-                                    <span className="text-[10px] text-slate-400">/m</span>
-                                  ) : null}
-                                </div>
-
-                                {/* Editable Quantity Controls with Plus/Minus Buttons */}
-                                <div className="sm:col-span-2 flex justify-start sm:justify-center">
-                                  {locked ? (
-                                    <span
-                                      title="Managed automatically from Preselection"
-                                      className="text-xs font-semibold text-slate-700 tabular-nums px-2 py-1"
-                                    >
-                                      {row.quantity}
-                                    </span>
-                                  ) : (
-                                    <div
-                                      className={`inline-flex items-center border rounded-md bg-white overflow-hidden ${
-                                        isSelected ? 'border-blue-300' : 'border-slate-200'
-                                      } ${isBusy ? 'opacity-50 pointer-events-none' : ''}`}
-                                    >
-                                      <button
-                                        type="button"
-                                        disabled={row.quantity <= 0}
-                                        onClick={() => handleQuantityChange(row, row.quantity - 1)}
-                                        aria-label={`Decrease quantity for ${row.description}`}
-                                        className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30"
-                                      >
-                                        <Minus className="w-3 h-3" />
-                                      </button>
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        step="any"
-                                        key={`${row.rowKey}-${row.quantity}`}
-                                        defaultValue={row.quantity}
-                                        onBlur={(e) => {
-                                          const val = parseFloat(e.target.value);
-                                          if (!Number.isNaN(val) && val >= 0 && val !== row.quantity) {
-                                            handleQuantityChange(row, val);
-                                          }
-                                        }}
-                                        onKeyDown={(e) => {
-                                          if (e.key === 'Enter') {
-                                            e.currentTarget.blur();
-                                          }
-                                        }}
-                                        aria-label={`Quantity for ${row.description}`}
-                                        className={`w-10 h-6 text-center text-xs tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
-                                          isSelected
-                                            ? 'font-semibold text-slate-900'
-                                            : 'font-normal text-slate-400'
-                                        }`}
-                                      />
-                                      <button
-                                        type="button"
-                                        onClick={() => handleQuantityChange(row, row.quantity + 1)}
-                                        aria-label={`Increase quantity for ${row.description}`}
-                                        className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100"
-                                      >
-                                        <Plus className="w-3 h-3" />
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-
-                                {/* Line Total */}
-                                <div
-                                  className={`sm:col-span-2 text-right text-xs tabular-nums ${
-                                    isSelected ? 'font-semibold text-slate-900' : 'text-slate-300'
-                                  }`}
-                                >
-                                  {isSelected ? formatCurrency(lineTotal) : '—'}
-                                </div>
-                              </div>
-
-                              {/* Expandable Composite Component Details */}
-                              {row.isComposite && isExpanded && (
-                                <div className="mt-2 ml-1 px-3 py-2 rounded-md bg-white border border-slate-200">
-                                  <div className="text-[11px] font-medium text-slate-600 mb-1">
-                                    Composite components (added automatically)
-                                  </div>
-                                  <ul className="space-y-0.5">
-                                    {row.compositeComponents.map((comp) => (
-                                      <li
-                                        key={comp.partNumber}
-                                        className="flex items-center justify-between text-xs text-slate-700 tabular-nums"
-                                      >
-                                        <span>{comp.partNumber}</span>
-                                        <span className="text-slate-500">
-                                          {row.quantity > 0
-                                            ? `${comp.quantity * row.quantity} total`
-                                            : `${comp.quantity} per unit`}
-                                        </span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+          {activeCategoryDef.id === 'busbars' && (
+            <div className="flex items-center gap-2 ml-auto shrink-0">
+              <label htmlFor="est-busbar-insulation" className="text-xs font-medium text-slate-600">
+                Insulation
+              </label>
+              <select
+                id="est-busbar-insulation"
+                value={parsedBoardConfig.insulationLevel || 'air'}
+                onChange={(e) =>
+                  onUpdateBoardConfig(board.id, {
+                    ...parsedBoardConfig,
+                    insulationLevel: e.target.value,
+                  })
+                }
+                className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900"
+              >
+                <option value="none">None</option>
+                <option value="air">Air Insulated (0.25)</option>
+                <option value="fully">Fully Insulated (1.0)</option>
+              </select>
             </div>
           )}
         </div>
-      </section>
-    </div>
+      </div>
+
+      {/* Sticky Table Header with Dedicated Labour Column */}
+      <div className="max-h-[calc(100vh-270px)] overflow-y-auto">
+        <div className="sticky top-0 z-10 hidden sm:grid sm:grid-cols-12 gap-3 px-5 py-2 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+          <div className="col-span-5">Component</div>
+          <div className="col-span-2 text-right">Labour</div>
+          <div className="col-span-1 text-right">Unit</div>
+          <div className="col-span-2 text-center">Qty</div>
+          <div className="col-span-2 text-right">Total</div>
+        </div>
+
+        {/* Grouped Compact Product Rows */}
+        {loadingCategory && activeCatalogRows.length === 0 ? (
+          <div className="p-5 space-y-2.5">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-10 rounded-lg bg-slate-100 animate-pulse" />
+            ))}
+          </div>
+        ) : loadError && filteredGroups.length === 0 ? (
+          <div className="py-12 px-5 text-center space-y-3">
+            <AlertCircle className="w-5 h-5 text-amber-600 mx-auto" />
+            <p className="text-xs text-slate-700">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => setRetryTick((t) => t + 1)}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+          </div>
+        ) : filteredGroups.length === 0 ? (
+          <div className="py-14 px-5 text-center space-y-2">
+            <p className="text-sm font-medium text-slate-700">
+              {selectedOnly
+                ? `No ${activeCategoryDef.label.toLowerCase()} selected yet`
+                : 'No matching components'}
+            </p>
+            <p className="text-xs text-slate-500">
+              {selectedOnly
+                ? 'Switch to All to enter quantities directly, or open the full catalogue.'
+                : 'Try a different filter term or open the full catalogue.'}
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-200">
+            {filteredGroups.map((group) => {
+              const collapseKey = `${activeCategoryDef.id}:${group.label}`;
+              // Automatically expand groups containing search matches
+              const isCollapsed = isSearching ? false : Boolean(collapsedGroups[collapseKey]);
+
+              return (
+                <div key={group.label}>
+                  {/* Collapsible Section Heading with Selected Count */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      persistCollapsedGroups({
+                        ...collapsedGroups,
+                        [collapseKey]: !collapsedGroups[collapseKey],
+                      })
+                    }
+                    className="w-full px-5 py-2 bg-slate-50/90 hover:bg-slate-100/80 flex items-center justify-between gap-2 text-left transition-colors"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      {isCollapsed ? (
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      )}
+                      <span className="text-xs font-semibold text-slate-800 truncate">
+                        {group.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                      {group.selectedCount > 0 && (
+                        <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 rounded">
+                          {group.selectedCount} selected
+                        </span>
+                      )}
+                      <span className="text-[11px] text-slate-500">
+                        {group.rows.length} items
+                      </span>
+                    </div>
+                  </button>
+
+                  {!isCollapsed && (
+                    <div className="divide-y divide-slate-100">
+                      {group.rows.map((row) => {
+                        const unitPrice = getEffectiveUnitPrice(row);
+                        const lineTotal = unitPrice * row.quantity;
+                        const unitLabour = Number(row.labourHours) || 0;
+                        const totalLabour = unitLabour * row.quantity;
+                        const locked = isRowLocked(row);
+                        const isBusy = Boolean(pendingRowKeys[row.rowKey]);
+                        const isSelected = row.quantity > 0;
+                        const isExpanded = Boolean(expandedAssemblies[row.rowKey]);
+                        const displayPart = row.partNumber
+                          ? getDisplayPartNumber(row.partNumber)
+                          : '';
+                        const autoNote = row.boardItem
+                          ? getSystemItemExplanation(row.boardItem, board.items || [])?.reason || null
+                          : null;
+
+                        return (
+                          <div
+                            key={row.rowKey}
+                            className={`px-5 py-2.5 transition-colors ${
+                              isSelected
+                                ? 'bg-blue-50/40 hover:bg-blue-50/60'
+                                : 'bg-white hover:bg-slate-50/60'
+                            }`}
+                          >
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
+                              {/* Stronger Product Name + Smaller Muted Part Number */}
+                              <div className="sm:col-span-5 min-w-0">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    className={`text-[13px] leading-snug truncate ${
+                                      isSelected
+                                        ? 'font-semibold text-slate-900'
+                                        : 'font-medium text-slate-800'
+                                    }`}
+                                    title={row.description}
+                                  >
+                                    {row.description}
+                                  </span>
+                                  {row.isAutoGenerated && (
+                                    <span
+                                      title={
+                                        autoNote ||
+                                        'Automatically added by Preselection or estimating rules'
+                                      }
+                                      className="inline-flex items-center gap-0.5 text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200/70 px-1.5 py-0.5 rounded shrink-0"
+                                    >
+                                      <Info className="w-2.5 h-2.5" />
+                                      Auto
+                                    </span>
+                                  )}
+                                  {row.isComposite && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setExpandedAssemblies((prev) => ({
+                                          ...prev,
+                                          [row.rowKey]: !prev[row.rowKey],
+                                        }))
+                                      }
+                                      className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded shrink-0"
+                                    >
+                                      <Layers className="w-2.5 h-2.5" />
+                                      <span>Assembly ({row.compositeComponents.length})</span>
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5 tabular-nums">
+                                  {displayPart && displayPart !== row.description && (
+                                    <span>{displayPart}</span>
+                                  )}
+                                  {row.isCopperPriced && (
+                                    <span className="text-amber-700 font-medium">· Copper rate</span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Dedicated Labour Hours Column (Per-Unit vs Total) */}
+                              <div className="sm:col-span-2 text-right tabular-nums">
+                                {unitLabour <= 0 ? (
+                                  <span className="text-xs text-slate-300">—</span>
+                                ) : isSelected && row.quantity !== 1 ? (
+                                  <div className="leading-tight">
+                                    <div className="text-xs font-semibold text-slate-900">
+                                      {formatHours(totalLabour)}
+                                    </div>
+                                    <div className="text-[10px] text-slate-400">
+                                      {formatHours(unitLabour)}/ea
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <span
+                                    className={`text-xs ${
+                                      isSelected ? 'font-semibold text-slate-900' : 'text-slate-500'
+                                    }`}
+                                  >
+                                    {formatHours(unitLabour)}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Unit Price */}
+                              <div className="sm:col-span-1 text-right text-xs text-slate-600 tabular-nums">
+                                {formatCurrency(unitPrice)}
+                                {row.isCopperPriced ? (
+                                  <span className="text-[10px] text-slate-400">/m</span>
+                                ) : null}
+                              </div>
+
+                              {/* Editable Quantity Controls with Plus/Minus Buttons */}
+                              <div className="sm:col-span-2 flex justify-start sm:justify-center">
+                                {locked ? (
+                                  <span
+                                    title="Managed automatically from Preselection"
+                                    className="text-xs font-semibold text-slate-700 tabular-nums px-2 py-1"
+                                  >
+                                    {row.quantity}
+                                  </span>
+                                ) : (
+                                  <div
+                                    className={`inline-flex items-center border rounded-md bg-white overflow-hidden ${
+                                      isSelected ? 'border-blue-300' : 'border-slate-200'
+                                    } ${isBusy ? 'opacity-50 pointer-events-none' : ''}`}
+                                  >
+                                    <button
+                                      type="button"
+                                      disabled={row.quantity <= 0}
+                                      onClick={() => handleQuantityChange(row, row.quantity - 1)}
+                                      aria-label={`Decrease quantity for ${row.description}`}
+                                      className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                                    >
+                                      <Minus className="w-3 h-3" />
+                                    </button>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      step="any"
+                                      key={`${row.rowKey}-${row.quantity}`}
+                                      defaultValue={row.quantity}
+                                      onBlur={(e) => {
+                                        const val = parseFloat(e.target.value);
+                                        if (!Number.isNaN(val) && val >= 0 && val !== row.quantity) {
+                                          handleQuantityChange(row, val);
+                                        }
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                          e.currentTarget.blur();
+                                        }
+                                      }}
+                                      aria-label={`Quantity for ${row.description}`}
+                                      className={`w-10 h-6 text-center text-xs tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+                                        isSelected
+                                          ? 'font-semibold text-slate-900'
+                                          : 'font-normal text-slate-400'
+                                      }`}
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleQuantityChange(row, row.quantity + 1)}
+                                      aria-label={`Increase quantity for ${row.description}`}
+                                      className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100"
+                                    >
+                                      <Plus className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Line Total */}
+                              <div
+                                className={`sm:col-span-2 text-right text-xs tabular-nums ${
+                                  isSelected ? 'font-semibold text-slate-900' : 'text-slate-300'
+                                }`}
+                              >
+                                {isSelected ? formatCurrency(lineTotal) : '—'}
+                              </div>
+                            </div>
+
+                            {/* Expandable Composite Component Details */}
+                            {row.isComposite && isExpanded && (
+                              <div className="mt-2 ml-1 px-3 py-2 rounded-md bg-white border border-slate-200">
+                                <div className="text-[11px] font-medium text-slate-600 mb-1">
+                                  Composite components (added automatically)
+                                </div>
+                                <ul className="space-y-0.5">
+                                  {row.compositeComponents.map((comp) => (
+                                    <li
+                                      key={comp.partNumber}
+                                      className="flex items-center justify-between text-xs text-slate-700 tabular-nums"
+                                    >
+                                      <span>{comp.partNumber}</span>
+                                      <span className="text-slate-500">
+                                        {row.quantity > 0
+                                          ? `${comp.quantity * row.quantity} total`
+                                          : `${comp.quantity} per unit`}
+                                      </span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

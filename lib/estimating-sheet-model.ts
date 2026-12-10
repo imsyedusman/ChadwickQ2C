@@ -5,7 +5,7 @@
  * Miscellaneous, Switches, Busbars) while reusing existing Q2C catalogue records,
  * automation, composite assembly logic, and pricing.
  */
-import type { Item } from '@/context/QuoteContext';
+import type { Board, Item } from '@/context/QuoteContext';
 import type { VisualBoardModel } from '@/lib/visual-board-model';
 import {
   CatalogProduct,
@@ -538,4 +538,149 @@ export function mapCheckToExcelCategory(
     default:
       return 'circuit_breakers';
   }
+}
+
+export type CategoryReviewStatus =
+  | 'reviewed'
+  | 'not_reviewed'
+  | 'needs_attention'
+  | 'not_required';
+
+export interface PersistedCategoryReview {
+  status: 'reviewed' | 'not_required';
+  fingerprint: string;
+  updatedAt?: string;
+}
+
+function parseBoardConfigSafe(config: Board['config']): Record<string, any> {
+  if (!config) return {};
+  if (typeof config === 'string') {
+    try {
+      return JSON.parse(config) || {};
+    } catch {
+      return {};
+    }
+  }
+  return config as Record<string, any>;
+}
+
+/**
+ * Deterministic fingerprint for a category's relevant config and selected items.
+ * Any change to items or relevant board settings invalidates prior review states.
+ */
+export function computeCategoryFingerprint(
+  categoryId: EstimatingCategoryId,
+  board: Pick<Board, 'config' | 'items'>
+): string {
+  const cfg = parseBoardConfigSafe(board.config);
+  const relevantSpec =
+    categoryId === 'basics'
+      ? `${cfg.enclosureType || ''}|${cfg.tierCount || 0}|${cfg.enclosureDepth || ''}|${cfg.ctMetering || ''}|${cfg.wholeCurrentMetering || ''}`
+      : categoryId === 'busbars'
+      ? `${cfg.enclosureType || ''}|${cfg.currentRating || ''}|${cfg.insulationLevel || 'air'}`
+      : categoryId === 'miscellaneous'
+      ? `${cfg.ctMetering || ''}|${cfg.wholeCurrentMetering || ''}|${cfg.spd || ''}`
+      : `${cfg.currentRating || ''}|${cfg.faultRating || ''}`;
+
+  const itemSignature = (board.items || [])
+    .filter(
+      (item) =>
+        !(item.systemTag === 'COMPOSITE' && item.isSystemManaged) &&
+        classifyBoardItemToExcelCategory(item) === categoryId &&
+        (Number(item.quantity) || 0) > 0
+    )
+    .map((item) => `${(item.partNumber || item.name || '').trim()}:${Number(item.quantity)}`)
+    .sort()
+    .join(',');
+
+  return `${categoryId}::${relevantSpec}::${itemSignature}`;
+}
+
+export function getPersistedCategoryReviews(
+  board: Pick<Board, 'descriptionOptions'>
+): Partial<Record<EstimatingCategoryId, PersistedCategoryReview>> {
+  const opts = (board.descriptionOptions || {}) as Record<string, any>;
+  const raw = opts.estimatingReviewStates;
+  if (!raw || typeof raw !== 'object') return {};
+  return raw as Partial<Record<EstimatingCategoryId, PersistedCategoryReview>>;
+}
+
+/**
+ * Resolves explicit category status. Never marks a section reviewed merely
+ * because it contains items, and automatically invalidates stale decisions
+ * whenever relevant selections or board settings change.
+ */
+export function resolveCategoryReviewState(
+  categoryId: EstimatingCategoryId,
+  board: Pick<Board, 'config' | 'items' | 'descriptionOptions'>,
+  checkCount: number
+): CategoryReviewStatus {
+  if (checkCount > 0) return 'needs_attention';
+  const saved = getPersistedCategoryReviews(board)[categoryId];
+  if (!saved) return 'not_reviewed';
+  const currentFingerprint = computeCategoryFingerprint(categoryId, board);
+  if (saved.fingerprint !== currentFingerprint) return 'not_reviewed';
+  return saved.status;
+}
+
+export type WorkflowStageStatus = 'complete' | 'attention' | 'pending';
+
+export function computeWorkflowStageStatuses(
+  board: Pick<Board, 'config' | 'items' | 'descriptionOptions'> | null,
+  model: Pick<VisualBoardModel, 'spec' | 'continuousChecks'> | null,
+  quoteStatus?: string
+): {
+  setup: WorkflowStageStatus;
+  estimating: WorkflowStageStatus;
+  review: WorkflowStageStatus;
+  reviewedCategoryCount: number;
+} {
+  if (!board || !model) {
+    return {
+      setup: 'attention',
+      estimating: 'pending',
+      review: 'pending',
+      reviewedCategoryCount: 0,
+    };
+  }
+
+  const hasCoreSpec = Boolean(
+    model.spec.enclosureType &&
+      model.spec.currentRating &&
+      model.spec.faultRating &&
+      (model.spec.tierCount || 0) > 0
+  );
+  const setup: WorkflowStageStatus = hasCoreSpec ? 'complete' : 'attention';
+
+  const checkCounts: Record<EstimatingCategoryId, number> = {
+    basics: 0,
+    circuit_breakers: 0,
+    special_circuit_breakers: 0,
+    miscellaneous: 0,
+    switches: 0,
+    busbars: 0,
+  };
+  for (const check of model.continuousChecks) {
+    const cid = mapCheckToExcelCategory(check);
+    checkCounts[cid] = (checkCounts[cid] || 0) + 1;
+  }
+
+  let reviewedCategoryCount = 0;
+  let anyAttention = false;
+  for (const cat of ESTIMATING_CATEGORIES) {
+    const st = resolveCategoryReviewState(cat.id, board, checkCounts[cat.id]);
+    if (st === 'reviewed' || st === 'not_required') reviewedCategoryCount++;
+    if (st === 'needs_attention') anyAttention = true;
+  }
+
+  const estimating: WorkflowStageStatus = anyAttention
+    ? 'attention'
+    : reviewedCategoryCount === ESTIMATING_CATEGORIES.length
+    ? 'complete'
+    : 'pending';
+
+  const review: WorkflowStageStatus =
+    quoteStatus === 'SENT' || quoteStatus === 'WON' ? 'complete' : 'pending';
+
+  return { setup, estimating, review, reviewedCategoryCount };
 }

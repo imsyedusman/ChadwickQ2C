@@ -96,7 +96,7 @@ export default function ReviewExportView({
   };
 
   return (
-    <div className="max-w-[1280px] mx-auto px-6 py-7 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
       {/* Left: DOCX Bullet Editor & Export Controls */}
       <div className="space-y-5">
         <section className="bg-white border border-slate-200 rounded-xl p-5">
