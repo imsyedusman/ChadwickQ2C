@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuote } from '@/context/QuoteContext';
-import { FileDown, Loader2, ChevronDown, ChevronUp, Info, CheckSquare, Square } from 'lucide-react';
+import { FileDown, Loader2, ChevronDown, ChevronUp, Info, CheckSquare, Square, Boxes } from 'lucide-react';
 import { ExportService } from '@/lib/export-service';
 import { formatCurrency } from '@/lib/utils';
 import FinancialsHeroCard from './FinancialsHeroCard';
@@ -26,8 +27,10 @@ export default function GrandTotalView() {
         isSyncing,
         presentationMode,
         toggleCategoryReview,
-        selectedBoardId
+        selectedBoardId,
+        quoteId
     } = useQuote();
+    const router = useRouter();
     const [isExporting, setIsExporting] = useState(false);
     const [isDetailed, setIsDetailed] = useState(true);
 
@@ -434,6 +437,14 @@ export default function GrandTotalView() {
                                         : 'Review Other Boards')}
                             </>
                         )}
+                    </button>
+
+                    <button
+                        onClick={() => router.push(`/workguru-import?quoteId=${quoteId}`)}
+                        className="w-full py-3 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all bg-white hover:bg-gray-50 text-gray-800 border border-gray-200 shadow-sm text-xs"
+                    >
+                        <Boxes size={16} className="text-blue-600" />
+                        WorkGuru Project Import
                     </button>
                 </div>
             </div>

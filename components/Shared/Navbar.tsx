@@ -13,7 +13,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { LogOut, User, Shield, ChevronDown, FileText, Briefcase, Settings, Menu, X, Search } from 'lucide-react';
+import { LogOut, User, Shield, ChevronDown, FileText, Briefcase, Settings, Menu, X, Search, Boxes } from 'lucide-react';
 import { useState } from 'react';
 
 export default function Navbar() {
@@ -25,6 +25,7 @@ export default function Navbar() {
     const isQuotePage = pathname?.startsWith('/quote');
     const isSettings = pathname?.startsWith('/settings');
     const isProjects = pathname?.startsWith('/projects');
+    const isWorkGuru = pathname?.startsWith('/workguru-import');
     const isAdmin = pathname === '/admin' || pathname?.startsWith('/admin/');
     const isProfile = pathname === '/profile';
 
@@ -93,6 +94,18 @@ export default function Navbar() {
                                     <Settings size={18} />
                                     Settings
                                 </Link>
+                                <Link
+                                    href="/workguru-import"
+                                    className={cn(
+                                        "inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors h-16 gap-2",
+                                        isWorkGuru
+                                            ? "border-blue-500 text-gray-900"
+                                            : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
+                                    )}
+                                >
+                                    <Boxes size={18} />
+                                    WorkGuru
+                                </Link>
                                 {user?.role === 'ADMIN' && (
                                     <Link
                                         href="/admin"
@@ -127,6 +140,13 @@ export default function Navbar() {
                                 >
                                     <Settings size={12} />
                                     Settings
+                                </Link>
+                                <Link
+                                    href="/workguru-import"
+                                    className="flex items-center gap-1 text-xs font-medium text-gray-400 hover:text-gray-900 transition-colors"
+                                >
+                                    <Boxes size={12} />
+                                    WorkGuru
                                 </Link>
                                 {user?.role === 'ADMIN' && (
                                     <Link
@@ -255,6 +275,17 @@ export default function Navbar() {
                         >
                             <Settings size={20} />
                             Settings
+                        </Link>
+                        <Link
+                            href="/workguru-import"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className={cn(
+                                "flex items-center gap-4 px-4 py-3 rounded-xl font-bold transition-all",
+                                isWorkGuru ? "bg-blue-50 text-blue-700" : "text-gray-600 hover:bg-gray-50"
+                            )}
+                        >
+                            <Boxes size={20} />
+                            WorkGuru Import
                         </Link>
                         {user?.role === 'ADMIN' && (
                             <Link

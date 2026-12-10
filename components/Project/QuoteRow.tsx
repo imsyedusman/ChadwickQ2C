@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, ArrowUpRight, Check, X, Pencil, MoreHorizontal, Copy, Trash2, ChevronRight, CornerDownRight, Loader2 } from 'lucide-react';
+import { Calendar, ArrowUpRight, Check, X, Pencil, MoreHorizontal, Copy, Trash2, ChevronRight, CornerDownRight, Loader2, Boxes } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn, formatQuoteNumber } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -298,6 +298,10 @@ export default function QuoteRow({ quote, isChild, onUpdate, onDuplicate, onCrea
                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onDuplicate(quote); }} className="cursor-pointer text-xs font-medium">
                                 <Copy size={12} className="mr-2 text-gray-400" />
                                 Duplicate Quote
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); router.push(`/workguru-import?quoteId=${quote.id}`); }} className="cursor-pointer text-xs font-medium">
+                                <Boxes size={12} className="mr-2 text-indigo-500" />
+                                Import to WorkGuru
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onDelete(quote.id); }} className="cursor-pointer text-xs font-medium text-red-600">
