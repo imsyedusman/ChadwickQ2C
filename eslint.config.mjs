@@ -12,6 +12,20 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Non-runtime clutter & ad-hoc scripts
+    "scratch/**",
+    "tmp/**",
+    "scripts/**",
+    "debug-*.ts",
+    "debug-*.js",
+    "debug_*.js",
+    "script_*.ts",
+    "verify-*.ts",
+    "verify-*.js",
+    "diagnose.ts",
+    "scratch-test.ts",
+    "test-sync.ts",
+    "find-catalog-item.ts",
   ]),
 ]);
 

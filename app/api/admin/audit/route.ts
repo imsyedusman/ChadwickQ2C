@@ -13,16 +13,7 @@ export async function GET() {
 
         const logs = await (prisma as any).auditLog.findMany({
             take: 100,
-            orderBy: { createdAt: 'desc' },
-            include: {
-                user: {
-                    select: {
-                        name: true,
-                        email: true,
-                        role: { select: { name: true } }
-                    }
-                }
-            }
+            orderBy: { timestamp: 'desc' },
         });
 
         return NextResponse.json(logs);

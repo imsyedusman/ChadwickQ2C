@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chadwick Q2C — Proposed Unified Estimating Workspace</title>
+  <style>
+    :root {
+      --brand-accent: #2b95ff;
+      --brand-primary: #0066cc;
+      --brand-primary-hover: #0052a3;
+      --brand-soft: #eff6ff;
+      --bg-canvas: #ffffff;
+      --bg-rail: #f8fafc;
+      --bg-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --ok-text: #15803d; --ok-bg: #f0fdf4; --ok-border: #bbf7d0;
+      --warn-text: #b45309; --warn-bg: #fffbeb; --warn-border: #fde68a;
+      --err-text: #b91c1c; --err-bg: #fef2f2; --err-border: #fecaca;
+      --auto-text: #1d4ed8; --auto-bg: #eff6ff; --auto-border: #bfdbfe;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: var(--font-sans); color: var(--text-primary);
+      background: var(--bg-canvas); font-size: 13px; line-height: 1.45;
+      height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    button { font-family: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+
+    /* Top Header */
+    .topbar {
+      height: 52px; border-bottom: 1px solid var(--border); background: #fff;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 16px; gap: 12px; flex-shrink: 0;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: var(--text-primary);
+    }
+    .brand-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--brand-accent); }
+    .sep { width: 1px; height: 20px; background: var(--border); }
+    .quote-badge {
+      background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 6px;
+      padding: 3px 8px; font-weight: 600; font-size: 12px;
+    }
+    .mode-switch {
+      display: inline-flex; background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: 7px; padding: 2px;
+    }
+    .mode-btn {
+      border: none; background: transparent; padding: 4px 10px; border-radius: 5px;
+      font-size: 12px; font-weight: 500; color: var(--text-secondary);
+    }
+    .mode-btn.active { background: #fff; color: var(--text-primary); box-shadow: 0 1px 2px rgba(15,23,42,.08); }
+    .save-pill { font-size: 12px; color: var(--ok-text); display: inline-flex; align-items: center; gap: 5px; }
+    .btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text-primary);
+      padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500;
+    }
+    .btn:hover { background: var(--bg-rail); }
+    .btn-primary {
+      background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--brand-primary-hover); }
+
+    /* Main 3-Pane Shell */
+    .workspace { display: grid; grid-template-columns: 264px minmax(0, 1fr) 332px; flex: 1; min-height: 0; }
+    .rail-left {
+      background: var(--bg-rail); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow-y: auto; padding: 12px;
+    }
+    .rail-right {
+      background: var(--bg-rail); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow-y: auto; padding: 14px; gap: 14px;
+    }
+    .canvas { display: flex; flex-direction: column; overflow-y: auto; padding: 16px 20px; gap: 16px; background: #fff; }
+
+    .section-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--text-muted); margin: 4px 0 8px; display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* Board List */
+    .board-item {
+      width: 100%; text-align: left; border: 1px solid var(--border); background: #fff;
+      border-radius: 8px; padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .board-item.active { border-color: var(--brand-accent); box-shadow: 0 0 0 1px var(--brand-accent); }
+    .board-row { display: flex; justify-content: space-between; align-items: center; }
+    .board-name { font-weight: 600; font-size: 13px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600;
+      padding: 2px 7px; border-radius: 999px; border: 1px solid transparent;
+    }
+    .pill-ok { color: var(--ok-text); background: var(--ok-bg); border-color: var(--ok-border); }
+    .pill-warn { color: var(--warn-text); background: var(--warn-bg); border-color: var(--warn-border); }
+    .pill-err { color: var(--err-text); background: var(--err-bg); border-color: var(--err-border); }
+    .pill-auto { color: var(--auto-text); background: var(--auto-bg); border-color: var(--auto-border); }
+    .pill-na { color: var(--text-secondary); background: var(--bg-subtle); border-color: var(--border); }
+
+    /* Category Checklist */
+    .cat-btn {
+      width: 100%; text-align: left; border: 1px solid transparent; background: transparent;
+      border-radius: 6px; padding: 7px 8px; display: flex; justify-content: space-between; align-items: center;
+      color: var(--text-primary); font-size: 12px; margin-bottom: 2px;
+    }
+    .cat-btn:hover { background: #e2e8f066; }
+    .cat-btn.active { background: #fff; border-color: var(--border); font-weight: 600; }
+    .kbd {
+      font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);
+      background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px;
+    }
+
+    /* Inline Spec Strip */
+    .spec-strip {
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; background: var(--bg-rail);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .spec-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .spec-chip {
+      background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; font-size: 12px;
+    }
+    .spec-chip strong { color: var(--text-secondary); font-weight: 500; margin-right: 4px; }
+
+    /* Guided Banner (shown in Guided mode) */
+    .guided-banner {
+      border: 1px solid var(--auto-border); background: var(--auto-bg); border-radius: 8px;
+      padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .guided-banner.hidden { display: none; }
+
+    /* Category Card & Table */
+    .cat-card { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .cat-header {
+      background: var(--bg-rail); padding: 10px 14px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .cat-title { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left; font-size: 11px; font-weight: 600; color: var(--text-muted);
+      padding: 8px 12px; border-bottom: 1px solid var(--border); background: #fff;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; }
+    .qty-input {
+      width: 64px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 5px;
+      text-align: right; font-family: var(--font-mono); font-size: 12px;
+    }
+    .quick-add {
+      padding: 8px 12px; background: #fafcff; border-top: 1px solid var(--border);
+      display: flex; gap: 8px; align-items: center;
+    }
+    .quick-add input {
+      flex: 1; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
+    }
+
+    /* Right Rail Cards */
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .hero-price { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0; }
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .metric-label { font-size: 11px; color: var(--text-muted); }
+    .metric-val { font-size: 13px; font-weight: 600; }
+    .flag-item {
+      border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin-top: 8px;
+      display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+    }
+    .flag-item.err { background: var(--err-bg); border-color: var(--err-border); }
+    .flag-item.warn { background: var(--warn-bg); border-color: var(--warn-border); }
+    .explain-box {
+      margin-top: 6px; padding: 8px 10px; border-radius: 6px; background: var(--auto-bg);
+      border: 1px solid var(--auto-border); font-size: 12px; color: var(--text-primary);
+    }
+  </style>
+</head>
+<body>
+  <!-- Persistent Top Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark"><span class="brand-dot"></span>Chadwick Q2C</div>
+      <div class="sep"></div>
+      <span class="quote-badge mono">Q26-0240 · Rev B</span>
+      <span style="color:var(--text-secondary); font-weight:500;">Metro Health — Main Building</span>
+      <button class="btn" title="Compare against Rev A">Compare Rev A</button>
+    </div>
+    <div class="topbar-right">
+      <div class="mode-switch" role="group" aria-label="Estimating speed mode">
+        <button class="mode-btn active" id="btnGuided" onclick="setMode('guided')">Guided</button>
+        <button class="mode-btn" id="btnFast" onclick="setMode('fast')">Fast</button>
+      </div>
+      <span class="save-pill">● Saved 2s ago</span>
+      <button class="btn" title="Undo (Ctrl+Z)">Undo</button>
+      <button class="btn btn-primary">Validate &amp; Export</button>
+    </div>
+  </header>
+
+  <!-- Unified 3-Pane Workspace -->
+  <div class="workspace">
+    <!-- Left Rail: Boards + Category Governance -->
+    <aside class="rail-left">
+      <div class="section-label">
+        <span>Boards (2)</span>
+        <button class="btn" style="padding:2px 7px; font-size:11px;">+ Add / Template</button>
+      </div>
+      <button class="board-item active">
+        <div class="board-row">
+          <span class="board-name">MSB-01 Main Switchboard</span>
+          <span class="pill pill-err">1 Blocker</span>
+        </div>
+        <div class="board-row" style="font-size:12px; color:var(--text-secondary);">
+          <span>83% complete</span>
+          <span class="mono" style="font-weight:600; color:var(--text-primary);">$48,600</span>
+        </div>
+      </button>
+      <button class="board-item">
+        <div class="board-row">
+          <span class="board-name">DB-L1 Level 1 Dist. Board</span>
+          <span class="pill pill-ok">100%</span>
+        </div>
+        <div class="board-row" style="font-size:12px; color:var(--text-secondary);">
+          <span>All mandatory signed off</span>
+          <span class="mono" style="font-weight:600; color:var(--text-primary);">$9,400</span>
+        </div>
+      </button>
+
+      <div class="section-label" style="margin-top:16px;">
+        <span>MSB-01 Categories</span>
+        <span class="kbd">1–6</span>
+      </div>
+      <button class="cat-btn"><span>1. Enclosure &amp; Mechanical</span><span class="pill pill-ok">Complete</span></button>
+      <button class="cat-btn"><span>2. Main Busbar &amp; Supports</span><span class="pill pill-ok">Complete</span></button>
+      <button class="cat-btn active"><span>3. Incomer &amp; Main Switch</span><span class="pill pill-err">Blocker</span></button>
+      <button class="cat-btn"><span>4. Metering &amp; Authority</span><span class="pill pill-warn">Review</span></button>
+      <button class="cat-btn"><span>5. Outgoing Distribution</span><span class="pill pill-ok">Complete</span></button>
+      <button class="cat-btn"><span>6. Protection &amp; Ancillaries</span><span class="pill pill-na">N/A</span></button>
+    </aside>
+
+    <!-- Center Canvas: Inline Spec + Governed BOM -->
+    <main class="canvas">
+      <!-- Inline Board Spec Bar -->
+      <section class="spec-strip" aria-label="Board Specification">
+        <div class="spec-chips">
+          <span class="spec-chip"><strong>Type</strong>MSB</span>
+          <span class="spec-chip"><strong>Env</strong>Indoor · IP42</span>
+          <span class="spec-chip"><strong>Enclosure</strong>Custom · Mild Steel</span>
+          <span class="spec-chip mono"><strong>Rating</strong>800A · 36kA · Form 3b</span>
+          <span class="spec-chip"><strong>Metering</strong>Ausgrid CT (800A)</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn">Edit Spec (Live Preview)</button>
+          <button class="btn">AI Import SLD</button>
+        </div>
+      </section>
+
+      <!-- Guided Mode Helper Banner -->
+      <section class="guided-banner" id="guidedBanner">
+        <div>
+          <strong>Next Required Action (Step 3 of 6 — Incomer &amp; Main Switch):</strong>
+          Board fault rating is <span class="mono">36kA</span>, but selected main breaker <span class="mono">NSX630F</span> is rated <span class="mono">36kA @ 630A</span> (below <span class="mono">800A</span> busbar rating).
+        </div>
+        <button class="btn btn-primary" style="white-space:nowrap;">Swap to NS800N (800A / 50kA)</button>
+      </section>
+
+      <!-- Active Category: Mandatory -->
+      <section class="cat-card">
+        <div class="cat-header">
+          <div class="cat-title">
+            <span>3. Incomer &amp; Main Switch</span>
+            <span class="pill pill-err">Mandatory · 1 Blocker</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn">Mark N/A</button>
+            <button class="btn" disabled title="Resolve P0 blocker before signing off">Sign Off Category</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:28px;"><input type="checkbox" aria-label="Select all items" /></th>
+              <th>Part Number</th>
+              <th>Description &amp; Provenance</th>
+              <th class="num">Qty</th>
+              <th class="num">Unit ($)</th>
+              <th class="num">Ext ($)</th>
+              <th class="num">Hrs</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><input type="checkbox" aria-label="Select LV432876" /></td>
+              <td class="mono" style="font-weight:600;">LV432876</td>
+              <td>
+                <div>Schneider NSX630F 3P 630A MicroLogic 2.3 MCCB</div>
+                <div style="margin-top:4px;"><span class="pill pill-err">Incomer 630A &lt; 800A Board Rating</span></div>
+              </td>
+              <td class="num"><input class="qty-input" value="1" aria-label="Quantity for LV432876" /></td>
+              <td class="num mono">2,140.00</td>
+              <td class="num mono" style="font-weight:600;">2,140.00</td>
+              <td class="num mono">2.50</td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" aria-label="Select LV432593" /></td>
+              <td class="mono" style="font-weight:600;">LV432593</td>
+              <td>
+                <div>Terminal Shield — NSX400/630 (Line &amp; Load)</div>
+                <div class="explain-box">
+                  <span class="pill pill-auto">Auto-Selected · AS/NZS 61439 Form 3b</span>
+                  <span style="margin-left:6px;">2 shields per MCCB (Line &amp; Load) triggered by <span class="mono">LV432876</span>. <a href="#" style="color:var(--brand-primary);">Override with reason</a></span>
+                </div>
+              </td>
+              <td class="num"><input class="qty-input" value="2" aria-label="Quantity for LV432593" /></td>
+              <td class="num mono">68.50</td>
+              <td class="num mono" style="font-weight:600;">137.00</td>
+              <td class="num mono">0.50</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="quick-add">
+          <input type="text" placeholder="Quick-add compatible 800A / >=36kA incomer, part number, or natural language… (/ to focus)" />
+          <button class="btn">Bulk Paste</button>
+          <button class="btn btn-primary">+ Add</button>
+        </div>
+      </section>
+
+      <!-- Second Category Example: Needs Review -->
+      <section class="cat-card">
+        <div class="cat-header">
+          <div class="cat-title">
+            <span>4. Metering &amp; Authority Compliance</span>
+            <span class="pill pill-warn">Mandatory · Needs Review</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn">Sign Off Category ✓</button>
+          </div>
+        </div>
+        <table>
+          <tbody>
+            <tr>
+              <td style="width:28px;"><input type="checkbox" aria-label="Select CT-T-TYPE" /></td>
+              <td class="mono" style="font-weight:600; width:130px;">CT-T-TYPE</td>
+              <td>
+                <div>Authority CT Coils (Type T — 800A Band)</div>
+                <div style="margin-top:3px;"><span class="pill pill-auto">Auto · Ausgrid NS148</span></div>
+              </td>
+              <td class="num" style="width:80px;"><input class="qty-input" value="1" aria-label="Quantity for CT-T-TYPE" /></td>
+              <td class="num mono" style="width:90px;">420.00</td>
+              <td class="num mono" style="width:95px; font-weight:600;">420.00</td>
+              <td class="num mono" style="width:65px;">1.50</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <!-- Right Rail: Live Pricing + Engineering Validation -->
+    <aside class="rail-right">
+      <section class="card" aria-label="Live Quote Pricing">
+        <div class="section-label" style="margin-top:0;">
+          <span>Quote Total (Ex GST)</span>
+          <span class="pill pill-ok">Margin 18.4%</span>
+        </div>
+        <div class="hero-price mono">$58,000.00</div>
+        <div style="font-size:12px; color:var(--text-secondary);">Inc GST: <span class="mono" style="font-weight:600;">$63,800.00</span></div>
+        <div class="metric-grid">
+          <div><div class="metric-label">Material (inc 4.5% SM)</div><div class="metric-val mono">$29,410.00</div></div>
+          <div><div class="metric-label">Labour (64.5 hrs)</div><div class="metric-val mono">$6,450.00</div></div>
+          <div><div class="metric-label">Copper Rate</div><div class="metric-val mono">$15.00/kg</div></div>
+          <div><div class="metric-label">Gross Profit</div><div class="metric-val mono" style="color:var(--ok-text);">$10,672.00</div></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Engineering Validation">
+        <div class="section-label" style="margin-top:0;">
+          <span>Engineering Validation</span>
+          <span class="pill pill-err">1 Blocker · 1 Warn</span>
+        </div>
+        <div class="flag-item err">
+          <strong>P0 Blocker · Incomer Rating Mismatch</strong>
+          <span>MSB-01 incomer (630A) is below main busbar rating (800A). Blocks final quote sign-off.</span>
+        </div>
+        <div class="flag-item warn">
+          <strong>P1 Warning · Unreviewed Category</strong>
+          <span>Category 4 (Metering &amp; Authority) has auto-added items awaiting estimator sign-off.</span>
+        </div>
+        <div class="flag-item" style="background:var(--bg-rail);">
+          <strong>Assumptions / N/A Log (1)</strong>
+          <span>Category 6 marked N/A: <em>"Client supplying free-issue surge diverter."</em></span>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    function setMode(mode) {
+      document.getElementById('btnGuided').classList.toggle('active', mode === 'guided');
+      document.getElementById('btnFast').classList.toggle('active', mode === 'fast');
+      document.getElementById('guidedBanner').classList.toggle('hidden', mode === 'fast');
+    }
+  </script>
+</body>
+</html>

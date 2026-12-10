@@ -3,9 +3,11 @@ import prisma from '@/lib/prisma';
 import { generateNextQuoteNumber } from '@/lib/quote-numbering';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { hasPermission } from '@/lib/permissions';
 import { logAction } from '@/lib/audit';
 import { getGlobalSettings, getEffectiveSettingsForQuote, ensureQuoteSnapshot } from '@/lib/settings-service';
-import { calculateQuoteTotalsServerSide } from '@/lib/pricing-service';
+import { calculateQuoteTotals } from '@/lib/pricing';
+import { enrichItems } from '@/lib/enrichment';
 import { getOrCreateDefaultAdminUser } from '@/lib/user-utils';
 import { 
     upsertPipedriveDealAsProject, 
@@ -75,11 +77,7 @@ export async function GET(request: Request) {
 
         const sortDate = searchParams.get('sortDate') === 'asc' ? 'asc' : 'desc';
 
-        // Baseline count
-        const baseCount = await (prisma as any).quote.count();
-        console.log(`[API GET Quotes] Total quotes in DB baseline: ${baseCount}`);
-
-        const [quotes, totalCount] = await Promise.all([
+        const [quotes, totalCount, globalSettings] = await Promise.all([
             (prisma as any).quote.findMany({
                 where,
                 include: {
@@ -101,15 +99,38 @@ export async function GET(request: Request) {
                 skip,
                 take: limit,
             }),
-            (prisma as any).quote.count({ where })
+            (prisma as any).quote.count({ where }),
+            getGlobalSettings()
         ]);
 
-        console.log(`[API GET Quotes] Filtered total count: ${totalCount}, Returning ${quotes.length} on page ${page}`);
+        // Batch enrich all items across all quotes on the page in ONE catalog query (eliminates N+1)
+        const allPageItems = quotes.flatMap((q: any) => q.boards.flatMap((b: any) => b.items || []));
+        const enrichedPageItems = await enrichItems(allPageItems);
+        const enrichedItemMap = new Map(enrichedPageItems.map((i: any) => [i.id, i]));
 
-        // 4. Calculate totals for each quote using the definitive source of truth
-        const quotesWithTotals = await Promise.all(quotes.map(async (quote: any) => {
+        // Calculate totals for each quote using batched enrichment + globalSettings
+        const quotesWithTotals = quotes.map((quote: any) => {
             try {
-                const { grandTotals } = await calculateQuoteTotalsServerSide(quote);
+                let snapshot: Record<string, any> = {};
+                if (quote.settingsSnapshot) {
+                    try { snapshot = JSON.parse(quote.settingsSnapshot); } catch { /* ignore */ }
+                }
+                const effectiveSettings = {
+                    labourRate: quote.overrideLabourRate ?? snapshot.labourRate ?? globalSettings.labourRate,
+                    consumablesPct: quote.overrideConsumablesPct ?? snapshot.consumablesPct ?? globalSettings.consumablesPct,
+                    overheadPct: quote.overrideOverheadPct ?? snapshot.overheadPct ?? globalSettings.overheadPct,
+                    engineeringPct: quote.overrideEngineeringPct ?? snapshot.engineeringPct ?? globalSettings.engineeringPct,
+                    targetMarginPct: quote.overrideTargetMarginPct ?? snapshot.targetMarginPct ?? globalSettings.targetMarginPct,
+                    gstPct: quote.overrideGstPct ?? snapshot.gstPct ?? globalSettings.gstPct,
+                    roundingIncrement: quote.overrideRoundingIncrement ?? snapshot.roundingIncrement ?? globalSettings.roundingIncrement,
+                    copperPricePerKg: quote.overrideCopperPricePerKg ?? snapshot.copperPricePerKg ?? globalSettings.copperPricePerKg,
+                };
+                const pricingBoards = (quote.boards || []).map((board: any) => ({
+                    id: board.id,
+                    config: board.config ? (typeof board.config === 'string' ? JSON.parse(board.config) : board.config) : {},
+                    items: (board.items || []).map((item: any) => enrichedItemMap.get(item.id) || item)
+                }));
+                const { grandTotals } = calculateQuoteTotals(pricingBoards, effectiveSettings);
 
                 const { boards, ...quoteWithoutBoards } = quote;
                 return {
@@ -135,7 +156,7 @@ export async function GET(request: Request) {
                     calcError: true
                 };
             }
-        }));
+        });
 
         const totalPages = Math.ceil(totalCount / limit);
 
@@ -317,6 +338,9 @@ export async function DELETE(request: Request) {
         const session = await getServerSession(authOptions);
         if (!session) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+        if (!(await hasPermission('quotes:delete'))) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
         const body = await request.json();

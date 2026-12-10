@@ -82,8 +82,14 @@ export async function POST(
                     partNumber: item.partNumber,
                     productFrame: item.productFrame,
                     mccbVariant: item.mccbVariant,
-                    systemRuleType: item.systemRuleType
-                    // order: item.order // If we want to preserve order
+                    systemRuleType: item.systemRuleType,
+                    manualQuantity: item.manualQuantity,
+                    requiredQty: item.requiredQty,
+                    dependencySources: item.dependencySources ?? undefined,
+                    autoAdded: item.autoAdded,
+                    isIncluded: item.isIncluded,
+                    mergeable: item.mergeable,
+                    order: item.order
                 }));
 
                 await tx.item.createMany({

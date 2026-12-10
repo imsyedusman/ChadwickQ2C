@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { canEditQuote } from '@/lib/permissions';
 
 export async function PATCH(request: Request) {
     try {
@@ -17,11 +18,22 @@ export async function PATCH(request: Request) {
             return NextResponse.json({ error: 'Quote ID and Field are required' }, { status: 400 });
         }
 
+        const targetQuote = await prisma.quote.findUnique({
+            where: { id },
+            select: { createdBy: true }
+        });
+        if (!targetQuote) {
+            return NextResponse.json({ error: 'Quote not found' }, { status: 404 });
+        }
+        if (!(await canEditQuote(targetQuote.createdBy))) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        }
+
         // Valid Quote model fields (excluding relations and metadata)
         const VALID_QUOTE_FIELDS = [
             'clientName', 'clientCompany', 'projectRef', 
-            'description', 'status', 'notes', 'gridInternalNotes', 
-            'revisionGroupId', 'projectId', 'total'
+            'description', 'status', 'gridInternalNotes', 
+            'revisionGroupId', 'projectId'
         ];
 
         if (!VALID_QUOTE_FIELDS.includes(field)) {

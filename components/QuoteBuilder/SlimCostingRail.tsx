@@ -7,8 +7,8 @@ export default function SlimCostingRail() {
 
     if (!grandTotals) return null;
 
-    const { sellPriceRounded, profit, totalCost } = grandTotals;
-    const marginPercent = totalCost > 0 ? (profit / totalCost) * 100 : 0;
+    const { sellPriceRounded, profit } = grandTotals;
+    const marginPercent = sellPriceRounded > 0 ? (profit / sellPriceRounded) * 100 : 0;
 
     return (
         <div className="h-full bg-gray-50 border-l border-gray-200 flex flex-col items-center py-2 pt-14 w-16 transition-all">

@@ -247,18 +247,20 @@ export function QuoteProvider({ children, quoteId }: { children: ReactNode; quot
 
     const fetchQuoteData = async () => {
         try {
-            // 1. Always fetch global settings first to ensure they are fresh
-            try {
-                const settingsRes = await fetch('/api/settings');
-                if (settingsRes.ok) {
-                    const freshGlobalSettings = await settingsRes.json();
-                    setGlobalSettings(freshGlobalSettings);
-                }
-            } catch (e) {
-                console.error("Failed to fetch fresh global settings", e);
+            // Fetch global settings and quote data in parallel
+            const [settingsRes, res] = await Promise.all([
+                fetch('/api/settings').catch((e) => {
+                    console.error("Failed to fetch fresh global settings", e);
+                    return null;
+                }),
+                fetch(`/api/quotes/${quoteId}`),
+            ]);
+
+            if (settingsRes && settingsRes.ok) {
+                const freshGlobalSettings = await settingsRes.json();
+                setGlobalSettings(freshGlobalSettings);
             }
 
-            const res = await fetch(`/api/quotes/${quoteId}`);
             if (!res.ok) throw new Error('Failed to fetch quote');
             const data = await res.json();
 

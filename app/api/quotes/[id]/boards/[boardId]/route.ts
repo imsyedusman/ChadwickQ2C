@@ -1,13 +1,24 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { calculateQuoteTotalsServerSide } from '@/lib/pricing-service';
+import { requireQuoteEditAccess } from '@/lib/api-auth';
 
 export async function PUT(
     request: Request,
     { params }: { params: Promise<{ id: string; boardId: string }> }
 ) {
     try {
-        const { boardId } = await params;
+        const { id: quoteId, boardId } = await params;
+        const authError = await requireQuoteEditAccess(quoteId);
+        if (authError) return authError;
+
+        const existingBoard = await prisma.board.findUnique({
+            where: { id: boardId },
+            select: { quoteId: true }
+        });
+        if (!existingBoard || existingBoard.quoteId !== quoteId) {
+            return NextResponse.json({ error: 'Board not found' }, { status: 404 });
+        }
         const body = await request.json();
         const { 
             name, 
@@ -81,7 +92,7 @@ export async function PUT(
 
         // Calculate updated totals for the entire quote
         const quoteWithBoards = await prisma.quote.findUnique({
-            where: { id: (params as any).id || updatedBoard.quoteId },
+            where: { id: quoteId || updatedBoard.quoteId },
             include: { boards: { include: { items: true } } }
         });
 
@@ -103,7 +114,17 @@ export async function DELETE(
     { params }: { params: Promise<{ id: string; boardId: string }> }
 ) {
     try {
-        const { boardId } = await params;
+        const { id: quoteId, boardId } = await params;
+        const authError = await requireQuoteEditAccess(quoteId);
+        if (authError) return authError;
+
+        const existingBoard = await prisma.board.findUnique({
+            where: { id: boardId },
+            select: { quoteId: true }
+        });
+        if (!existingBoard || existingBoard.quoteId !== quoteId) {
+            return NextResponse.json({ error: 'Board not found' }, { status: 404 });
+        }
 
         await prisma.board.delete({
             where: { id: boardId },
@@ -111,7 +132,7 @@ export async function DELETE(
 
         // Calculate updated totals for the entire quote
         const quoteWithBoards = await prisma.quote.findUnique({
-            where: { id: (params as any).id }, // We assume 'id' is quoteId from params
+            where: { id: quoteId },
             include: { boards: { include: { items: true } } }
         });
 

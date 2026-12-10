@@ -4,21 +4,28 @@ import { logItemMutation } from '@/lib/telemetry';
 import { isPermanentManualCategory } from '@/lib/system-definitions';
 import { calculateQuoteTotalsServerSide } from '@/lib/pricing-service';
 import { fetchEnrichedBoardItems } from '@/lib/enrichment';
+import { requireQuoteEditAccess } from '@/lib/api-auth';
 
 export async function PUT(
     request: Request,
     { params }: { params: Promise<{ id: string; itemId: string }> }
 ) {
     try {
-        const { itemId } = await params;
+        const { id: quoteId, itemId } = await params;
+        const authError = await requireQuoteEditAccess(quoteId);
+        if (authError) return authError;
+
         const body = await request.json();
         const { quantity, notes, unitPrice, labourHours, name, description } = body;
 
         // Get the item before update to check if it's a tier item and get requiredQty
         const item = await prisma.item.findUnique({
             where: { id: itemId },
-            select: { name: true, boardId: true, quantity: true, category: true, unitPrice: true, systemTag: true, requiredQty: true }
+            select: { name: true, boardId: true, quantity: true, category: true, unitPrice: true, systemTag: true, requiredQty: true, board: { select: { quoteId: true } } }
         });
+        if (!item || item.board.quoteId !== quoteId) {
+            return NextResponse.json({ error: 'Item not found for this quote' }, { status: 404 });
+        }
 
         // Calculate new cost if unitPrice or quantity is provided
         const finalQuantity = quantity !== undefined ? parseFloat(quantity) : (item?.quantity ? Number(item.quantity) : 1);
@@ -51,7 +58,7 @@ export async function PUT(
                 manualQuantity: finalManualQuantity !== undefined ? finalManualQuantity : undefined,
                 notes: notes !== undefined ? notes : undefined,
                 unitPrice: unitPrice !== undefined ? parseFloat(unitPrice) : undefined,
-                labourHours: labourHours || undefined,
+                labourHours: labourHours !== undefined ? parseFloat(labourHours) : undefined,
                 name: name !== undefined ? name : undefined,
                 description: description !== undefined ? description : undefined,
                 cost: newCost,
@@ -171,7 +178,9 @@ export async function DELETE(
     { params }: { params: Promise<{ id: string; itemId: string }> }
 ) {
     try {
-        const { itemId } = await params;
+        const { id: quoteId, itemId } = await params;
+        const authError = await requireQuoteEditAccess(quoteId);
+        if (authError) return authError;
 
         // Get the item before deletion to check if it's a tier item OR a breaker
         const item = await prisma.item.findUnique({
@@ -185,9 +194,13 @@ export async function DELETE(
                 isSystemManaged: true,
                 isDefault: true,
                 parentItemId: true,
-                autoAdded: true
+                autoAdded: true,
+                board: { select: { quoteId: true } }
             }
         });
+        if (!item || item.board.quoteId !== quoteId) {
+            return NextResponse.json({ error: 'Item not found for this quote' }, { status: 404 });
+        }
 
         // Check if it's a handle that needs an override persisted
         const { getAccessoryType, getAccessoryFrame } = await import('@/lib/automation');

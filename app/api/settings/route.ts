@@ -44,7 +44,7 @@ export async function GET() {
 export async function PUT(request: Request) {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || (session.user as any).role === 'VIEWER') {
+        if (!session || (session.user as any).role !== 'ADMIN') {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
         }
 
@@ -83,7 +83,11 @@ export async function PUT(request: Request) {
             },
         });
 
-        return NextResponse.json(settings);
+        return NextResponse.json({
+            ...settings,
+            pipedriveToken: undefined,
+            pipedriveTokenSet: !!(settings as any)?.pipedriveToken,
+        });
     } catch (error) {
         console.error('Settings update error:', error);
         return NextResponse.json({ error: 'Failed to update settings' }, { status: 500 });

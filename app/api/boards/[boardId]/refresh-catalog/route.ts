@@ -6,12 +6,20 @@ import { Item, CatalogItem } from '@prisma/client';
 import { isFormulaPriced } from '@/lib/system-definitions';
 import { calculateBusbarUnitPrice } from '@/lib/pricing';
 import { Prisma } from '@prisma/client';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { canEditQuote } from '@/lib/permissions';
 
 export async function POST(
     request: Request,
     { params }: { params: Promise<{ boardId: string }> }
 ) {
     try {
+        const session = await getServerSession(authOptions);
+        if (!session?.user) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
         const { boardId } = await params;
 
         // 1. Fetch Board & Quote Status Guardrail
@@ -22,6 +30,10 @@ export async function POST(
 
         if (!board) {
             return NextResponse.json({ error: 'Board not found' }, { status: 404 });
+        }
+
+        if (!(await canEditQuote(board.quote.createdBy))) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
         const lockedStatuses = ['SENT', 'APPROVED', 'REJECTED'];

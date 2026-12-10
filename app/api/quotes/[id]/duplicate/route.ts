@@ -20,8 +20,8 @@ export async function POST(
     try {
         const { id } = await params;
         const body = await request.json().catch(() => ({}));
-        const { 
-            clientName: overrideClientName, 
+        const {
+            clientName: overrideClientName,
             clientCompany: overrideClientCompany,
             projectName: overrideProjectName,
             pipedrivePersonId,
@@ -67,7 +67,7 @@ export async function POST(
         // Determine if we should link to an existing project or create a new one.
         let targetProjectId = null;
         let linkedToExistingProject = false;
-        
+
         const finalProjectName = overrideProjectName || originalQuote.projectRef || 'Unnamed Project';
         const normalizedTargetName = normalizeProjectName(finalProjectName);
 
@@ -80,7 +80,7 @@ export async function POST(
 
             // Find first match using normalization
             const match = candidateProjects.find(p => normalizeProjectName(p.projectName) === normalizedTargetName);
-            
+
             if (match) {
                 targetProjectId = match.id;
                 linkedToExistingProject = true;
@@ -132,7 +132,7 @@ export async function POST(
                     clientCompany: overrideClientCompany || originalQuote.clientCompany,
                     clientId: linkedClientId,
                     contactId: linkedContactId,
-                    projectId: targetProjectId, 
+                    projectId: targetProjectId,
                     projectRef: finalProjectName,
                     description: originalQuote.description,
                     status: 'DRAFT',
@@ -140,7 +140,7 @@ export async function POST(
                     globalDiscount: originalQuote.globalDiscount,
                     globalContingency: originalQuote.globalContingency,
                     gridInternalNotes: originalQuote.gridInternalNotes,
-                    
+
                     // Copy Financial Overrides
                     overrideLabourRate: originalQuote.overrideLabourRate,
                     overrideOverheadPct: originalQuote.overrideOverheadPct,
@@ -150,7 +150,7 @@ export async function POST(
                     overrideGstPct: originalQuote.overrideGstPct,
                     overrideRoundingIncrement: originalQuote.overrideRoundingIncrement,
                     overrideCopperPricePerKg: originalQuote.overrideCopperPricePerKg,
-                    
+
                     // Ownership (already resolved outside)
                     createdBy: resolvedUserId,
                     lastModifiedBy: resolvedUserId,
@@ -179,7 +179,13 @@ export async function POST(
                                         partNumber: item.partNumber,
                                         productFrame: item.productFrame,
                                         mccbVariant: item.mccbVariant,
-                                        systemRuleType: item.systemRuleType
+                                        systemRuleType: item.systemRuleType,
+                                        manualQuantity: item.manualQuantity,
+                                        requiredQty: item.requiredQty,
+                                        dependencySources: item.dependencySources ?? undefined,
+                                        autoAdded: item.autoAdded,
+                                        isIncluded: item.isIncluded,
+                                        mergeable: item.mergeable
                                     }))
                                 }
                             };
@@ -214,9 +220,9 @@ export async function POST(
             }
         });
 
-        await logAction(resolvedUserId, 'DUPLICATE_QUOTE', 'QUOTE', finalizedQuote.id, { 
-            originalId: id, 
-            newQuoteNumber: finalizedQuote.quoteNumber 
+        await logAction(resolvedUserId, 'DUPLICATE_QUOTE', 'QUOTE', finalizedQuote.id, {
+            originalId: id,
+            newQuoteNumber: finalizedQuote.quoteNumber
         });
 
         // Add calculated totals to the JSON response (Frontend expects them)
@@ -233,10 +239,10 @@ export async function POST(
         });
     } catch (error: any) {
         console.error('Failed to duplicate quote:', error);
-        return NextResponse.json({ 
-            error: 'Failed to duplicate quote', 
+        return NextResponse.json({
+            error: 'Failed to duplicate quote',
             details: error.message,
-            success: false 
+            success: false
         }, { status: 500 });
     }
 }

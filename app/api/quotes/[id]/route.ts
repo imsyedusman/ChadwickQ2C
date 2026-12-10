@@ -6,10 +6,11 @@ import { authOptions } from '@/lib/auth';
 import { canEditQuote } from '@/lib/permissions';
 import { logAction } from '@/lib/audit';
 import { getResolvedUserId } from '@/lib/user-utils';
-import { enrichItems } from '@/lib/enrichment';
 import { upsertPipedriveOrganization, upsertPipedrivePerson } from '@/lib/pipedrive-sync-utils';
 import { calculateQuoteTotalsServerSide } from '@/lib/pricing-service';
-import { ensureQuoteSnapshot } from '@/lib/settings-service';
+import { ensureQuoteSnapshot, getEffectiveSettingsForQuote } from '@/lib/settings-service';
+import { calculateQuoteTotals } from '@/lib/pricing';
+import { enrichItems } from '@/lib/enrichment';
 
 export async function GET(
     request: Request,
@@ -40,7 +41,10 @@ export async function GET(
 
         // 1. Collect and Enrich all items from all boards in one batch
         const allItemsRaw = quote.boards.flatMap((b: any) => b.items);
-        const allItemsEnriched = await enrichItems(allItemsRaw);
+        const [allItemsEnriched, effectiveSettings] = await Promise.all([
+            enrichItems(allItemsRaw),
+            getEffectiveSettingsForQuote(quote)
+        ]);
 
         // 2. Map enriched items back to their respective boards
         const itemMap = new Map(allItemsEnriched.map((i: any) => [i.id, i]));
@@ -49,11 +53,14 @@ export async function GET(
             items: board.items.map((item: any) => itemMap.get(item.id) || item)
         }));
 
-        // 3. Calculate Totals using the definitive source of truth
-        const calculatedTotals = await calculateQuoteTotalsServerSide({
-            ...quote,
-            boards: enrichedBoards
-        });
+        // 3. Calculate Totals using already-enriched boards (avoids duplicate enrichItems call)
+        const pricingBoards = enrichedBoards.map((board: any) => ({
+            id: board.id,
+            config: board.config ? (typeof board.config === 'string' ? JSON.parse(board.config) : board.config) : {},
+            items: board.items
+        }));
+        const { boardTotals, grandTotals } = calculateQuoteTotals(pricingBoards, effectiveSettings);
+        const calculatedTotals = { grandTotals, boardTotals, effectiveSettings };
 
         return NextResponse.json({
             ...quote,
@@ -137,10 +144,34 @@ export async function PUT(
         const session = await getServerSession(authOptions);
         const resolvedUserId = await getResolvedUserId(session);
 
+        // Strict allowlist to prevent mass assignment (e.g. createdBy, quoteNumber, revision, nested relations)
+        const ALLOWED_QUOTE_UPDATE_FIELDS = new Set([
+            'clientName',
+            'clientCompany',
+            'projectRef',
+            'description',
+            'status',
+            'globalDiscount',
+            'globalContingency',
+            'overrideLabourRate',
+            'overrideOverheadPct',
+            'overrideEngineeringPct',
+            'overrideTargetMarginPct',
+            'overrideConsumablesPct',
+            'overrideGstPct',
+            'overrideRoundingIncrement',
+            'overrideCopperPricePerKg',
+            'gridInternalNotes',
+            'projectId',
+            'clientId',
+            'contactId',
+            'revisionGroupId',
+        ]);
+
         // Handle Pipedrive Upserts if IDs provided
         const updateData: any = {
             ...Object.fromEntries(
-                Object.entries(body).filter(([key]) => ![ 'id', 'createdAt', 'updatedAt', 'boards', 'creator', 'modifier', 'pipedrive_org_id', 'pipedrive_person_id', 'settingsSnapshot' ].includes(key))
+                Object.entries(body).filter(([key]) => ALLOWED_QUOTE_UPDATE_FIELDS.has(key))
             ),
             lastModifiedBy: resolvedUserId,
         };

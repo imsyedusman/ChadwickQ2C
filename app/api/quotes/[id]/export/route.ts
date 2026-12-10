@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { Board, Item } from '@prisma/client';
-import { ExportService } from '@/lib/export-service';
-import { enrichItems } from '@/lib/enrichment';
-import { calculateQuoteTotals } from '@/lib/pricing';
+import PizZip from 'pizzip';
+import Docxtemplater from 'docxtemplater';
+import { readFile } from 'fs/promises';
+import { resolve, sep } from 'path';
+import { existsSync } from 'fs';
+import { DocxGenerator } from '@/lib/docx-generator';
 import { calculateQuoteTotalsServerSide } from '@/lib/pricing-service';
 
 export async function GET(
@@ -77,31 +79,42 @@ export async function GET(
 
         const quoteData = {
             quoteNumber: quote.quoteNumber,
-            clientName: quote.clientName,
-            clientCompany: quote.clientCompany,
-            projectRef: quote.projectRef,
-            description: quote.description,
-            boards: quote.boards,
+            clientName: quote.clientName || '',
+            clientCompany: quote.clientCompany || '',
+            projectRef: quote.projectRef || '',
+            description: quote.description || '',
+            boards: quote.boards.map((board: any) => ({
+                ...board,
+                totalSellPrice: boardTotals[board.id]?.sellPriceRounded ?? 0,
+            })),
             totals: {
-                sellPrice: grandTotals.sellPrice
+                sellPrice: grandTotals.sellPriceRounded
             },
             creator: quote.creator,
-            templatePath
         };
 
-        // Generate the DOCX file
-        await ExportService.generateQuoteDocument({
-            quote: quoteData,
-            settings: effectiveSettings,
-            totals: {
-                boardTotals: boardTotalsMap,
-                grandTotals
-            }
-        });
+        // Load template from public/templates on disk and render DOCX server-side
+        const templatesDir = resolve(process.cwd(), 'public', 'templates');
+        const templateFilename = templatePath.split('/').pop() || 'Estimating Standard Tender Template (2026).docx';
+        const resolvedTemplatePath = resolve(templatesDir, templateFilename);
+        if (!resolvedTemplatePath.startsWith(templatesDir + sep) || !existsSync(resolvedTemplatePath)) {
+            return NextResponse.json({ error: 'Template file not found' }, { status: 404 });
+        }
 
-        return NextResponse.json({
-            success: true,
-            message: 'Export completed successfully.'
+        const templateBuffer = await readFile(resolvedTemplatePath);
+        const zip = new PizZip(templateBuffer);
+        const doc = new Docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
+        doc.render(DocxGenerator.prepareData(quoteData as any, effectiveSettings));
+
+        const outputBuffer = doc.getZip().generate({ type: 'nodebuffer' });
+        const safeNum = (quote.quoteNumber || 'Draft').replace(/[^a-zA-Z0-9-_]/g, '_');
+
+        return new NextResponse(outputBuffer as any, {
+            status: 200,
+            headers: {
+                'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'Content-Disposition': `attachment; filename="Quote_${safeNum}.docx"`,
+            },
         });
     } catch (error) {
         console.error('Failed to export quote:', error);

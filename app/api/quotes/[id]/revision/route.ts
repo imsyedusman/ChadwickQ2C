@@ -109,7 +109,13 @@ export async function POST(
                                         partNumber: item.partNumber,
                                         productFrame: item.productFrame,
                                         mccbVariant: item.mccbVariant,
-                                        systemRuleType: item.systemRuleType
+                                        systemRuleType: item.systemRuleType,
+                                        manualQuantity: item.manualQuantity,
+                                        requiredQty: item.requiredQty,
+                                        dependencySources: item.dependencySources ?? undefined,
+                                        autoAdded: item.autoAdded,
+                                        isIncluded: item.isIncluded,
+                                        mergeable: item.mergeable
                                     }))
                                 }
                             };

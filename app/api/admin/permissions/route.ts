@@ -13,7 +13,11 @@ export async function GET() {
 
         const roles = await (prisma as any).role.findMany({
             include: {
-                permissions: true,
+                rolePermissions: {
+                    include: {
+                        permission: true,
+                    },
+                },
             }
         });
 

@@ -4,6 +4,7 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { resolveCostCategory } from '@/lib/items/categorization';
 import { resolveWorkshopActivity } from '@/lib/items/workshop-categorization';
+import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
 
 interface BoardCompositionProps {
     items: Item[];
@@ -84,11 +85,20 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
         OTHER: { label: 'Other', color: 'bg-slate-400', desc: 'Unmapped items' }
     };
 
+    const { effectiveSettings } = useQuote();
+
     // Single-pass items partition
     items.forEach(item => {
         const qty = Number(item.quantity) || 0;
         const labour = qty * (item.labourHours || 0);
-        const cost = qty * (item.unitPrice || 0);
+        const cost = (item.isCopperPriced && item.totalCopperWeightKgPerMeter)
+            ? computeBusbarPrice({
+                copperWeightKgPerMeter: item.totalCopperWeightKgPerMeter,
+                isCopperPriced: true,
+                length: qty,
+                copperPricePerKg: effectiveSettings.copperPricePerKg,
+            }).totalPrice
+            : qty * (item.unitPrice || 0);
 
         // Composition Details mapping
         const compLabel = resolveCostCategory(item);

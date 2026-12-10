@@ -4,6 +4,7 @@ import { logItemMutation } from '@/lib/telemetry';
 import { isPermanentManualCategory } from '@/lib/system-definitions';
 import { calculateQuoteTotalsServerSide } from '@/lib/pricing-service';
 import { fetchEnrichedBoardItems } from '@/lib/enrichment';
+import { requireQuoteEditAccess } from '@/lib/api-auth';
 
 export async function POST(
     request: Request,
@@ -11,11 +12,22 @@ export async function POST(
 ) {
     try {
         const { id: quoteId } = await params;
+        const authError = await requireQuoteEditAccess(quoteId);
+        if (authError) return authError;
+
         const body = await request.json();
         const { boardId, category, subcategory, name, description, quantity, unitPrice, labourHours, notes, isDefault } = body;
 
         if (!boardId || !name) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+        }
+
+        const targetBoard = await prisma.board.findUnique({
+            where: { id: boardId },
+            select: { quoteId: true }
+        });
+        if (!targetBoard || targetBoard.quoteId !== quoteId) {
+            return NextResponse.json({ error: 'Board not found for this quote' }, { status: 404 });
         }
 
         // Lookup catalog item to check isSheetmetal (if not explicit in future)

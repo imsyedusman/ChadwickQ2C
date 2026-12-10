@@ -1,0 +1,246 @@
+{
+  "schemaVersion": "1.0.0",
+  "description": "Phase 0 golden-master fixtures capturing baseline Q2C estimating, pricing, BOM, description, and historical quote behaviour.",
+  "defaultSettings": {
+    "labourRate": 100,
+    "consumablesPct": 0.03,
+    "overheadPct": 0.2,
+    "engineeringPct": 0.2,
+    "targetMarginPct": 0.18,
+    "gstPct": 0.1,
+    "roundingIncrement": 100,
+    "copperPricePerKg": 15
+  },
+  "scenarios": {
+    "custom_msb_800a_ct_copper": {
+      "label": "Custom Indoor 800A 36kA Form 3b MSB with Copper Busbar, Active CT Metering & Price Adjustment",
+      "settings": {
+        "labourRate": 100,
+        "consumablesPct": 0.03,
+        "overheadPct": 0.2,
+        "engineeringPct": 0.2,
+        "targetMarginPct": 0.18,
+        "gstPct": 0.1,
+        "roundingIncrement": 100,
+        "copperPricePerKg": 15
+      },
+      "board": {
+        "id": "board-msb-custom-1",
+        "name": "MSB-01",
+        "type": "Main Switchboard (MSB)",
+        "config": {
+          "location": "Indoor",
+          "ipRating": "IP42",
+          "form": "Form 3b",
+          "faultRating": "36",
+          "currentRating": "800A",
+          "enclosureType": "Custom",
+          "material": "Powder Coated Mild Steel",
+          "ctMetering": "Yes",
+          "meterPanel": "Yes",
+          "ctAssemblies": [
+            { "rating": "800A", "quantity": 1 }
+          ]
+        },
+        "items": [
+          {
+            "id": "item-1",
+            "boardId": "board-msb-custom-1",
+            "category": "Basics",
+            "subcategory": "Custom Enclosure",
+            "name": "1B-TIERS-400",
+            "partNumber": "1B-TIERS-400",
+            "description": "Custom Sheetmetal Tier 400mm",
+            "quantity": 3,
+            "unitPrice": 1200,
+            "labourHours": 4,
+            "cost": 3600,
+            "isSheetmetal": true,
+            "isSystemManaged": true,
+            "mergeable": true
+          },
+          {
+            "id": "item-2",
+            "boardId": "board-msb-custom-1",
+            "category": "Busbar",
+            "subcategory": "Main Busbar",
+            "name": "BB-800A",
+            "partNumber": "BB-800A",
+            "description": "800A Main Copper Busbar",
+            "quantity": 2.5,
+            "unitPrice": 0,
+            "labourHours": 2,
+            "cost": 562.5,
+            "isSheetmetal": false,
+            "isCopperPriced": true,
+            "totalCopperWeightKgPerMeter": 15,
+            "mergeable": true
+          },
+          {
+            "id": "item-3",
+            "boardId": "board-msb-custom-1",
+            "category": "Switchboard",
+            "subcategory": "Circuit Breakers",
+            "name": "LV432876",
+            "partNumber": "LV432876",
+            "description": "NSX630F 3P 630A MCCB",
+            "quantity": 1,
+            "unitPrice": 2140,
+            "labourHours": 2.5,
+            "cost": 2140,
+            "isSheetmetal": false,
+            "mergeable": true
+          },
+          {
+            "id": "item-4",
+            "boardId": "board-msb-custom-1",
+            "category": "Other",
+            "subcategory": "Price Adjustment",
+            "name": "COMMERCIAL-DISC",
+            "partNumber": "COMMERCIAL-DISC",
+            "description": "Commercial Negotiation Discount",
+            "quantity": 1,
+            "unitPrice": -500,
+            "labourHours": 0,
+            "cost": -500,
+            "isSheetmetal": false,
+            "mergeable": false
+          }
+        ]
+      },
+      "expectedTotals": {
+        "sheetmetalSubtotal": 3600,
+        "sheetmetalUplift": 162,
+        "cubicSubtotal": 0,
+        "baseMaterialCost": 6302.5,
+        "materialCost": 6464.5,
+        "labourHours": 19.5,
+        "labourCost": 1950,
+        "consumablesCost": 193.935,
+        "costBase": 8608.435,
+        "overheadAmount": 1721.687,
+        "engineeringCost": 1721.687,
+        "totalCost": 12051.809,
+        "sellPriceRounded": 14200,
+        "profit": 2148.191,
+        "gst": 1420,
+        "finalSellPrice": 15620
+      }
+    },
+    "cubic_msb_1600a_snapshot": {
+      "label": "Cubic Indoor 1600A 50kA Form 4b MSB with 0% Cubic Uplift & Frozen Settings Snapshot",
+      "settings": {
+        "labourRate": 115,
+        "consumablesPct": 0.04,
+        "overheadPct": 0.22,
+        "engineeringPct": 0.18,
+        "targetMarginPct": 0.2,
+        "gstPct": 0.1,
+        "roundingIncrement": 50,
+        "copperPricePerKg": 18.5
+      },
+      "board": {
+        "id": "board-msb-cubic-1",
+        "name": "MSB-CUBIC",
+        "type": "Main Switchboard (MSB)",
+        "config": {
+          "location": "Indoor",
+          "ipRating": "IP42",
+          "form": "Form 4b",
+          "faultRating": "50kA",
+          "currentRating": "1600A",
+          "enclosureType": "Cubic",
+          "material": "Mild Steel"
+        },
+        "items": [
+          {
+            "id": "c-item-1",
+            "boardId": "board-msb-cubic-1",
+            "category": "Basics",
+            "subcategory": "Cubic Switchboard Enclosures (includes busbar supports)",
+            "name": "1A-TIERS",
+            "partNumber": "1A-TIERS",
+            "description": "Cubic Modular Tier",
+            "quantity": 4,
+            "unitPrice": 1500,
+            "labourHours": 3,
+            "cost": 6000,
+            "isSheetmetal": true,
+            "mergeable": true
+          },
+          {
+            "id": "c-item-2",
+            "boardId": "board-msb-cubic-1",
+            "category": "Busbar",
+            "subcategory": "Main Busbar",
+            "name": "BBC-1600A",
+            "partNumber": "BBC-1600A",
+            "description": "Cubic 1600A Copper Busbar",
+            "quantity": 3.2,
+            "unitPrice": 0,
+            "labourHours": 2.5,
+            "cost": 1480,
+            "isSheetmetal": false,
+            "isCopperPriced": true,
+            "totalCopperWeightKgPerMeter": 25,
+            "mergeable": true
+          }
+        ]
+      },
+      "expectedTotals": {
+        "sheetmetalSubtotal": 6000,
+        "sheetmetalUplift": 0,
+        "cubicSubtotal": 6000,
+        "baseMaterialCost": 7480,
+        "materialCost": 7480,
+        "labourHours": 20,
+        "labourCost": 2300,
+        "consumablesCost": 299.2,
+        "costBase": 10079.2,
+        "overheadAmount": 2217.424,
+        "engineeringCost": 1814.256,
+        "totalCost": 14110.88,
+        "sellPriceRounded": 17650,
+        "profit": 3539.12,
+        "gst": 1765,
+        "finalSellPrice": 19415
+      }
+    },
+    "historical_legacy_4000a_63ka": {
+      "label": "Historical Legacy Quote (4000A / 63kA, legacy formRating, no settingsSnapshot)",
+      "board": {
+        "id": "board-legacy-1",
+        "name": "MSB-LEGACY",
+        "type": "Main Switchboard (MSB)",
+        "config": {
+          "ipRating": "IP56",
+          "formRating": "3b",
+          "faultRating": "63kA",
+          "currentRating": "4000A",
+          "enclosureType": "Custom",
+          "material": "316 Stainless Steel Natural Finish",
+          "ctMetering": "Yes",
+          "meterPanel": "No",
+          "ctRating": "1600A",
+          "ctQuantity": 2
+        },
+        "items": [
+          {
+            "id": "leg-1",
+            "boardId": "board-legacy-1",
+            "category": "Basics",
+            "subcategory": "Custom Enclosure",
+            "name": "1B-TIERS-400",
+            "partNumber": "1B-TIERS-400",
+            "description": "Legacy Custom Tier",
+            "quantity": 6,
+            "unitPrice": 1000,
+            "labourHours": 5,
+            "cost": 6000,
+            "isSheetmetal": true
+          }
+        ]
+      }
+    }
+  }
+}

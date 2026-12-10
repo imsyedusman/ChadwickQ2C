@@ -40,12 +40,16 @@
   "exclude": [
     "node_modules",
     "scripts",
+    "scratch",
+    "tmp",
     "debug-*.ts",
     "test-*.ts",
     "script_*.ts",
     "verify-*.ts",
     "diagnose.ts",
     "proxy.ts",
-    "find-catalog-item.ts"
+    "find-catalog-item.ts",
+    "scratch-test.ts",
+    "test-sync.ts"
   ]
 }

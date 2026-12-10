@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { syncPipedriveData, deletePipedriveData, normalizeValue, extractFirstValue, normalizeId } from '@/lib/pipedrive-import';
 import prisma from '@/lib/prisma';
 import * as XLSX from 'xlsx';
+import { requireAdmin } from '@/lib/api-auth';
 
 function hardenHeader(header: string): string {
     return header
@@ -67,6 +68,8 @@ function mapRow(row: any, mapping: Record<string, string[]>): any {
 }
 
 export async function GET(req: NextRequest) {
+    const authError = await requireAdmin();
+    if (authError) return authError;
     try {
         const { searchParams } = new URL(req.url);
         const limit = parseInt(searchParams.get('limit') || '10');
@@ -84,6 +87,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+    const authError = await requireAdmin();
+    if (authError) return authError;
     try {
         const formData = await req.formData();
         const orgsFile = formData.get('organizations') as File;
@@ -130,6 +135,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+    const authError = await requireAdmin();
+    if (authError) return authError;
     try {
         const { searchParams } = new URL(req.url);
         const batchId = searchParams.get('batchId') || undefined;

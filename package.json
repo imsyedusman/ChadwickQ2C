@@ -14,7 +14,9 @@
     "db:export": "npx ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" scripts/export-catalog.ts",
     "db:import": "npx ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" scripts/import-catalog.ts",
     "db:seed:auth": "npx ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" scripts/seed-auth.ts",
-    "db:push": "prisma db push"
+    "db:push": "prisma db push",
+    "test:regression": "node -r ./tests/regression/register-paths.js -r ts-node/register --test tests/regression/*.test.ts",
+    "test:integration": "node -r ./tests/regression/register-paths.js -r ts-node/register --test tests/integration/*.test.ts"
   },
   "prisma": {
     "seed": "npx ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" prisma/seed.ts"

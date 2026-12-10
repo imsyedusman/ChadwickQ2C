@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readFile } from "fs/promises";
-import { join } from "path";
+import { resolve, sep } from "path";
 import { existsSync } from "fs";
 
 export async function GET(request: NextRequest) {
@@ -12,13 +12,21 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: "Filename is required" }, { status: 400 });
         }
 
-        // Security: Prevent directory traversal
-        if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
+        // Security: Prevent directory traversal and restrict to .docx templates
+        if (
+            filename.includes("..") ||
+            filename.includes("/") ||
+            filename.includes("\\") ||
+            !filename.toLowerCase().endsWith(".docx")
+        ) {
             return NextResponse.json({ error: "Invalid filename" }, { status: 400 });
         }
 
-        // Serve all templates from public/templates
-        let filePath = join(process.cwd(), "public", "templates", filename);
+        const templatesDir = resolve(process.cwd(), "public", "templates");
+        const filePath = resolve(templatesDir, filename);
+        if (!filePath.startsWith(templatesDir + sep)) {
+            return NextResponse.json({ error: "Invalid filename" }, { status: 400 });
+        }
 
         if (!existsSync(filePath)) {
             console.error(`Template not found at: ${filePath}`);
@@ -26,11 +34,12 @@ export async function GET(request: NextRequest) {
         }
 
         const fileBuffer = await readFile(filePath);
+        const safeFilename = filename.replace(/["\r\n]/g, "_");
 
         return new NextResponse(fileBuffer, {
             headers: {
                 "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "Content-Disposition": `attachment; filename="${filename}"`,
+                "Content-Disposition": `attachment; filename="${safeFilename}"`,
             },
         });
     } catch (error) {

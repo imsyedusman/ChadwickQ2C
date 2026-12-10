@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { calculateQuoteTotals, PricingSettings } from '@/lib/pricing';
-import { getGlobalSettings, getEffectiveSettingsForQuote } from '@/lib/settings-service';
+import { calculateQuoteTotalsServerSide } from '@/lib/pricing-service';
 
 export async function GET(
     request: Request,
@@ -9,7 +8,7 @@ export async function GET(
 ) {
     try {
         const { token } = await params;
-        
+
         const shareLink = await (prisma as any).shareLink.findUnique({
             where: { token, active: true },
             include: {
@@ -34,13 +33,17 @@ export async function GET(
 
         const quote = shareLink.quote;
 
-        // Apply default settings or quote overrides for pricing
-        const settings: PricingSettings = await getEffectiveSettingsForQuote(quote);
+        // Apply full server-side enrichment and effective settings (Overrides > Snapshot > Global)
+        const { grandTotals, boardTotals } = await calculateQuoteTotalsServerSide(quote);
 
-        const { grandTotals, boardTotals } = calculateQuoteTotals(quote.boards, settings);
+        // Sanitize quote and totals for public view (strip internal costs, margins, and notes)
+        const publicBoardTotals = Object.fromEntries(
+            Object.entries(boardTotals).map(([boardId, bt]) => [
+                boardId,
+                { sellPriceRounded: bt.sellPriceRounded },
+            ])
+        );
 
-        // Sanitize quote for public view (remove internal notes etc if needed)
-        // For now we'll just return enough for a read-only view.
         return NextResponse.json({
             quote: {
                 quoteNumber: quote.quoteNumber,
@@ -51,8 +54,12 @@ export async function GET(
                 description: quote.description,
                 updatedAt: quote.updatedAt,
             },
-            boardTotals,
-            grandTotals
+            boardTotals: publicBoardTotals,
+            grandTotals: {
+                sellPriceRounded: grandTotals.sellPriceRounded,
+                gst: grandTotals.gst,
+                finalSellPrice: grandTotals.finalSellPrice,
+            }
         });
 
     } catch (error) {

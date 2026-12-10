@@ -2,8 +2,11 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { classifyCatalogItem } from '@/lib/catalog-service';
+import { requireAdmin } from '@/lib/api-auth';
 
 export async function GET() {
+    const authError = await requireAdmin();
+    if (authError) return authError;
     try {
         const items = await prisma.catalogItem.findMany({
             orderBy: { brand: 'asc' }
@@ -29,6 +32,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+    const authError = await requireAdmin();
+    if (authError) return authError;
     const startTime = Date.now();
     let createdCount = 0;
     let updatedCount = 0;

@@ -1,7 +1,6 @@
-import { PrismaClient, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { normalizePartNumber } from './normalization';
-
-const prisma = new PrismaClient();
+import prisma from './prisma';
 
 // Accessory SKUs Configuration
 // Accessory SKUs Configuration
@@ -1046,6 +1045,13 @@ export class AutomationService {
                 }
             }
         }
+
+        // B. Cleanup orphaned ATS accessories when ATS breakers are removed
+        for (const existing of systemItems) {
+            if (!requirements.has((existing as any).partNumber || '')) {
+                await prisma.item.delete({ where: { id: existing.id } });
+            }
+        }
     }
 
     /**
@@ -1171,10 +1177,6 @@ export class AutomationService {
                 }
             }
         });
-
-        // 6. Hook: Additional Control Wiring Automation (Post-GC)
-        // This ensures they stay in sync if GC items change (though they are isolated)
-        await this.applyAdditionalControlWiringRules(boardId);
     }
 
     /**

@@ -109,7 +109,7 @@ export class DocxGenerator {
         }
     }
 
-    private static prepareData(quote: QuoteData, settings: any) {
+    public static prepareData(quote: QuoteData, settings: any) {
         const today = new Date().toLocaleDateString("en-AU", {
             day: "numeric",
             month: "long",

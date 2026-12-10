@@ -1,13 +1,27 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { Item } from '@prisma/client';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { requireQuoteEditAccess } from '@/lib/api-auth';
 
 export async function GET(
     request: Request,
     { params }: { params: Promise<{ id: string; boardId: string }> }
 ) {
     try {
-        const { boardId } = await params;
+        const session = await getServerSession(authOptions);
+        if (!session?.user) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+        const { id: quoteId, boardId } = await params;
+        const board = await prisma.board.findUnique({
+            where: { id: boardId },
+            select: { quoteId: true }
+        });
+        if (!board || board.quoteId !== quoteId) {
+            return NextResponse.json({ error: 'Board not found' }, { status: 404 });
+        }
         const items = await prisma.item.findMany({
             where: { boardId },
             orderBy: [
@@ -69,7 +83,17 @@ export async function POST(
     { params }: { params: Promise<{ id: string; boardId: string }> }
 ) {
     try {
-        const { boardId } = await params;
+        const { id: quoteId, boardId } = await params;
+        const authError = await requireQuoteEditAccess(quoteId);
+        if (authError) return authError;
+
+        const targetBoard = await prisma.board.findUnique({
+            where: { id: boardId },
+            select: { quoteId: true }
+        });
+        if (!targetBoard || targetBoard.quoteId !== quoteId) {
+            return NextResponse.json({ error: 'Board not found' }, { status: 404 });
+        }
         const body = await request.json();
         const { category, subcategory, name, description, quantity, unitPrice, labourHours, notes, isDefault } = body;
 
@@ -87,11 +111,12 @@ export async function POST(
 
         if (existingItem) {
             // Item already exists - increment quantity instead of creating duplicate
+            const newQty = Number(existingItem.quantity) + Number(quantity || 1);
             const updatedItem = await prisma.item.update({
                 where: { id: existingItem.id },
                 data: {
-                    quantity: existingItem.quantity + (quantity || 1),
-                    cost: (existingItem.quantity + (quantity || 1)) * existingItem.unitPrice,
+                    quantity: newQty,
+                    cost: newQty * existingItem.unitPrice,
                 },
             });
 

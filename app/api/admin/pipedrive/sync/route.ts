@@ -1,16 +1,13 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { requireAdmin } from '@/lib/api-auth';
 import { listDeals, fetchOrganization, fetchPerson, getPipedriveToken } from '@/lib/pipedrive';
 
 export async function POST(request: Request) {
     let batchId: string | null = null;
     try {
-        const session = await getServerSession(authOptions);
-        if (!session) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
+        const authError = await requireAdmin();
+        if (authError) return authError;
 
         const body = await request.json();
         const { mode = 'quick', force = false } = body; // mode: 'quick' or 'full'

@@ -1,4 +1,5 @@
 import { NextApiRequest, NextApiResponse } from 'next';
+import crypto from 'crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
@@ -15,9 +16,16 @@ export const config = {
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const apiKey = process.env.MCP_API_KEY;
-  const authHeader = req.headers.authorization;
+  if (!apiKey) {
+    return res.status(503).json({ error: 'MCP authentication is not configured' });
+  }
 
-  if (!authHeader || authHeader !== `Bearer ${apiKey}`) {
+  const authHeader = req.headers.authorization || '';
+  const expected = `Bearer ${apiKey}`;
+  const authBuf = Buffer.from(authHeader, 'utf8');
+  const expectedBuf = Buffer.from(expected, 'utf8');
+
+  if (authBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(authBuf, expectedBuf)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
