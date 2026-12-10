@@ -12,6 +12,7 @@ export async function GET(request: Request) {
         const search = searchParams.get('search')?.trim() || '';
         const category = searchParams.get('category');
         const subcategory = searchParams.get('subcategory');
+        const excludeSubcategory = searchParams.get('excludeSubcategory');
         const exportMode = searchParams.get('export') === 'true';
         const brand = searchParams.get('brand');
         const take = searchParams.get('take') ? parseInt(searchParams.get('take')!) : 200; // Default limit for performance
@@ -174,6 +175,14 @@ export async function GET(request: Request) {
             whereClause.AND.push({
                 subcategory: {
                     startsWith: subcategory
+                }
+            });
+        }
+
+        if (excludeSubcategory) {
+            whereClause.AND.push({
+                NOT: {
+                    subcategory: excludeSubcategory
                 }
             });
         }

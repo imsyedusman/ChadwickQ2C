@@ -49,6 +49,7 @@ import CostingView from '@/components/QuoteBuilder/CostingView';
 import GrandTotalView from '@/components/QuoteBuilder/GrandTotalView';
 import RevisionSelector from '@/components/QuoteBuilder/RevisionSelector';
 import RequirementsEstimatorView, { type RequirementId } from './RequirementsEstimatorView';
+import { mapCheckToExcelCategory } from '@/lib/estimating-sheet-model';
 import BoardDrawingsView from './BoardDrawingsView';
 import SelectedElementInspector from './SelectedElementInspector';
 import ReviewExportView from './ReviewExportView';
@@ -104,7 +105,7 @@ export default function NewWorkspaceShell({
   const [navRevealed, setNavRevealed] = useState(false);
   const [stage, setStage] = useState<WorkspaceStage>('estimating');
   const [estimatingTab, setEstimatingTab] = useState<EstimatingTab>('requirements');
-  const [activeRequirementId, setActiveRequirementId] = useState<RequirementId>('incomer');
+  const [activeRequirementId, setActiveRequirementId] = useState<RequirementId>('basics');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
@@ -804,11 +805,16 @@ export default function NewWorkspaceShell({
                 activeRequirementId={activeRequirementId}
                 onSelectRequirement={setActiveRequirementId}
                 onOpenCatalog={handleOpenCatalog}
+                onAddPrelistedItem={(item) => addItemToBoard(activeBoard.id, item)}
                 onUpdateItem={updateItem}
                 onRemoveItem={removeItem}
-                onUpdateBoardDetails={updateBoardDetails}
+                onUpdateBoardConfig={updateBoardConfig}
+                onEditPreselection={() => {
+                  setPreselectionMode('edit');
+                  setPreselectionOpen(true);
+                }}
+                onOpenChecks={() => setValidationOpen(true)}
                 onProceedToReview={() => setStage('review')}
-                onOpenBoardSetup={() => setStage('setup')}
               />
             )}
             {estimatingTab === 'drawings' && (
@@ -1005,13 +1011,7 @@ export default function NewWorkspaceShell({
                         } else {
                           setStage('estimating');
                           setEstimatingTab('requirements');
-                          setActiveRequirementId(
-                            check.targetCategoryId === 'metering'
-                              ? 'metering'
-                              : check.targetCategoryId === 'busbars'
-                              ? 'busbars'
-                              : 'feeders'
-                          );
+                          setActiveRequirementId(mapCheckToExcelCategory(check));
                         }
                       }}
                       className="h-7 px-2.5 rounded-md border border-slate-300 text-xs font-medium text-slate-800 hover:bg-slate-50 shrink-0"
