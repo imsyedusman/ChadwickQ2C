@@ -1,10 +1,37 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
-import { Download, FileText, Layers, GitBranch, AlertTriangle } from 'lucide-react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import {
+  Download,
+  FileText,
+  Layers,
+  GitBranch,
+  AlertTriangle,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  Scan,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ArrowLeft,
+  List,
+} from 'lucide-react';
 import { jsPDF } from 'jspdf';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import type { Board } from '@/context/QuoteContext';
 import type { VisualBoardModel, VisualBoardDevice } from '@/lib/visual-board-model';
+import {
+  ZOOM_BUTTON_STEP,
+  applyDrawingKeyboardShortcut,
+  computeCenteredViewportAtZoom,
+  computeFitToScreenViewport,
+  panViewport,
+  zoomAroundPoint,
+  type DrawingViewportState,
+} from '@/lib/drawing-viewport';
 
 interface BoardDrawingsViewProps {
   board: Board;
@@ -13,6 +40,11 @@ interface BoardDrawingsViewProps {
   projectRef: string;
   selectedItemId: string | null;
   onSelectItem: (itemId: string) => void;
+  compact?: boolean;
+  sidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
+  onBackToEstimating?: () => void;
+  onOpenBom?: () => void;
 }
 
 export default function BoardDrawingsView({
@@ -22,9 +54,209 @@ export default function BoardDrawingsView({
   projectRef,
   selectedItemId,
   onSelectItem,
+  compact = false,
+  sidebarCollapsed,
+  onToggleSidebar,
+  onBackToEstimating,
+  onOpenBom,
 }: BoardDrawingsViewProps) {
   const [drawingType, setDrawingType] = useState<'elevation' | 'sld'>('elevation');
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [viewport, setViewport] = useState<DrawingViewportState>({ zoom: 1, panX: 0, panY: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    moved: boolean;
+  }>({
+    active: false,
+    pointerId: -1,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    moved: false,
+  });
+  const suppressNextClickRef = useRef(false);
+
+  // Intrinsic SVG dimensions (preserved verbatim for placement & export)
+  const contentSize = useMemo(() => {
+    if (drawingType === 'elevation') {
+      const tiers = model.elevationTiers;
+      const tW = 178;
+      const padX = 60;
+      return {
+        width: Math.max(820, tiers.length * tW + padX * 2),
+        height: 548,
+      };
+    }
+    const branches = model.branchDevices.slice(0, 8);
+    return {
+      width: Math.max(780, branches.length * 140 + 120),
+      height: 440,
+    };
+  }, [drawingType, model.elevationTiers, model.branchDevices]);
+
+  const getContainerSize = useCallback(() => {
+    const el = canvasRef.current;
+    if (!el) return { width: 960, height: compact ? 440 : 620 };
+    return {
+      width: el.clientWidth || 960,
+      height: el.clientHeight || (compact ? 440 : 620),
+    };
+  }, [compact]);
+
+  const fitToScreen = useCallback(() => {
+    const { width, height } = getContainerSize();
+    setViewport(
+      computeFitToScreenViewport({
+        containerWidth: width,
+        containerHeight: height,
+        contentWidth: contentSize.width,
+        contentHeight: contentSize.height,
+        padding: compact ? 20 : 32,
+      })
+    );
+  }, [getContainerSize, contentSize.width, contentSize.height, compact]);
+
+  const resetZoom = useCallback(() => {
+    const { width, height } = getContainerSize();
+    setViewport(
+      computeCenteredViewportAtZoom({
+        containerWidth: width,
+        containerHeight: height,
+        contentWidth: contentSize.width,
+        contentHeight: contentSize.height,
+        zoom: 1,
+      })
+    );
+  }, [getContainerSize, contentSize.width, contentSize.height]);
+
+  const stepZoom = useCallback(
+    (delta: number) => {
+      const { width, height } = getContainerSize();
+      setViewport((prev) => zoomAroundPoint(prev, prev.zoom + delta, width / 2, height / 2));
+    },
+    [getContainerSize]
+  );
+
+  // Fit cleanly when drawing type, board, fullscreen, or sidebar width changes
+  // (NEVER resets viewport when selectedItemId changes during component inspection!)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      fitToScreen();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [drawingType, board.id, isFullscreen, sidebarCollapsed, fitToScreen]);
+
+  // Global keyboard shortcuts when fullscreen or canvas is focused
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const canvasFocused =
+        canvasRef.current &&
+        (document.activeElement === canvasRef.current ||
+          canvasRef.current.contains(document.activeElement));
+      if (!isFullscreen && !canvasFocused) return;
+
+      const { width, height } = getContainerSize();
+      const res = applyDrawingKeyboardShortcut(viewport, e.key, {
+        containerWidth: width,
+        containerHeight: height,
+        contentWidth: contentSize.width,
+        contentHeight: contentSize.height,
+        isFullscreen,
+      });
+      if (!res.handled) return;
+      e.preventDefault();
+      if (res.action === 'exit_fullscreen') {
+        setIsFullscreen(false);
+      } else {
+        setViewport(res.viewport);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isFullscreen, viewport, getContainerSize, contentSize.width, contentSize.height]);
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const el = canvasRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const anchorX = e.clientX - rect.left;
+    const anchorY = e.clientY - rect.top;
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    setViewport((prev) => zoomAroundPoint(prev, prev.zoom * factor, anchorX, anchorY));
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    canvasRef.current?.focus();
+    dragStateRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      moved: false,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag.active || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.lastX;
+    const dy = e.clientY - drag.lastY;
+    const totalDist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+    if (!drag.moved && totalDist > 4) {
+      drag.moved = true;
+      setIsPanning(true);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture errors on synthetic pointer events
+      }
+    }
+    if (drag.moved) {
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+      setViewport((prev) => panViewport(prev, dx, dy));
+    }
+  };
+
+  const finishPointerDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag.active || drag.pointerId !== e.pointerId) return;
+    if (drag.moved) {
+      suppressNextClickRef.current = true;
+      setTimeout(() => {
+        suppressNextClickRef.current = false;
+      }, 0);
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore
+      }
+    }
+    drag.active = false;
+    drag.moved = false;
+    setIsPanning(false);
+  };
+
+  const handleSelectDevice = (itemId: string) => {
+    if (suppressNextClickRef.current) return;
+    onSelectItem(itemId);
+  };
 
   const todayStr = new Date().toLocaleDateString('en-AU', {
     day: '2-digit',
@@ -166,7 +398,13 @@ export default function BoardDrawingsView({
         height={svgH}
         viewBox={`0 0 ${svgW} ${svgH}`}
         xmlns="http://www.w3.org/2000/svg"
-        className="max-w-full h-auto select-none"
+        shapeRendering="geometricPrecision"
+        textRendering="geometricPrecision"
+        style={{
+          width: `${Math.round(svgW * viewport.zoom)}px`,
+          height: `${Math.round(svgH * viewport.zoom)}px`,
+        }}
+        className="block select-none bg-white shadow-sm rounded-lg border border-slate-200/80"
       >
         <rect x="0" y="0" width={svgW} height={svgH} fill="#ffffff" />
 
@@ -209,7 +447,7 @@ export default function BoardDrawingsView({
         {/* Physical 3Ph+N Copper Busbar Assembly with Support Cleats */}
         <g
           className="cursor-pointer"
-          onClick={() => model.busbarDevice && onSelectItem(model.busbarDevice.item.id)}
+          onClick={() => model.busbarDevice && handleSelectDevice(model.busbarDevice.item.id)}
         >
           <rect
             x={padX}
@@ -277,7 +515,7 @@ export default function BoardDrawingsView({
                   const label = dev.partCode.length > 13 ? `${dev.partCode.slice(0, 12)}…` : dev.partCode;
 
                   return (
-                    <g key={dev.item.id} className="cursor-pointer" onClick={() => onSelectItem(dev.item.id)}>
+                    <g key={dev.item.id} className="cursor-pointer" onClick={() => handleSelectDevice(dev.item.id)}>
                       <rect
                         x={x + 10}
                         y={y}
@@ -349,7 +587,7 @@ export default function BoardDrawingsView({
           {model.spec.summaryChips.join(' · ') || 'Spec TBC'}
         </text>
         <text x={svgW * 0.4 + 12} y="512" fontSize="9.5" fill="#64748b">
-          Select any device to inspect and edit
+          Select any device to inspect details
         </text>
 
         <text x={svgW * 0.72 + 12} y="475" fontSize="10" fontWeight="700" fill="#b45309">
@@ -377,7 +615,13 @@ export default function BoardDrawingsView({
         height={svgH}
         viewBox={`0 0 ${svgW} ${svgH}`}
         xmlns="http://www.w3.org/2000/svg"
-        className="max-w-full h-auto select-none"
+        shapeRendering="geometricPrecision"
+        textRendering="geometricPrecision"
+        style={{
+          width: `${Math.round(svgW * viewport.zoom)}px`,
+          height: `${Math.round(svgH * viewport.zoom)}px`,
+        }}
+        className="block select-none bg-white shadow-sm rounded-lg border border-slate-200/80"
       >
         <rect x="0" y="0" width={svgW} height={svgH} fill="#ffffff" />
 
@@ -389,7 +633,7 @@ export default function BoardDrawingsView({
         {/* IEC Incomer Circuit Breaker Symbol */}
         <g
           className="cursor-pointer"
-          onClick={() => model.incomerDevice && onSelectItem(model.incomerDevice.item.id)}
+          onClick={() => model.incomerDevice && handleSelectDevice(model.incomerDevice.item.id)}
         >
           <rect
             x={svgW / 2 - 125}
@@ -431,7 +675,7 @@ export default function BoardDrawingsView({
         {/* Main Copper Busbar */}
         <g
           className="cursor-pointer"
-          onClick={() => model.busbarDevice && onSelectItem(model.busbarDevice.item.id)}
+          onClick={() => model.busbarDevice && handleSelectDevice(model.busbarDevice.item.id)}
         >
           <rect
             x="36"
@@ -466,7 +710,7 @@ export default function BoardDrawingsView({
           return (
             <g key={dev.item.id}>
               <line x1={cx} y1="170" x2={cx} y2="210" stroke="#334155" strokeWidth="1.8" />
-              <g className="cursor-pointer" onClick={() => onSelectItem(dev.item.id)}>
+              <g className="cursor-pointer" onClick={() => handleSelectDevice(dev.item.id)}>
                 <rect
                   x={cx - 60}
                   y="210"
@@ -530,61 +774,252 @@ export default function BoardDrawingsView({
     );
   };
 
+  const zoomPercent = Math.round(viewport.zoom * 100);
+
   return (
-    <div className="space-y-4">
-      <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-amber-900">
-        <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
-        <span>
-          <strong>Indicative Estimate Drawings:</strong> Generated from current BOM items and board configuration. Clearly distinct from engineering-approved workshop drawings.
-        </span>
-      </div>
+    <div
+      className={
+        isFullscreen
+          ? 'fixed inset-0 z-50 bg-slate-100 flex flex-col font-sans'
+          : 'flex flex-col bg-white border border-slate-200 rounded-xl overflow-hidden font-sans'
+      }
+    >
+      {/* Compact Single-Row Drawing Toolbar */}
+      <div className="px-3 py-2 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+        {/* Left: Navigation & Drawing Mode */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {!isFullscreen && onToggleSidebar && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onToggleSidebar}
+              title={sidebarCollapsed ? 'Show workspace sidebar' : 'Collapse sidebar for full canvas'}
+              className="h-7 px-2 text-xs text-slate-700 border-slate-200 hover:bg-slate-50"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="w-3.5 h-3.5 mr-1" />
+              ) : (
+                <PanelLeftClose className="w-3.5 h-3.5 mr-1" />
+              )}
+              <span className="hidden sm:inline">{sidebarCollapsed ? 'Sidebar' : 'Expand'}</span>
+            </Button>
+          )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex bg-slate-200/70 p-0.5 rounded-lg">
-          <button
-            onClick={() => setDrawingType('elevation')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium ${
-              drawingType === 'elevation'
-                ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Enclosure Elevation</span>
-          </button>
-          <button
-            onClick={() => setDrawingType('sld')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium ${
-              drawingType === 'sld'
-                ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <GitBranch className="w-3.5 h-3.5" />
-            <span>Single-Line Diagram (SLD)</span>
-          </button>
+          {onBackToEstimating && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setIsFullscreen(false);
+                onBackToEstimating();
+              }}
+              className="h-7 px-2 text-xs font-medium text-slate-700 hover:text-blue-700 hover:bg-blue-50"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 mr-1" />
+              <span>Estimating</span>
+            </Button>
+          )}
+
+          {(onToggleSidebar || onBackToEstimating) && (
+            <Separator orientation="vertical" className="h-4 mx-0.5 hidden sm:block" />
+          )}
+
+          {/* Segmented View Switcher: Enclosure Layout, SLD, BOM */}
+          <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200/80">
+            <button
+              type="button"
+              onClick={() => setDrawingType('elevation')}
+              className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md text-xs font-medium transition-colors ${
+                drawingType === 'elevation'
+                  ? 'bg-white text-blue-700 shadow-xs font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Enclosure Layout</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDrawingType('sld')}
+              className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md text-xs font-medium transition-colors ${
+                drawingType === 'sld'
+                  ? 'bg-white text-blue-700 shadow-xs font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <GitBranch className="w-3.5 h-3.5" />
+              <span>SLD</span>
+            </button>
+            {onOpenBom && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFullscreen(false);
+                  onOpenBom();
+                }}
+                className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors"
+              >
+                <List className="w-3.5 h-3.5" />
+                <span>BOM</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
+        {/* Right: Viewport Controls & Exports */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => stepZoom(-ZOOM_BUTTON_STEP)}
+              aria-label="Zoom out"
+              title="Zoom out (-)"
+              className="h-6 w-6 p-0 text-slate-700 hover:bg-white"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </Button>
+            <span
+              className="px-1.5 text-[11px] font-semibold text-slate-700 tabular-nums min-w-[42px] text-center"
+              aria-label="Zoom level"
+            >
+              {zoomPercent}%
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => stepZoom(ZOOM_BUTTON_STEP)}
+              aria-label="Zoom in"
+              title="Zoom in (+)"
+              className="h-6 w-6 p-0 text-slate-700 hover:bg-white"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </Button>
+            <Separator orientation="vertical" className="h-3.5 mx-0.5" />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={fitToScreen}
+              title="Fit to screen (F)"
+              className="h-6 px-2 text-[11px] font-medium text-slate-700 hover:bg-white"
+            >
+              <Scan className="w-3 h-3 mr-1" />
+              <span>Fit</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={resetZoom}
+              title="Reset to 100% (0)"
+              className="h-6 w-6 p-0 text-slate-700 hover:bg-white"
+              aria-label="Reset zoom"
+            >
+              <RotateCcw className="w-3 h-3" />
+            </Button>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setIsFullscreen((v) => !v)}
+            title={isFullscreen ? 'Exit fullscreen (Esc)' : 'Fullscreen canvas'}
+            className="h-7 px-2 text-xs text-slate-700 border-slate-200 hover:bg-slate-50"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5 mr-1" />
+                <span>Exit fullscreen</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5 mr-1" />
+                <span className="hidden md:inline">Fullscreen</span>
+              </>
+            )}
+          </Button>
+
+          <Separator orientation="vertical" className="h-4 mx-0.5 hidden sm:block" />
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={handleDownloadSvg}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+            title="Download SVG"
+            aria-label="Download SVG"
+            className="h-7 px-2.5 text-xs font-medium text-slate-800 border-slate-300 bg-white hover:bg-slate-50"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Download SVG</span>
-          </button>
-          <button
+            <Download className="w-3.5 h-3.5 mr-1" />
+            <span>SVG</span>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
             onClick={handleDownloadPdf}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+            title="Download PDF"
+            aria-label="Download PDF"
+            className="h-7 px-2.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white"
           >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Download PDF</span>
-          </button>
+            <FileText className="w-3.5 h-3.5 mr-1" />
+            <span>PDF</span>
+          </Button>
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-5 overflow-x-auto flex justify-center">
-        {drawingType === 'elevation' ? renderElevation() : renderSld()}
+      {/* Interactive Zoom / Pan Canvas */}
+      <div
+        ref={canvasRef}
+        tabIndex={0}
+        role="region"
+        aria-label={`${board.name} ${drawingType === 'elevation' ? 'Enclosure Layout' : 'Single-Line Diagram'} canvas`}
+        onWheel={handleWheel}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishPointerDrag}
+        onPointerCancel={finishPointerDrag}
+        className={`relative overflow-hidden select-none focus:outline-none bg-slate-100/80 ${
+          isPanning ? 'cursor-grabbing' : 'cursor-grab'
+        } ${
+          isFullscreen
+            ? 'flex-1'
+            : compact
+            ? 'h-[440px]'
+            : 'h-[calc(100vh-205px)] min-h-[540px]'
+        }`}
+        style={{
+          backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+          backgroundSize: '20px 20px',
+        }}
+      >
+        <div
+          style={{
+            transform: `translate3d(${viewport.panX}px, ${viewport.panY}px, 0)`,
+            transformOrigin: '0 0',
+          }}
+          className="inline-block will-change-transform"
+        >
+          {drawingType === 'elevation' ? renderElevation() : renderSld()}
+        </div>
+
+        {/* Non-Intrusive Bottom Canvas HUD */}
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50/95 border border-amber-200/90 text-[11px] text-amber-900 shadow-xs">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+            <span>
+              <strong className="font-semibold">Indicative Estimate Drawing</strong> — not for workshop fabrication
+            </span>
+          </div>
+          <div className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-white/90 border border-slate-200 text-[11px] text-slate-500 shadow-xs">
+            Scroll to zoom · Drag to pan · F fit · 0 reset · Arrows pan
+          </div>
+        </div>
       </div>
     </div>
   );

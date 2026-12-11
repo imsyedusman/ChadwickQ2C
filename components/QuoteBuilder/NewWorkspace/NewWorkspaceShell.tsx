@@ -153,6 +153,7 @@ export default function NewWorkspaceShell({
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [focusedEstimatingItemId, setFocusedEstimatingItemId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [drawingsSidebarCollapsed, setDrawingsSidebarCollapsed] = useState(false);
 
   // Overlays & Drawers
   const [preselectionOpen, setPreselectionOpen] = useState(false);
@@ -583,6 +584,7 @@ export default function NewWorkspaceShell({
               quoteNumber={formattedQuoteNumber}
               projectRef={projectRef}
               selectedItemId={selectedItemId}
+              compact
               onSelectItem={(id) => {
                 setSelectedItemId(id);
                 setInspectorOpen(true);
@@ -1080,9 +1082,17 @@ export default function NewWorkspaceShell({
               <span>Create First Board</span>
             </button>
           </div>
-        ) : (
-          <div className="max-w-[1440px] mx-auto px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* PERSISTENT UNIFIED SIDEBAR (Identical 25% width & alignment across Setup, Estimating & Review) */}
+        ) : (() => {
+          const isDrawingsExpanded =
+            stage === 'estimating' && estimatingTab === 'drawings' && drawingsSidebarCollapsed;
+          return (
+          <div
+            className={`mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start ${
+              isDrawingsExpanded ? 'max-w-none px-4 py-3' : 'max-w-[1440px] px-6 py-5'
+            }`}
+          >
+            {/* PERSISTENT UNIFIED SIDEBAR (Collapsible while viewing Drawings for maximum canvas space) */}
+            {!isDrawingsExpanded && (
             <aside
               aria-label="Quotation workflow"
               className="lg:col-span-3 lg:sticky lg:top-20 space-y-3"
@@ -1391,9 +1401,10 @@ export default function NewWorkspaceShell({
                 )}
               </div>
             </aside>
+            )}
 
-            {/* UNIFIED 75% MAIN CONTENT AREA ACROSS ALL THREE STAGES */}
-            <div className="lg:col-span-9 min-w-0">
+            {/* UNIFIED 75% MAIN CONTENT AREA (Expands to 100% when sidebar collapsed in Drawings) */}
+            <div className={`${isDrawingsExpanded ? 'lg:col-span-12' : 'lg:col-span-9'} min-w-0`}>
               {stage === 'setup' ? (
                 renderBoardSetupStage()
               ) : stage === 'estimating' && activeBoard && visualModel ? (
@@ -1423,6 +1434,10 @@ export default function NewWorkspaceShell({
                       quoteNumber={formattedQuoteNumber}
                       projectRef={projectRef}
                       selectedItemId={selectedItemId}
+                      sidebarCollapsed={drawingsSidebarCollapsed}
+                      onToggleSidebar={() => setDrawingsSidebarCollapsed((v) => !v)}
+                      onBackToEstimating={() => setEstimatingTab('requirements')}
+                      onOpenBom={() => setEstimatingTab('bom')}
                       onSelectItem={(id) => {
                         setSelectedItemId(id);
                         setInspectorOpen(true);
@@ -1451,12 +1466,13 @@ export default function NewWorkspaceShell({
               )}
             </div>
           </div>
-        )}
+          );
+        })()}
       </main>
 
-      {/* CONTEXTUAL SLIDE-OVER INSPECTOR */}
+      {/* CONTEXTUAL SLIDE-OVER INSPECTOR (Overlay at z-[60] so it floats cleanly above fullscreen without shrinking canvas) */}
       {inspectorOpen && activeBoard && selectedItem && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-[60] flex justify-end">
           <div className="fixed inset-0 bg-slate-900/25" onClick={() => setInspectorOpen(false)} />
           <div className="relative w-[360px] max-w-[92vw] h-full bg-white shadow-2xl z-10 flex flex-col">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
