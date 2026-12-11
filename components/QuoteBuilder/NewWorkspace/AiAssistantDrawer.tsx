@@ -58,6 +58,8 @@ import {
   type ToolActivityState,
 } from '@/components/ui/ai';
 import { formatCurrency } from '@/lib/utils';
+import SldExtractionReviewCard from './SldExtractionReviewCard';
+import type { SldExtractionDocument } from '@/lib/sld-requirements-model';
 
 interface ToolRunRecord {
   name: string;
@@ -78,6 +80,8 @@ interface ChatTurn {
   text?: string;
   attachmentName?: string;
   data?: AiAssistResponse;
+  sldExtraction?: SldExtractionDocument;
+  sldCached?: boolean;
   error?: string;
   tool?: ToolRunRecord;
   retryPayload?: RetryPayload;
@@ -96,7 +100,7 @@ interface AiAssistantDrawerProps {
   onClose: () => void;
   onOpenCatalogForSuggestion: (suggestion: AiMissingItemSuggestion) => void;
   onApplyPreselectionPatch: (patch: AiPreselectionPatch) => Promise<void>;
-  onAddGroundedCatalogItem: (item: GroundedCatalogSuggestion) => Promise<void>;
+  onAddGroundedCatalogItem: (item: GroundedCatalogSuggestion, quantity?: number) => Promise<void>;
   onNavigateToTarget?: (target: EstimatingNavigationTarget) => void;
 }
 
@@ -178,6 +182,8 @@ export default function AiAssistantDrawer({
             text: m.role === 'user' ? m.content : m.structuredJson ? undefined : m.content,
             attachmentName: m.attachmentName || undefined,
             data: m.structuredJson || undefined,
+            sldExtraction: m.structuredJson?.extraction || undefined,
+            sldCached: Boolean(m.structuredJson?.cached),
             addedSkus: [],
             tool:
               m.role === 'assistant' && m.model
@@ -615,13 +621,19 @@ export default function AiAssistantDrawer({
             ? {
                 ...m,
                 data: normalized,
+                sldExtraction: data.extraction || undefined,
+                sldCached: Boolean(data.cached),
                 addedSkus: [],
                 tool: {
                   name: `SLD Extraction (${file.name})`,
                   state: 'completed',
-                  detail: `${normalized.groundedCatalogSuggestions.length} verified catalogue match${
+                  detail: `${
+                    data.extraction?.boards?.length
+                      ? `${data.extraction.boards.length} board${data.extraction.boards.length === 1 ? '' : 's'} extracted · `
+                      : ''
+                  }${normalized.groundedCatalogSuggestions.length} verified catalogue match${
                     normalized.groundedCatalogSuggestions.length === 1 ? '' : 'es'
-                  }${normalized.preselectionPatch ? ' · preselection proposal ready' : ''}.`,
+                  }${data.cached ? ' · cached' : ''}.`,
                 },
               }
             : m
@@ -833,6 +845,17 @@ export default function AiAssistantDrawer({
                 <div className="space-y-3">
                   <p className="font-medium text-slate-900 leading-relaxed">{m.data.summary}</p>
 
+                  {/* Editable Multi-Board SLD Extraction Review */}
+                  {m.sldExtraction && board && (
+                    <SldExtractionReviewCard
+                      extraction={m.sldExtraction}
+                      cached={m.sldCached}
+                      targetBoardName={board.name}
+                      onApplyPreselectionPatch={onApplyPreselectionPatch}
+                      onAddCatalogItem={(item, qty) => onAddGroundedCatalogItem(item, qty)}
+                    />
+                  )}
+
                   {/* Verified Deterministic Cost Summary */}
                   {m.data.costSummary && m.data.costSummary.sellPriceRounded > 0 && (
                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1.5">
@@ -953,8 +976,8 @@ export default function AiAssistantDrawer({
                     </div>
                   )}
 
-                  {/* AI Suggestion: Preselection Autofill */}
-                  {m.data.preselectionPatch && !m.dismissedPatch && (
+                  {/* AI Suggestion: Preselection Autofill (hidden when editable SLD review card handles it) */}
+                  {!m.sldExtraction && m.data.preselectionPatch && !m.dismissedPatch && (
                     <ToolConfirmation
                       title="Proposed Board Setup Update"
                       description="Confirm to update preselection fields and re-sync automatic items."
@@ -983,8 +1006,8 @@ export default function AiAssistantDrawer({
                     </ToolConfirmation>
                   )}
 
-                  {/* Verified Catalogue Matches (Grounded from PostgreSQL CatalogItem) */}
-                  {m.data.groundedCatalogSuggestions.length > 0 && (
+                  {/* Verified Catalogue Matches (hidden when SLD review card shows per-device matches) */}
+                  {!m.sldExtraction && m.data.groundedCatalogSuggestions.length > 0 && (
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">

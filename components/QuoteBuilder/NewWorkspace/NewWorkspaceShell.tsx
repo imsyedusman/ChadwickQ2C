@@ -454,19 +454,23 @@ export default function NewWorkspaceShell({
     toast.success(`Applied specification to ${activeBoard.name}`);
   };
 
-  const handleAddGroundedCatalogItem = async (item: GroundedCatalogSuggestion) => {
+  const handleAddGroundedCatalogItem = async (
+    item: GroundedCatalogSuggestion,
+    quantity = 1
+  ) => {
     if (!activeBoard) return;
+    const safeQty = Math.max(1, Math.round(Number(quantity) || 1));
     await addItemToBoard(activeBoard.id, {
       category: item.category,
       subcategory: item.subcategory,
       name: item.partNumber || item.description,
       description: item.description,
-      quantity: 1,
+      quantity: safeQty,
       unitPrice: item.unitPrice,
       labourHours: item.labourHours,
       partNumber: item.partNumber,
     });
-    toast.success(`Added ${item.description}`);
+    toast.success(`Added ${safeQty} × ${item.description}`);
   };
 
   const handleCreateRevision = async () => {
