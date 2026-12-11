@@ -165,6 +165,13 @@ export class SchneiderClient {
     this.#maxCatalogueReferences = integerSetting(config.maxCatalogueReferences, 10, 1, 100);
   }
 
+  /** Requests a new access token and nothing else. */
+  async testConnection(signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) throw new SupplierApiError('CANCELLED');
+    this.#token = undefined;
+    await abortable(this.#getToken(), signal);
+  }
+
   async getProducts(references: readonly string[], signal?: AbortSignal): Promise<SupplierProductDetail[]> {
     const unique = [...new Set(references)];
     if (!unique.length || unique.length > this.#maxCatalogueReferences || unique.some(reference => !isReference(reference))) {

@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { hasPermission } from '@/lib/permissions';
+import { permissionCategories } from '@/lib/permission-matrix';
 
 export async function GET() {
     try {
@@ -21,18 +22,9 @@ export async function GET() {
             }
         });
 
-        // Group permissions by category for the UI
-        const categories = {
-            'Quotes': ['quotes:view', 'quotes:create', 'quotes:edit', 'quotes:delete', 'quotes:share'],
-            'Catalog': ['catalog:view', 'catalog:edit'],
-            'User Management': ['users:manage'],
-            'Administration': ['admin:view_analytics', 'admin:audit_view', 'admin:permissions_view'],
-            'System': ['settings:manage']
-        };
-
         return NextResponse.json({
             roles,
-            categories
+            categories: permissionCategories
         });
     } catch (error) {
         console.error('Failed to fetch permissions:', error);

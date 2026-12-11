@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowLeft,
   Sparkles,
   CheckCircle2,
   AlertCircle,
@@ -217,16 +216,9 @@ export default function AdminAiSettingsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-8 space-y-6 font-sans">
-      <div className="flex items-center justify-between gap-4">
+    <div className="max-w-5xl space-y-6 font-sans">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Admin Dashboard</span>
-          </Link>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-slate-800" />
             <span>AI Assistant &amp; OpenAI Settings</span>

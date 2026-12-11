@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadEnvConfig } from '@next/env';
 import { PrismaClient } from '@prisma/client';
+import { schneiderManufacturer } from '../lib/catalogue-brands';
 import { runPreview } from '../lib/suppliers/reconciliation';
 import { readPreviewSnapshot } from '../lib/suppliers/reconciliation-store';
 import { SchneiderClient, schneiderConfig } from '../lib/suppliers/schneider-client';
@@ -24,7 +25,7 @@ async function main(): Promise<void> {
   process.once('SIGINT', stop);
   const db = new PrismaClient({ log: [] });
   try {
-    const config = { manufacturerKey: 'schneider-electric', verifiedNames: ['Schneider Electric', 'schneider electric'] };
+    const config = schneiderManufacturer;
     const baseline = await readPreviewSnapshot(db, references, config);
     const transport = { token: 0, catalogue: 0, netPrice: 0 };
     const client = new SchneiderClient({ ...schneiderConfig(), maxRetries: 1 }, {

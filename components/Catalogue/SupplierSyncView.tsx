@@ -1,0 +1,293 @@
+'use client';
+
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { formatDateTime, formatNumber, plural } from '@/lib/format';
+import { readEvents } from '@/lib/suppliers/read-events';
+import type { makePreview } from '@/lib/suppliers/reconciliation';
+import { maxPreviewReferences, parseReferences } from '@/lib/suppliers/references';
+import type { schneiderStatus } from '@/lib/suppliers/preview-service';
+import { cn } from '@/lib/utils';
+import { BrandLogo } from './BrandLogo';
+import { cell, control, head, panel, textLink } from './styles';
+
+type Preview = ReturnType<typeof makePreview>;
+type Entry = Preview['entries'][number];
+type FieldName = keyof Entry['fields'];
+type Status = ReturnType<typeof schneiderStatus> & { foundation: boolean | null };
+type Failure = { code: string; status?: number; message: string };
+type Run =
+  | { state: 'idle' }
+  | { state: 'running'; attempted: number; planned: number }
+  | { state: 'cancelled' }
+  | { state: 'failed'; failure: Failure }
+  | { state: 'done'; preview: Preview; at: string };
+
+const entryStatus: Record<Entry['status'], string> = {
+  matched: 'Matched', 'new-candidate': 'Not in catalogue', duplicate: 'Duplicated by Schneider', ambiguous: 'Ambiguous match',
+  composite: 'Composite item', 'unverified-manufacturer': 'Unverified manufacturer', unreturned: 'Not returned',
+  unavailable: 'Request failed', 'not-attempted': 'Not checked',
+};
+const entryExplanation: Partial<Record<Entry['status'], string>> = {
+  duplicate: 'The response listed this reference more than once, so none of it was used.',
+  ambiguous: 'More than one catalogue product or saved link could be this reference. Review the identity first.',
+  composite: 'This product is built from components and is not compared.',
+  'unverified-manufacturer': 'The returned manufacturer name is not a reviewed Schneider alias.',
+  unreturned: 'Schneider returned nothing for this reference.',
+  unavailable: 'The request for this batch failed.',
+  'not-attempted': 'The preview stopped before reaching this reference.',
+};
+const fieldAction: Record<NonNullable<Entry['fields'][FieldName]>['action'], string> = {
+  'new-field': 'New value', 'supplier-managed-candidate': 'Already matches', review: 'Differs',
+  'protected-override': 'Protected override', 'propose-update': 'Update proposed', unchanged: 'Unchanged', 'no-evidence': 'No Schneider value',
+};
+const fieldLabels: Record<FieldName, string> = { NAME: 'Manufacturer name', DESCRIPTION: 'Description' };
+const stopReasons = {
+  cancelled: 'It was cancelled part way.',
+  'rate-limited': 'Schneider rate limited the requests.',
+  'access-denied': 'Schneider refused access.',
+};
+
+const unreachable: Failure = { code: 'NETWORK_ERROR', message: 'The preview could not reach the Q2C server. Nothing was changed.' };
+
+interface Props {
+  /** A new object each time a product asks to be checked. */
+  request: { reference: string } | null;
+  active: boolean;
+  onShowProduct: (reference: string) => void;
+}
+
+export function SupplierSyncView({ request, active, onShowProduct }: Props) {
+  const [status, setStatus] = useState<Status | 'failed' | null>(null);
+  const [connection, setConnection] = useState<'testing' | { ok: boolean; text: string } | null>(null);
+  const [input, setInput] = useState('');
+  const [invalid, setInvalid] = useState<string | null>(null);
+  const [run, setRun] = useState<Run>({ state: 'idle' });
+  const [decisions, setDecisions] = useState<Record<string, string>>({});
+  const controller = useRef<AbortController | null>(null);
+
+  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (request) {
+      setInput(request.reference);
+      setInvalid(null);
+    }
+  }, [request]);
+
+  const loadStatus = async () => {
+    setStatus(null);
+    try {
+      const response = await fetch('/api/admin/catalogue/supplier-sync');
+      if (!response.ok) throw new Error();
+      setStatus(await response.json());
+    } catch {
+      setStatus('failed');
+    }
+  };
+  const requested = useRef(false);
+  useEffect(() => {
+    if (!active || requested.current) return;
+    requested.current = true;
+    loadStatus();
+  }, [active]);
+
+  const testConnection = async () => {
+    setConnection('testing');
+    try {
+      const response = await fetch('/api/admin/catalogue/supplier-sync/test', { method: 'POST' });
+      if (!response.ok) throw new Error();
+      const body = await response.json();
+      setConnection(body.ok
+        ? { ok: true, text: `Schneider accepted the credentials in ${formatNumber(body.milliseconds)} ms. Buyer access is confirmed only by a preview.` }
+        : { ok: false, text: `${body.message} (${body.code}${body.status ? ` ${body.status}` : ''})` });
+    } catch {
+      setConnection({ ok: false, text: 'The connection test could not run.' });
+    }
+  };
+
+  const start = async (event: FormEvent) => {
+    event.preventDefault();
+    const { references, error } = parseReferences(input);
+    setInvalid(error);
+    if (error) return;
+    const abort = new AbortController();
+    controller.current = abort;
+    setDecisions({});
+    setRun({ state: 'running', attempted: 0, planned: 0 });
+    try {
+      const response = await fetch('/api/admin/catalogue/supplier-sync', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ references }), signal: abort.signal,
+      });
+      if (!response.ok || !response.body) {
+        const body = await response.json().catch(() => null);
+        setRun({ state: 'failed', failure: body?.message ? body : unreachable });
+        return;
+      }
+      let finished = false;
+      await readEvents(response.body, raw => {
+        const message = raw as { type: string; attempted: number; planned: number; preview: Preview } & Failure;
+        if (message.type === 'progress') setRun({ state: 'running', attempted: message.attempted, planned: message.planned });
+        else {
+          finished = true;
+          setRun(message.type === 'result'
+            ? { state: 'done', preview: message.preview, at: new Date().toISOString() }
+            : { state: 'failed', failure: message });
+        }
+      });
+      if (!finished) setRun({ state: 'failed', failure: unreachable });
+    } catch {
+      setRun(abort.signal.aborted ? { state: 'cancelled' } : { state: 'failed', failure: unreachable });
+    }
+  };
+
+  const ready = status !== null && status !== 'failed' && status.configured;
+  const running = run.state === 'running';
+  const chosen = Object.values(decisions).filter(value => value !== '').length;
+
+  return (
+    <div className="space-y-5">
+      <section aria-labelledby="connection-heading" className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="connection-heading" className="flex items-center gap-2 font-semibold text-slate-950">
+            <BrandLogo brand="Schneider Electric" />
+          </h2>
+          <Button variant="outline" size="sm" disabled={!ready || connection === 'testing' || running} onClick={testConnection}>
+            {connection === 'testing' ? 'Testing…' : 'Test connection'}
+          </Button>
+        </div>
+        {status === null && <p role="status" className="mt-2 text-slate-600">Checking settings…</p>}
+        {status === 'failed' && <p role="alert" className="mt-2 text-red-700">Settings couldn’t be checked. <button type="button" className={textLink} onClick={loadStatus}>Try again</button></p>}
+        {status && status !== 'failed' && (
+          <div className="mt-2 space-y-1 text-slate-600">
+            <p>
+              {status.configured
+                ? <>All {status.settings} server settings are present. Environment: <span className="font-semibold text-slate-900">{status.environment}</span>.</>
+                : <span className="text-red-700">Not configured. Missing on the server: <span className="font-mono text-xs break-all">{status.missing.join(', ')}</span></span>}
+            </p>
+            {status.foundation === false && <p>Supplier tables aren’t installed in this database, so previews have no saved links or overrides to compare against.</p>}
+          </div>
+        )}
+        {connection && connection !== 'testing' && (
+          <p role="status" className={cn('mt-2', connection.ok ? 'text-green-800' : 'text-red-700')}>{connection.text}</p>
+        )}
+      </section>
+
+      <form onSubmit={start} className="space-y-2">
+        <label className="grid gap-1 text-sm font-medium text-slate-700">
+          Product references
+          <textarea rows={3} value={input} onChange={event => setInput(event.target.value)} disabled={running} aria-invalid={Boolean(invalid)} aria-describedby="references-help" placeholder="A9F74210, LV429630" className={cn(control, 'h-auto py-2 font-mono font-normal')} />
+        </label>
+        <p id="references-help" className="text-sm text-slate-600">Up to {maxPreviewReferences}, separated by spaces, commas or new lines. A preview only reads: no products or prices are changed.</p>
+        {invalid && <p role="alert" className="text-sm text-red-700">{invalid}</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={!ready || running} className="bg-blue-700 hover:bg-blue-800">Preview changes</Button>
+          {running && <Button type="button" variant="outline" onClick={() => controller.current?.abort()}>Cancel</Button>}
+        </div>
+      </form>
+
+      {run.state === 'running' && (
+        <div className="space-y-1 text-sm text-slate-600">
+          <p role="status">{run.planned ? `Checked batch ${run.attempted} of ${run.planned}` : 'Starting'}…</p>
+          <progress aria-label="Preview progress" max={run.planned || 1} value={run.attempted} className="h-1.5 w-full max-w-md overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-slate-200 [&::-webkit-progress-value]:bg-blue-600" />
+        </div>
+      )}
+      {run.state === 'cancelled' && <p role="status" className="text-sm text-slate-600">Preview cancelled. Nothing was changed.</p>}
+      {run.state === 'failed' && (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {run.failure.message} <span className="font-mono text-xs">{run.failure.code}{run.failure.status ? ` ${run.failure.status}` : ''}</span>
+        </p>
+      )}
+
+      {run.state === 'done' && (
+        <section aria-labelledby="results-heading" className="space-y-3">
+          <div className="text-sm">
+            <h2 id="results-heading" className="font-semibold text-slate-950">
+              {formatNumber(run.preview.summary.returned)} of {plural(run.preview.summary.requested, 'reference')} returned, {formatNumber(run.preview.summary.matched)} matched
+            </h2>
+            <p className="text-slate-600">
+              {formatDateTime(run.at)}. {run.preview.entries.filter(entry => entry.lifecycle === 'DISCONTINUED').length} reported discontinued, {run.preview.summary.estimatedChanges.replacementReviews} with a replacement.
+            </p>
+            {!run.preview.summary.complete && (
+              <p className="font-medium text-amber-800">
+                Incomplete preview. {run.preview.summary.stopReason ? stopReasons[run.preview.summary.stopReason] : 'Some references were not returned or failed.'}
+              </p>
+            )}
+          </div>
+
+          <ul className="space-y-3">
+            {run.preview.entries.map(entry => (
+              <li key={entry.reference} className={panel}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 text-sm">
+                  <p className="min-w-0">
+                    <span className="font-mono text-xs font-semibold break-all text-slate-950">{entry.reference}</span>
+                    <span className={cn('ml-2 font-medium', entry.status === 'matched' ? 'text-green-800' : 'text-amber-800')}>{entryStatus[entry.status]}</span>
+                  </p>
+                  {entry.catalogueIds.length > 0 && <button type="button" className={textLink} onClick={() => onShowProduct(entry.reference)}>Show in products</button>}
+                </div>
+                {entryExplanation[entry.status] && <p className="px-3 pb-2 text-sm text-slate-600">{entryExplanation[entry.status]}</p>}
+                {(entry.lifecycle === 'DISCONTINUED' || entry.replacements.length > 0) && (
+                  <div className="border-t border-slate-100 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    {entry.lifecycle === 'DISCONTINUED' && <p>Schneider reports this product as discontinued{entry.sourceExpirationDate ? ` (source expiry date ${entry.sourceExpirationDate})` : ''}.</p>}
+                    {entry.replacements.map(replacement => (
+                      <p key={replacement.kind + replacement.targetReference}>
+                        {replacement.kind === 'followup' ? 'Follow-on' : 'Replacement'}: <span className="font-mono text-xs break-all">{replacement.targetReference}</span>
+                      </p>
+                    ))}
+                  </div>
+                )}
+                {Object.keys(entry.fields).length > 0 && (
+                  <table className="w-full table-fixed border-t border-slate-100 text-sm max-sm:block">
+                    <caption className="sr-only">Field comparison for {entry.reference}</caption>
+                    <thead className="max-sm:sr-only">
+                      <tr className="text-left">
+                        <th scope="col" className={cn(head, 'w-44')}>Field</th>
+                        <th scope="col" className={head}>Catalogue</th>
+                        <th scope="col" className={head}>Schneider</th>
+                        <th scope="col" className={cn(head, 'w-48')}>Decision</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 max-sm:block">
+                      {(Object.keys(entry.fields) as FieldName[]).map(name => {
+                        const field = entry.fields[name]!;
+                        const choices = field.upstreamChoices ?? (field.upstream ? [field.upstream] : []);
+                        const decidable = ['review', 'propose-update', 'new-field'].includes(field.action) && choices.length > 0;
+                        const key = entry.reference + ':' + name;
+                        return (
+                          <tr key={name} className="max-sm:block max-sm:py-1">
+                            <th scope="row" className={cn(cell, 'text-left font-medium text-slate-900 max-sm:block max-sm:py-1')}>
+                              {fieldLabels[name]}
+                              <span className="block text-xs font-normal text-slate-600">{fieldAction[field.action]}</span>
+                            </th>
+                            <td className={cn(cell, 'break-words text-slate-700 max-sm:block max-sm:py-1')}>
+                              <span aria-hidden="true" className="block text-xs font-semibold text-slate-600 sm:hidden">Catalogue</span>
+                              {field.current ?? 'None'}
+                            </td>
+                            <td className={cn(cell, 'break-words text-slate-700 max-sm:block max-sm:py-1')}>
+                              <span aria-hidden="true" className="block text-xs font-semibold text-slate-600 sm:hidden">Schneider</span>
+                              {choices.length ? choices.map(choice => <span key={choice} className="block">{choice}</span>) : 'None'}</td>
+                            <td className={cn(cell, 'max-sm:block max-sm:py-1')}>
+                              {decidable ? (
+                                <select aria-label={`Decision for ${fieldLabels[name]} of ${entry.reference}`} value={decisions[key] ?? ''} onChange={event => setDecisions(previous => ({ ...previous, [key]: event.target.value }))} className={cn(control, 'w-full px-2')}>
+                                  <option value="">Undecided</option>
+                                  <option value="keep">{field.action === 'new-field' ? 'Leave out' : 'Keep catalogue'}</option>
+                                  {choices.map((choice, index) => <option key={choice} value={'use:' + index}>{choices.length > 1 ? `Use Schneider ${index + 1}` : 'Use Schneider'}</option>)}
+                                </select>
+                              ) : <span className="text-slate-600">{field.action === 'protected-override' ? 'Override kept' : 'None needed'}</span>}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p role="status" className="text-sm text-slate-600">
+            {chosen ? `${plural(chosen, 'decision')} noted on this screen. ` : ''}Decisions are for review only. Applying supplier changes isn’t available yet, and leaving this page discards them.
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}

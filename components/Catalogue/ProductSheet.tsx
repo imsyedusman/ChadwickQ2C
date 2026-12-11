@@ -1,0 +1,110 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { brandName } from '@/lib/catalogue-brands';
+import type { Product } from '@/lib/catalogue-products';
+import { formatDateTime } from '@/lib/format';
+import { productChanges, productDraft, type ProductDraft } from '@/lib/product-edit';
+import { cn } from '@/lib/utils';
+import { control } from './styles';
+
+interface Props {
+  product: Product | null;
+  categories: string[];
+  onClose: () => void;
+  onChanged: () => void;
+  onPreview: (reference: string) => void;
+}
+
+export function ProductSheet({ product, ...props }: Props) {
+  return (
+    <Sheet open={Boolean(product)} onOpenChange={open => { if (!open) props.onClose(); }}>
+      <SheetContent className="z-[60] w-full gap-0 overflow-y-auto bg-white font-sans sm:max-w-lg">
+        {product && <ProductForm key={product.id} product={product} {...props} />}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function ProductForm({ product, categories, onChanged, onPreview }: Omit<Props, 'product'> & { product: Product }) {
+  const [draft, setDraft] = useState(() => productDraft(product));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { changes, error: invalid } = productChanges(product, draft);
+  const dirty = Object.keys(changes).length > 0;
+  const manufacturer = brandName(product.brand);
+
+  const request = async (init: RequestInit, success: string, failure: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/catalog/' + product.id, init);
+      if (!response.ok) throw new Error();
+      toast.success(success);
+      onChanged();
+    } catch {
+      setError(failure);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    if (invalid || !dirty) return;
+    request({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes) }, 'Product saved', 'The product could not be saved. Your changes are still here.');
+  };
+  const remove = () => {
+    if (!confirm(`Delete ${product.partNumber || product.description}? This cannot be undone.`)) return;
+    request({ method: 'DELETE' }, 'Product deleted', 'The product could not be deleted.');
+  };
+
+  const set = (name: keyof ProductDraft, value: string) => setDraft(current => ({ ...current, [name]: value }));
+  const field = (name: keyof ProductDraft, label: string, type = 'text') => (
+    <label className="grid gap-1 text-sm font-medium text-slate-700">
+      {label}
+      <input type={type} step={type === 'number' ? 'any' : undefined} value={draft[name]} onChange={event => set(name, event.target.value)} className={cn(control, 'font-normal')} />
+    </label>
+  );
+
+  return (
+    <form onSubmit={save} noValidate className="flex min-h-full flex-col">
+      <SheetHeader className="border-b border-slate-200 pr-12">
+        <SheetTitle className="font-mono text-base break-all">{product.partNumber || 'No part number'}</SheetTitle>
+        <SheetDescription>
+          {manufacturer ?? 'No brand'}
+          {product.brand && product.brand !== manufacturer ? ` (stored as “${product.brand}”)` : ''}. Updated {formatDateTime(product.updatedAt)}.
+        </SheetDescription>
+      </SheetHeader>
+      <div className="grid gap-3 p-4">
+        <label className="grid gap-1 text-sm font-medium text-slate-700">
+          Description
+          <textarea rows={3} value={draft.description} onChange={event => set('description', event.target.value)} className={cn(control, 'h-auto py-2 font-normal')} />
+        </label>
+        <label className="grid gap-1 text-sm font-medium text-slate-700">
+          Category
+          <select value={draft.category} onChange={event => set('category', event.target.value)} className={cn(control, 'font-normal')}>
+            {[...new Set(['', product.category ?? '', ...categories])].map(value => <option key={value} value={value}>{value || 'None'}</option>)}
+          </select>
+        </label>
+        {field('subcategory', 'Subcategory')}
+        <div className="grid grid-cols-2 gap-3">
+          {field('unitPrice', 'Unit price (AUD)', 'number')}
+          {field('labourHours', 'Labour (hours)', 'number')}
+        </div>
+        {field('meterType', 'Meter type')}
+        {field('notes', 'Notes')}
+        {(invalid || error) && <p role="alert" className="text-sm text-red-700">{invalid || error}</p>}
+      </div>
+      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-slate-200 p-4">
+        <Button type="submit" disabled={busy || !dirty || Boolean(invalid)} className="bg-blue-700 hover:bg-blue-800">{busy ? 'Saving…' : 'Save changes'}</Button>
+        {manufacturer === 'Schneider Electric' && product.partNumber && (
+          <Button type="button" variant="outline" onClick={() => onPreview(product.partNumber!)}>Check with Schneider</Button>
+        )}
+        <Button type="button" variant="ghost" disabled={busy} onClick={remove} className="ml-auto text-red-700 hover:bg-red-50 hover:text-red-800">Delete product</Button>
+      </div>
+    </form>
+  );
+}

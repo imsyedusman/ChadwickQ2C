@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Save, Loader2, ArrowLeft, DollarSign } from 'lucide-react';
+import { Save, Loader2, DollarSign } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
@@ -82,14 +82,11 @@ export default function AdminCostingPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#f8fafc] py-12">
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div>
+            <div className="max-w-4xl">
                 <div className="mb-8 flex items-center justify-between">
                     <div>
                         <div className="flex items-center gap-3 mb-2">
-                            <Link href="/admin" className="p-2 hover:bg-white rounded-full transition-colors">
-                                <ArrowLeft className="w-5 h-5 text-slate-400" />
-                            </Link>
                             <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Costing Defaults</h1>
                         </div>
                         <p className="text-slate-500">

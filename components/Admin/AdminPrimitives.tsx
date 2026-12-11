@@ -17,7 +17,7 @@ export function AdminPageHeader({ title, description, actions }: { title: string
 
 export function AdminTable(props: ComponentProps<typeof Table>) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <Table {...props} />
     </div>
   );

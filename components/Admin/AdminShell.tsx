@@ -8,15 +8,17 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTi
 import { AdminNavigation } from './AdminNavigation';
 import { getAdminLocation } from '@/lib/admin-navigation';
 import { cn } from '@/lib/utils';
+import { adminContainer } from '@/lib/admin-layout';
 
 function MobileAdminNavigation({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="sticky top-16 z-30 flex h-12 items-center gap-2 border-b border-slate-200 bg-white px-3 lg:hidden">
+    <div className="sticky top-16 z-30 border-b border-slate-200 bg-white lg:hidden">
+      <div className={cn(adminContainer, 'flex h-12 items-center gap-2')}>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-11 text-slate-700" aria-label="Open administration navigation">
+          <Button variant="ghost" size="icon" className="-ml-3 size-11 text-slate-700" aria-label="Open administration navigation">
             <PanelLeftOpen aria-hidden="true" />
           </Button>
         </SheetTrigger>
@@ -36,6 +38,7 @@ function MobileAdminNavigation({ pathname }: { pathname: string }) {
         </SheetContent>
       </Sheet>
       <span className="truncate text-sm font-medium text-slate-700">{getAdminLocation(pathname).label}</span>
+      </div>
     </div>
   );
 }
@@ -67,9 +70,14 @@ export function AdminShell({ children, initiallyCollapsed }: { children: ReactNo
         Skip to administration content
       </a>
       <MobileAdminNavigation key={pathname} pathname={pathname} />
-      <div className="lg:flex">
-        <aside className={cn('sticky top-16 hidden h-[calc(100dvh-4rem)] shrink-0 flex-col self-start border-r border-slate-200 bg-slate-50 lg:flex', collapsed ? 'w-14' : 'w-52')}>
-          <div className={cn('flex h-12 shrink-0 items-center px-2', collapsed ? 'justify-center' : 'justify-between pl-4')}>
+      <div
+        className={cn(
+          adminContainer, 'py-5 lg:grid lg:items-start lg:gap-5',
+          collapsed ? 'lg:grid-cols-[3.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[clamp(14rem,22%,18rem)_minmax(0,1fr)]',
+        )}
+      >
+        <aside className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:flex">
+          <div className={cn('flex h-12 shrink-0 items-center border-b border-slate-200 px-2', collapsed ? 'justify-center' : 'justify-between pl-4')}>
             {!collapsed && <span className="text-sm font-semibold text-slate-950">Administration</span>}
             <Button variant="ghost" size="icon-sm" type="button" onClick={toggleSidebar} aria-controls="admin-navigation-desktop" aria-expanded={!collapsed} aria-label={toggleLabel} title={toggleLabel} className="text-slate-600">
               {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
@@ -79,10 +87,8 @@ export function AdminShell({ children, initiallyCollapsed }: { children: ReactNo
             <AdminNavigation id="admin-navigation-desktop" pathname={pathname} collapsed={collapsed} />
           </div>
         </aside>
-        <main id="admin-content" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-28 bg-white focus:outline-none lg:scroll-mt-16">
-          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
-            {children}
-          </div>
+        <main id="admin-content" tabIndex={-1} className="min-w-0 scroll-mt-32 focus:outline-none lg:scroll-mt-20">
+          {children}
         </main>
       </div>
     </div>

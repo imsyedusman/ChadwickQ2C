@@ -102,7 +102,7 @@ export default function PipedriveSettingsPage() {
     }
 
     return (
-        <div className="max-w-4xl mx-auto py-10 px-6">
+        <div className="max-w-4xl">
             <div className="mb-10 flex items-center justify-between">
                 <div>
                     <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">

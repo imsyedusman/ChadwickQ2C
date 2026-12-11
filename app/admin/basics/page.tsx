@@ -9,7 +9,7 @@ export default function ManageBasicsPage() {
             <AdminPageHeader title="Basic items" description="Manage internal catalogue items and default hardware." />
             <CatalogManager
                 category="Basics"
-                title="Basic Items Catalog"
+                title="Items"
                 description="Manage core system items like Tiers, Base, Hardware, etc."
             />
         </>

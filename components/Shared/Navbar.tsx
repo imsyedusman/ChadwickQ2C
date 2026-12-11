@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { adminContainer } from '@/lib/admin-layout';
 import { useSession, signOut } from 'next-auth/react';
 import {
     DropdownMenu,
@@ -13,7 +14,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { LogOut, User, Shield, ChevronDown, FileText, Briefcase, Settings, Menu, X, Search, Boxes } from 'lucide-react';
+import { LogOut, User, Shield, ChevronDown, FileText, Briefcase, Settings, Menu, X, Search, Boxes, Command } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 export default function Navbar() {
@@ -22,6 +23,12 @@ export default function Navbar() {
     const user = session?.user as any;
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [hiddenForNewWorkspace, setHiddenForNewWorkspace] = useState(false);
+
+    const [isMac, setIsMac] = useState(false);
+
+    useEffect(() => {
+        setIsMac(/Mac|iPhone|iPad/.test(window.navigator.platform));
+    }, []);
 
     useEffect(() => {
         const handler = (e: Event) => {
@@ -60,7 +67,7 @@ export default function Navbar() {
             "bg-white border-b border-gray-200 sticky top-0 z-50 transition-all duration-300",
             isQuotePage ? "h-10" : "h-16"
         )}>
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
+            <div className={cn(isAdmin ? adminContainer : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8", "h-full")}>
                 <div className="flex justify-between items-center h-full">
                     <div className="flex items-center gap-2 sm:gap-4">
                         <Link href="/projects" className="flex-shrink-0 flex items-center gap-2">
@@ -183,7 +190,7 @@ export default function Navbar() {
                             <Search size={14} className="text-gray-400" />
                             <span className="font-medium mr-4">Search...</span>
                             <kbd className="hidden md:inline-flex h-5 items-center gap-1 rounded border bg-white px-1.5 font-mono text-[10px] font-medium text-gray-500 opacity-100">
-                                <span className="text-xs">âŒ˜</span>K
+                                {isMac ? <><Command size={10} aria-label="Command" />K</> : 'Ctrl K'}
                             </kbd>
                         </button>
 

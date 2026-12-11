@@ -105,9 +105,9 @@ export default function UserManagementPage() {
     };
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-in fade-in duration-500">
+        <div className="animate-in fade-in duration-500">
             {/* Header section */}
-            <div className="flex items-center justify-between gap-4 mb-8">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
                 <div>
                     <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">User Management</h1>
                     <p className="text-gray-500 mt-1">Manage team members, roles and access permissions.</p>

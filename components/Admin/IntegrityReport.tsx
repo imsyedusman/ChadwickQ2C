@@ -24,7 +24,7 @@ export default function IntegrityReport() {
             // Or create a dedicated API. Let's do client-side first as it's simpler for "tiny but powerful".
             // Fetch ALL items.
             const res = await fetch('/api/catalog?take=10000');
-            if (!res.ok) throw new Error('Failed to fetch catalog');
+            if (!res.ok) throw new Error('Failed to fetch catalogue');
 
             const items: any[] = await res.json();
             const foundIssues: IntegrityIssue[] = [];
@@ -107,7 +107,7 @@ export default function IntegrityReport() {
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
                 <div>
-                    <h3 className="font-semibold text-gray-800">Catalog Integrity</h3>
+                    <h3 className="font-semibold text-gray-800">Integrity report</h3>
                     <p className="text-xs text-gray-500">Run checks to identify data quality issues.</p>
                 </div>
                 <button
@@ -123,14 +123,14 @@ export default function IntegrityReport() {
             <div className="p-6">
                 {!lastRun && (
                     <div className="text-center py-8 text-gray-400 text-sm">
-                        Click "Run Report" to scan the catalog.
+                        Click "Run Report" to scan the catalogue.
                     </div>
                 )}
 
                 {lastRun && issues.length === 0 && (
                     <div className="flex flex-col items-center justify-center py-8 text-green-600 gap-2">
                         <CheckCircle size={32} />
-                        <span className="font-medium">All checks passed. Catalog looks healthy!</span>
+                        <span className="font-medium">All checks passed. The catalogue looks healthy.</span>
                     </div>
                 )}
 

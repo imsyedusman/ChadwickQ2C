@@ -4,6 +4,8 @@ import { CatalogItem } from '@prisma/client';
 import * as XLSX from 'xlsx';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { logAction } from "@/lib/audit";
+import { spellingsFor } from "@/lib/catalogue-brands";
 
 export async function GET(request: Request) {
     try {
@@ -187,6 +189,12 @@ export async function GET(request: Request) {
             });
         }
 
+        // Export every reviewed spelling of one manufacturer
+        const manufacturer = searchParams.get('manufacturer');
+        if (exportMode && manufacturer) {
+            whereClause.AND.push({ brand: { in: spellingsFor(manufacturer) } });
+        }
+
         // 4. Brand Filter (Explicitly for Export or Filtering)
         if (brand) {
             whereClause.AND.push({ brand: brand });
@@ -222,7 +230,7 @@ export async function GET(request: Request) {
             return new NextResponse(buf, {
                 headers: {
                     'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    'Content-Disposition': `attachment; filename="catalog_export_${brand || 'all'}.xlsx"`
+                    'Content-Disposition': `attachment; filename="catalog_export_${brand || manufacturer || 'all'}.xlsx"`
                 }
             });
         }
@@ -495,6 +503,8 @@ export async function PATCH(request: Request) {
                 .map(([src, count]) => `Moved ${count} items from "${src}" to its new nested location.`)
                 .join(' ');
 
+            await logAction(session.user.id, 'CATALOGUE_STANDARDISE', 'CATALOGUE', undefined, { updated: updatedCount });
+
             return NextResponse.json({ 
                 message: `Standardization complete. ${updatedCount} items updated. ${summary}`, 
                 count: updatedCount,
@@ -542,6 +552,8 @@ export async function PATCH(request: Request) {
                 }
             }
 
+            await logAction(session.user.id, 'CATALOGUE_RECLASSIFY', 'CATALOGUE', undefined, { updated: updatedCount });
+
             return NextResponse.json({ message: `Re-classified ${updatedCount} items.`, count: updatedCount });
         }
 
@@ -581,6 +593,8 @@ export async function DELETE(request: Request) {
         const result = await prisma.catalogItem.deleteMany({
             where: whereClause,
         });
+
+        await logAction(session.user.id, 'CATALOGUE_BRAND_DELETE', 'CATALOGUE', undefined, { brand: isUnknown ? null : brand, deleted: result.count });
 
         return NextResponse.json({ count: result.count });
     } catch (error) {

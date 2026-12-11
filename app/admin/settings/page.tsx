@@ -71,7 +71,7 @@ export default function AdminSettingsPage() {
     );
 
     return (
-        <div className="p-8 max-w-5xl mx-auto">
+        <div className="max-w-5xl">
             <div className="mb-8">
                 <h1 className="text-2xl font-bold text-gray-900 mb-2">Admin Settings</h1>
                 <p className="text-gray-500">Manage default items that are automatically added to new switchboards.</p>

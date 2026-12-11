@@ -53,6 +53,7 @@ interface PreviewOptions {
   manufacturerId: string;
   batchSize?: number;
   signal?: AbortSignal;
+  onProgress?: (attempted: number, planned: number) => void;
 }
 
 const protectedFields = ['id', 'partNumber', 'unitPrice', 'labourHours', 'components', 'automationRules',
@@ -301,6 +302,7 @@ export async function runPreview(
       batch.forEach(ref => stats.failures.set(ref, failure));
       if (stats.stopReason) break;
     }
+    options.onProgress?.(stats.attempted, stats.planned);
   }
   if (options.signal?.aborted) stats.stopReason = 'cancelled';
   return makePreview(input, products, await readSnapshot(references), options, stats);

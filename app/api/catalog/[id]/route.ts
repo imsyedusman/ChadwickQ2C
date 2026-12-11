@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { logAction } from "@/lib/audit";
 
 export async function PUT(
     request: Request,
@@ -20,6 +21,8 @@ export async function PUT(
             where: { id },
             data: body,
         });
+
+        await logAction(session.user.id, 'CATALOGUE_ITEM_UPDATE', 'CATALOGUE', id, { partNumber: updatedItem.partNumber, fields: Object.keys(body) });
 
         return NextResponse.json(updatedItem);
     } catch (error) {
@@ -40,9 +43,11 @@ export async function DELETE(
 
         const { id } = await params;
 
-        await prisma.catalogItem.delete({
+        const removed = await prisma.catalogItem.delete({
             where: { id }
         });
+
+        await logAction(session.user.id, 'CATALOGUE_ITEM_DELETE', 'CATALOGUE', id, { partNumber: removed.partNumber });
 
         return NextResponse.json({ success: true });
     } catch (error) {

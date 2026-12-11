@@ -8,8 +8,7 @@ import {
     Database, 
     Briefcase,
     Loader2,
-    ShieldAlert,
-    ChevronLeft
+    ShieldAlert
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -94,17 +93,8 @@ export default function DataResetPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#f8fafc]">
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-in fade-in duration-500">
-                {/* Breadcrumb/Back link */}
-                <Link 
-                    href="/admin" 
-                    className="flex items-center text-sm font-bold text-slate-500 hover:text-blue-600 mb-8 transition-colors group"
-                >
-                    <ChevronLeft className="w-4 h-4 mr-1 transition-transform group-hover:-translate-x-1" />
-                    Back to Admin Center
-                </Link>
-
+        <div>
+            <div className="max-w-4xl animate-in fade-in duration-500">
                 {/* Header */}
                 <div className="mb-12">
                     <div className="flex items-center gap-4 mb-4">

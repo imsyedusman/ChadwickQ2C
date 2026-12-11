@@ -22,16 +22,15 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 
-interface PermissionRecord {
-    id: string;
-    action: string;
+interface RolePermissionRecord {
+    permission: { name: string };
 }
 
 interface RoleRecord {
     id: string;
     name: string;
     description: string | null;
-    permissions: PermissionRecord[];
+    rolePermissions: RolePermissionRecord[];
 }
 
 interface PermissionsData {
@@ -72,11 +71,11 @@ export default function PermissionsPage() {
     if (!data) return null;
 
     const hasPermission = (role: RoleRecord, action: string) => {
-        return role.permissions.some(p => p.action === action);
+        return role.rolePermissions.some(p => p.permission.name === action);
     };
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-in fade-in duration-700">
+        <div className="animate-in fade-in duration-700">
             {/* Header section */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
                 <div>
@@ -139,7 +138,7 @@ export default function PermissionsPage() {
                                             <td className="px-8 py-4 border-r border-gray-100 group-last:border-b">
                                                 <div className="flex items-center gap-2">
                                                     <ChevronRight className="w-3 h-3 text-gray-300 group-hover:text-blue-500 transition-colors" />
-                                                    <span className="text-sm font-bold text-gray-700">{action.split(':').pop()?.replace(/_/g, ' ')}</span>
+                                                    <span className="text-sm font-bold text-gray-700">{action.split(':').reverse().filter(part => part !== 'admin').join(' ').replace(/_/g, ' ').replace('catalog', 'catalogue')}</span>
                                                     <TooltipProvider>
                                                         <Tooltip>
                                                             <TooltipTrigger>

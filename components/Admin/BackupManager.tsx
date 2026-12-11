@@ -52,7 +52,7 @@ export default function BackupManager() {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        if (!confirm('Are you sure you want to restore this backup? This will modify your catalog data.')) {
+        if (!confirm('Are you sure you want to restore this backup? This will modify your catalogue data.')) {
             e.target.value = '';
             return;
         }
@@ -65,7 +65,7 @@ export default function BackupManager() {
             const json = JSON.parse(text);
 
             if (!json.items || !Array.isArray(json.items)) {
-                throw new Error('Invalid catalog backup format: "items" array missing');
+                throw new Error('Invalid catalogue backup format: "items" array missing');
             }
 
             const res = await fetch('/api/admin/backup/catalog', {
@@ -170,8 +170,8 @@ export default function BackupManager() {
                         <Database className="text-blue-600" size={24} />
                     </div>
                     <div>
-                        <h2 className="text-lg font-semibold text-gray-900">Catalog Backup & Restore</h2>
-                        <p className="text-sm text-gray-600">Full system backup of Basics, Busbars, and Vendor Catalogs.</p>
+                        <h2 className="text-lg font-semibold text-gray-900">Catalogue Backup & Restore</h2>
+                        <p className="text-sm text-gray-600">Full system backup of Basics, Busbars, and Vendor Catalogues.</p>
                     </div>
                 </div>
 
@@ -180,10 +180,10 @@ export default function BackupManager() {
                     <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
                         <h3 className="font-medium text-gray-900 mb-2 flex items-center gap-2">
                             <Download size={18} className="text-gray-600" />
-                            Export Catalog
+                            Export Catalogue
                         </h3>
                         <p className="text-sm text-gray-600 mb-4">
-                            Download a JSON file containing your entire catalog.
+                            Download a JSON file containing your entire catalogue.
                         </p>
                         <button
                             onClick={handleDownloadBackup}
@@ -198,10 +198,10 @@ export default function BackupManager() {
                     <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
                         <h3 className="font-medium text-gray-900 mb-2 flex items-center gap-2">
                             <Upload size={18} className="text-gray-600" />
-                            Restore Catalog
+                            Restore Catalogue
                         </h3>
                         <p className="text-sm text-gray-600 mb-4">
-                            Upload a backup file to restore your catalog.
+                            Upload a backup file to restore your catalogue.
                         </p>
 
                         <div className="mb-4 flex items-start gap-2 p-3 bg-yellow-50 text-yellow-800 rounded-md text-xs border border-yellow-200">
@@ -214,7 +214,7 @@ export default function BackupManager() {
                                         onChange={(e) => setClearBeforeImport(e.target.checked)}
                                         className="rounded border-yellow-400 text-yellow-600 focus:ring-yellow-500"
                                     />
-                                    Clear existing catalog before import
+                                    Clear existing catalogue before import
                                 </label>
                                 <p className="mt-1 opacity-90">
                                     If checked, ALL existing items will be deleted before importing.

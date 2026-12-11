@@ -141,7 +141,7 @@ export default function TemplateManager() {
             </div>
 
             {/* Template List */}
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
                 <div className="p-4 border-b border-gray-200 bg-gray-50">
                     <h3 className="text-sm font-semibold text-gray-700">Available Templates</h3>
                 </div>
