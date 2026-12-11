@@ -108,6 +108,16 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+function abortable<T>(promise: Promise<T>, signal?: AbortSignal | null): Promise<T> {
+  if (!signal) return promise;
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => reject(new SupplierApiError('CANCELLED'));
+    signal.addEventListener('abort', abort, { once: true });
+    if (signal.aborted) abort();
+    void promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
 class RetryableHttpError extends SupplierApiError {
   constructor(status: number, readonly retryAfter: number) {
     super('HTTP_ERROR', status);
@@ -155,7 +165,7 @@ export class SchneiderClient {
     this.#maxCatalogueReferences = integerSetting(config.maxCatalogueReferences, 10, 1, 100);
   }
 
-  async getProducts(references: readonly string[]): Promise<SupplierProductDetail[]> {
+  async getProducts(references: readonly string[], signal?: AbortSignal): Promise<SupplierProductDetail[]> {
     const unique = [...new Set(references)];
     if (!unique.length || unique.length > this.#maxCatalogueReferences || unique.some(reference => !isReference(reference))) {
       throw new SupplierApiError('INVALID_REQUEST');
@@ -170,13 +180,13 @@ export class SchneiderClient {
       'data-filtering': 'all',
     }).toString();
     for (const reference of unique) url.searchParams.append('product-reference', reference);
-    return parseCatalogue(await this.#get('catalogue', url), unique);
+    return parseCatalogue(await this.#get('catalogue', url, signal), unique);
   }
 
   async getNetPrice(
     reference: string,
     quantity: number,
-    options: { currency?: string; priceDate?: string } = {},
+    options: { currency?: string; priceDate?: string; signal?: AbortSignal } = {},
   ): Promise<SupplierPriceQuote> {
     if (!isReference(reference) || !Number.isSafeInteger(quantity) || quantity <= 0
         || (options.currency !== undefined && !/^[A-Z]{3}$/.test(options.currency))
@@ -188,21 +198,22 @@ export class SchneiderClient {
     if (options.currency) url.searchParams.set('currency-code', options.currency);
     if (options.priceDate) url.searchParams.set('price-date', options.priceDate);
     if (this.#config.netPriceAccount) url.searchParams.set('customer-id', this.#config.netPriceAccount);
-    return parsePrice(await this.#get('net-price', url), reference, quantity, options, new Date(this.#now()));
+    return parsePrice(await this.#get('net-price', url, options.signal), reference, quantity, options, new Date(this.#now()));
   }
 
-  async #get(operation: Exclude<Operation, 'token'>, url: URL): Promise<unknown> {
+  async #get(operation: Exclude<Operation, 'token'>, url: URL, signal?: AbortSignal): Promise<unknown> {
+    if (signal?.aborted) throw new SupplierApiError('CANCELLED');
     const get = (token: CachedToken) => this.#request(operation, url, {
-      method: 'GET',
+      method: 'GET', signal,
       headers: { Authorization: `Bearer ${token.value}`, Accept: 'application/json' },
     });
-    const token = await this.#getToken();
+    const token = await abortable(this.#getToken(), signal);
     try {
       return await get(token);
     } catch (error) {
       if (!(error instanceof SupplierApiError) || error.status !== 401 || error.code === 'BUYER_UNAUTHORIZED') throw error;
       if (this.#token === token) this.#token = undefined;
-      return get(await this.#getToken());
+      return get(await abortable(this.#getToken(), signal));
     }
   }
 
@@ -244,7 +255,8 @@ export class SchneiderClient {
 
   async #request(operation: Operation, url: URL, init: RequestInit): Promise<unknown> {
     for (let attempt = 1; ; attempt++) {
-      await this.#waitForStart();
+      if (init.signal?.aborted) throw new SupplierApiError('CANCELLED');
+      await abortable(this.#waitForStart(), init.signal);
       try {
         return await this.#send(operation, url, init);
       } catch (error) {
@@ -259,13 +271,14 @@ export class SchneiderClient {
         const backoff = 250 * 2 ** (attempt - 1);
         const delay = error instanceof RetryableHttpError ? Math.max(backoff, error.retryAfter) : backoff;
         if (delay > maxRetryDelayMs) throw new SupplierApiError(error.code, error.status);
-        await this.#sleep(delay);
+        await abortable(this.#sleep(delay), init.signal);
       }
     }
   }
 
   async #send(operation: Operation, url: URL, init: RequestInit): Promise<unknown> {
     const controller = new AbortController();
+    const signal = init.signal ? AbortSignal.any([controller.signal, init.signal]) : controller.signal;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
@@ -274,7 +287,7 @@ export class SchneiderClient {
       }, this.#timeoutMs);
     });
     const exchange = async () => {
-      const response = await this.#fetch(url, { ...init, signal: controller.signal, cache: 'no-store', redirect: 'error' });
+      const response = await this.#fetch(url, { ...init, signal, cache: 'no-store', redirect: 'error' });
       if (retryableStatus.has(response.status)) {
         throw new RetryableHttpError(response.status, retryAfterMs(response.headers.get('Retry-After'), this.#now()));
       }
@@ -294,7 +307,7 @@ export class SchneiderClient {
       }
     };
     try {
-      return await Promise.race([exchange(), timeout]);
+      return await abortable(Promise.race([exchange(), timeout]), init.signal);
     } catch (error) {
       if (error instanceof SupplierApiError) throw error;
       throw new SupplierApiError('NETWORK_ERROR');

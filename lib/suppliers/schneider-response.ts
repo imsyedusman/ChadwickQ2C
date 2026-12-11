@@ -5,10 +5,15 @@ export type SupplierApiErrorCode =
   | 'HTTP_ERROR'
   | 'BUYER_UNAUTHORIZED'
   | 'TIMEOUT'
-  | 'NETWORK_ERROR';
+  | 'NETWORK_ERROR'
+  | 'CANCELLED';
 
 export class SupplierApiError extends Error {
-  constructor(readonly code: SupplierApiErrorCode, readonly status?: number) {
+  constructor(
+    readonly code: SupplierApiErrorCode,
+    readonly status?: number,
+    readonly reason?: 'DUPLICATE_REFERENCE',
+  ) {
     super(status === undefined ? code : `${code} (HTTP ${status})`);
     this.name = 'SupplierApiError';
   }
@@ -201,7 +206,10 @@ export function parseCatalogue(payload: unknown, references: readonly string[]):
     const product = object(entry);
     const identifiers = object(product.identifiers);
     const manufacturerPartNumber = requiredText(identifiers.manufacturerPID);
-    if (!outstanding.delete(manufacturerPartNumber)) throw new SupplierApiError('INVALID_RESPONSE');
+    if (!outstanding.delete(manufacturerPartNumber)) {
+      const reason = references.includes(manufacturerPartNumber) ? 'DUPLICATE_REFERENCE' : undefined;
+      throw new SupplierApiError('INVALID_RESPONSE', undefined, reason);
+    }
     const status = product.status == null ? {} : object(product.status);
     const specifications = Object.fromEntries(
       ['productSpecifications', 'logistics', 'unspsc', 'sustainability', 'warranty'].flatMap(key => product[key] == null ? [] : [[key, product[key]]]),
