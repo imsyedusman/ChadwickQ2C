@@ -116,3 +116,8 @@ surges-out.json
 /tests/verify-project-api.ts
 
 /gc-items-output.txt
+
+# Schneider onboarding and credential-bearing exports
+/docs/schneider/private/
+*.postman_collection.json
+*.postman_environment.json
