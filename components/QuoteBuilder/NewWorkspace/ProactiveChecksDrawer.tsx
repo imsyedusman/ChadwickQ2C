@@ -1,0 +1,616 @@
+'use client';
+
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import {
+  X,
+  AlertCircle,
+  AlertTriangle,
+  HelpCircle,
+  CheckCircle2,
+  ArrowUpRight,
+  Sparkles,
+  Loader2,
+  Check,
+  RotateCcw,
+  RefreshCw,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import type { Board } from '@/context/QuoteContext';
+import type {
+  AiEngineeringFinding,
+  EstimatingNavigationTarget,
+} from '@/lib/ai-engineering-context';
+import {
+  getCachedAiReview,
+  withCachedAiReview,
+  withCheckAcknowledgement,
+  withoutCheckAcknowledgement,
+  type ProactiveBoardCheckReport,
+  type ProactiveCheckItem,
+} from '@/lib/proactive-checks';
+
+type CheckFilterTab =
+  | 'active'
+  | 'confirmed_conflict'
+  | 'possible_omission'
+  | 'insufficient_information'
+  | 'acknowledged'
+  | 'passed';
+
+interface ProactiveChecksDrawerProps {
+  isOpen: boolean;
+  quoteId: string;
+  boards: Board[];
+  activeBoard: Board | null;
+  reportsByBoardId: Record<string, ProactiveBoardCheckReport>;
+  onClose: () => void;
+  onNavigate: (boardId: string, target: EstimatingNavigationTarget) => void;
+  onUpdateBoardDescriptionOptions: (
+    boardId: string,
+    descriptionOptions: Record<string, unknown>
+  ) => Promise<void>;
+}
+
+export default function ProactiveChecksDrawer({
+  isOpen,
+  quoteId,
+  boards,
+  activeBoard,
+  reportsByBoardId,
+  onClose,
+  onNavigate,
+  onUpdateBoardDescriptionOptions,
+}: ProactiveChecksDrawerProps) {
+  const [filter, setFilter] = useState<CheckFilterTab>('active');
+  const [ackingKey, setAckingKey] = useState<string | null>(null);
+  const [ackReason, setAckReason] = useState('');
+  const [savingAckKey, setSavingAckKey] = useState<string | null>(null);
+
+  // On-demand comprehensive AI review state (active board)
+  const [aiRunning, setAiRunning] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const aiAbortRef = useRef<AbortController | null>(null);
+  const aiReqSeqRef = useRef(0);
+
+  // Abort any in-flight AI review when drawer closes or active board switches
+  useEffect(() => {
+    if (!isOpen) {
+      aiAbortRef.current?.abort();
+      aiAbortRef.current = null;
+      setAiRunning(false);
+      setAiError(null);
+    }
+  }, [isOpen, activeBoard?.id]);
+
+  // Order boards with active board first
+  const orderedBoards = useMemo(() => {
+    if (!activeBoard) return boards;
+    return [activeBoard, ...boards.filter((b) => b.id !== activeBoard.id)];
+  }, [boards, activeBoard]);
+
+  const totals = useMemo(() => {
+    let confirmedConflicts = 0;
+    let possibleOmissions = 0;
+    let insufficientInfo = 0;
+    let passed = 0;
+    let acknowledged = 0;
+    for (const b of boards) {
+      const rep = reportsByBoardId[b.id];
+      if (!rep) continue;
+      confirmedConflicts += rep.counts.confirmedConflicts;
+      possibleOmissions += rep.counts.possibleOmissions;
+      insufficientInfo += rep.counts.insufficientInfo;
+      passed += rep.counts.passed;
+      acknowledged += rep.counts.acknowledged;
+    }
+    return {
+      confirmedConflicts,
+      possibleOmissions,
+      insufficientInfo,
+      passed,
+      acknowledged,
+      active: confirmedConflicts + possibleOmissions + insufficientInfo,
+    };
+  }, [boards, reportsByBoardId]);
+
+  const activeReport = activeBoard ? reportsByBoardId[activeBoard.id] : null;
+  const cachedAi = useMemo(() => {
+    if (!activeBoard || !activeReport) return { cache: null, isStale: false };
+    return getCachedAiReview(activeBoard, activeReport.boardFingerprint);
+  }, [activeBoard, activeReport]);
+
+  if (!isOpen) return null;
+
+  const filterCheck = (c: ProactiveCheckItem): boolean => {
+    switch (filter) {
+      case 'active':
+        return c.status !== 'passed' && !c.acknowledged;
+      case 'confirmed_conflict':
+        return c.status === 'confirmed_conflict' && !c.acknowledged;
+      case 'possible_omission':
+        return c.status === 'possible_omission' && !c.acknowledged;
+      case 'insufficient_information':
+        return c.status === 'insufficient_information' && !c.acknowledged;
+      case 'acknowledged':
+        return c.acknowledged;
+      case 'passed':
+        return c.status === 'passed';
+    }
+  };
+
+  const handleConfirmAcknowledge = async (board: Board, check: ProactiveCheckItem) => {
+    const clean = ackReason.trim();
+    if (!clean) {
+      toast.info('Please enter a short reason before acknowledging this check.');
+      return;
+    }
+    const key = `${board.id}:${check.id}`;
+    setSavingAckKey(key);
+    try {
+      const nextOpts = withCheckAcknowledgement(board, check.id, check.fingerprint, clean);
+      await onUpdateBoardDescriptionOptions(board.id, nextOpts);
+      setAckingKey(null);
+      setAckReason('');
+      toast.success('Check acknowledged');
+    } catch {
+      toast.error('Could not save acknowledgement');
+    } finally {
+      setSavingAckKey(null);
+    }
+  };
+
+  const handleUndoAcknowledge = async (board: Board, check: ProactiveCheckItem) => {
+    const key = `${board.id}:${check.id}`;
+    setSavingAckKey(key);
+    try {
+      const nextOpts = withoutCheckAcknowledgement(board, check.id);
+      await onUpdateBoardDescriptionOptions(board.id, nextOpts);
+      toast.success('Acknowledgement removed');
+    } catch {
+      toast.error('Could not update acknowledgement');
+    } finally {
+      setSavingAckKey(null);
+    }
+  };
+
+  const handleRunOnDemandAiReview = async (forceRefresh = false) => {
+    if (!activeBoard || !activeReport || aiRunning) return;
+
+    // Serve fresh cache without consuming AI tokens unless explicitly refreshed
+    if (!forceRefresh && cachedAi.cache && !cachedAi.isStale) {
+      toast.info('AI review is already up to date for the current board state.');
+      return;
+    }
+
+    aiAbortRef.current?.abort();
+    const controller = new AbortController();
+    aiAbortRef.current = controller;
+    const reqSeq = ++aiReqSeqRef.current;
+    const targetFingerprint = activeReport.boardFingerprint;
+    const targetBoard = activeBoard;
+
+    setAiRunning(true);
+    setAiError(null);
+
+    try {
+      const res = await fetch('/api/ai/assist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          quoteId,
+          boardId: targetBoard.id,
+          intent: 'compatibility',
+          stream: false,
+          prompt: `Perform a comprehensive estimating and compatibility review for ${targetBoard.name}, distinguishing confirmed conflicts, possible omissions and insufficient information.`,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      // Ignore stale responses if a newer request started or board changed
+      if (reqSeq !== aiReqSeqRef.current) return;
+
+      if (!res.ok) {
+        setAiError(data.error || `AI review failed (${res.status})`);
+        return;
+      }
+
+      const nextOpts = withCachedAiReview(targetBoard, {
+        fingerprint: targetFingerprint,
+        generatedAt: new Date().toISOString(),
+        model: data.model || 'reasoning',
+        summary: data.summary || 'AI review completed.',
+        findings: Array.isArray(data.findings) ? (data.findings as AiEngineeringFinding[]) : [],
+        disclaimer:
+          data.disclaimer ||
+          'Advisory only. Never modifies quotation data or certifies engineering compliance.',
+        totalTokens: data.telemetry?.totalTokens,
+      });
+      await onUpdateBoardDescriptionOptions(targetBoard.id, nextOpts);
+      toast.success(`AI review updated for ${targetBoard.name}`);
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+      if (reqSeq === aiReqSeqRef.current) {
+        setAiError(err?.message || 'AI review request failed.');
+      }
+    } finally {
+      if (reqSeq === aiReqSeqRef.current) {
+        setAiRunning(false);
+        if (aiAbortRef.current === controller) {
+          aiAbortRef.current = null;
+        }
+      }
+    }
+  };
+
+  const renderStatusBadge = (check: ProactiveCheckItem) => {
+    if (check.acknowledged) {
+      return (
+        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border border-slate-200 bg-slate-100 text-slate-600 shrink-0">
+          Acknowledged
+        </span>
+      );
+    }
+    if (check.status === 'confirmed_conflict') {
+      return (
+        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border border-red-200 bg-red-50 text-red-700 shrink-0">
+          Confirmed Conflict
+        </span>
+      );
+    }
+    if (check.status === 'possible_omission') {
+      return (
+        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border border-amber-200 bg-amber-50 text-amber-800 shrink-0">
+          Possible Omission
+        </span>
+      );
+    }
+    if (check.status === 'insufficient_information') {
+      return (
+        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border border-slate-300 bg-slate-100 text-slate-700 shrink-0">
+          Insufficient Info
+        </span>
+      );
+    }
+    return (
+      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
+        Passed
+      </span>
+    );
+  };
+
+  const renderStatusIcon = (check: ProactiveCheckItem) => {
+    if (check.acknowledged) {
+      return <Check className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />;
+    }
+    if (check.status === 'confirmed_conflict') {
+      return <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />;
+    }
+    if (check.status === 'possible_omission') {
+      return <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />;
+    }
+    if (check.status === 'insufficient_information') {
+      return <HelpCircle className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />;
+    }
+    return <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />;
+  };
+
+  const filterTabs: Array<{ id: CheckFilterTab; label: string; count: number }> = [
+    { id: 'active', label: 'Active', count: totals.active },
+    { id: 'confirmed_conflict', label: 'Conflicts', count: totals.confirmedConflicts },
+    { id: 'possible_omission', label: 'Omissions', count: totals.possibleOmissions },
+    { id: 'insufficient_information', label: 'Info', count: totals.insufficientInfo },
+    { id: 'acknowledged', label: 'Acknowledged', count: totals.acknowledged },
+    { id: 'passed', label: 'Passed', count: totals.passed },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end font-sans">
+      <div className="fixed inset-0 bg-slate-900/30" onClick={onClose} />
+      <aside
+        aria-label="Estimating Checks"
+        className="relative w-[500px] max-w-[96vw] bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col z-10"
+      >
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">Estimating Checks</h3>
+            <p className="text-xs text-slate-500">
+              Deterministic rules run automatically without AI tokens
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close estimating checks"
+            className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Filter Tabs */}
+        <div className="px-5 py-2.5 border-b border-slate-200 bg-slate-50/80 flex flex-wrap gap-1.5 shrink-0">
+          {filterTabs.map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilter(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors tabular-nums ${
+                  active
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className={active ? 'text-slate-300' : 'text-slate-400'}>{tab.count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+          {/* On-Demand Comprehensive AI Review Card (Active Board) */}
+          {activeBoard && activeReport && (
+            <section className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                    <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span>On-Demand AI Review — {activeBoard.name}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Uses the configured reasoning model on request. Cached against current board state.
+                  </p>
+                </div>
+
+                {cachedAi.cache && (
+                  <span
+                    className={`text-[10px] font-medium px-1.5 py-0.5 rounded border shrink-0 ${
+                      cachedAi.isStale
+                        ? 'border-amber-200 bg-amber-50 text-amber-800'
+                        : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    }`}
+                  >
+                    {cachedAi.isStale ? 'Outdated — board changed' : 'Up to date'}
+                  </span>
+                )}
+              </div>
+
+              {aiError && (
+                <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">
+                  {aiError}
+                </p>
+              )}
+
+              {cachedAi.cache && (
+                <div
+                  className={`rounded-lg border p-2.5 space-y-2 bg-white ${
+                    cachedAi.isStale ? 'border-amber-200/80 opacity-80' : 'border-slate-200'
+                  }`}
+                >
+                  <p className="text-xs text-slate-800 leading-relaxed">{cachedAi.cache.summary}</p>
+                  {cachedAi.cache.findings.length > 0 && (
+                    <ul className="space-y-1.5">
+                      {cachedAi.cache.findings.slice(0, 5).map((f, idx) => (
+                        <li
+                          key={`${f.title}-${idx}`}
+                          className="text-[11px] text-slate-600 flex items-start justify-between gap-2 border-t border-slate-100 pt-1.5"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-semibold text-slate-800">{f.title}:</span>{' '}
+                            <span>{f.detail}</span>
+                          </div>
+                          {f.navigation && (
+                            <button
+                              type="button"
+                              onClick={() => onNavigate(activeBoard.id, f.navigation!)}
+                              className="text-[11px] font-medium text-blue-700 hover:underline shrink-0 inline-flex items-center gap-0.5"
+                            >
+                              <span>Open</span>
+                              <ArrowUpRight className="w-3 h-3" />
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-100 tabular-nums">
+                    <span>
+                      Model: {cachedAi.cache.model}
+                      {cachedAi.cache.totalTokens ? ` · ${cachedAi.cache.totalTokens} tokens` : ''}
+                    </span>
+                    <span>Advisory only · No compliance certification</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-slate-500">
+                  Never modifies quotation data automatically.
+                </span>
+                <button
+                  type="button"
+                  disabled={aiRunning}
+                  onClick={() => handleRunOnDemandAiReview(Boolean(cachedAi.cache))}
+                  className="inline-flex items-center gap-1.5 h-7 px-3 rounded-md bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 disabled:opacity-50 shrink-0"
+                >
+                  {aiRunning ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Reviewing...</span>
+                    </>
+                  ) : cachedAi.cache ? (
+                    <>
+                      <RefreshCw className="w-3 h-3" />
+                      <span>{cachedAi.isStale ? 'Refresh AI Review' : 'Re-run AI Review'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3 h-3" />
+                      <span>Run AI Review</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </section>
+          )}
+
+          {/* Deterministic Checks Grouped by Board */}
+          {orderedBoards.map((board) => {
+            const report = reportsByBoardId[board.id];
+            if (!report) return null;
+            const visibleChecks = report.checks.filter(filterCheck);
+            if (visibleChecks.length === 0) return null;
+
+            return (
+              <section key={board.id} className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-semibold text-slate-900">
+                    {board.name}
+                    {activeBoard?.id === board.id ? (
+                      <span className="ml-1.5 text-[10px] font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
+                        Active
+                      </span>
+                    ) : null}
+                  </h4>
+                  <span className="text-[11px] text-slate-500 tabular-nums">
+                    {visibleChecks.length} item{visibleChecks.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+
+                <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white overflow-hidden">
+                  {visibleChecks.map((check) => {
+                    const rowKey = `${board.id}:${check.id}`;
+                    const isAcking = ackingKey === rowKey;
+                    const isSavingAck = savingAckKey === rowKey;
+
+                    return (
+                      <div key={check.id} className="p-3 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-2 min-w-0">
+                            {renderStatusIcon(check)}
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-slate-900 leading-snug">
+                                {check.title}
+                              </div>
+                              <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                                {check.detail}
+                              </p>
+                            </div>
+                          </div>
+                          {renderStatusBadge(check)}
+                        </div>
+
+                        {check.acknowledged && check.acknowledgement && (
+                          <div className="ml-5.5 text-[11px] text-slate-600 bg-slate-50 border border-slate-200/80 rounded-md px-2.5 py-1.5 flex items-center justify-between gap-2">
+                            <span className="truncate">
+                              <strong className="font-medium text-slate-800">Reason:</strong>{' '}
+                              {check.acknowledgement.reason}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={isSavingAck}
+                              onClick={() => handleUndoAcknowledge(board, check)}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 underline shrink-0"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Undo</span>
+                            </button>
+                          </div>
+                        )}
+
+                        {isAcking && (
+                          <div className="ml-5.5 space-y-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                            <input
+                              type="text"
+                              value={ackReason}
+                              onChange={(e) => setAckReason(e.target.value)}
+                              placeholder="Enter reason for acknowledging this check..."
+                              className="w-full h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  handleConfirmAcknowledge(board, check);
+                                }
+                              }}
+                            />
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAckingKey(null);
+                                  setAckReason('');
+                                }}
+                                className="h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs text-slate-700 hover:bg-slate-100"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isSavingAck || !ackReason.trim()}
+                                onClick={() => handleConfirmAcknowledge(board, check)}
+                                className="h-7 px-2.5 rounded-md bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-50"
+                              >
+                                {isSavingAck ? 'Saving...' : 'Confirm'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Actions row */}
+                        <div className="ml-5.5 flex items-center justify-between gap-2 pt-0.5">
+                          <div className="flex items-center gap-2">
+                            {check.navigation && (
+                              <button
+                                type="button"
+                                onClick={() => onNavigate(board.id, check.navigation!)}
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 hover:text-blue-900 hover:underline"
+                              >
+                                <span>{check.navigation.label}</span>
+                                <ArrowUpRight className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+
+                          {check.status !== 'passed' && !check.acknowledged && !isAcking && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAckingKey(rowKey);
+                                setAckReason('');
+                              }}
+                              className="text-[11px] font-medium text-slate-500 hover:text-slate-900 underline"
+                            >
+                              Acknowledge
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+
+          {orderedBoards.every(
+            (b) => (reportsByBoardId[b.id]?.checks.filter(filterCheck).length || 0) === 0
+          ) && (
+            <div className="py-8 text-center space-y-1">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 mx-auto" />
+              <p className="text-xs font-medium text-slate-700">
+                {filter === 'active'
+                  ? 'All active checks are clear.'
+                  : 'No checks match this filter.'}
+              </p>
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}

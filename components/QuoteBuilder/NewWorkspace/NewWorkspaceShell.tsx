@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Sparkles,
@@ -88,9 +88,14 @@ import BoardToolsView from './BoardToolsView';
 import SelectedElementInspector from './SelectedElementInspector';
 import ReviewExportView from './ReviewExportView';
 import AiAssistantDrawer from './AiAssistantDrawer';
+import ProactiveChecksDrawer from './ProactiveChecksDrawer';
 import SmartCatalogDrawer from './SmartCatalogDrawer';
 import CommercialPriceAdjustments from './CommercialPriceAdjustments';
 import { getWorkspaceBoardTools, type WorkspaceBoardToolId } from '@/lib/board-tools';
+import {
+  evaluateProactiveBoardChecks,
+  type ProactiveBoardCheckReport,
+} from '@/lib/proactive-checks';
 
 type WorkspaceStage = 'setup' | 'estimating' | 'review';
 type EstimatingTab = 'requirements' | 'drawings' | 'bom' | WorkspaceBoardToolId;
@@ -224,12 +229,46 @@ export default function NewWorkspaceShell({
     }
   }, [estimatingTab, availableBoardTools]);
 
-  const allChecks = useMemo(() => {
-    return boards.flatMap((b) => {
-      const m = buildVisualBoardModel(b, allBoardTotals[b.id], effectiveSettings);
-      return m.continuousChecks.map((check) => ({ board: b, check }));
-    });
-  }, [boards, allBoardTotals, effectiveSettings]);
+  // Consolidated proactive deterministic checks across all boards (debounced 150ms on edits, 0 AI tokens)
+  const computeReportsMap = useCallback((): Record<string, ProactiveBoardCheckReport> => {
+    const map: Record<string, ProactiveBoardCheckReport> = {};
+    for (const b of boards) {
+      map[b.id] = evaluateProactiveBoardChecks({
+        board: b,
+        settings: effectiveSettings,
+      });
+    }
+    return map;
+  }, [boards, effectiveSettings]);
+
+  const [proactiveReportsByBoardId, setProactiveReportsByBoardId] = useState<
+    Record<string, ProactiveBoardCheckReport>
+  >(() => computeReportsMap());
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setProactiveReportsByBoardId(computeReportsMap());
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [computeReportsMap]);
+
+  const activeProactiveReport = activeBoard
+    ? proactiveReportsByBoardId[activeBoard.id] || null
+    : null;
+
+  const proactiveTotals = useMemo(() => {
+    let conflicts = 0;
+    let omissions = 0;
+    let activeAttention = 0;
+    for (const b of boards) {
+      const rep = proactiveReportsByBoardId[b.id];
+      if (!rep) continue;
+      conflicts += rep.counts.confirmedConflicts;
+      omissions += rep.counts.possibleOmissions;
+      activeAttention += rep.counts.activeAttention;
+    }
+    return { conflicts, omissions, activeAttention };
+  }, [boards, proactiveReportsByBoardId]);
 
   const selectedItem = useMemo(() => {
     if (!activeBoard || !selectedItemId) return null;
@@ -481,6 +520,21 @@ export default function NewWorkspaceShell({
     }
   };
 
+  const handleProactiveNavigate = (boardId: string, target: EstimatingNavigationTarget) => {
+    setValidationOpen(false);
+    if (boardId !== selectedBoardId) {
+      setSelectedBoardId(boardId);
+    }
+    handleAiNavigateToTarget(target);
+  };
+
+  const handleUpdateBoardDescriptionOptions = async (
+    boardId: string,
+    descriptionOptions: Record<string, unknown>
+  ) => {
+    await updateBoardDetails(boardId, { descriptionOptions });
+  };
+
   const renderBoardSetupStage = () => {
     if (!activeBoard || !visualModel) return null;
     const s = visualModel.spec;
@@ -684,7 +738,11 @@ export default function NewWorkspaceShell({
       }
     }
 
-    if (visualModel) {
+    if (activeProactiveReport) {
+      for (const cat of ESTIMATING_CATEGORIES) {
+        checksByCategory[cat.id] = activeProactiveReport.activeByCategory[cat.id] || 0;
+      }
+    } else if (visualModel) {
       for (const check of visualModel.continuousChecks) {
         const cid = mapCheckToExcelCategory(check);
         checksByCategory[cid] = (checksByCategory[cid] || 0) + 1;
@@ -695,7 +753,7 @@ export default function NewWorkspaceShell({
     const totalSelected = Object.values(selectedByCategory).reduce((s, n) => s + n, 0);
 
     return { selectedByCategory, checksByCategory, stages, totalSelected };
-  }, [activeBoard, visualModel, status]);
+  }, [activeBoard, activeProactiveReport, visualModel, status]);
 
   const handleSetCategoryReview = async (
     categoryId: EstimatingCategoryId,
@@ -1266,7 +1324,9 @@ export default function NewWorkspaceShell({
                   type="button"
                   onClick={() => setValidationOpen(true)}
                   className={`w-full h-8 px-3 rounded-lg border text-xs font-medium flex items-center justify-between transition-colors ${
-                    allChecks.length > 0
+                    proactiveTotals.conflicts > 0
+                      ? 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100/70'
+                      : proactiveTotals.activeAttention > 0
                       ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100/70'
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                   }`}
@@ -1274,13 +1334,21 @@ export default function NewWorkspaceShell({
                   <span className="inline-flex items-center gap-1.5">
                     <AlertCircle
                       className={`w-3.5 h-3.5 ${
-                        allChecks.length > 0 ? 'text-amber-600' : 'text-emerald-600'
+                        proactiveTotals.conflicts > 0
+                          ? 'text-red-600'
+                          : proactiveTotals.activeAttention > 0
+                          ? 'text-amber-600'
+                          : 'text-emerald-600'
                       }`}
                     />
                     <span>Estimating checks</span>
                   </span>
                   <span className="text-[11px] font-semibold tabular-nums">
-                    {allChecks.length > 0 ? `${allChecks.length} to review` : 'Clear'}
+                    {proactiveTotals.conflicts > 0
+                      ? `${proactiveTotals.conflicts} conflict${proactiveTotals.conflicts === 1 ? '' : 's'}`
+                      : proactiveTotals.activeAttention > 0
+                      ? `${proactiveTotals.activeAttention} to review`
+                      : 'Clear'}
                   </span>
                 </button>
 
@@ -1507,73 +1575,17 @@ export default function NewWorkspaceShell({
         </div>
       )}
 
-      {/* CONTINUOUS VALIDATION DRAWER (Contextual Actions — No Vague "Fix" Buttons) */}
-      {validationOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div className="fixed inset-0 bg-slate-900/30" onClick={() => setValidationOpen(false)} />
-          <aside className="relative w-[440px] max-w-[95vw] bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col z-10">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900">Estimate Checks</h3>
-                <p className="text-xs text-slate-500">Deterministic rules across all boards</p>
-              </div>
-              <button
-                onClick={() => setValidationOpen(false)}
-                className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-5 divide-y divide-slate-100">
-              {allChecks.length === 0 ? (
-                <p className="text-xs text-emerald-700 font-medium py-4">
-                  All checks are clear.
-                </p>
-              ) : (
-                allChecks.map(({ board, check }, idx) => (
-                  <div
-                    key={`${board.id}-${check.code}-${idx}`}
-                    className="py-3 flex items-start justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-                        <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                        <span>
-                          {board.name}: {check.title}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 mt-1">{check.detail}</p>
-                    </div>
-                    <button
-                      onClick={() => {
-                        setSelectedBoardId(board.id);
-                        setValidationOpen(false);
-                        if (check.code === 'SHIPPING_SPLIT_WIDTH' || check.code === 'MISSING_BOARD_CONFIG') {
-                          setPreselectionMode('edit');
-                          setPreselectionOpen(true);
-                        } else if (check.code === 'LOW_MARGIN_ALERT') {
-                          setSettingsOpen(true);
-                        } else {
-                          setStage('estimating');
-                          setEstimatingTab('requirements');
-                          setActiveRequirementId(mapCheckToExcelCategory(check));
-                        }
-                      }}
-                      className="h-7 px-2.5 rounded-md border border-slate-300 text-xs font-medium text-slate-800 hover:bg-slate-50 shrink-0"
-                    >
-                      {check.code === 'SHIPPING_SPLIT_WIDTH'
-                        ? 'Edit Shipping'
-                        : check.code === 'LOW_MARGIN_ALERT'
-                        ? 'Check Margin'
-                        : 'Open Section'}
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </aside>
-        </div>
-      )}
+      {/* PROACTIVE ESTIMATING CHECKS DRAWER (Consolidated Deterministic + Cached On-Demand AI Review) */}
+      <ProactiveChecksDrawer
+        isOpen={validationOpen}
+        quoteId={quoteId}
+        boards={boards}
+        activeBoard={activeBoard}
+        reportsByBoardId={proactiveReportsByBoardId}
+        onClose={() => setValidationOpen(false)}
+        onNavigate={handleProactiveNavigate}
+        onUpdateBoardDescriptionOptions={handleUpdateBoardDescriptionOptions}
+      />
 
       {/* QUOTE DETAILS DRAWER */}
       {quoteDetailsOpen && (
