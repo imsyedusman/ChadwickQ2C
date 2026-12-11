@@ -62,6 +62,7 @@ import type { WorkspaceMode } from '@/lib/workspace-preference';
 import type {
   AiMissingItemSuggestion,
   AiPreselectionPatch,
+  EstimatingNavigationTarget,
   GroundedCatalogSuggestion,
 } from '@/lib/ai-assistant';
 import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
@@ -453,6 +454,31 @@ export default function NewWorkspaceShell({
   const handleAiSuggestionBrowse = (suggestion: AiMissingItemSuggestion) => {
     setAiOpen(false);
     handleOpenCatalog(suggestion.suggestedCategory, undefined, undefined, suggestion.title);
+  };
+
+  const handleAiNavigateToTarget = (target: EstimatingNavigationTarget) => {
+    setAiOpen(false);
+    if (target.stage === 'setup') {
+      setStage('setup');
+      return;
+    }
+    if (target.stage === 'review') {
+      setStage('review');
+      return;
+    }
+    setStage('estimating');
+    if (target.boardTool) {
+      setEstimatingTab(target.boardTool);
+    } else {
+      setEstimatingTab('requirements');
+    }
+    if (target.categoryId) {
+      setActiveRequirementId(target.categoryId);
+    }
+    if (target.itemId) {
+      setFocusedEstimatingItemId(target.itemId);
+      setSelectedItemId(target.itemId);
+    }
   };
 
   const renderBoardSetupStage = () => {
@@ -1770,6 +1796,7 @@ export default function NewWorkspaceShell({
         onOpenCatalogForSuggestion={handleAiSuggestionBrowse}
         onApplyPreselectionPatch={handleApplyPreselectionPatch}
         onAddGroundedCatalogItem={handleAddGroundedCatalogItem}
+        onNavigateToTarget={handleAiNavigateToTarget}
       />
     </div>
   );

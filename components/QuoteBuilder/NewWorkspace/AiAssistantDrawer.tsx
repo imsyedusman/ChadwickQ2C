@@ -5,6 +5,8 @@ import {
   Sparkles,
   CheckCircle2,
   AlertTriangle,
+  HelpCircle,
+  ArrowUpRight,
   Search,
   Paperclip,
   Plus,
@@ -21,6 +23,7 @@ import type {
   AiAssistIntent,
   AiMissingItemSuggestion,
   AiPreselectionPatch,
+  EstimatingNavigationTarget,
   GroundedCatalogSuggestion,
 } from '@/lib/ai-assistant';
 import {
@@ -94,6 +97,7 @@ interface AiAssistantDrawerProps {
   onOpenCatalogForSuggestion: (suggestion: AiMissingItemSuggestion) => void;
   onApplyPreselectionPatch: (patch: AiPreselectionPatch) => Promise<void>;
   onAddGroundedCatalogItem: (item: GroundedCatalogSuggestion) => Promise<void>;
+  onNavigateToTarget?: (target: EstimatingNavigationTarget) => void;
 }
 
 const WELCOME_TURN: ChatTurn = {
@@ -135,6 +139,7 @@ export default function AiAssistantDrawer({
   onOpenCatalogForSuggestion,
   onApplyPreselectionPatch,
   onAddGroundedCatalogItem,
+  onNavigateToTarget,
 }: AiAssistantDrawerProps) {
   const [input, setInput] = useState('');
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
@@ -828,6 +833,126 @@ export default function AiAssistantDrawer({
                 <div className="space-y-3">
                   <p className="font-medium text-slate-900 leading-relaxed">{m.data.summary}</p>
 
+                  {/* Verified Deterministic Cost Summary */}
+                  {m.data.costSummary && m.data.costSummary.sellPriceRounded > 0 && (
+                    <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-slate-700">
+                          Authoritative Board Pricing
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] font-medium px-1.5 py-0 border-slate-200 bg-white text-slate-600"
+                        >
+                          Deterministic
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] tabular-nums">
+                        <div className="flex items-center justify-between text-slate-600">
+                          <span>Sell (ex-GST)</span>
+                          <span className="font-semibold text-slate-900">
+                            {formatCurrency(m.data.costSummary.sellPriceRounded)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-600">
+                          <span>Material</span>
+                          <span className="font-medium text-slate-800">
+                            {formatCurrency(m.data.costSummary.materialCost)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-600">
+                          <span>Labour</span>
+                          <span className="font-medium text-slate-800">
+                            {m.data.costSummary.labourHours.toFixed(1)}h ·{' '}
+                            {formatCurrency(m.data.costSummary.labourCost)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-600">
+                          <span>Eff. Margin</span>
+                          <span className="font-medium text-slate-800">
+                            {(m.data.costSummary.effectiveMarginPct * 100).toFixed(1)}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Structured Findings: Confirmed, Possible Omissions, Insufficient Information */}
+                  {Array.isArray(m.data.findings) && m.data.findings.length > 0 && (
+                    <div className="space-y-1.5">
+                      {m.data.findings.map((finding, idx) => {
+                        const isConfirmed = finding.status === 'confirmed';
+                        const isOmission = finding.status === 'possible_omission';
+                        const statusLabel = isConfirmed
+                          ? 'Confirmed'
+                          : isOmission
+                          ? 'Possible Omission'
+                          : 'Insufficient Info';
+                        const statusClass = isConfirmed
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : isOmission
+                          ? 'border-amber-200 bg-amber-50 text-amber-800'
+                          : 'border-slate-300 bg-slate-100 text-slate-700';
+                        const basisLabel =
+                          finding.basis === 'q2c_rule'
+                            ? 'Q2C Rule'
+                            : finding.basis === 'pricing_calc'
+                            ? 'Pricing Calc'
+                            : finding.basis === 'catalog_record'
+                            ? 'Catalogue'
+                            : 'Board Data';
+                        return (
+                          <div
+                            key={`${finding.title}-${idx}`}
+                            className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-1.5"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 min-w-0">
+                                {isConfirmed ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                ) : isOmission ? (
+                                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                                ) : (
+                                  <HelpCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                                )}
+                                <span className="leading-snug">{finding.title}</span>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <Badge
+                                  variant="outline"
+                                  className={`text-[10px] font-medium px-1.5 py-0 ${statusClass}`}
+                                >
+                                  {statusLabel}
+                                </Badge>
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] font-normal px-1.5 py-0 border-slate-200 bg-slate-50 text-slate-600"
+                                >
+                                  {basisLabel}
+                                </Badge>
+                              </div>
+                            </div>
+                            <p className="text-xs text-slate-600 leading-relaxed">
+                              {finding.detail}
+                            </p>
+                            {finding.navigation && onNavigateToTarget && (
+                              <div className="pt-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => onNavigateToTarget(finding.navigation!)}
+                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 hover:text-blue-900 hover:underline"
+                                >
+                                  <span>{finding.navigation.label}</span>
+                                  <ArrowUpRight className="w-3 h-3" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   {/* AI Suggestion: Preselection Autofill */}
                   {m.data.preselectionPatch && !m.dismissedPatch && (
                     <ToolConfirmation
@@ -923,8 +1048,8 @@ export default function AiAssistantDrawer({
                     </div>
                   )}
 
-                  {/* Deterministic Explanations & Engineering Notes */}
-                  {m.data.explanations.length > 0 && (
+                  {/* Deterministic Explanations & Engineering Notes (shown when structured findings absent) */}
+                  {(!m.data.findings || m.data.findings.length === 0) && m.data.explanations.length > 0 && (
                     <div className="space-y-1.5">
                       {m.data.explanations.map((exp, idx) => (
                         <div
@@ -975,16 +1100,36 @@ export default function AiAssistantDrawer({
                             </div>
                             <p className="text-xs text-slate-600 mt-0.5">{sug.reason}</p>
                           </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => onOpenCatalogForSuggestion(sug)}
-                            className="h-7 px-2.5 text-xs border-slate-300 text-slate-800 hover:bg-slate-50 shrink-0"
-                          >
-                            <Search className="w-3 h-3 mr-1" />
-                            Browse
-                          </Button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {sug.targetCategoryId && onNavigateToTarget && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() =>
+                                  onNavigateToTarget({
+                                    stage: 'estimating',
+                                    categoryId: sug.targetCategoryId,
+                                    label: `Open ${sug.targetCategoryId?.replace(/_/g, ' ')}`,
+                                  })
+                                }
+                                className="h-7 px-2 text-xs text-blue-700 hover:text-blue-900 hover:bg-blue-50"
+                              >
+                                <ArrowUpRight className="w-3 h-3 mr-0.5" />
+                                Section
+                              </Button>
+                            )}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onOpenCatalogForSuggestion(sug)}
+                              className="h-7 px-2.5 text-xs border-slate-300 text-slate-800 hover:bg-slate-50 shrink-0"
+                            >
+                              <Search className="w-3 h-3 mr-1" />
+                              Browse
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1046,11 +1191,21 @@ export default function AiAssistantDrawer({
           <Suggestions>
             <Suggestion
               disabled={isBusy || !board}
-              suggestion="Check missing items"
+              suggestion="Review compatibility & omissions"
               onClick={() =>
                 sendPrompt(
-                  `Check ${board?.name} for missing items or unaddressed requirements`,
-                  'missing_items'
+                  `Review ${board?.name} configuration, compatibility and possible omissions`,
+                  'compatibility'
+                )
+              }
+            />
+            <Suggestion
+              disabled={isBusy || !board}
+              suggestion="Break down board cost"
+              onClick={() =>
+                sendPrompt(
+                  `Break down the cost, uplift, labour and margin on ${board?.name}`,
+                  'cost_breakdown'
                 )
               }
             />
@@ -1059,18 +1214,8 @@ export default function AiAssistantDrawer({
               suggestion="Explain auto rules"
               onClick={() =>
                 sendPrompt(
-                  `Explain the automatic items and pricing rules on ${board?.name}`,
+                  `Explain the automatic items and dependencies on ${board?.name}`,
                   'explain'
-                )
-              }
-            />
-            <Suggestion
-              disabled={isBusy || !board}
-              suggestion="Extract Outdoor 800A spec"
-              onClick={() =>
-                sendPrompt(
-                  'Outdoor Custom 800A 36kA IP56 Form 3b MSB with CT metering, SPD, and PM5340 power meter',
-                  'extract_spec'
                 )
               }
             />

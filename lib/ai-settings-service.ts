@@ -126,7 +126,7 @@ export function estimateOpenAiCostUsd(
 }
 
 const COMPLEX_PROMPT_PATTERN =
-  /\b(SLD|single\s*line|schedule|extract|coordination|fault\s*level|discrimination|selectivity|compare|missing|audit|verify|compliance|AS\/NZS|busbar\s*sizing|thermal|segregation)\b/i;
+  /\b(SLD|single\s*line|schedule|extract|coordination|fault\s*level|discrimination|selectivity|compare|missing|audit|verify|compliance|certif|AS\/NZS|busbar\s*sizing|thermal|segregation|compatib|incompatib|arc[\s-]*flash)\b/i;
 
 export function selectModelForTask(params: {
   intent: string;
@@ -140,6 +140,7 @@ export function selectModelForTask(params: {
     intent === 'missing_items' ||
     intent === 'extract_spec' ||
     intent === 'sld_extraction' ||
+    intent === 'compatibility' ||
     prompt.trim().length > 400 ||
     COMPLEX_PROMPT_PATTERN.test(prompt);
 

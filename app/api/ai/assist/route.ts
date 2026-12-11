@@ -7,6 +7,7 @@ import {
   runBoardAiAssist,
   type AiAssistIntent,
   type GroundedCatalogSuggestion,
+  type QuoteCommercialContext,
 } from '@/lib/ai-assistant';
 import {
   appendAiConversationMessage,
@@ -26,6 +27,8 @@ const VALID_INTENTS = new Set<AiAssistIntent>([
   'explain',
   'missing_items',
   'extract_spec',
+  'compatibility',
+  'cost_breakdown',
   'general',
 ]);
 
@@ -85,16 +88,59 @@ export async function POST(request: Request) {
   }
 
   try {
-    // Always fetch fresh board state from PostgreSQL on each turn to prevent stale suggestions
-    const dbBoard = await prisma.board.findFirst({
-      where: { id: boardId, quoteId },
-      include: { items: { orderBy: { order: 'asc' } } },
-    });
+    // Always fetch fresh authorised quote, commercial settings, and board state from PostgreSQL on each turn
+    const [dbQuote, globalSettings, dbBoard] = await Promise.all([
+      prisma.quote.findUnique({
+        where: { id: quoteId },
+        select: {
+          id: true,
+          quoteNumber: true,
+          projectRef: true,
+          clientCompany: true,
+          status: true,
+          overrideLabourRate: true,
+          overrideConsumablesPct: true,
+          overrideOverheadPct: true,
+          overrideEngineeringPct: true,
+          overrideTargetMarginPct: true,
+          overrideGstPct: true,
+          overrideRoundingIncrement: true,
+          overrideCopperPricePerKg: true,
+          boards: { select: { id: true, isOptional: true } },
+        },
+      }),
+      prisma.settings.findUnique({ where: { id: 'global' } }),
+      prisma.board.findFirst({
+        where: { id: boardId, quoteId },
+        include: { items: { orderBy: { order: 'asc' } } },
+      }),
+    ]);
 
-    if (!dbBoard) {
+    if (!dbBoard || !dbQuote) {
       releaseInFlightAiRequest(inFlightKey);
       return NextResponse.json({ error: 'Board not found' }, { status: 404 });
     }
+
+    const quoteContext: QuoteCommercialContext = {
+      quoteId: dbQuote.id,
+      quoteNumber: dbQuote.quoteNumber,
+      projectRef: dbQuote.projectRef,
+      clientCompany: dbQuote.clientCompany,
+      status: dbQuote.status,
+      boardCount: dbQuote.boards.length,
+      optionalBoardCount: dbQuote.boards.filter((b) => b.isOptional).length,
+      settings: {
+        labourRate: dbQuote.overrideLabourRate ?? globalSettings?.labourRate ?? 100,
+        consumablesPct: dbQuote.overrideConsumablesPct ?? globalSettings?.consumablesPct ?? 0.03,
+        overheadPct: dbQuote.overrideOverheadPct ?? globalSettings?.overheadPct ?? 0.2,
+        engineeringPct: dbQuote.overrideEngineeringPct ?? globalSettings?.engineeringPct ?? 0.2,
+        targetMarginPct: dbQuote.overrideTargetMarginPct ?? globalSettings?.targetMarginPct ?? 0.18,
+        gstPct: dbQuote.overrideGstPct ?? globalSettings?.gstPct ?? 0.1,
+        roundingIncrement: dbQuote.overrideRoundingIncrement ?? globalSettings?.roundingIncrement ?? 100,
+        minMarginAlertPct: globalSettings?.minMarginAlertPct ?? 0.05,
+        copperPricePerKg: dbQuote.overrideCopperPricePerKg ?? globalSettings?.copperPricePerKg ?? 18,
+      },
+    };
 
     const board: Board = {
       id: dbBoard.id,
@@ -198,6 +244,7 @@ export async function POST(request: Request) {
       try {
         const result = await runBoardAiAssist({
           board,
+          quoteContext,
           prompt: cleanPrompt,
           intent: cleanIntent,
           userId,
@@ -245,6 +292,7 @@ export async function POST(request: Request) {
         try {
           const result = await runBoardAiAssist({
             board,
+            quoteContext,
             prompt: cleanPrompt,
             intent: cleanIntent,
             userId,

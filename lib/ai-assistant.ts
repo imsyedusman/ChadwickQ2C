@@ -1,6 +1,16 @@
 import { evaluateGuidedBoardState } from './guided-estimator';
 import { getSystemItemExplanation } from './system-explanations';
 import {
+  buildBoardEngineeringContext,
+  type AiEngineeringFinding,
+  type BoardCostSummary,
+  type EngineeringFindingBasis,
+  type EngineeringFindingStatus,
+  type EstimatingNavigationTarget,
+  type QuoteCommercialContext,
+} from './ai-engineering-context';
+import type { EstimatingCategoryId } from './estimating-sheet-model';
+import {
   checkUserAiQuota,
   estimateOpenAiCostUsd,
   getAiConfig,
@@ -23,7 +33,22 @@ if (typeof window !== 'undefined') {
   throw new Error('lib/ai-assistant.ts is server-only and cannot be imported in client components.');
 }
 
-export type AiAssistIntent = 'explain' | 'missing_items' | 'extract_spec' | 'general';
+export type AiAssistIntent =
+  | 'explain'
+  | 'missing_items'
+  | 'extract_spec'
+  | 'compatibility'
+  | 'cost_breakdown'
+  | 'general';
+
+export type {
+  AiEngineeringFinding,
+  BoardCostSummary,
+  EngineeringFindingBasis,
+  EngineeringFindingStatus,
+  EstimatingNavigationTarget,
+  QuoteCommercialContext,
+};
 
 export interface AiExplanationItem {
   title: string;
@@ -35,6 +60,7 @@ export interface AiMissingItemSuggestion {
   title: string;
   reason: string;
   suggestedCategory: 'Basics' | 'Switchboard' | 'Busbar';
+  targetCategoryId?: EstimatingCategoryId;
   searchTerm: string;
   requiresConfirmation: boolean;
 }
@@ -83,6 +109,8 @@ export interface AiAssistResponse {
   configured: boolean;
   model: string;
   summary: string;
+  findings?: AiEngineeringFinding[];
+  costSummary?: BoardCostSummary | null;
   explanations: AiExplanationItem[];
   missingItems: AiMissingItemSuggestion[];
   preselectionPatch: AiPreselectionPatch | null;
@@ -92,15 +120,68 @@ export interface AiAssistResponse {
   telemetry?: AiResponseTelemetry;
 }
 
+const VALID_ESTIMATING_CATEGORIES = new Set<EstimatingCategoryId>([
+  'basics',
+  'circuit_breakers',
+  'special_circuit_breakers',
+  'miscellaneous',
+  'switches',
+  'busbars',
+]);
+
 const RESPONSE_JSON_SCHEMA = {
   name: 'q2c_estimating_assist',
   strict: true,
   schema: {
     type: 'object',
     additionalProperties: false,
-    required: ['summary', 'explanations', 'missingItems', 'preselectionPatch', 'catalogSearchTerms', 'disclaimer'],
+    required: [
+      'summary',
+      'findings',
+      'explanations',
+      'missingItems',
+      'preselectionPatch',
+      'catalogSearchTerms',
+      'disclaimer',
+    ],
     properties: {
       summary: { type: 'string' },
+      findings: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['status', 'title', 'detail', 'basis', 'targetStage', 'targetCategoryId'],
+          properties: {
+            status: {
+              type: 'string',
+              enum: ['confirmed', 'possible_omission', 'insufficient_information'],
+            },
+            title: { type: 'string' },
+            detail: { type: 'string' },
+            basis: {
+              type: 'string',
+              enum: ['board_data', 'q2c_rule', 'catalog_record', 'pricing_calc'],
+            },
+            targetStage: {
+              type: ['string', 'null'],
+              enum: ['setup', 'estimating', 'review', null],
+            },
+            targetCategoryId: {
+              type: ['string', 'null'],
+              enum: [
+                'basics',
+                'circuit_breakers',
+                'special_circuit_breakers',
+                'miscellaneous',
+                'switches',
+                'busbars',
+                null,
+              ],
+            },
+          },
+        },
+      },
       explanations: {
         type: 'array',
         items: {
@@ -119,11 +200,30 @@ const RESPONSE_JSON_SCHEMA = {
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['title', 'reason', 'suggestedCategory', 'searchTerm', 'requiresConfirmation'],
+          required: [
+            'title',
+            'reason',
+            'suggestedCategory',
+            'targetCategoryId',
+            'searchTerm',
+            'requiresConfirmation',
+          ],
           properties: {
             title: { type: 'string' },
             reason: { type: 'string' },
             suggestedCategory: { type: 'string', enum: ['Basics', 'Switchboard', 'Busbar'] },
+            targetCategoryId: {
+              type: ['string', 'null'],
+              enum: [
+                'basics',
+                'circuit_breakers',
+                'special_circuit_breakers',
+                'miscellaneous',
+                'switches',
+                'busbars',
+                null,
+              ],
+            },
             searchTerm: { type: 'string' },
             requiresConfirmation: { type: 'boolean' },
           },
@@ -209,30 +309,24 @@ export function buildDeterministicFallback(
   board: Board,
   prompt: string,
   intent: AiAssistIntent,
-  config?: AiFeatureConfig
+  config?: AiFeatureConfig,
+  quoteContext?: QuoteCommercialContext | null
 ): AiAssistResponse {
-  const evaluation = evaluateGuidedBoardState(board, { copperPricePerKg: 18 });
-  const boardCfg =
-    typeof board.config === 'string'
-      ? (() => {
-          try {
-            return JSON.parse(board.config);
-          } catch {
-            return {};
-          }
-        })()
-      : board.config || {};
+  const engCtx = buildBoardEngineeringContext({ board, quoteContext, prompt });
+  const evaluation = evaluateGuidedBoardState(board, {
+    copperPricePerKg: quoteContext?.settings.copperPricePerKg ?? 18,
+  });
 
   const explanations: AiExplanationItem[] = [];
   const missingItems: AiMissingItemSuggestion[] = [];
 
-  if (boardCfg.enclosureType === 'Custom') {
+  if (engCtx.enclosureType === 'Custom') {
     explanations.push({
       title: 'Custom Sheetmetal Uplift (4.5%)',
       detail: 'Q2C applies a deterministic 4.5% sheetmetal uplift to 1B custom enclosure items. Cubic enclosures use 0% uplift.',
       basis: 'q2c_rule',
     });
-  } else if (boardCfg.enclosureType === 'Cubic') {
+  } else if (engCtx.enclosureType === 'Cubic') {
     explanations.push({
       title: 'Cubic Modular Pricing (0% Uplift)',
       detail: 'Cubic enclosures do not receive the 4.5% custom sheetmetal uplift.',
@@ -261,6 +355,14 @@ export function buildDeterministicFallback(
     });
   }
 
+  const guidedToEstCat: Record<string, EstimatingCategoryId> = {
+    basics: 'basics',
+    switchgear: 'circuit_breakers',
+    busbars: 'busbars',
+    metering: 'miscellaneous',
+    other: 'basics',
+  };
+
   for (const rec of evaluation.recommendations) {
     const catMap: Record<string, 'Basics' | 'Switchboard' | 'Busbar'> = {
       basics: 'Basics',
@@ -273,6 +375,7 @@ export function buildDeterministicFallback(
       title: rec.title,
       reason: rec.detail,
       suggestedCategory: catMap[rec.targetCategoryId] || 'Switchboard',
+      targetCategoryId: guidedToEstCat[rec.targetCategoryId] || 'circuit_breakers',
       searchTerm:
         rec.targetCategoryId === 'metering'
           ? 'Meter'
@@ -286,20 +389,28 @@ export function buildDeterministicFallback(
   const preselectionPatch =
     intent === 'extract_spec' ? parseSpecPatchDeterministically(prompt) : null;
 
+  const confirmedCount = engCtx.findings.filter((f) => f.status === 'confirmed').length;
+  const omissionCount = engCtx.findings.filter((f) => f.status === 'possible_omission').length;
+  const insuffCount = engCtx.findings.filter((f) => f.status === 'insufficient_information').length;
+
   const summary =
     intent === 'extract_spec'
       ? preselectionPatch
         ? `Extracted ${Object.keys(preselectionPatch).length} specification field(s) for ${board.name}. Confirm before applying to preselection.`
         : `No standard ratings or enclosure specs detected. Include values like "800A", "36kA", "IP56", "Form 3b", "Outdoor", or "CT metering".`
-      : intent === 'missing_items'
-      ? `Deterministic Q2C check for ${board.name} found ${missingItems.length} item suggestion(s) and ${evaluation.reviewFlags.length} review flag(s).`
-      : `Deterministic Q2C analysis for ${board.name} (${board.items.length} items).`;
+      : intent === 'cost_breakdown'
+      ? `Deterministic cost breakdown for ${board.name}: Sell ex-GST $${engCtx.costBreakdown.summary.sellPriceRounded.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Material $${engCtx.costBreakdown.summary.materialCost.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}, Labour ${engCtx.costBreakdown.summary.labourHours.toFixed(1)}h, Effective margin ${(engCtx.costBreakdown.summary.effectiveMarginPct * 100).toFixed(1)}%).`
+      : intent === 'missing_items' || intent === 'compatibility'
+      ? `Deterministic Q2C check for ${board.name}: ${confirmedCount} confirmed finding(s), ${omissionCount} possible omission(s), ${insuffCount} insufficient-information note(s).`
+      : `Deterministic Q2C analysis for ${board.name} (${board.items.length} items): ${confirmedCount} confirmed, ${omissionCount} possible omission(s), ${insuffCount} info gap(s).`;
 
   return {
     mode: 'deterministic_fallback',
     configured: isOpenAiKeyConfigured(),
     model: config?.model || 'deterministic',
     summary,
+    findings: engCtx.findings,
+    costSummary: engCtx.costBreakdown.summary,
     explanations,
     missingItems,
     preselectionPatch,
@@ -312,20 +423,98 @@ export function buildDeterministicFallback(
         note: 'Custom 1B enclosures carry 4.5% uplift; Cubic carries 0%.',
       },
       {
-        referenceCode: 'AS/NZS 61439',
-        title: 'AS/NZS 61439 Low-Voltage Switchgear Assemblies (Licensed Reference)',
-        category: 'australian_standard',
-        note: 'Reference only; AI does not verify compliance.',
+        referenceCode: 'Q2C-PRICING',
+        title: 'Q2C Deterministic Pricing & Margin Engine',
+        category: 'chadwick_rule',
+        note: 'All totals, copper busbar rates, uplifts and adjustments are computed deterministically.',
       },
     ],
     disclaimer: isOpenAiKeyConfigured()
-      ? 'Deterministic Q2C review used. AI never verifies compliance; confirm all items against project specs.'
-      : 'OPENAI_API_KEY is not configured in server environment variables; showing deterministic Q2C rules and parsing only.',
+      ? 'Deterministic Q2C review used. Advisory only; does not certify engineering compliance. Confirm all changes before applying.'
+      : 'OPENAI_API_KEY is not configured in server environment variables; showing deterministic Q2C rules and calculations only.',
   };
+}
+
+function normalizeAiFindings(
+  rawFindings: unknown,
+  deterministicFindings: AiEngineeringFinding[]
+): AiEngineeringFinding[] {
+  const out: AiEngineeringFinding[] = [];
+  const seenTitles = new Set<string>();
+
+  // Always preserve critical deterministic guard findings (unsupported compliance, config discrepancies, enclosure conflicts)
+  for (const df of deterministicFindings) {
+    const isCriticalGuard =
+      /not supported|discrepancy|incompatible|historical quotation/i.test(df.title);
+    if (isCriticalGuard) {
+      out.push(df);
+      seenTitles.add(df.title.toLowerCase());
+    }
+  }
+
+  if (Array.isArray(rawFindings)) {
+    for (const item of rawFindings) {
+      if (!item || typeof item !== 'object') continue;
+      const rec = item as Record<string, unknown>;
+      const title = typeof rec.title === 'string' ? rec.title.trim() : '';
+      const detail = typeof rec.detail === 'string' ? rec.detail.trim() : '';
+      if (!title || !detail) continue;
+      if (seenTitles.has(title.toLowerCase())) continue;
+
+      const status: EngineeringFindingStatus =
+        rec.status === 'confirmed' ||
+        rec.status === 'possible_omission' ||
+        rec.status === 'insufficient_information'
+          ? rec.status
+          : 'insufficient_information';
+
+      const basis: EngineeringFindingBasis =
+        rec.basis === 'board_data' ||
+        rec.basis === 'q2c_rule' ||
+        rec.basis === 'catalog_record' ||
+        rec.basis === 'pricing_calc'
+          ? rec.basis
+          : 'board_data';
+
+      const targetStage =
+        rec.targetStage === 'setup' ||
+        rec.targetStage === 'estimating' ||
+        rec.targetStage === 'review'
+          ? rec.targetStage
+          : null;
+
+      const targetCategoryId =
+        typeof rec.targetCategoryId === 'string' &&
+        VALID_ESTIMATING_CATEGORIES.has(rec.targetCategoryId as EstimatingCategoryId)
+          ? (rec.targetCategoryId as EstimatingCategoryId)
+          : undefined;
+
+      const navigation: EstimatingNavigationTarget | null = targetStage
+        ? {
+            stage: targetStage,
+            categoryId: targetStage === 'estimating' ? targetCategoryId : undefined,
+            label:
+              targetStage === 'setup'
+                ? 'Open Board Setup'
+                : targetStage === 'review'
+                ? 'Open Review & Export'
+                : targetCategoryId
+                ? `Open ${targetCategoryId.replace(/_/g, ' ')}`
+                : 'Open Estimating Sheet',
+          }
+        : null;
+
+      seenTitles.add(title.toLowerCase());
+      out.push({ status, title, detail, basis, navigation });
+    }
+  }
+
+  return out.length > 0 ? out : deterministicFindings;
 }
 
 export async function runBoardAiAssist(params: {
   board: Board;
+  quoteContext?: QuoteCommercialContext | null;
   prompt: string;
   intent: AiAssistIntent;
   userId?: string | null;
@@ -346,7 +535,19 @@ export async function runBoardAiAssist(params: {
     config: aiConfig,
   });
 
-  const fallback = buildDeterministicFallback(params.board, params.prompt, params.intent, aiConfig);
+  const engCtx = buildBoardEngineeringContext({
+    board: params.board,
+    quoteContext: params.quoteContext,
+    prompt: params.prompt,
+  });
+
+  const fallback = buildDeterministicFallback(
+    params.board,
+    params.prompt,
+    params.intent,
+    aiConfig,
+    params.quoteContext
+  );
   fallback.model = selectedModel;
   fallback.citations = kbEntries.slice(0, 4).map((k) => ({
     referenceCode: k.referenceCode,
@@ -466,12 +667,15 @@ export async function runBoardAiAssist(params: {
       : params.board.config || {};
 
   const developerPrompt = [
-    'You are the Chadwick Q2C Estimating Assistant for electrical switchboards.',
+    'You are the Chadwick Q2C Contextual Estimating & Engineering Assistant for electrical switchboards.',
     'STRICT RULES:',
-    '1. NEVER invent product part numbers, SKUs, prices, electrical connections, dimensions, or AS/NZS compliance claims.',
-    '2. Ground every explanation strictly in the live board snapshot and deterministic Q2C findings provided in the latest turn.',
-    '3. For extract_spec intent, populate preselectionPatch ONLY with values explicitly stated in the user specification/SLD text, and put generic device keywords in catalogSearchTerms so the server can match real Chadwick catalogue items.',
-    '4. Always require explicit user confirmation before any change is applied. Use concise Australian English.',
+    '1. NEVER invent engineering requirements, product part numbers, SKUs, specifications, prices, dimensions, or Australian Standards (AS/NZS) clause references.',
+    '2. NEVER claim engineering compliance, certification, or standards verification. If asked to certify compliance or perform unsupported calculations (arc-flash, thermal rise, discrimination, cable sizing), state clearly under insufficient_information that a qualified engineer must verify it.',
+    '3. Clearly distinguish findings into status="confirmed" (directly proven by board data, Q2C rules, or deterministic pricing), status="possible_omission" (potentially missing items or checks to review), and status="insufficient_information" (missing board setup fields, historical quotation without preselection, or unsupported engineering questions).',
+    '4. Ground every cost figure strictly in deterministicCostBreakdown — never recalculate or fabricate prices.',
+    '5. Populate targetStage and targetCategoryId on findings and missingItems so estimators can jump straight to the relevant section.',
+    '6. Put device search terms in catalogSearchTerms so the server retrieves verified Chadwick catalogue records.',
+    '7. Always require explicit estimator confirmation before applying any quotation change. Use concise Australian English.',
   ].join('\n');
 
   const boundedHistory = boundConversationHistory(
@@ -488,10 +692,24 @@ export async function runBoardAiAssist(params: {
       content: JSON.stringify({
         intent: params.intent,
         userInput: params.prompt,
+        liveQuoteContext: params.quoteContext
+          ? {
+              quoteNumber: params.quoteContext.quoteNumber,
+              projectRef: params.quoteContext.projectRef,
+              clientCompany: params.quoteContext.clientCompany,
+              status: params.quoteContext.status,
+              boardCount: params.quoteContext.boardCount,
+              optionalBoardCount: params.quoteContext.optionalBoardCount,
+              commercialSettings: params.quoteContext.settings,
+            }
+          : null,
         liveBoardSnapshot: {
           name: params.board.name,
           type: params.board.type,
+          isOptional: Boolean(params.board.isOptional),
+          isHistoricalQuotation: engCtx.isHistoricalQuotation,
           config: boardCfg,
+          dependencies: engCtx.dependencies,
           itemCount: params.board.items.length,
           items: params.board.items.slice(0, 60).map((it) => ({
             name: it.name,
@@ -499,13 +717,24 @@ export async function runBoardAiAssist(params: {
             category: it.category,
             subcategory: it.subcategory,
             quantity: Number(it.quantity),
+            unitPrice: Number(it.unitPrice),
+            labourHours: Number(it.labourHours),
             isSystemManaged: Boolean(it.isSystemManaged),
+            systemRuleType: it.systemRuleType || null,
           })),
         },
-        deterministicFindings: {
-          explanations: fallback.explanations,
-          missingItems: fallback.missingItems,
+        deterministicCostBreakdown: {
+          summary: engCtx.costBreakdown.summary,
+          compositionGroups: engCtx.costBreakdown.compositionGroups,
+          topCostDrivers: engCtx.costBreakdown.topCostDrivers,
         },
+        deterministicFindings: engCtx.findings.map((f) => ({
+          status: f.status,
+          title: f.title,
+          detail: f.detail,
+          basis: f.basis,
+          navigation: f.navigation ? { stage: f.navigation.stage, categoryId: f.navigation.categoryId } : null,
+        })),
       }),
     },
   ];
@@ -582,15 +811,27 @@ export async function runBoardAiAssist(params: {
       status: 'completed',
     });
 
+    const normalizedFindings = normalizeAiFindings(parsed.findings, engCtx.findings);
+
     return {
       mode: 'openai',
       configured: true,
       model: selectedModel,
       summary: String(parsed.summary || fallback.summary),
+      findings: normalizedFindings,
+      costSummary: engCtx.costBreakdown.summary,
       explanations: Array.isArray(parsed.explanations) ? parsed.explanations : fallback.explanations,
       missingItems: Array.isArray(parsed.missingItems)
-        ? parsed.missingItems.map((m: AiMissingItemSuggestion) => ({
-            ...m,
+        ? parsed.missingItems.map((m: AiMissingItemSuggestion & { targetCategoryId?: string | null }) => ({
+            title: m.title,
+            reason: m.reason,
+            suggestedCategory: m.suggestedCategory,
+            targetCategoryId:
+              m.targetCategoryId &&
+              VALID_ESTIMATING_CATEGORIES.has(m.targetCategoryId as EstimatingCategoryId)
+                ? (m.targetCategoryId as EstimatingCategoryId)
+                : undefined,
+            searchTerm: m.searchTerm,
             requiresConfirmation: true,
           }))
         : fallback.missingItems,
@@ -599,7 +840,7 @@ export async function runBoardAiAssist(params: {
       citations: fallback.citations,
       disclaimer: String(
         parsed.disclaimer ||
-          'AI suggestions require estimator confirmation and never verify AS/NZS compliance.'
+          'Advisory only. Requires estimator confirmation before applying changes and never certifies engineering compliance.'
       ),
       telemetry: {
         inputTokens: apiResult.usage.inputTokens,
