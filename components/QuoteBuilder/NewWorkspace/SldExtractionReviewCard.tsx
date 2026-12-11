@@ -29,6 +29,7 @@ interface SldExtractionReviewCardProps {
   targetBoardName: string;
   onApplyPreselectionPatch: (patch: AiPreselectionPatch) => Promise<void>;
   onAddCatalogItem: (item: GroundedCatalogSuggestion, quantity: number) => Promise<void>;
+  onApproveSldBoard?: (sldBoard: SldExtractedBoard, sourceFilename: string) => Promise<void>;
 }
 
 const CONFIDENCE_STYLES: Record<SldConfidenceStatus, { label: string; className: string }> = {
@@ -73,6 +74,7 @@ export default function SldExtractionReviewCard({
   targetBoardName,
   onApplyPreselectionPatch,
   onAddCatalogItem,
+  onApproveSldBoard,
 }: SldExtractionReviewCardProps) {
   const [selectedBoardIdx, setSelectedBoardIdx] = useState(0);
   const selectedBoard = extraction.boards[selectedBoardIdx] || extraction.boards[0] || null;
@@ -138,6 +140,9 @@ export default function SldExtractionReviewCard({
     setApplyingSetup(true);
     try {
       await onApplyPreselectionPatch(approvedPatch);
+      if (onApproveSldBoard) {
+        await onApproveSldBoard(selectedBoard, extraction.filename);
+      }
       setAppliedBoards((prev) => ({ ...prev, [selectedBoard.boardKey]: true }));
     } finally {
       setApplyingSetup(false);

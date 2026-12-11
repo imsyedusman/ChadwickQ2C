@@ -18,11 +18,17 @@ import {
   ArrowLeft,
   List,
 } from 'lucide-react';
-import { jsPDF } from 'jspdf';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import type { Board } from '@/context/QuoteContext';
 import type { VisualBoardModel, VisualBoardDevice } from '@/lib/visual-board-model';
+import {
+  buildDrawingTitleBlockMeta,
+  generateTechnicalDrawingPdfBytes,
+  renderBoardDrawingSvgString,
+  selectRecommendedPaperSize,
+  type DrawingPaperSize,
+} from '@/lib/drawing-export';
 import {
   ZOOM_BUTTON_STEP,
   applyDrawingKeyboardShortcut,
@@ -37,6 +43,7 @@ interface BoardDrawingsViewProps {
   board: Board;
   model: VisualBoardModel;
   quoteNumber: string;
+  revision?: number;
   projectRef: string;
   selectedItemId: string | null;
   onSelectItem: (itemId: string) => void;
@@ -51,6 +58,7 @@ export default function BoardDrawingsView({
   board,
   model,
   quoteNumber,
+  revision = 0,
   projectRef,
   selectedItemId,
   onSelectItem,
@@ -61,6 +69,9 @@ export default function BoardDrawingsView({
   onOpenBom,
 }: BoardDrawingsViewProps) {
   const [drawingType, setDrawingType] = useState<'elevation' | 'sld'>('elevation');
+  const [paperSize, setPaperSize] = useState<DrawingPaperSize>(() =>
+    selectRecommendedPaperSize(model, 'elevation')
+  );
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [viewport, setViewport] = useState<DrawingViewportState>({ zoom: 1, panX: 0, panY: 0 });
   const [isPanning, setIsPanning] = useState(false);
@@ -271,21 +282,36 @@ export default function BoardDrawingsView({
     onSelectItem(itemId);
   };
 
-  const todayStr = new Date().toLocaleDateString('en-AU', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  const titleBlockMeta = useMemo(
+    () =>
+      buildDrawingTitleBlockMeta({
+        quoteNumber,
+        revision,
+        projectRef,
+        boardName: board.name,
+        boardType: board.type,
+        drawingType,
+      }),
+    [quoteNumber, revision, projectRef, board.name, board.type, drawingType]
+  );
+
+  // Auto-recommend A4 vs A3 when switching board or drawing type
+  useEffect(() => {
+    setPaperSize(selectRecommendedPaperSize(model, drawingType));
+  }, [board.id, drawingType, model.placement.tiers.length, model.topology.connections.length]);
 
   const handleDownloadSvg = () => {
-    if (!svgRef.current) return;
-    const serializer = new XMLSerializer();
-    const raw = serializer.serializeToString(svgRef.current);
-    const blob = new Blob([raw], { type: 'image/svg+xml;charset=utf-8' });
+    const svgString = renderBoardDrawingSvgString({
+      board,
+      model,
+      drawingType,
+      meta: titleBlockMeta,
+    });
+    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${quoteNumber || 'Quote'}-${board.name}-${drawingType}-INDICATIVE.svg`;
+    a.download = `${titleBlockMeta.drawingRef}-${titleBlockMeta.revisionLabel.replace(/\s+/g, '')}-ESTIMATE.svg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -293,34 +319,13 @@ export default function BoardDrawingsView({
   };
 
   const handleDownloadPdf = async () => {
-    if (!svgRef.current) return;
-    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-    const pageW = doc.internal.pageSize.getWidth();
-    const pageH = doc.internal.pageSize.getHeight();
-
-    // Outer engineering border
-    doc.setDrawColor(100, 116, 139);
-    doc.setLineWidth(0.4);
-    doc.rect(8, 8, pageW - 16, pageH - 16);
-
-    // Prominent Indicative Banner
-    doc.setFillColor(255, 251, 235);
-    doc.setDrawColor(217, 119, 6);
-    doc.rect(12, 11, pageW - 24, 9, 'FD');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.5);
-    doc.setTextColor(146, 64, 14);
-    doc.text(
-      'INDICATIVE ESTIMATE DRAWING ONLY — NOT ENGINEERING-APPROVED WORKSHOP DRAWING — DO NOT USE FOR CONSTRUCTION',
-      pageW / 2,
-      16.8,
-      { align: 'center' }
-    );
-
-    // Render SVG into canvas -> PNG -> PDF
-    const serializer = new XMLSerializer();
-    const svgStr = serializer.serializeToString(svgRef.current);
-    const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const svgString = renderBoardDrawingSvgString({
+      board,
+      model,
+      drawingType,
+      meta: titleBlockMeta,
+    });
+    const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
 
     try {
@@ -330,66 +335,42 @@ export default function BoardDrawingsView({
         img.onerror = () => reject(new Error('SVG load failed'));
         img.src = url;
       });
+      const scale = paperSize === 'a3' ? 3 : 2.5;
       const canvas = document.createElement('canvas');
-      canvas.width = img.width * 2;
-      canvas.height = img.height * 2;
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
       const ctx = canvas.getContext('2d');
+      let pngData: string | undefined;
       if (ctx) {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.scale(2, 2);
+        ctx.scale(scale, scale);
         ctx.drawImage(img, 0, 0);
-        const pngData = canvas.toDataURL('image/png');
-        const maxW = pageW - 28;
-        const maxH = pageH - 58;
-        const ratio = Math.min(maxW / img.width, maxH / img.height);
-        const drawW = img.width * ratio;
-        const drawH = img.height * ratio;
-        doc.addImage(pngData, 'PNG', (pageW - drawW) / 2, 24, drawW, drawH);
+        pngData = canvas.toDataURL('image/png');
       }
+
+      const pdfBytes = generateTechnicalDrawingPdfBytes({
+        board,
+        model,
+        drawingType,
+        meta: titleBlockMeta,
+        paperSize,
+        imageDataUrl: pngData,
+        imageWidth: img.width,
+        imageHeight: img.height,
+      });
+      const pdfBlob = new Blob([pdfBytes as BlobPart], { type: 'application/pdf' });
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = pdfUrl;
+      a.download = `${titleBlockMeta.drawingRef}-${titleBlockMeta.revisionLabel.replace(/\s+/g, '')}-${paperSize.toUpperCase()}-ESTIMATE.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(pdfUrl);
     } finally {
       URL.revokeObjectURL(url);
     }
-
-    // Engineering Title Block at bottom
-    const tbY = pageH - 30;
-    doc.setDrawColor(51, 65, 85);
-    doc.setLineWidth(0.35);
-    doc.rect(12, tbY, pageW - 24, 19);
-    doc.line(105, tbY, 105, tbY + 19);
-    doc.line(195, tbY, 195, tbY + 19);
-
-    doc.setTextColor(15, 23, 42);
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'bold');
-    doc.text('CHADWICK SWITCHBOARDS — INDICATIVE ESTIMATE', 15, tbY + 6);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Project: ${projectRef || 'TBC'}`, 15, tbY + 11.5);
-    doc.text(`Quote: ${quoteNumber || 'Draft'} · Date: ${todayStr}`, 15, tbY + 16.5);
-
-    doc.setFont('helvetica', 'bold');
-    doc.text(`Board: ${board.name} (${board.type || 'Switchboard'})`, 109, tbY + 6);
-    doc.setFont('helvetica', 'normal');
-    doc.text(
-      `Spec: ${model.spec.enclosureType} · ${model.spec.ipRating || 'IP TBC'} · ${model.spec.currentRating || 'Amps TBC'} · ${model.spec.faultRating || 'kA TBC'}`,
-      109,
-      tbY + 11.5
-    );
-    doc.text(
-      `Form: ${model.spec.form ? `Form ${model.spec.form}` : 'TBC'} · Width: ${model.spec.boardWidth ? `${model.spec.boardWidth}mm` : 'TBC'}`,
-      109,
-      tbY + 16.5
-    );
-
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(180, 83, 9);
-    doc.text('STATUS: INDICATIVE ONLY', 199, tbY + 7);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(71, 85, 105);
-    doc.text('Derived from BOM items.', 199, tbY + 12);
-    doc.text('Not for workshop fabrication.', 199, tbY + 16.5);
-
-    doc.save(`${quoteNumber || 'Quote'}-${board.name}-${drawingType}-INDICATIVE.pdf`);
   };
 
   const renderElevation = () => {
@@ -441,7 +422,7 @@ export default function BoardDrawingsView({
         <line x1={padX} y1="19" x2={padX} y2="33" stroke="#334155" strokeWidth="1" />
         <line x1={padX + totalCabinetW} y1="19" x2={padX + totalCabinetW} y2="33" stroke="#334155" strokeWidth="1" />
         <text x={padX + totalCabinetW / 2} y="20" textAnchor="middle" fontSize="11" fontWeight="600" fill="#0f172a">
-          {model.spec.boardWidth ? `${model.spec.boardWidth} mm Overall Width` : 'Overall Width TBC'} · Depth {model.spec.enclosureDepth} · {isCubic ? 'Cubic Modular' : model.spec.enclosureType}
+          {model.spec.boardWidth ? `${model.spec.boardWidth} mm Verified Width` : 'Overall Width: Unknown (TBC)'} · {model.spec.enclosureDepth ? `Depth: ${model.spec.enclosureDepth}` : 'Depth: Unknown'} · {isCubic ? 'Cubic Modular' : model.spec.enclosureType}
         </text>
 
         {/* Height Dimension Line (Left) */}
@@ -457,7 +438,7 @@ export default function BoardDrawingsView({
           fill="#475569"
           transform={`rotate(-90 18 ${44 + (plinthY - 30) / 2})`}
         >
-          {isCubic ? '2000 mm Modular Height' : 'Indicative Height'}
+          {isCubic ? '2000 mm Modular Height' : 'Height: Unknown (Indicative)'}
         </text>
 
         {/* Outer Cabinet Shell */}
@@ -544,14 +525,7 @@ export default function BoardDrawingsView({
                   const y = tierRectY + 34 + slot.yOffsetPx;
                   const isSel = selectedItemId === dev.item.id;
                   const isConfirmed = slot.status === 'confirmed';
-                  const refCode =
-                    dev.role === 'incomer'
-                      ? 'Q0'
-                      : dev.role === 'metering'
-                      ? `M${slot.slotIndex + 1}`
-                      : dev.role === 'spd'
-                      ? 'SPD1'
-                      : `Q${refCounter++}`;
+                  const refCode = model.refByItemId[dev.item.id] || `Q${refCounter++}`;
                   const label = dev.partCode.length > 14 ? `${dev.partCode.slice(0, 13)}…` : dev.partCode;
 
                   return (
@@ -649,33 +623,33 @@ export default function BoardDrawingsView({
         <line x1={svgW * 0.72} y1={titleBlockY} x2={svgW * 0.72} y2={titleBlockY + 74} stroke="#cbd5e1" strokeWidth="1" />
 
         <text x="32" y={titleBlockY + 20} fontSize="10.5" fontWeight="700" fill="#0f172a">
-          CHADWICK SWITCHBOARDS — ENCLOSURE LAYOUT
+          {titleBlockMeta.drawingTitle}
         </text>
         <text x="32" y={titleBlockY + 39} fontSize="10" fill="#475569">
-          Project: {projectRef || 'TBC'}
+          Project: {titleBlockMeta.projectRef}
         </text>
         <text x="32" y={titleBlockY + 58} fontSize="10" fill="#475569">
-          Quote: {quoteNumber || 'Draft'} · Date: {todayStr}
+          Quote: {titleBlockMeta.quoteNumber} ({titleBlockMeta.revisionLabel}) · {titleBlockMeta.dateStr}
         </text>
 
         <text x={svgW * 0.4 + 12} y={titleBlockY + 20} fontSize="10.5" fontWeight="700" fill="#0f172a">
-          {board.name} ({board.type || 'Switchboard'})
+          {titleBlockMeta.boardName} ({titleBlockMeta.boardType})
         </text>
         <text x={svgW * 0.4 + 12} y={titleBlockY + 39} fontSize="10" fill="#475569">
           {model.spec.summaryChips.join(' · ') || 'Spec TBC'}
         </text>
         <text x={svgW * 0.4 + 12} y={titleBlockY + 58} fontSize="9.5" fill="#64748b">
-          Select any device to inspect details
+          Dwg Ref: {titleBlockMeta.drawingRef} · {titleBlockMeta.sheetLabel}
         </text>
 
         <text x={svgW * 0.72 + 12} y={titleBlockY + 21} fontSize="10" fontWeight="700" fill="#b45309">
-          ESTIMATE DRAWING. NOT FOR FABRICATION.
+          INDICATIVE ESTIMATE DRAWING
         </text>
         <text x={svgW * 0.72 + 12} y={titleBlockY + 40} fontSize="9.5" fill="#475569">
-          Not engineering approved.
+          Estimate drawing. Not for fabrication.
         </text>
         <text x={svgW * 0.72 + 12} y={titleBlockY + 58} fontSize="9.5" fill="#475569">
-          Confirmed / Indicative / Unallocated shown.
+          Not engineering approved.
         </text>
       </svg>
     );
@@ -796,14 +770,7 @@ export default function BoardDrawingsView({
               : 96 + idx * ((svgW - 192) / (connections.length - 1));
           const isSel = selectedItemId === dev.item.id;
           const isConfirmed = conn.status === 'confirmed';
-          const refTag =
-            dev.role === 'metering'
-              ? `M${idx + 1}`
-              : dev.role === 'spd'
-              ? `SPD${idx + 1}`
-              : dev.role === 'ats'
-              ? `ATS${idx + 1}`
-              : `Q${idx + 1}`;
+          const refTag = model.refByItemId[dev.item.id] || `Q${idx + 1}`;
           const code = dev.partCode.length > 14 ? `${dev.partCode.slice(0, 13)}…` : dev.partCode;
 
           return (
@@ -884,20 +851,20 @@ export default function BoardDrawingsView({
         <line x1={svgW * 0.72} y1={titleBlockY} x2={svgW * 0.72} y2={titleBlockY + 68} stroke="#cbd5e1" strokeWidth="1" />
 
         <text x="32" y={titleBlockY + 19} fontSize="10.5" fontWeight="700" fill="#0f172a">
-          CHADWICK SWITCHBOARDS — SINGLE-LINE DIAGRAM
+          {titleBlockMeta.drawingTitle}
         </text>
         <text x="32" y={titleBlockY + 37} fontSize="10" fill="#475569">
-          Project: {projectRef || 'TBC'} · Quote: {quoteNumber || 'Draft'}
+          Project: {titleBlockMeta.projectRef} · {titleBlockMeta.quoteNumber} ({titleBlockMeta.revisionLabel})
         </text>
         <text x="32" y={titleBlockY + 54} fontSize="10" fill="#475569">
-          Date: {todayStr}
+          Date: {titleBlockMeta.dateStr}
         </text>
 
         <text x={svgW * 0.42 + 12} y={titleBlockY + 19} fontSize="10.5" fontWeight="700" fill="#0f172a">
-          {board.name}
+          {titleBlockMeta.boardName}
         </text>
         <text x={svgW * 0.42 + 12} y={titleBlockY + 37} fontSize="10" fill="#475569">
-          {model.spec.currentRating || 'TBC'} · {model.spec.faultRating || 'TBC'} · Form {model.spec.form || 'TBC'}
+          Dwg Ref: {titleBlockMeta.drawingRef} · {titleBlockMeta.sheetLabel}
         </text>
         <text x={svgW * 0.42 + 12} y={titleBlockY + 54} fontSize="9.5" fill="#64748b">
           Solid = SLD confirmed · Dashed = Indicative BOM
@@ -1088,6 +1055,17 @@ export default function BoardDrawingsView({
           </Button>
 
           <Separator orientation="vertical" className="h-4 mx-0.5 hidden sm:block" />
+
+          <select
+            aria-label="PDF paper size"
+            value={paperSize}
+            onChange={(e) => setPaperSize(e.target.value as DrawingPaperSize)}
+            className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-700"
+            title="Select PDF sheet size"
+          >
+            <option value="a4">A4</option>
+            <option value="a3">A3</option>
+          </select>
 
           <Button
             type="button"

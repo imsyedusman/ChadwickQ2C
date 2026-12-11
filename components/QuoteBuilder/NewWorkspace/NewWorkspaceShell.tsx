@@ -96,6 +96,8 @@ import {
   evaluateProactiveBoardChecks,
   type ProactiveBoardCheckReport,
 } from '@/lib/proactive-checks';
+import { withApprovedSldRequirements } from '@/lib/approved-sld-store';
+import type { SldExtractedBoard } from '@/lib/sld-requirements-model';
 
 type WorkspaceStage = 'setup' | 'estimating' | 'review';
 type EstimatingTab = 'requirements' | 'drawings' | 'bom' | WorkspaceBoardToolId;
@@ -112,6 +114,7 @@ export default function NewWorkspaceShell({
   const router = useRouter();
   const {
     quoteId,
+    revision,
     revisionGroupId,
     formattedQuoteNumber,
     clientName,
@@ -495,6 +498,16 @@ export default function NewWorkspaceShell({
     }
   };
 
+  const handleApproveSldBoard = async (
+    sldBoard: SldExtractedBoard,
+    sourceFilename: string
+  ) => {
+    if (!activeBoard) return;
+    const nextOpts = withApprovedSldRequirements(activeBoard, sldBoard, sourceFilename);
+    await updateBoardDetails(activeBoard.id, { descriptionOptions: nextOpts });
+    toast.success(`Approved SLD topology saved to ${activeBoard.name}`);
+  };
+
   const handleAiSuggestionBrowse = (suggestion: AiMissingItemSuggestion) => {
     setAiOpen(false);
     handleOpenCatalog(suggestion.suggestedCategory, undefined, undefined, suggestion.title);
@@ -582,6 +595,7 @@ export default function NewWorkspaceShell({
               board={activeBoard}
               model={visualModel}
               quoteNumber={formattedQuoteNumber}
+              revision={revision}
               projectRef={projectRef}
               selectedItemId={selectedItemId}
               compact
@@ -655,6 +669,7 @@ export default function NewWorkspaceShell({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-500">
+                <th className="py-2.5 px-3">Ref</th>
                 <th className="py-2.5 px-4">Component</th>
                 <th className="py-2.5 px-3">Part Number</th>
                 <th className="py-2.5 px-3">Category</th>
@@ -686,6 +701,9 @@ export default function NewWorkspaceShell({
                     }}
                     className="cursor-pointer hover:bg-slate-50"
                   >
+                    <td className="py-2.5 px-3 text-xs font-semibold text-blue-700 tabular-nums">
+                      {visualModel?.refByItemId[item.id] || '—'}
+                    </td>
                     <td className="py-2.5 px-4 font-medium text-slate-900">
                       {item.description || item.name}
                     </td>
@@ -1432,6 +1450,7 @@ export default function NewWorkspaceShell({
                       board={activeBoard}
                       model={visualModel}
                       quoteNumber={formattedQuoteNumber}
+                      revision={revision}
                       projectRef={projectRef}
                       selectedItemId={selectedItemId}
                       sidebarCollapsed={drawingsSidebarCollapsed}
@@ -1828,6 +1847,7 @@ export default function NewWorkspaceShell({
         onOpenCatalogForSuggestion={handleAiSuggestionBrowse}
         onApplyPreselectionPatch={handleApplyPreselectionPatch}
         onAddGroundedCatalogItem={handleAddGroundedCatalogItem}
+        onApproveSldBoard={handleApproveSldBoard}
         onNavigateToTarget={handleAiNavigateToTarget}
       />
     </div>

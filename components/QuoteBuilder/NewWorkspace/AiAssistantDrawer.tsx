@@ -59,7 +59,7 @@ import {
 } from '@/components/ui/ai';
 import { formatCurrency } from '@/lib/utils';
 import SldExtractionReviewCard from './SldExtractionReviewCard';
-import type { SldExtractionDocument } from '@/lib/sld-requirements-model';
+import type { SldExtractedBoard, SldExtractionDocument } from '@/lib/sld-requirements-model';
 
 interface ToolRunRecord {
   name: string;
@@ -101,6 +101,7 @@ interface AiAssistantDrawerProps {
   onOpenCatalogForSuggestion: (suggestion: AiMissingItemSuggestion) => void;
   onApplyPreselectionPatch: (patch: AiPreselectionPatch) => Promise<void>;
   onAddGroundedCatalogItem: (item: GroundedCatalogSuggestion, quantity?: number) => Promise<void>;
+  onApproveSldBoard?: (sldBoard: SldExtractedBoard, sourceFilename: string) => Promise<void>;
   onNavigateToTarget?: (target: EstimatingNavigationTarget) => void;
 }
 
@@ -143,6 +144,7 @@ export default function AiAssistantDrawer({
   onOpenCatalogForSuggestion,
   onApplyPreselectionPatch,
   onAddGroundedCatalogItem,
+  onApproveSldBoard,
   onNavigateToTarget,
 }: AiAssistantDrawerProps) {
   const [input, setInput] = useState('');
@@ -853,6 +855,7 @@ export default function AiAssistantDrawer({
                       targetBoardName={board.name}
                       onApplyPreselectionPatch={onApplyPreselectionPatch}
                       onAddCatalogItem={(item, qty) => onAddGroundedCatalogItem(item, qty)}
+                      onApproveSldBoard={onApproveSldBoard}
                     />
                   )}
 

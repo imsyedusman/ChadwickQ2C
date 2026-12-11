@@ -7,6 +7,7 @@ import {
   type ElectricalTopologyModel,
   type PhysicalEnclosureLayout,
 } from './drawing-placement';
+import { getApprovedSldRequirements } from './approved-sld-store';
 
 export type VisualDeviceRole =
   | 'incomer'
@@ -54,6 +55,9 @@ export interface VisualBoardModel {
   elevationTiers: Array<{ tierNumber: number; devices: VisualBoardDevice[] }>;
   placement: PhysicalEnclosureLayout;
   topology: ElectricalTopologyModel;
+  /** Consistent component reference designator (Q0, BB1, Q1.., M1.., SPD1.., ATS1..) shared across Elevation, SLD & BOM */
+  refByItemId: Record<string, string>;
+  hasApprovedSld: boolean;
   isIndicative: true;
   indicativeNotice: string;
   requiresShippingSplit: boolean;
@@ -94,7 +98,7 @@ export function parseBoardSpec(board: Board): ParsedBoardSpec {
       : `${cfg.currentRating}A`
     : '';
   const tierCount = Number(cfg.tierCount) || 0;
-  const enclosureDepth = cfg.enclosureDepth ? `${cfg.enclosureDepth}mm` : '400mm';
+  const enclosureDepth = cfg.enclosureDepth ? `${cfg.enclosureDepth}mm` : '';
   const boardWidth = cfg.boardWidth ? Number(cfg.boardWidth) : null;
   const shippingSections = Number(cfg.shippingSections) || 1;
   const ctMetering = cfg.ctMetering || 'No';
@@ -214,17 +218,60 @@ export function buildVisualBoardModel(
     });
   }
 
+  // Automatically use explicitly approved persisted SLD requirements unless explicitly overridden
+  const approvedSldRecord = getApprovedSldRequirements(board);
+  const resolvedPlacementOptions: DrawingPlacementOptions = {
+    ...placementOptions,
+    confirmedSld:
+      placementOptions?.confirmedSld !== undefined
+        ? placementOptions.confirmedSld
+        : approvedSldRecord?.board || null,
+  };
+
   // Separated Physical Enclosure Placement & Electrical Topology engines
   const placement = buildPhysicalEnclosureLayout({
     spec,
     devices,
-    options: placementOptions,
+    options: resolvedPlacementOptions,
   });
 
   const topology = buildElectricalTopologyModel({
     devices,
-    options: placementOptions,
+    options: resolvedPlacementOptions,
   });
+
+  // Compute deterministic, consistent reference designators shared across Elevation, SLD & BOM
+  const refByItemId: Record<string, string> = {};
+  if (topology.incomer) {
+    refByItemId[topology.incomer.item.id] = 'Q0';
+  }
+  if (topology.busbar) {
+    refByItemId[topology.busbar.item.id] = 'BB1';
+  }
+  let feederNum = 1;
+  let meterNum = 1;
+  let spdNum = 1;
+  let atsNum = 1;
+  let otherNum = 1;
+  for (const d of devices) {
+    if (refByItemId[d.item.id]) continue;
+    if (d.role === 'enclosure' || d.role === 'accessory') continue;
+    if (d.role === 'busbar') {
+      refByItemId[d.item.id] = 'BB1';
+    } else if (d.role === 'incomer') {
+      refByItemId[d.item.id] = 'Q0';
+    } else if (d.role === 'metering') {
+      refByItemId[d.item.id] = `M${meterNum++}`;
+    } else if (d.role === 'spd') {
+      refByItemId[d.item.id] = `SPD${spdNum++}`;
+    } else if (d.role === 'ats') {
+      refByItemId[d.item.id] = `ATS${atsNum++}`;
+    } else if (d.role === 'feeder') {
+      refByItemId[d.item.id] = `Q${feederNum++}`;
+    } else {
+      refByItemId[d.item.id] = `X${otherNum++}`;
+    }
+  }
 
   // Backfill allocated tierIndex onto devices array for backwards compatibility
   const tierByItemId = new Map<string, number>();
@@ -267,6 +314,8 @@ export function buildVisualBoardModel(
     elevationTiers,
     placement,
     topology,
+    refByItemId,
+    hasApprovedSld: Boolean(resolvedPlacementOptions.confirmedSld),
     isIndicative: true,
     indicativeNotice:
       'Estimate drawing. Not for fabrication. Indicative layout derived from current BOM items and board configuration.',
