@@ -541,20 +541,20 @@ export default function CatalogManager() {
             {/* Upload Section */}
             {isAdmin && (
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                         <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                             <Upload className="text-blue-600" size={20} />
-                            Import Catalog
+                            Import catalogue
                         </h2>
                         
                         {/* Step Indicator */}
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                             {[
-                                { step: 'UPLOAD', label: '1. Upload' },
-                                { step: 'MAPPING', label: '2. Map' },
-                                { step: 'PREVIEW', label: '3. Review' }
+                                { step: 'UPLOAD', label: 'Upload' },
+                                { step: 'MAPPING', label: 'Map' },
+                                { step: 'PREVIEW', label: 'Review' }
                             ].map((s, idx) => (
-                                <div key={s.step} className="flex items-center gap-2">
+                                <div key={s.step} aria-current={importStep === s.step ? "step" : undefined} className="flex items-center gap-2">
                                     <div className={cn(
                                         "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border",
                                         importStep === s.step ? "bg-blue-600 text-white border-blue-600 shadow-sm" : 
@@ -565,9 +565,9 @@ export default function CatalogManager() {
                                     </div>
                                     <span className={cn(
                                         "text-xs font-medium",
-                                        importStep === s.step ? "text-blue-600" : "text-gray-400"
+                                        importStep === s.step ? "text-blue-700" : "text-slate-600"
                                     )}>{s.label}</span>
-                                    {idx < 2 && <div className="w-4 h-px bg-gray-200" />}
+                                    {idx < 2 && <div aria-hidden="true" className="hidden h-px w-4 bg-gray-200 sm:block" />}
                                 </div>
                             ))}
                         </div>

@@ -78,7 +78,7 @@ export default function Navbar() {
 
                         {/* Desktop Nav - Hidden on Quote Pages */}
                         {!isQuotePage && (
-                            <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
+                            <div className={cn("hidden ml-6 space-x-8", isAdmin ? "xl:flex" : "sm:flex")}>
 
                                 <Link
                                     href="/projects"
@@ -183,7 +183,7 @@ export default function Navbar() {
                             <Search size={14} className="text-gray-400" />
                             <span className="font-medium mr-4">Search...</span>
                             <kbd className="hidden md:inline-flex h-5 items-center gap-1 rounded border bg-white px-1.5 font-mono text-[10px] font-medium text-gray-500 opacity-100">
-                                <span className="text-xs">⌘</span>K
+                                <span className="text-xs">âŒ˜</span>K
                             </kbd>
                         </button>
 
@@ -199,8 +199,8 @@ export default function Navbar() {
                                                 {getInitials(user.name || user.email || 'User')}
                                             </div>
                                             {!isQuotePage && (
-                                                <div className="hidden md:flex flex-col items-start mr-1">
-                                                    <span className="text-sm font-semibold text-gray-700 leading-none mb-0.5">
+                                                <div className={cn("hidden flex-col items-start mr-1", isAdmin ? "xl:flex" : "md:flex")}>
+                                                    <span className={cn("text-sm font-semibold text-gray-700 leading-none mb-0.5", isAdmin && "max-w-36 truncate")}>
                                                         {user.name || 'User'}
                                                     </span>
                                                     <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded uppercase tracking-wider">
@@ -250,7 +250,9 @@ export default function Navbar() {
                         {!isQuotePage && (
                             <button
                                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                                className="sm:hidden p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors ml-1"
+                                aria-label={isMobileMenuOpen ? "Close application navigation" : "Open application navigation"}
+                                aria-expanded={isMobileMenuOpen}
+                                className={cn("p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors ml-1", isAdmin ? "xl:hidden" : "sm:hidden")}
                             >
                                 {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
                             </button>
@@ -261,7 +263,7 @@ export default function Navbar() {
 
             {/* Mobile Navigation Drawer */}
             {isMobileMenuOpen && !isQuotePage && (
-                <div className="sm:hidden absolute top-16 left-0 right-0 bg-white border-b border-gray-200 shadow-xl z-50 animate-in slide-in-from-top-4 duration-200">
+                <div className={cn("absolute top-16 left-0 right-0 bg-white border-b border-gray-200 shadow-xl z-50 animate-in slide-in-from-top-4 duration-200", isAdmin ? "xl:hidden" : "sm:hidden")}>
                     <div className="px-4 py-6 space-y-3">
 
                         <Link

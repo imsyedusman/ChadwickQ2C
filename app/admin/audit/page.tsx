@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminEmptyState, AdminLoadingState, AdminPageHeader } from '@/components/Admin/AdminPrimitives';
+
 import { useState, useEffect } from 'react';
 import { 
     History, 
@@ -15,7 +17,7 @@ import {
     PlusCircle,
     Copy,
     Trash2,
-    Loader2,
+
     Eye
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -84,38 +86,33 @@ export default function AuditLogPage() {
     };
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-in fade-in duration-500">
-            {/* Header section */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-                <div>
-                    <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">System Audit Log</h1>
-                    <p className="text-gray-500 mt-1">Full traceability of all management and estimation events.</p>
-                </div>
-                <div className="relative w-full md:w-96">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
-                        type="text"
-                        placeholder="Filter by user, action or entity..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full bg-white border border-gray-200 rounded-2xl py-3 pl-11 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium shadow-sm"
-                    />
-                </div>
-            </div>
+        <div>
+            <AdminPageHeader
+                title="Audit log"
+                description="Trace management and estimating activity across Q2C."
+                actions={
+                    <div className="relative w-64 max-w-full">
+                        <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+                        <input
+                            type="search"
+                            aria-label="Filter audit events"
+                            placeholder="User, action or entity"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="h-10 w-full rounded-md border border-slate-300 bg-white pr-3 pl-9 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700"
+                        />
+                    </div>
+                }
+            />
 
             {/* Logs Area */}
             <div className="bg-white rounded-3xl border border-gray-200 shadow-xl overflow-hidden min-h-[400px]">
                 {isLoading ? (
-                    <div className="flex flex-col items-center justify-center p-20 gap-4">
-                        <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
-                        <p className="text-gray-500 font-medium">Reconstructing event history...</p>
+                    <div className="p-4 sm:p-6">
+                        <AdminLoadingState label="Loading audit events" />
                     </div>
                 ) : filteredLogs.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center p-20 text-center">
-                        <History className="w-12 h-12 text-gray-200 mb-4" />
-                        <h3 className="text-lg font-bold text-gray-900">No events found</h3>
-                        <p className="text-gray-500 max-w-xs mx-auto">Try adjusting your search filters or check back later.</p>
-                    </div>
+                    <AdminEmptyState title="No events found" description="Try adjusting your search filters or check back later." />
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
