@@ -547,9 +547,18 @@ export async function runBoardAiAssist(params: {
           .slice(0, 5)
       : [];
 
+    const effectiveLookupTerms =
+      searchTerms.length > 0
+        ? searchTerms
+        : /\b(\d+A|\d+kA|MCCB|MCB|ACB|ATS|RCBO|Isolator|Meter|Busbar|Contactor|SPD|Trip\s*Unit)\b/i.test(
+            params.prompt
+          )
+        ? [params.prompt]
+        : [];
+
     const groundedCatalogSuggestions =
-      params.catalogLookup && searchTerms.length > 0
-        ? await params.catalogLookup(searchTerms)
+      params.catalogLookup && effectiveLookupTerms.length > 0
+        ? await params.catalogLookup(effectiveLookupTerms)
         : [];
 
     const estimatedCostUsd = estimateOpenAiCostUsd(

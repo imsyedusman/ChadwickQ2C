@@ -16,6 +16,10 @@ import {
   acquireInFlightAiRequest,
   releaseInFlightAiRequest,
 } from '@/lib/openai-responses';
+import {
+  parseCatalogQueryDeterministically,
+  retrieveCatalogProductsFromDb,
+} from '@/lib/catalog-retrieval';
 import type { Board } from '@/context/QuoteContext';
 
 const VALID_INTENTS = new Set<AiAssistIntent>([
@@ -133,19 +137,19 @@ export async function POST(request: Request) {
       const results: GroundedCatalogSuggestion[] = [];
       const seen = new Set<string>();
       for (const term of terms.slice(0, 4)) {
-        const matches = await prisma.catalogItem.findMany({
-          where: {
-            OR: [
-              { partNumber: { contains: term, mode: 'insensitive' } },
-              { description: { contains: term, mode: 'insensitive' } },
-              { subcategory: { contains: term, mode: 'insensitive' } },
-            ],
-          },
-          take: 2,
+        const intent = parseCatalogQueryDeterministically(term);
+        const matches = await retrieveCatalogProductsFromDb({
+          intent,
+          boardMccbVariant: dbBoard.mccbVariant,
+          limit: 3,
         });
         for (const m of matches) {
           if (seen.has(m.id)) continue;
           seen.add(m.id);
+          const reasonParts = [
+            ...m.matchReasons.slice(0, 3),
+            ...m.dependencies.slice(0, 1),
+          ];
           results.push({
             id: m.id,
             partNumber: m.partNumber || m.description,
@@ -154,7 +158,10 @@ export async function POST(request: Request) {
             subcategory: m.subcategory || '',
             unitPrice: Number(m.unitPrice) || 0,
             labourHours: Number(m.labourHours) || 0,
-            reason: `Matched "${term}" in Chadwick catalogue`,
+            reason:
+              reasonParts.length > 0
+                ? reasonParts.join(' · ')
+                : `Matched "${term}" in Chadwick catalogue`,
           });
         }
       }

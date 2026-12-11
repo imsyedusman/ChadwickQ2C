@@ -888,6 +888,11 @@ export default function AiAssistantDrawer({
                                 {catItem.partNumber} · {formatCurrency(catItem.unitPrice)} ·{' '}
                                 {catItem.labourHours}h
                               </div>
+                              {catItem.reason && (
+                                <div className="text-[11px] text-slate-500 mt-0.5 truncate" title={catItem.reason}>
+                                  {catItem.reason}
+                                </div>
+                              )}
                             </div>
                             <Button
                               type="button"

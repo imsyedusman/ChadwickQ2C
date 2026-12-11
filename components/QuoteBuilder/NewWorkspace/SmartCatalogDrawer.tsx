@@ -52,6 +52,57 @@ import {
 
 export type CatalogRow = CatalogProduct;
 
+interface ClientCatalogSearchIntent {
+  exactPartNumbers?: string[];
+  productType?: string | null;
+  brand?: string | null;
+  currentRatingAmps?: number | null;
+  poles?: string | null;
+  breakingCapacityKa?: number | null;
+  tripUnitType?: 'TM' | 'ELECT' | 'FRAME' | 'TRIP_UNIT' | null;
+  meterType?: 'Digital' | 'Analogue' | 'Special' | null;
+  compositeOnly?: boolean;
+  keywords: string[];
+  missingOrAmbiguous?: string[];
+}
+
+interface IntelligentRowMeta {
+  matchReasons: string[];
+  dependencies: string[];
+  pairedBasePartNumber?: string | null;
+  isComposite?: boolean;
+}
+
+interface IntelligentSearchState {
+  active: boolean;
+  query: string;
+  mode: 'ai' | 'deterministic';
+  model: string;
+  interpretedIntent: ClientCatalogSearchIntent;
+  clarifications: string[];
+  message: string;
+  rowMetaById: Record<string, IntelligentRowMeta>;
+}
+
+function buildIntentFilterPills(intent: ClientCatalogSearchIntent): string[] {
+  const pills: string[] = [];
+  if (Array.isArray(intent.exactPartNumbers) && intent.exactPartNumbers.length > 0) {
+    pills.push(`SKU: ${intent.exactPartNumbers[0]}`);
+  }
+  if (intent.productType) pills.push(intent.productType);
+  if (intent.brand) pills.push(intent.brand);
+  if (intent.currentRatingAmps) pills.push(`${intent.currentRatingAmps}A`);
+  if (intent.poles) pills.push(intent.poles);
+  if (intent.breakingCapacityKa) pills.push(`${intent.breakingCapacityKa}kA`);
+  if (intent.tripUnitType === 'ELECT') pills.push('Electronic');
+  if (intent.tripUnitType === 'TM') pills.push('Thermal Magnetic');
+  if (intent.tripUnitType === 'TRIP_UNIT') pills.push('Trip unit');
+  if (intent.tripUnitType === 'FRAME') pills.push('MCCB base');
+  if (intent.meterType) pills.push(`${intent.meterType} meter`);
+  if (intent.compositeOnly) pills.push('Composite assembly');
+  return pills;
+}
+
 interface SmartCatalogDrawerProps {
   isOpen: boolean;
   quoteId: string;
@@ -104,6 +155,8 @@ export default function SmartCatalogDrawer({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
   const [aiSearching, setAiSearching] = useState(false);
+  const [intelligentSearch, setIntelligentSearch] = useState<IntelligentSearchState | null>(null);
+  const [refineQuery, setRefineQuery] = useState('');
 
   // Specialised filters (only revealed when relevant)
   const [mccbFilters, setMccbFilters] = useState<MccbFilterState>(DEFAULT_MCCB_FILTERS);
@@ -158,6 +211,8 @@ export default function SmartCatalogDrawer({
     setSelectedL1(initialL1 || null);
     setSelectedL2(initialL2 || null);
     setSelectedL3(null);
+    setIntelligentSearch(null);
+    setRefineQuery('');
     setShowRecent(false);
     setSearch('');
     setSelected({});
@@ -334,6 +389,7 @@ export default function SmartCatalogDrawer({
 
   useEffect(() => {
     if (!isOpen) return;
+    if (intelligentSearch?.active) return;
     const controller = new AbortController();
     const timeout = setTimeout(() => {
       controller.abort();
@@ -350,7 +406,7 @@ export default function SmartCatalogDrawer({
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [isOpen, fetchCatalogRows, retryToken, search]);
+  }, [isOpen, fetchCatalogRows, retryToken, search, intelligentSearch?.active]);
 
   const availableBrands = useMemo(() => getAvailableBrands(rows), [rows]);
 
@@ -459,6 +515,8 @@ export default function SmartCatalogDrawer({
     setSelectedL2(null);
     setSelectedL3(null);
     setSearch('');
+    setIntelligentSearch(null);
+    setRefineQuery('');
     setMccbFilters(DEFAULT_MCCB_FILTERS);
     setMeterFilters(DEFAULT_METER_FILTERS);
     setBrandFilter('All');
@@ -466,50 +524,106 @@ export default function SmartCatalogDrawer({
     mccbCacheRef.current = null;
   };
 
-  const handleAiSearch = async () => {
-    const q = search.trim();
+  const runIntelligentSearch = async (queryText: string, previousIntent?: ClientCatalogSearchIntent | null) => {
+    const q = queryText.trim();
     if (!q) {
-      toast.info('Enter a description or rating, then choose AI Search.');
+      toast.info('Enter a description, rating, or part number, then choose AI Search.');
       return;
     }
     setAiSearching(true);
     setErrorMsg(null);
+    setShowRecent(false);
     try {
-      const res = await fetch('/api/ai/assist', {
+      const res = await fetch('/api/catalog/intelligent-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          query: q,
+          useAi: true,
+          previousIntent: previousIntent ?? null,
           quoteId,
           boardId,
-          prompt: q,
-          intent: 'extract_spec',
+          limit: 35,
         }),
       });
-      if (!res.ok) throw new Error('AI search failed');
-      const data = await res.json();
-      if (Array.isArray(data.groundedCatalogSuggestions) && data.groundedCatalogSuggestions.length > 0) {
-        setRows(
-          data.groundedCatalogSuggestions.map((g: any) => ({
-            id: g.id,
-            partNumber: g.partNumber,
-            description: g.description,
-            brand: normalizeBrandLabel(g.brand),
-            category: g.category,
-            subcategory: g.subcategory,
-            unitPrice: g.unitPrice,
-            labourHours: g.labourHours,
-            components: g.components,
-          }))
-        );
-        toast.success(`Found ${data.groundedCatalogSuggestions.length} matching products`);
-        return;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Intelligent catalogue search failed');
       }
-      toast.info('Showing standard catalogue search results');
-    } catch {
-      toast.error('AI search is unavailable right now');
+
+      const matchedItems: CatalogRow[] = [];
+      const rowMetaById: Record<string, IntelligentRowMeta> = {};
+
+      for (const entry of Array.isArray(data.results) ? data.results : []) {
+        if (!entry?.id) continue;
+        matchedItems.push({
+          id: entry.id,
+          partNumber: entry.partNumber,
+          description: entry.description,
+          brand: normalizeBrandLabel(entry.brand),
+          category: entry.category,
+          subcategory: entry.subcategory,
+          unitPrice: entry.unitPrice,
+          labourHours: entry.labourHours,
+          components: entry.components,
+          isCopperPriced: entry.isCopperPriced,
+          totalCopperWeightKgPerMeter: entry.totalCopperWeightKgPerMeter,
+          mccbRole: entry.mccbRole,
+          meterType: entry.meterType,
+          productFrame: entry.productFrame,
+        });
+        rowMetaById[entry.id] = {
+          matchReasons: Array.isArray(entry.matchReasons) ? entry.matchReasons : [],
+          dependencies: Array.isArray(entry.dependencies) ? entry.dependencies : [],
+          pairedBasePartNumber: entry.pairedBasePartNumber ?? null,
+          isComposite: Boolean(entry.isComposite),
+        };
+      }
+
+      setRows(matchedItems);
+      setBrandFilter('All');
+      setIntelligentSearch({
+        active: true,
+        query: previousIntent ? `${intelligentSearch?.query || ''} · ${q}`.replace(/^ · /, '') : q,
+        mode: data.mode === 'ai' ? 'ai' : 'deterministic',
+        model: data.model || 'deterministic',
+        interpretedIntent: data.interpretedIntent || { keywords: [] },
+        clarifications: Array.isArray(data.clarifications) ? data.clarifications : [],
+        message: data.message || '',
+        rowMetaById,
+      });
+
+      if (previousIntent) {
+        setRefineQuery('');
+      }
+
+      if (matchedItems.length > 0) {
+        toast.success(
+          `Found ${matchedItems.length} verified catalogue match${matchedItems.length === 1 ? '' : 'es'}`
+        );
+      } else {
+        toast.info('No verified catalogue products matched those specifications.');
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'AI search is unavailable right now');
     } finally {
       setAiSearching(false);
     }
+  };
+
+  const handleAiSearch = async () => {
+    await runIntelligentSearch(search, null);
+  };
+
+  const handleRefineSearch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!intelligentSearch?.active || !refineQuery.trim()) return;
+    await runIntelligentSearch(refineQuery, intelligentSearch.interpretedIntent);
+  };
+
+  const clearIntelligentSearch = () => {
+    setIntelligentSearch(null);
+    setRefineQuery('');
   };
 
   const handleConfirmAdd = async () => {
@@ -554,6 +668,10 @@ export default function SmartCatalogDrawer({
     const isExpanded = Boolean(expandedAssemblies[item.id]);
     const depHint = getDependencyHint(item);
     const displayPart = item.partNumber ? getDisplayPartNumber(item.partNumber) : '';
+    const intelligentMeta = intelligentSearch?.active ? intelligentSearch.rowMetaById[item.id] : undefined;
+    const extraDependencies = (intelligentMeta?.dependencies || []).filter(
+      (dep) => !depHint || !dep.toLowerCase().includes('linked component')
+    );
 
     return (
       <div
@@ -615,14 +733,25 @@ export default function SmartCatalogDrawer({
               )}
             </div>
 
-            {(depHint || comps.length > 0) && (
-              <div className="flex items-center gap-3 mt-1">
+            {(depHint || comps.length > 0 || (intelligentMeta?.matchReasons?.length ?? 0) > 0 || extraDependencies.length > 0) && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+                {intelligentMeta && intelligentMeta.matchReasons.length > 0 && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                    <span>Matches: {intelligentMeta.matchReasons.slice(0, 4).join(' · ')}</span>
+                  </span>
+                )}
                 {depHint && (
                   <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
                     <Info className="w-3 h-3 shrink-0 text-slate-400" />
                     <span>{depHint}</span>
                   </span>
                 )}
+                {extraDependencies.slice(0, 2).map((dep, idx) => (
+                  <span key={idx} className="inline-flex items-center gap-1 text-[11px] text-slate-600">
+                    <Info className="w-3 h-3 shrink-0 text-slate-400" />
+                    <span>{dep}</span>
+                  </span>
+                ))}
                 {comps.length > 0 && (
                   <button
                     type="button"
@@ -785,15 +914,22 @@ export default function SmartCatalogDrawer({
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
+                  if (intelligentSearch?.active) {
+                    setIntelligentSearch(null);
+                    setRefineQuery('');
+                  }
                   if (e.target.value.trim()) setShowRecent(false);
                 }}
-                placeholder="Search by part number or description (press / to focus)..."
+                placeholder="Search by part number, rating or specification (press / to focus)..."
                 className="w-full h-9 pl-9 pr-8 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
               />
               {search && (
                 <button
                   type="button"
-                  onClick={() => setSearch('')}
+                  onClick={() => {
+                    setSearch('');
+                    clearIntelligentSearch();
+                  }}
                   aria-label="Clear search"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700"
                 >
@@ -862,6 +998,7 @@ export default function SmartCatalogDrawer({
                   onClick={() => {
                     setShowRecent(true);
                     setSearch('');
+                    clearIntelligentSearch();
                   }}
                   className={`w-full px-2.5 py-2 rounded-lg text-left text-xs font-medium flex items-center justify-between transition-colors ${
                     showRecent && !search.trim()
@@ -894,6 +1031,7 @@ export default function SmartCatalogDrawer({
                         onClick={() => {
                           setShowRecent(false);
                           setSearch('');
+                          clearIntelligentSearch();
                           setSelectedL1(l1);
                           setSelectedL2(l2Opts[0] || null);
                           setSelectedL3(null);
@@ -986,7 +1124,11 @@ export default function SmartCatalogDrawer({
             {/* Context Bar (Current location + result count + optional brand filter toggle) */}
             <div className="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
               <div className="text-xs text-slate-600 truncate">
-                {search.trim() ? (
+                {intelligentSearch?.active ? (
+                  <span>
+                    Intelligent search for <strong className="text-slate-900">&ldquo;{intelligentSearch.query}&rdquo;</strong>
+                  </span>
+                ) : search.trim() ? (
                   <span>
                     Search results for <strong className="text-slate-900">&ldquo;{search.trim()}&rdquo;</strong>
                   </span>
@@ -1028,6 +1170,61 @@ export default function SmartCatalogDrawer({
                 )}
               </div>
             </div>
+
+            {/* Intelligent Search Interpreted Filters & Follow-up Refinement Bar */}
+            {intelligentSearch?.active && (
+              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/90 space-y-2 shrink-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                      <Sparkles className="w-3 h-3 text-slate-600" />
+                      <span>
+                        {intelligentSearch.mode === 'ai' ? 'AI interpreted' : 'Deterministic match'}
+                      </span>
+                    </span>
+                    {buildIntentFilterPills(intelligentSearch.interpretedIntent).map((pill) => (
+                      <span
+                        key={pill}
+                        className="text-[11px] font-medium text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-md tabular-nums"
+                      >
+                        {pill}
+                      </span>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={clearIntelligentSearch}
+                    className="text-xs font-medium text-slate-600 hover:text-slate-900 underline shrink-0"
+                  >
+                    Clear AI search
+                  </button>
+                </div>
+
+                {intelligentSearch.clarifications.length > 0 && (
+                  <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-md px-2.5 py-1.5">
+                    {intelligentSearch.clarifications.join(' ')}
+                  </p>
+                )}
+
+                <form onSubmit={handleRefineSearch} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={refineQuery}
+                    onChange={(e) => setRefineQuery(e.target.value)}
+                    placeholder="Refine results (e.g. change to 50kA, 4P, or electronic trip)..."
+                    className="flex-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+                  />
+                  <button
+                    type="submit"
+                    disabled={aiSearching || !refineQuery.trim()}
+                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50 shrink-0"
+                  >
+                    {aiSearching ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                    <span>Refine</span>
+                  </button>
+                </form>
+              </div>
+            )}
 
             {/* Progressive Brand Filter Bar (Only when explicitly toggled on generic lists) */}
             {showBrandBar && !isPowerMeter && !isMccb && availableBrands.length > 1 && (
@@ -1257,6 +1454,8 @@ export default function SmartCatalogDrawer({
                       : 'Try clearing a filter or choosing another subcategory.'}
                   </p>
                 </div>
+              ) : intelligentSearch?.active ? (
+                visibleRows.map(renderProductRow)
               ) : search.trim() ? (
                 renderSearchGroups()
               ) : (
