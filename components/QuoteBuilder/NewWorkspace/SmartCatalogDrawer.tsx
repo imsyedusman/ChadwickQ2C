@@ -17,9 +17,12 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Info,
+  Star,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuote } from '@/context/QuoteContext';
+import { useCatalogShortcuts } from '@/hooks/useCatalogShortcuts';
+import { getCatalogPriceFreshness, type SavedCatalogShortcut } from '@/lib/estimator-productivity';
 import { isAutoManaged, isPermanentManualCategory } from '@/lib/system-definitions';
 import { compareItems } from '@/lib/sorting';
 import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
@@ -164,12 +167,45 @@ export default function SmartCatalogDrawer({
   const [brandFilter, setBrandFilter] = useState<string>('All');
   const [showBrandBar, setShowBrandBar] = useState(false);
 
-  // Selection, composite expansion & recently used
+  // Selection, composite expansion & account-level favourites / recently used
+  const {
+    favourites: accountFavourites,
+    recents: accountRecents,
+    isFavourite,
+    toggleFavourite,
+    recordRecents: recordAccountRecents,
+  } = useCatalogShortcuts();
   const [selected, setSelected] = useState<Record<string, { item: CatalogRow; qty: number }>>({});
   const [expandedAssemblies, setExpandedAssemblies] = useState<Record<string, boolean>>({});
   const [recentProducts, setRecentProducts] = useState<CatalogProduct[]>([]);
+  const [showFavourites, setShowFavourites] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const shortcutToRow = useCallback(
+    (s: SavedCatalogShortcut): CatalogRow => ({
+      id: s.catalogItemId || `shortcut-${s.partNumber}`,
+      partNumber: s.partNumber,
+      description: s.description,
+      brand: s.brand ?? null,
+      category: s.category || 'Switchboard',
+      subcategory: s.subcategory || '',
+      unitPrice: s.unitPrice,
+      labourHours: s.labourHours,
+      updatedAt: s.updatedAt ?? null,
+    }),
+    []
+  );
+
+  const favouriteRows = useMemo(
+    () => accountFavourites.map(shortcutToRow),
+    [accountFavourites, shortcutToRow]
+  );
+
+  const effectiveRecentRows = useMemo(() => {
+    if (accountRecents.length > 0) return accountRecents.map(shortcutToRow);
+    return recentProducts;
+  }, [accountRecents, recentProducts, shortcutToRow]);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mccbCacheRef = useRef<CatalogRow[] | null>(null);
@@ -214,6 +250,7 @@ export default function SmartCatalogDrawer({
     setIntelligentSearch(null);
     setRefineQuery('');
     setShowRecent(false);
+    setShowFavourites(false);
     setSearch('');
     setSelected({});
     setExpandedAssemblies({});
@@ -412,7 +449,8 @@ export default function SmartCatalogDrawer({
 
   // Apply specialised filters only when active context matches
   const visibleRows = useMemo(() => {
-    if (showRecent && !search.trim()) return recentProducts;
+    if (showFavourites && !search.trim()) return favouriteRows;
+    if (showRecent && !search.trim()) return effectiveRecentRows;
     if (search.trim()) {
       if (brandFilter !== 'All') {
         return rows.filter((r) => normalizeBrandLabel(r.brand) === brandFilter);
@@ -429,7 +467,7 @@ export default function SmartCatalogDrawer({
       return rows.filter((r) => normalizeBrandLabel(r.brand) === brandFilter);
     }
     return rows;
-  }, [rows, recentProducts, showRecent, search, isMccb, isPowerMeter, mccbFilters, meterFilters, brandFilter]);
+  }, [rows, effectiveRecentRows, favouriteRows, showRecent, showFavourites, search, isMccb, isPowerMeter, mccbFilters, meterFilters, brandFilter]);
 
   const groupedSearch = useMemo(
     () => (search.trim() ? groupSearchResults(visibleRows, search) : null),
@@ -511,6 +549,7 @@ export default function SmartCatalogDrawer({
   const handleCategorySwitch = (nextCat: MasterCatalogCategory) => {
     setCategory(nextCat);
     setShowRecent(false);
+    setShowFavourites(false);
     setSelectedL1(null);
     setSelectedL2(null);
     setSelectedL3(null);
@@ -533,6 +572,7 @@ export default function SmartCatalogDrawer({
     setAiSearching(true);
     setErrorMsg(null);
     setShowRecent(false);
+    setShowFavourites(false);
     try {
       const res = await fetch('/api/catalog/intelligent-search', {
         method: 'POST',
@@ -638,8 +678,23 @@ export default function SmartCatalogDrawer({
         };
       });
       await onAddItems(normalizedEntries);
-      const updatedRecent = recordRecentCatalogProducts(selectedEntries.map((e) => e.item));
+      const addedItems = selectedEntries.map((e) => e.item);
+      const updatedRecent = recordRecentCatalogProducts(addedItems);
       setRecentProducts(updatedRecent);
+      // Persist recently used products to account-level shortcuts (/api/user/catalog-shortcuts)
+      void recordAccountRecents(
+        addedItems.map((it) => ({
+          partNumber: it.partNumber || it.description,
+          catalogItemId: it.id,
+          description: it.description,
+          brand: it.brand ?? null,
+          category: it.category,
+          subcategory: it.subcategory ?? null,
+          unitPrice: it.unitPrice,
+          labourHours: it.labourHours,
+          updatedAt: it.updatedAt ?? null,
+        }))
+      );
       setSelected({});
       setSummaryOpen(false);
       onClose();
@@ -668,6 +723,8 @@ export default function SmartCatalogDrawer({
     const isExpanded = Boolean(expandedAssemblies[item.id]);
     const depHint = getDependencyHint(item);
     const displayPart = item.partNumber ? getDisplayPartNumber(item.partNumber) : '';
+    const freshness = getCatalogPriceFreshness(item.updatedAt);
+    const starred = isFavourite(item.partNumber || item.description);
     const intelligentMeta = intelligentSearch?.active ? intelligentSearch.rowMetaById[item.id] : undefined;
     const extraDependencies = (intelligentMeta?.dependencies || []).filter(
       (dep) => !depHint || !dep.toLowerCase().includes('linked component')
@@ -704,6 +761,30 @@ export default function SmartCatalogDrawer({
             onClick={() => toggleSelect(item)}
           >
             <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void toggleFavourite({
+                    partNumber: item.partNumber || item.description,
+                    catalogItemId: item.id,
+                    description: item.description,
+                    brand: item.brand ?? null,
+                    category: item.category,
+                    subcategory: item.subcategory ?? null,
+                    unitPrice: item.unitPrice,
+                    labourHours: item.labourHours,
+                    updatedAt: item.updatedAt ?? null,
+                  });
+                }}
+                aria-label={starred ? `Remove ${item.description} from favourites` : `Add ${item.description} to favourites`}
+                title={starred ? 'Remove from favourites' : 'Save to account favourites'}
+                className={`p-0.5 rounded transition-colors shrink-0 ${
+                  starred ? 'text-amber-500 hover:text-amber-600' : 'text-slate-300 hover:text-amber-500'
+                }`}
+              >
+                <Star className={`w-3.5 h-3.5 ${starred ? 'fill-amber-400' : ''}`} />
+              </button>
               <span className="text-[13px] font-medium text-slate-900 truncate" title={item.description}>
                 {item.description}
               </span>
@@ -728,6 +809,19 @@ export default function SmartCatalogDrawer({
                 </span>
               )}
               {item.isCopperPriced && <span className="text-amber-700 font-medium">· Copper rate</span>}
+              {freshness.status === 'stale' && (
+                <span
+                  title={freshness.label}
+                  className="inline-flex items-center gap-0.5 text-amber-700 font-medium"
+                >
+                  · <Clock className="w-2.5 h-2.5" /> {freshness.shortLabel}
+                </span>
+              )}
+              {freshness.status === 'fresh' && (
+                <span title={freshness.label} className="text-emerald-700">
+                  · {freshness.label}
+                </span>
+              )}
               {item.supplierMeta?.stockStatus && (
                 <span className="text-slate-600">· {item.supplierMeta.stockStatus}</span>
               )}
@@ -990,13 +1084,37 @@ export default function SmartCatalogDrawer({
               </div>
             </div>
 
-            {/* Recently Used + Clean Vertical Category Tree */}
+            {/* Account Favourites, Recently Used & Vertical Category Tree */}
             <nav aria-label="Catalogue categories" className="flex-1 overflow-y-auto p-2 space-y-1">
-              {recentProducts.length > 0 && (
+              {favouriteRows.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFavourites(true);
+                    setShowRecent(false);
+                    setSearch('');
+                    clearIntelligentSearch();
+                  }}
+                  className={`w-full px-2.5 py-2 rounded-lg text-left text-xs font-medium flex items-center justify-between transition-colors ${
+                    showFavourites && !search.trim()
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-700 hover:bg-slate-200/60'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Star className={`w-3.5 h-3.5 ${showFavourites ? 'fill-amber-400 text-amber-400' : 'text-amber-500'}`} />
+                    <span>Favourites</span>
+                  </span>
+                  <span className="text-[11px] opacity-80 tabular-nums">{favouriteRows.length}</span>
+                </button>
+              )}
+
+              {effectiveRecentRows.length > 0 && (
                 <button
                   type="button"
                   onClick={() => {
                     setShowRecent(true);
+                    setShowFavourites(false);
                     setSearch('');
                     clearIntelligentSearch();
                   }}
@@ -1010,7 +1128,7 @@ export default function SmartCatalogDrawer({
                     <Clock className="w-3.5 h-3.5" />
                     <span>Recently used</span>
                   </span>
-                  <span className="text-[11px] opacity-80 tabular-nums">{recentProducts.length}</span>
+                  <span className="text-[11px] opacity-80 tabular-nums">{effectiveRecentRows.length}</span>
                 </button>
               )}
 
@@ -1023,13 +1141,14 @@ export default function SmartCatalogDrawer({
               ) : (
                 tree.l1Options.map((l1) => {
                   const l2Opts = tree.l2ByL1[l1] || [];
-                  const isL1Active = !showRecent && !search.trim() && selectedL1 === l1;
+                  const isL1Active = !showRecent && !showFavourites && !search.trim() && selectedL1 === l1;
                   return (
                     <div key={l1} className="space-y-0.5">
                       <button
                         type="button"
                         onClick={() => {
                           setShowRecent(false);
+                          setShowFavourites(false);
                           setSearch('');
                           clearIntelligentSearch();
                           setSelectedL1(l1);

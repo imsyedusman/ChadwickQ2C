@@ -41,6 +41,7 @@ export interface CatalogProduct {
   isCopperPriced?: boolean;
   totalCopperWeightKgPerMeter?: number | null;
   components?: CatalogCompositeComponent[] | string | null;
+  updatedAt?: string | null;
   supplierMeta?: SupplierEnrichmentMeta | null;
 }
 

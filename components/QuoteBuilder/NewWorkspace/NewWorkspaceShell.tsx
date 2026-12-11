@@ -37,6 +37,7 @@ import {
   Tag,
   Link2,
   Unlink,
+  BookmarkPlus,
 } from 'lucide-react';
 import {
   Dialog,
@@ -91,6 +92,9 @@ import AiAssistantDrawer from './AiAssistantDrawer';
 import ProactiveChecksDrawer from './ProactiveChecksDrawer';
 import SmartCatalogDrawer from './SmartCatalogDrawer';
 import CommercialPriceAdjustments from './CommercialPriceAdjustments';
+import CopyComponentsDialog from './CopyComponentsDialog';
+import { AddFromTemplateDialog, SaveBoardTemplateDialog } from './BoardTemplateDialogs';
+import type { Item as QuoteBoardItem } from '@/context/QuoteContext';
 import { getWorkspaceBoardTools, type WorkspaceBoardToolId } from '@/lib/board-tools';
 import {
   evaluateProactiveBoardChecks,
@@ -179,6 +183,10 @@ export default function NewWorkspaceShell({
   const [restoringAccessories, setRestoringAccessories] = useState(false);
   const [reorderingBoard, setReorderingBoard] = useState(false);
   const [linkingDeal, setLinkingDeal] = useState(false);
+  const [copyDialogOpen, setCopyDialogOpen] = useState(false);
+  const [copySourceItems, setCopySourceItems] = useState<QuoteBoardItem[]>([]);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
+  const [addFromTemplateOpen, setAddFromTemplateOpen] = useState(false);
 
   // Hide global Navbar in New Workspace by default, with accessible reveal toggle
   useEffect(() => {
@@ -999,6 +1007,25 @@ export default function NewWorkspaceShell({
                       <Copy className="w-3.5 h-3.5 mr-2 text-slate-500" />
                       Duplicate board
                     </DropdownMenuItem>
+                    {boards.length > 1 && (
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setCopySourceItems(activeBoard.items || []);
+                          setCopyDialogOpen(true);
+                        }}
+                      >
+                        <CopyPlus className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                        Copy components to board…
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={() => setSaveTemplateOpen(true)}>
+                      <BookmarkPlus className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      Save as template…
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setAddFromTemplateOpen(true)}>
+                      <Layers className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      New board from template…
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={handleToggleOptionalBoard}>
                       <Tag className="w-3.5 h-3.5 mr-2 text-slate-500" />
                       {activeBoard.isOptional ? 'Remove optional flag' : 'Mark as optional'}
@@ -1441,6 +1468,12 @@ export default function NewWorkspaceShell({
                       onUpdateBoardConfig={updateBoardConfig}
                       onSetCategoryReview={handleSetCategoryReview}
                       onOpenChecks={() => setValidationOpen(true)}
+                      onJumpToCategory={(catId) => setActiveRequirementId(catId)}
+                      canCopyBetweenBoards={boards.length > 1}
+                      onRequestCopyItems={(items) => {
+                        setCopySourceItems(items);
+                        setCopyDialogOpen(true);
+                      }}
                       focusedItemId={focusedEstimatingItemId}
                       onClearFocusedItem={() => setFocusedEstimatingItemId(null)}
                     />
@@ -1835,6 +1868,37 @@ export default function NewWorkspaceShell({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* COPY COMPONENTS BETWEEN BOARDS DIALOG */}
+      {activeBoard && (
+        <CopyComponentsDialog
+          open={copyDialogOpen}
+          onOpenChange={setCopyDialogOpen}
+          quoteId={quoteId}
+          sourceBoard={activeBoard}
+          sourceItems={copySourceItems}
+          allBoards={boards}
+          onCopied={refreshQuote}
+        />
+      )}
+
+      {/* REUSABLE BOARD TEMPLATE DIALOGS */}
+      {activeBoard && (
+        <SaveBoardTemplateDialog
+          open={saveTemplateOpen}
+          onOpenChange={setSaveTemplateOpen}
+          board={activeBoard}
+        />
+      )}
+      <AddFromTemplateDialog
+        open={addFromTemplateOpen}
+        onOpenChange={setAddFromTemplateOpen}
+        quoteId={quoteId}
+        onCreated={async (newBoardId) => {
+          await refreshQuote();
+          setSelectedBoardId(newBoardId);
+        }}
+      />
 
       {/* ON-DEMAND AI ASSISTANT DRAWER */}
       <AiAssistantDrawer

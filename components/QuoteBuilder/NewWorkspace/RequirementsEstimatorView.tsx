@@ -18,7 +18,22 @@ import {
   RotateCcw,
   ChevronsDownUp,
   ChevronsUpDown,
+  Undo2,
+  Copy,
+  Trash2,
+  Star,
+  Clock,
+  Keyboard,
+  ArrowUpRight,
 } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import type { Board, Item } from '@/context/QuoteContext';
 import type { VisualBoardModel } from '@/lib/visual-board-model';
@@ -35,6 +50,17 @@ import {
   setAllGroupsExpanded,
   toggleEstimatingGroupExpanded,
 } from '@/lib/estimating-sheet-model';
+import {
+  filterBoardSelectedItems,
+  filterUndoStackForBoard,
+  getCatalogPriceFreshness,
+  popUndoEntry,
+  pushUndoEntry,
+  resolveEstimatingKeyboardAction,
+  type EstimatingUndoEntry,
+  type ManualItemRestorePayload,
+} from '@/lib/estimator-productivity';
+import { useCatalogShortcuts } from '@/hooks/useCatalogShortcuts';
 import { CatalogProduct, normalizeBrandLabel } from '@/lib/catalog-selector-utils';
 import { isAutoManaged, isPermanentManualCategory } from '@/lib/system-definitions';
 import { getSystemItemExplanation } from '@/lib/system-explanations';
@@ -73,6 +99,9 @@ interface RequirementsEstimatorViewProps {
     status: 'reviewed' | 'not_required' | null
   ) => Promise<void>;
   onOpenChecks: () => void;
+  onJumpToCategory?: (categoryId: EstimatingCategoryId) => void;
+  onRequestCopyItems?: (items: Item[]) => void;
+  canCopyBetweenBoards?: boolean;
   focusedItemId?: string | null;
   onClearFocusedItem?: () => void;
 }
@@ -89,11 +118,15 @@ export default function RequirementsEstimatorView({
   onUpdateBoardConfig,
   onSetCategoryReview,
   onOpenChecks,
+  onJumpToCategory,
+  onRequestCopyItems,
+  canCopyBetweenBoards = false,
   focusedItemId,
   onClearFocusedItem,
 }: RequirementsEstimatorViewProps) {
   const [search, setSearch] = useState('');
-  const [selectedOnly, setSelectedOnly] = useState(false);
+  const [viewFilter, setViewFilter] = useState<'all' | 'selected' | 'board_selected'>('all');
+  const [boardCategoryFilter, setBoardCategoryFilter] = useState<EstimatingCategoryId | 'all'>('all');
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [expandedAssemblies, setExpandedAssemblies] = useState<Record<string, boolean>>({});
   const [pendingRowKeys, setPendingRowKeys] = useState<Record<string, boolean>>({});
@@ -103,6 +136,26 @@ export default function RequirementsEstimatorView({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
   const [showManualForm, setShowManualForm] = useState(false);
+
+  // Productivity state: bulk selection, undo stack, keyboard shortcuts help
+  const [checkedItemIds, setCheckedItemIds] = useState<Record<string, boolean>>({});
+  const [bulkQtyValue, setBulkQtyValue] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkRemoveConfirmOpen, setBulkRemoveConfirmOpen] = useState(false);
+  const [undoStack, setUndoStack] = useState<EstimatingUndoEntry[]>([]);
+  const [undoBusy, setUndoBusy] = useState(false);
+  const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const { isFavourite, toggleFavourite, recordRecents } = useCatalogShortcuts();
+  const selectedOnly = viewFilter === 'selected';
+  const boardSelectedMode = viewFilter === 'board_selected';
+
+  // Clear bulk selection when switching boards
+  useEffect(() => {
+    setCheckedItemIds({});
+    setBulkQtyValue('');
+  }, [board.id]);
 
   // Restore manually expanded groups for the current session (all groups start collapsed by default)
   useEffect(() => {
@@ -377,6 +430,54 @@ export default function RequirementsEstimatorView({
     return isAutoManaged(row.partNumber);
   };
 
+  const boardUndoStack = useMemo(
+    () => filterUndoStackForBoard(undoStack, board.id),
+    [undoStack, board.id]
+  );
+
+  const boardSelectedMatches = useMemo(
+    () =>
+      filterBoardSelectedItems(
+        board.items || [],
+        search,
+        boardCategoryFilter,
+        true,
+        board.config
+      ),
+    [board.items, search, boardCategoryFilter, board.config]
+  );
+
+  const totalBoardSelectedCount = useMemo(
+    () => (board.items || []).filter((it) => Number(it.quantity || 0) > 0).length,
+    [board.items]
+  );
+
+  const checkedItems = useMemo(
+    () =>
+      (board.items || []).filter(
+        (it) =>
+          Boolean(checkedItemIds[it.id]) &&
+          !it.isSystemManaged &&
+          !isAutoManaged(it.partNumber || it.name || '')
+      ),
+    [board.items, checkedItemIds]
+  );
+
+  const buildRestorePayload = (item: Item): ManualItemRestorePayload => ({
+    category: item.category,
+    subcategory: item.subcategory ?? null,
+    name: item.name,
+    description: item.description ?? null,
+    partNumber: item.partNumber ?? null,
+    quantity: Number(item.quantity || 1),
+    unitPrice: Number(item.unitPrice || 0),
+    labourHours: Number(item.labourHours || 0),
+    notes: item.notes ?? null,
+    isSheetmetal: Boolean(item.isSheetmetal),
+    productFrame: (item as any).productFrame ?? null,
+    mccbVariant: (item as any).mccbVariant ?? null,
+  });
+
   const handleQuantityChange = async (row: EstimatingRowModel, nextQty: number) => {
     if (isRowLocked(row)) {
       toast.info('This item is managed automatically from Preselection.');
@@ -389,9 +490,31 @@ export default function RequirementsEstimatorView({
     try {
       if (row.boardItem) {
         if (safeQty <= 0) {
+          const snapshot = buildRestorePayload(row.boardItem);
           await onRemoveItem(row.boardItem.id);
+          setUndoStack((prev) =>
+            pushUndoEntry(prev, {
+              id: `undo-${Date.now()}-${Math.random()}`,
+              kind: 'remove',
+              label: `Remove ${row.description}`,
+              boardId: board.id,
+              createdAt: Date.now(),
+              removedItems: [snapshot],
+            })
+          );
         } else {
+          const prevQty = row.quantity;
           await onUpdateItem(row.boardItem.id, { quantity: safeQty });
+          setUndoStack((prev) =>
+            pushUndoEntry(prev, {
+              id: `undo-${Date.now()}-${Math.random()}`,
+              kind: 'update_qty',
+              label: `Change ${row.description} qty (${prevQty} → ${safeQty})`,
+              boardId: board.id,
+              createdAt: Date.now(),
+              changes: [{ itemId: row.boardItem!.id, prevQuantity: prevQty, nextQuantity: safeQty }],
+            })
+          );
         }
       } else if (safeQty > 0) {
         const unitPrice = getEffectiveUnitPrice(row);
@@ -407,6 +530,19 @@ export default function RequirementsEstimatorView({
           isCopperPriced: row.isCopperPriced,
           totalCopperWeightKgPerMeter: row.totalCopperWeightKgPerMeter,
         });
+        void recordRecents([
+          {
+            partNumber: row.partNumber || row.description,
+            catalogItemId: row.catalogProduct?.id ?? null,
+            description: row.description,
+            brand: row.brand ?? null,
+            category: row.category || activeCategoryDef.catalogCategory,
+            subcategory: row.subcategory ?? null,
+            unitPrice,
+            labourHours: row.labourHours,
+            updatedAt: row.catalogProduct?.updatedAt ?? null,
+          },
+        ]);
       }
     } catch (err: any) {
       toast.error(err?.message || 'Could not update quantity');
@@ -416,6 +552,170 @@ export default function RequirementsEstimatorView({
         delete next[row.rowKey];
         return next;
       });
+    }
+  };
+
+  const handleUndo = async () => {
+    if (undoBusy || boardUndoStack.length === 0) return;
+    const { entry } = popUndoEntry(boardUndoStack);
+    if (!entry) return;
+
+    setUndoBusy(true);
+    try {
+      if (entry.kind === 'update_qty') {
+        for (const ch of entry.changes) {
+          if (ch.prevQuantity <= 0) {
+            await onRemoveItem(ch.itemId);
+          } else {
+            await onUpdateItem(ch.itemId, { quantity: ch.prevQuantity });
+          }
+        }
+      } else if (entry.kind === 'remove') {
+        for (const item of entry.removedItems) {
+          await onAddPrelistedItem(item as Partial<Item>);
+        }
+      } else if (entry.kind === 'add') {
+        for (const id of entry.createdItemIds) {
+          await onRemoveItem(id);
+        }
+      }
+      setUndoStack((prev) => prev.filter((e) => e.id !== entry.id));
+      toast.success(`Undid: ${entry.label}`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not undo last change');
+    } finally {
+      setUndoBusy(false);
+    }
+  };
+
+  const handleBulkApplyQty = async () => {
+    const qty = parseFloat(bulkQtyValue);
+    if (Number.isNaN(qty) || qty <= 0 || checkedItems.length === 0 || bulkBusy) {
+      toast.error('Enter a positive quantity to apply');
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      const changes = checkedItems.map((it) => ({
+        itemId: it.id,
+        prevQuantity: Number(it.quantity || 0),
+        nextQuantity: qty,
+      }));
+      for (const it of checkedItems) {
+        await onUpdateItem(it.id, { quantity: qty });
+      }
+      setUndoStack((prev) =>
+        pushUndoEntry(prev, {
+          id: `undo-${Date.now()}-${Math.random()}`,
+          kind: 'update_qty',
+          label: `Bulk set qty to ${qty} (${checkedItems.length} items)`,
+          boardId: board.id,
+          createdAt: Date.now(),
+          changes,
+        })
+      );
+      setBulkQtyValue('');
+      setCheckedItemIds({});
+      toast.success(`Updated quantity to ${qty} for ${checkedItems.length} items`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Bulk quantity update failed');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleBulkRemoveConfirmed = async () => {
+    if (checkedItems.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    try {
+      const removedSnapshots = checkedItems.map(buildRestorePayload);
+      for (const it of checkedItems) {
+        await onRemoveItem(it.id);
+      }
+      setUndoStack((prev) =>
+        pushUndoEntry(prev, {
+          id: `undo-${Date.now()}-${Math.random()}`,
+          kind: 'remove',
+          label: `Remove ${checkedItems.length} item${checkedItems.length === 1 ? '' : 's'}`,
+          boardId: board.id,
+          createdAt: Date.now(),
+          removedItems: removedSnapshots,
+        })
+      );
+      setCheckedItemIds({});
+      setBulkRemoveConfirmOpen(false);
+      toast.success(`Removed ${removedSnapshots.length} selected item${removedSnapshots.length === 1 ? '' : 's'}`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Bulk removal failed');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  // Safe global keyboard shortcuts (/, Ctrl+Z, ?)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = (target?.tagName || '').toLowerCase();
+      const inTextInput = tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(target?.isContentEditable);
+      const isQtyInput = Boolean(target?.getAttribute?.('data-qty-input-index') !== null && target?.getAttribute?.('data-qty-input-index') !== '');
+      const inDialog = Boolean(target?.closest?.('[role="dialog"]')) || bulkRemoveConfirmOpen;
+
+      const action = resolveEstimatingKeyboardAction({
+        key: e.key,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        shiftKey: e.shiftKey,
+        inTextInput,
+        inDialog,
+        isQtyInput,
+      });
+
+      if (action === 'focus_search') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      } else if (action === 'undo' && boardUndoStack.length > 0) {
+        e.preventDefault();
+        void handleUndo();
+      } else if (action === 'toggle_shortcuts_help') {
+        e.preventDefault();
+        setShortcutsHelpOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardUndoStack.length, bulkRemoveConfirmOpen, undoBusy]);
+
+  const handleQtyKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, idx: number) => {
+    const action = resolveEstimatingKeyboardAction({
+      key: e.key,
+      ctrlKey: e.ctrlKey,
+      metaKey: e.metaKey,
+      shiftKey: e.shiftKey,
+      inTextInput: true,
+      inDialog: false,
+      isQtyInput: true,
+    });
+    if (action === 'next_qty_input') {
+      e.preventDefault();
+      e.currentTarget.blur();
+      const next = document.querySelector<HTMLInputElement>(`input[data-qty-input-index="${idx + 1}"]`);
+      if (next) {
+        next.focus();
+        next.select();
+      }
+    } else if (action === 'prev_qty_input') {
+      e.preventDefault();
+      e.currentTarget.blur();
+      const prev = document.querySelector<HTMLInputElement>(`input[data-qty-input-index="${idx - 1}"]`);
+      if (prev) {
+        prev.focus();
+        prev.select();
+      }
+    } else if (action === 'blur_input') {
+      e.currentTarget.blur();
     }
   };
 
@@ -545,15 +845,20 @@ export default function RequirementsEstimatorView({
           </div>
         </div>
 
-        {/* Search + Selected-Only Filter + Expand/Collapse All + Busbar Insulation Selector */}
+        {/* Search + 3-Way Scope Filter + Undo + Expand/Collapse + Shortcuts Help + Busbar Insulation */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 min-w-[210px]">
+          <div className="relative flex-1 min-w-[200px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              ref={searchInputRef}
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Filter ${activeCategoryDef.label.toLowerCase()} by description or part number...`}
+              placeholder={
+                boardSelectedMode
+                  ? 'Search all selected items across this board... (press /)'
+                  : `Filter ${activeCategoryDef.label.toLowerCase()} by description or part number... (press /)`
+              }
               className="w-full h-8 pl-8 pr-7 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
             />
             {search && (
@@ -571,9 +876,9 @@ export default function RequirementsEstimatorView({
           <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
             <button
               type="button"
-              onClick={() => setSelectedOnly(false)}
+              onClick={() => setViewFilter('all')}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                !selectedOnly
+                viewFilter === 'all'
                   ? 'bg-white text-slate-900 shadow-xs font-semibold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -582,18 +887,58 @@ export default function RequirementsEstimatorView({
             </button>
             <button
               type="button"
-              onClick={() => setSelectedOnly(true)}
+              onClick={() => setViewFilter('selected')}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors tabular-nums ${
-                selectedOnly
+                viewFilter === 'selected'
                   ? 'bg-white text-slate-900 shadow-xs font-semibold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Selected ({activeCategorySelectedCount})
             </button>
+            <button
+              type="button"
+              onClick={() => setViewFilter('board_selected')}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors tabular-nums ${
+                viewFilter === 'board_selected'
+                  ? 'bg-white text-blue-700 shadow-xs font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Board selected ({totalBoardSelectedCount})
+            </button>
           </div>
 
-          {filteredGroups.length > 0 && !isSearching && (
+          {boardSelectedMode && (
+            <select
+              aria-label="Filter board selected by category"
+              value={boardCategoryFilter}
+              onChange={(e) => setBoardCategoryFilter(e.target.value as EstimatingCategoryId | 'all')}
+              className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 shrink-0"
+            >
+              <option value="all">All categories</option>
+              {ESTIMATING_CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {boardUndoStack.length > 0 && (
+            <button
+              type="button"
+              disabled={undoBusy}
+              onClick={handleUndo}
+              title={`Undo: ${boardUndoStack[boardUndoStack.length - 1].label} (Ctrl+Z)`}
+              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-blue-200 bg-blue-50 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50 shrink-0"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+              <span>Undo</span>
+            </button>
+          )}
+
+          {!boardSelectedMode && filteredGroups.length > 0 && !isSearching && (
             <button
               type="button"
               onClick={handleToggleAllGroups}
@@ -613,7 +958,21 @@ export default function RequirementsEstimatorView({
             </button>
           )}
 
-          {activeCategoryDef.id === 'busbars' && (
+          <button
+            type="button"
+            onClick={() => setShortcutsHelpOpen((v) => !v)}
+            title="Keyboard shortcuts (?)"
+            aria-label="Keyboard shortcuts"
+            className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border text-xs transition-colors shrink-0 ${
+              shortcutsHelpOpen
+                ? 'border-blue-300 bg-blue-50 text-blue-700'
+                : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+            }`}
+          >
+            <Keyboard className="w-3.5 h-3.5" />
+          </button>
+
+          {activeCategoryDef.id === 'busbars' && !boardSelectedMode && (
             <div className="flex items-center gap-2 ml-auto shrink-0">
               <label htmlFor="est-busbar-insulation" className="text-xs font-medium text-slate-600">
                 Insulation
@@ -636,6 +995,83 @@ export default function RequirementsEstimatorView({
             </div>
           )}
         </div>
+
+        {/* Compact Keyboard Shortcuts Strip (Toggled via ? or button) */}
+        {shortcutsHelpOpen && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+            <div className="flex flex-wrap items-center gap-3">
+              <span><strong className="text-slate-800">/</strong> Focus filter</span>
+              <span><strong className="text-slate-800">Enter / ↓</strong> Next quantity</span>
+              <span><strong className="text-slate-800">↑</strong> Previous quantity</span>
+              <span><strong className="text-slate-800">Ctrl+Z</strong> Undo manual change</span>
+              <span><strong className="text-slate-800">?</strong> Toggle shortcuts</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShortcutsHelpOpen(false)}
+              className="text-slate-400 hover:text-slate-700"
+              aria-label="Close shortcuts help"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Contextual Bulk Action Bar (Only appears when 1+ manual selected items are ticked) */}
+        {checkedItems.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-blue-50/80 border border-blue-200 text-xs">
+            <span className="font-semibold text-blue-900 tabular-nums">
+              {checkedItems.length} selected
+            </span>
+            <div className="flex items-center gap-1.5 ml-1">
+              <input
+                type="number"
+                min={1}
+                step="any"
+                value={bulkQtyValue}
+                onChange={(e) => setBulkQtyValue(e.target.value)}
+                placeholder="Set qty"
+                aria-label="Bulk quantity value"
+                className="w-20 h-7 px-2 rounded-md border border-blue-300 bg-white text-xs text-slate-900 tabular-nums"
+              />
+              <button
+                type="button"
+                disabled={bulkBusy || !bulkQtyValue}
+                onClick={handleBulkApplyQty}
+                className="h-7 px-2.5 rounded-md bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-xs font-medium text-white"
+              >
+                Apply qty
+              </button>
+            </div>
+            {canCopyBetweenBoards && onRequestCopyItems && (
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => onRequestCopyItems(checkedItems)}
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-blue-300 bg-white hover:bg-blue-50 text-xs font-medium text-blue-800"
+              >
+                <Copy className="w-3 h-3" />
+                <span>Copy to board</span>
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => setBulkRemoveConfirmOpen(true)}
+              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-red-200 bg-white hover:bg-red-50 text-xs font-medium text-red-700"
+            >
+              <Trash2 className="w-3 h-3" />
+              <span>Remove selected</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCheckedItemIds({})}
+              className="ml-auto text-xs text-slate-500 hover:text-slate-800"
+            >
+              Clear
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Inline Manual Item Creation Form (reuses Classic ManualItemForm & Other category contract) */}
@@ -706,6 +1142,121 @@ export default function RequirementsEstimatorView({
               <span>Retry</span>
             </button>
           </div>
+        ) : boardSelectedMode ? (
+          boardSelectedMatches.length === 0 ? (
+            <div className="py-14 px-5 text-center space-y-2">
+              <p className="text-sm font-medium text-slate-700">No matching selected items on this board</p>
+              <p className="text-xs text-slate-500">
+                Clear the search or switch to All to add components.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {boardSelectedMatches.map((match, idx) => {
+                const it = match.item;
+                const qty = Number(it.quantity || 0);
+                const unitPrice = Number(it.unitPrice || 0);
+                const unitLabour = Number(it.labourHours || 0);
+                const displayPart = getDisplayPartNumber(it.partNumber || it.name || '');
+                const checked = Boolean(checkedItemIds[it.id]);
+                return (
+                  <div
+                    key={it.id}
+                    className="px-5 py-2.5 bg-blue-50/30 hover:bg-blue-50/50 transition-colors"
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
+                      <div className="sm:col-span-5 min-w-0 flex items-start gap-2">
+                        {!match.isAutoGenerated ? (
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) =>
+                              setCheckedItemIds((prev) => ({
+                                ...prev,
+                                [it.id]: e.target.checked,
+                              }))
+                            }
+                            aria-label={`Select ${it.description || it.name} for bulk action`}
+                            className="mt-1 rounded border-slate-300 text-blue-600 shrink-0"
+                          />
+                        ) : (
+                          <span className="w-3.5 shrink-0" />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-[13px] font-semibold text-slate-900 truncate">
+                              {it.description || it.name}
+                            </span>
+                            {match.isAutoGenerated && (
+                              <span className="text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200/70 px-1.5 py-0.5 rounded shrink-0">
+                                Auto
+                              </span>
+                            )}
+                            {match.incompatibleReason && (
+                              <span
+                                title={match.incompatibleReason}
+                                className="inline-flex items-center gap-0.5 text-[10px] font-medium text-amber-800 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded shrink-0"
+                              >
+                                <AlertTriangle className="w-2.5 h-2.5" />
+                                Review
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
+                            {displayPart && <span>{displayPart}</span>}
+                            <span>·</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setViewFilter('all');
+                                onJumpToCategory?.(match.categoryId);
+                              }}
+                              className="inline-flex items-center gap-0.5 text-blue-700 hover:underline font-medium"
+                            >
+                              <span>{match.categoryLabel}</span>
+                              <ArrowUpRight className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="sm:col-span-2 text-right text-xs tabular-nums text-slate-700">
+                        {unitLabour > 0 ? formatHours(unitLabour * qty) : '—'}
+                      </div>
+                      <div className="sm:col-span-1 text-right text-xs tabular-nums text-slate-600">
+                        {formatCurrency(unitPrice)}
+                      </div>
+                      <div className="sm:col-span-2 flex justify-start sm:justify-center">
+                        {match.isAutoGenerated ? (
+                          <span className="text-xs font-semibold text-slate-700 tabular-nums">{qty}</span>
+                        ) : (
+                          <input
+                            type="number"
+                            min={0}
+                            step="any"
+                            data-qty-input-index={idx}
+                            key={`bsel-${it.id}-${qty}`}
+                            defaultValue={qty}
+                            onBlur={(e) => {
+                              const val = parseFloat(e.target.value);
+                              if (!Number.isNaN(val) && val >= 0 && val !== qty) {
+                                void (val <= 0 ? onRemoveItem(it.id) : onUpdateItem(it.id, { quantity: val }));
+                              }
+                            }}
+                            onKeyDown={(e) => handleQtyKeyDown(e, idx)}
+                            aria-label={`Quantity for ${it.description || it.name}`}
+                            className="w-14 h-7 text-center text-xs font-semibold rounded-md border border-blue-300 bg-white tabular-nums"
+                          />
+                        )}
+                      </div>
+                      <div className="sm:col-span-2 text-right text-xs font-semibold text-slate-900 tabular-nums">
+                        {formatCurrency(unitPrice * qty)}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
         ) : filteredGroups.length === 0 ? (
           <div className="py-14 px-5 text-center space-y-2">
             <p className="text-sm font-medium text-slate-700">
@@ -760,7 +1311,7 @@ export default function RequirementsEstimatorView({
 
                   {isExpanded && (
                     <div className="divide-y divide-slate-100">
-                      {group.rows.map((row) => {
+                      {group.rows.map((row, rowIdx) => {
                         const unitPrice = getEffectiveUnitPrice(row);
                         const lineTotal = unitPrice * row.quantity;
                         const unitLabour = Number(row.labourHours) || 0;
@@ -775,6 +1326,14 @@ export default function RequirementsEstimatorView({
                         const autoNote = row.boardItem
                           ? getSystemItemExplanation(row.boardItem, board.items || [])?.reason || null
                           : null;
+                        const freshness = getCatalogPriceFreshness(
+                          row.catalogProduct?.updatedAt ?? null,
+                          undefined,
+                          row.boardItem && !row.isCopperPriced ? Number(row.boardItem.unitPrice) : null,
+                          row.catalogProduct && !row.isCopperPriced ? Number(row.catalogProduct.unitPrice) : null
+                        );
+                        const starred = isFavourite(row.partNumber || row.description);
+                        const isChecked = Boolean(row.boardItem && checkedItemIds[row.boardItem.id]);
 
                         const isFocused = Boolean(
                           focusedItemId && row.boardItem?.id === focusedItemId
@@ -795,7 +1354,44 @@ export default function RequirementsEstimatorView({
                             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
                               {/* Stronger Product Name + Smaller Muted Part Number */}
                               <div className="sm:col-span-5 min-w-0">
-                                <div className="flex items-center gap-2 min-w-0">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  {isSelected && row.boardItem && !locked && (
+                                    <input
+                                      type="checkbox"
+                                      checked={isChecked}
+                                      onChange={(e) =>
+                                        setCheckedItemIds((prev) => ({
+                                          ...prev,
+                                          [row.boardItem!.id]: e.target.checked,
+                                        }))
+                                      }
+                                      aria-label={`Select ${row.description} for bulk action`}
+                                      className="rounded border-slate-300 text-blue-600 shrink-0"
+                                    />
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void toggleFavourite({
+                                        partNumber: row.partNumber || row.description,
+                                        catalogItemId: row.catalogProduct?.id ?? null,
+                                        description: row.description,
+                                        brand: row.brand ?? null,
+                                        category: row.category || activeCategoryDef.catalogCategory,
+                                        subcategory: row.subcategory ?? null,
+                                        unitPrice,
+                                        labourHours: row.labourHours,
+                                        updatedAt: row.catalogProduct?.updatedAt ?? null,
+                                      })
+                                    }
+                                    aria-label={starred ? `Remove ${row.description} from favourites` : `Save ${row.description} to favourites`}
+                                    title={starred ? 'Remove from favourites' : 'Save to favourites'}
+                                    className={`p-0.5 rounded transition-colors shrink-0 ${
+                                      starred ? 'text-amber-500 hover:text-amber-600' : 'text-slate-300 hover:text-amber-500'
+                                    }`}
+                                  >
+                                    <Star className={`w-3 h-3 ${starred ? 'fill-amber-400' : ''}`} />
+                                  </button>
                                   <span
                                     className={`text-[13px] leading-snug truncate ${
                                       isSelected
@@ -844,12 +1440,28 @@ export default function RequirementsEstimatorView({
                                   )}
                                 </div>
 
-                                <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5 tabular-nums">
+                                <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-0.5 tabular-nums">
                                   {displayPart && displayPart !== row.description && (
                                     <span>{displayPart}</span>
                                   )}
                                   {row.isCopperPriced && (
                                     <span className="text-amber-700 font-medium">· Copper rate</span>
+                                  )}
+                                  {freshness.status === 'stale' && (
+                                    <span
+                                      title={freshness.label}
+                                      className="inline-flex items-center gap-0.5 text-amber-700 font-medium"
+                                    >
+                                      · <Clock className="w-2.5 h-2.5" /> {freshness.shortLabel}
+                                    </span>
+                                  )}
+                                  {freshness.priceChangedFromCatalog && (
+                                    <span
+                                      title={`Catalogue price is now ${formatCurrency(row.catalogProduct?.unitPrice || 0)}. Use Board actions → Refresh catalogue prices to update.`}
+                                      className="text-blue-700 font-medium"
+                                    >
+                                      · Catalogue price updated
+                                    </span>
                                   )}
                                 </div>
                               </div>
@@ -914,6 +1526,7 @@ export default function RequirementsEstimatorView({
                                       type="number"
                                       min={0}
                                       step="any"
+                                      data-qty-input-index={rowIdx}
                                       key={`${row.rowKey}-${row.quantity}`}
                                       defaultValue={row.quantity}
                                       onBlur={(e) => {
@@ -922,11 +1535,7 @@ export default function RequirementsEstimatorView({
                                           handleQuantityChange(row, val);
                                         }
                                       }}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                          e.currentTarget.blur();
-                                        }
-                                      }}
+                                      onKeyDown={(e) => handleQtyKeyDown(e, rowIdx)}
                                       aria-label={`Quantity for ${row.description}`}
                                       className={`w-10 h-6 text-center text-xs tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
                                         isSelected
@@ -990,6 +1599,36 @@ export default function RequirementsEstimatorView({
           </div>
         )}
       </div>
+
+      {/* Explicit Confirmation Dialog for Bulk Removal */}
+      <Dialog open={bulkRemoveConfirmOpen} onOpenChange={setBulkRemoveConfirmOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base">Remove {checkedItems.length} selected items?</DialogTitle>
+            <DialogDescription className="text-xs">
+              This will remove the selected manual items from <strong>{board.name}</strong> and reconcile
+              dependent accessories and busbar insulation. You can undo this immediately afterwards.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <button
+              type="button"
+              onClick={() => setBulkRemoveConfirmOpen(false)}
+              className="h-8 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={handleBulkRemoveConfirmed}
+              className="h-8 px-3.5 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-xs font-medium text-white"
+            >
+              Remove {checkedItems.length} item{checkedItems.length === 1 ? '' : 's'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

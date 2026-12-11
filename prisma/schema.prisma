@@ -448,3 +448,27 @@ model AiMessage {
 
   @@index([conversationId, createdAt])
 }
+
+model UserCatalogPreference {
+  userId     String   @id
+  favourites Json     @default("[]")
+  recents    Json     @default("[]")
+  updatedAt  DateTime @updatedAt
+}
+
+model BoardTemplate {
+  id            String   @id @default(uuid())
+  name          String
+  description   String?
+  boardType     String?
+  enclosureType String?
+  config        String?
+  mccbVariant   String?
+  itemsJson     Json     @default("[]")
+  itemCount     Int      @default(0)
+  createdBy     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([createdAt])
+}
