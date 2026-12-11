@@ -1,0 +1,306 @@
+import { Buffer } from 'node:buffer';
+import { object, parseCatalogue, parsePrice, SupplierApiError, validDate } from './schneider-response';
+import type { SupplierApiErrorCode, SupplierPriceQuote, SupplierProductDetail } from './schneider-response';
+
+const cataloguePath = '/v2/reference-data/product/product-catalog/products';
+const pricePath = '/v1/customer-journey/distributor/product-netprice/product-reference';
+const allowedOrigins = new Set(['https://api.se.com', 'https://api.qa.se.com']);
+const retryableStatus = new Set([408, 429, 500, 502, 503, 504]);
+const maxResponseBytes = 2 * 1024 * 1024;
+const maxRetryDelayMs = 30_000;
+
+type IdType = 'specific' | 'duns';
+type Operation = 'token' | 'catalogue' | 'net-price';
+
+export interface SchneiderConfig {
+  baseUrl: string;
+  clientId: string;
+  clientSecret: string;
+  supplierId: string;
+  supplierIdType: IdType;
+  buyerId: string;
+  buyerIdType: IdType;
+  netPriceAccount?: string;
+  timeoutMs?: number;
+  minimumIntervalMs?: number;
+  maxRetries?: number;
+  maxCatalogueReferences?: number;
+}
+
+interface LogEvent {
+  operation: Operation;
+  attempt: number;
+  status?: number;
+  code: SupplierApiErrorCode;
+}
+
+interface ClientDependencies {
+  fetch?: typeof fetch;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+  log?: (event: LogEvent) => void;
+}
+
+interface CachedToken {
+  value: string;
+  refreshAt: number;
+}
+
+function isIdType(value: string | undefined): value is IdType {
+  return value === 'specific' || value === 'duns';
+}
+
+export function schneiderConfig(env: Readonly<Record<string, string | undefined>> = process.env): SchneiderConfig {
+  const required = (value: string | undefined): string => {
+    if (!value?.trim()) throw new SupplierApiError('INVALID_CONFIG');
+    return value;
+  };
+  const supplierIdType = env.SCHNEIDER_SUPPLIER_ID_TYPE;
+  const buyerIdType = env.SCHNEIDER_CUSTOMER_ID_TYPE;
+  if (!isIdType(supplierIdType) || !isIdType(buyerIdType)) throw new SupplierApiError('INVALID_CONFIG');
+  return {
+    baseUrl: required(env.SCHNEIDER_API_BASE_URL),
+    clientId: required(env.SCHNEIDER_CLIENT_ID),
+    clientSecret: required(env.SCHNEIDER_CLIENT_SECRET),
+    supplierId: required(env.SCHNEIDER_SUPPLIER_ID),
+    supplierIdType,
+    buyerId: required(env.SCHNEIDER_CUSTOMER_ID),
+    buyerIdType,
+    netPriceAccount: env.SCHNEIDER_NETPRICE_SAP_ACCOUNT || undefined,
+  };
+}
+
+function integerSetting(value: number | undefined, fallback: number, min: number, max: number): number {
+  const result = value ?? fallback;
+  if (!Number.isSafeInteger(result) || result < min || result > max) throw new SupplierApiError('INVALID_CONFIG');
+  return result;
+}
+
+function isReference(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 128 && value.trim().length > 0 && !/[\u0000-\u001f\u007f]/u.test(value);
+}
+
+function retryAfterMs(value: string | null, now: number): number {
+  if (!value) return 0;
+  if (/^\d+$/.test(value)) return Number(value) * 1000;
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - now) : 0;
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new SupplierApiError('INVALID_RESPONSE');
+  let bytes = 0;
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const chunks: string[] = [];
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > maxResponseBytes) throw new SupplierApiError('INVALID_RESPONSE');
+      chunks.push(decoder.decode(value, { stream: true }));
+    }
+    chunks.push(decoder.decode());
+    return JSON.parse(chunks.join('')) as unknown;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+class RetryableHttpError extends SupplierApiError {
+  constructor(status: number, readonly retryAfter: number) {
+    super('HTTP_ERROR', status);
+  }
+}
+
+export class SchneiderClient {
+  readonly #config: SchneiderConfig;
+  readonly #origin: string;
+  readonly #fetch: typeof fetch;
+  readonly #now: () => number;
+  readonly #sleep: (ms: number) => Promise<void>;
+  readonly #log?: (event: LogEvent) => void;
+  readonly #timeoutMs: number;
+  readonly #minimumIntervalMs: number;
+  readonly #maxRetries: number;
+  readonly #maxCatalogueReferences: number;
+
+  #token?: CachedToken;
+  #renewal?: Promise<CachedToken>;
+  #startQueue = Promise.resolve();
+  #nextStart = 0;
+
+  constructor(config: SchneiderConfig, deps: ClientDependencies = {}) {
+    let url: URL;
+    try {
+      url = new URL(config.baseUrl);
+    } catch {
+      throw new SupplierApiError('INVALID_CONFIG');
+    }
+    if (!allowedOrigins.has(url.origin) || url.pathname !== '/' || url.search || url.hash || url.username || url.password
+        || ![config.clientId, config.clientSecret, config.supplierId, config.buyerId].every(value => value?.trim())
+        || config.clientId.includes(':') || !isIdType(config.supplierIdType) || !isIdType(config.buyerIdType)) {
+      throw new SupplierApiError('INVALID_CONFIG');
+    }
+    this.#config = { ...config };
+    this.#origin = url.origin;
+    this.#fetch = deps.fetch ?? fetch;
+    this.#now = deps.now ?? Date.now;
+    this.#sleep = deps.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)));
+    this.#log = deps.log;
+    this.#timeoutMs = integerSetting(config.timeoutMs, 12_000, 1, 60_000);
+    this.#minimumIntervalMs = integerSetting(config.minimumIntervalMs, 250, 0, 30_000);
+    this.#maxRetries = integerSetting(config.maxRetries, 2, 0, 4);
+    this.#maxCatalogueReferences = integerSetting(config.maxCatalogueReferences, 10, 1, 100);
+  }
+
+  async getProducts(references: readonly string[]): Promise<SupplierProductDetail[]> {
+    const unique = [...new Set(references)];
+    if (!unique.length || unique.length > this.#maxCatalogueReferences || unique.some(reference => !isReference(reference))) {
+      throw new SupplierApiError('INVALID_REQUEST');
+    }
+    const url = new URL(cataloguePath, this.#origin);
+    url.search = new URLSearchParams({
+      supplierid: this.#config.supplierId,
+      'supplierid-type': this.#config.supplierIdType,
+      customerid: this.#config.buyerId,
+      'customerid-type': this.#config.buyerIdType,
+      'etim-version': 'ETIM-9.0',
+      'data-filtering': 'all',
+    }).toString();
+    for (const reference of unique) url.searchParams.append('product-reference', reference);
+    return parseCatalogue(await this.#get('catalogue', url), unique);
+  }
+
+  async getNetPrice(
+    reference: string,
+    quantity: number,
+    options: { currency?: string; priceDate?: string } = {},
+  ): Promise<SupplierPriceQuote> {
+    if (!isReference(reference) || !Number.isSafeInteger(quantity) || quantity <= 0
+        || (options.currency !== undefined && !/^[A-Z]{3}$/.test(options.currency))
+        || (options.priceDate !== undefined && !validDate(options.priceDate))) {
+      throw new SupplierApiError('INVALID_REQUEST');
+    }
+    const url = new URL(pricePath, this.#origin);
+    url.search = new URLSearchParams({ 'catalog-number': reference, quantity: String(quantity) }).toString();
+    if (options.currency) url.searchParams.set('currency-code', options.currency);
+    if (options.priceDate) url.searchParams.set('price-date', options.priceDate);
+    if (this.#config.netPriceAccount) url.searchParams.set('customer-id', this.#config.netPriceAccount);
+    return parsePrice(await this.#get('net-price', url), reference, quantity, options, new Date(this.#now()));
+  }
+
+  async #get(operation: Exclude<Operation, 'token'>, url: URL): Promise<unknown> {
+    const get = (token: CachedToken) => this.#request(operation, url, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token.value}`, Accept: 'application/json' },
+    });
+    const token = await this.#getToken();
+    try {
+      return await get(token);
+    } catch (error) {
+      if (!(error instanceof SupplierApiError) || error.status !== 401 || error.code === 'BUYER_UNAUTHORIZED') throw error;
+      if (this.#token === token) this.#token = undefined;
+      return get(await this.#getToken());
+    }
+  }
+
+  async #getToken(): Promise<CachedToken> {
+    if (this.#token && this.#token.refreshAt > this.#now()) return this.#token;
+    if (this.#renewal) return this.#renewal;
+
+    this.#renewal = this.#request('token', new URL('/token', this.#origin), {
+      method: 'POST',
+      headers: {
+        Authorization: 'Basic ' + Buffer.from(`${this.#config.clientId}:${this.#config.clientSecret}`).toString('base64'),
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json',
+      },
+      body: new URLSearchParams({ grant_type: 'client_credentials' }),
+    }).then(payload => {
+      const body = object(payload);
+      if (typeof body.access_token !== 'string' || !/^[A-Za-z0-9_.~+/-]+=*$/.test(body.access_token)
+          || (body.token_type !== undefined && (typeof body.token_type !== 'string' || body.token_type.toLowerCase() !== 'bearer'))
+          || !['number', 'string'].includes(typeof body.expires_in)) throw new SupplierApiError('INVALID_RESPONSE');
+      const expiresIn = Number(body.expires_in);
+      if (!Number.isSafeInteger(expiresIn) || expiresIn <= 0 || expiresIn > 86_400) throw new SupplierApiError('INVALID_RESPONSE');
+      const ttl = expiresIn * 1000;
+      this.#token = { value: body.access_token, refreshAt: this.#now() + ttl - Math.min(30_000, ttl / 10) };
+      return this.#token;
+    }).finally(() => { this.#renewal = undefined; });
+    return this.#renewal;
+  }
+
+  #waitForStart(): Promise<void> {
+    const turn = this.#startQueue.then(async () => {
+      const wait = this.#nextStart - this.#now();
+      if (wait > 0) await this.#sleep(wait);
+      this.#nextStart = this.#now() + this.#minimumIntervalMs;
+    });
+    this.#startQueue = turn.catch(() => undefined);
+    return turn;
+  }
+
+  async #request(operation: Operation, url: URL, init: RequestInit): Promise<unknown> {
+    for (let attempt = 1; ; attempt++) {
+      await this.#waitForStart();
+      try {
+        return await this.#send(operation, url, init);
+      } catch (error) {
+        if (!(error instanceof SupplierApiError)) throw error;
+        try {
+          this.#log?.({ operation, attempt, status: error.status, code: error.code });
+        } catch {
+          // A diagnostic sink cannot change an API result or expose its own error.
+        }
+        const retryable = error instanceof RetryableHttpError || error.code === 'TIMEOUT' || error.code === 'NETWORK_ERROR';
+        if (attempt > this.#maxRetries || !retryable) throw new SupplierApiError(error.code, error.status);
+        const backoff = 250 * 2 ** (attempt - 1);
+        const delay = error instanceof RetryableHttpError ? Math.max(backoff, error.retryAfter) : backoff;
+        if (delay > maxRetryDelayMs) throw new SupplierApiError(error.code, error.status);
+        await this.#sleep(delay);
+      }
+    }
+  }
+
+  async #send(operation: Operation, url: URL, init: RequestInit): Promise<unknown> {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new SupplierApiError('TIMEOUT'));
+        controller.abort();
+      }, this.#timeoutMs);
+    });
+    const exchange = async () => {
+      const response = await this.#fetch(url, { ...init, signal: controller.signal, cache: 'no-store', redirect: 'error' });
+      if (retryableStatus.has(response.status)) {
+        throw new RetryableHttpError(response.status, retryAfterMs(response.headers.get('Retry-After'), this.#now()));
+      }
+      if (!response.ok) {
+        if (operation === 'catalogue' && response.status === 401) {
+          const body = await readJson(response).catch(() => null);
+          if (JSON.stringify(body)?.includes('Unauthorized access for the Supplier and Buyer')) {
+            throw new SupplierApiError('BUYER_UNAUTHORIZED', 401);
+          }
+        }
+        throw new SupplierApiError('HTTP_ERROR', response.status);
+      }
+      try {
+        return await readJson(response);
+      } catch {
+        throw new SupplierApiError('INVALID_RESPONSE', response.status);
+      }
+    };
+    try {
+      return await Promise.race([exchange(), timeout]);
+    } catch (error) {
+      if (error instanceof SupplierApiError) throw error;
+      throw new SupplierApiError('NETWORK_ERROR');
+    } finally {
+      clearTimeout(timer);
+      controller.abort();
+    }
+  }
+}

@@ -1,0 +1,248 @@
+export type SupplierApiErrorCode =
+  | 'INVALID_CONFIG'
+  | 'INVALID_REQUEST'
+  | 'INVALID_RESPONSE'
+  | 'HTTP_ERROR'
+  | 'BUYER_UNAUTHORIZED'
+  | 'TIMEOUT'
+  | 'NETWORK_ERROR';
+
+export class SupplierApiError extends Error {
+  constructor(readonly code: SupplierApiErrorCode, readonly status?: number) {
+    super(status === undefined ? code : `${code} (HTTP ${status})`);
+    this.name = 'SupplierApiError';
+  }
+}
+
+export interface SupplierPriceQuote {
+  reference: string;
+  currency: string;
+  requestedQuantity: number;
+  netAmount: number;
+  totalNetAmount: number | null;
+  listAmount: number | null;
+  unitOfMeasure: null;
+  priceBasisQuantity: null;
+  sourceNetPriceUom: number | null;
+  taxTreatment: 'UNVERIFIED';
+  minimumOrderQuantity: number | null;
+  standardLeadTime: number | null;
+  leadTimeUnit: null;
+  requestedPriceDate: string | null;
+  sourcePriceDate: Date | null;
+  retrievedAt: Date;
+  warningCount: number;
+}
+
+export interface SupplierProductDetail {
+  manufacturer: string;
+  manufacturerPartNumber: string;
+  supplierReference: string | null;
+  descriptions: { locale: string | null; short: string | null; long: string | null }[];
+  lifecycle: 'UNVERIFIED';
+  sourceStatus: { code: string | null; validFrom: string | null; expirationDate: string | null; commercialStatuses: { locale: string | null; text: string }[] };
+  etim: { version: string | null; classCode: string | null; features: SupplierTechnicalFeature[] }[];
+  assets: { kind: string; url: string; locales: string[] }[];
+  relationships: {
+    kind: string; targetReference: string; quantity: number | null;
+    groupKey?: string; replacementType?: string | null; sourceQuantity?: number | null; rank?: number | null;
+  }[];
+  specifications: Record<string, unknown>;
+}
+
+interface SupplierTechnicalFeature {
+  code: string;
+  name: string | null;
+  unit: string | null;
+  values: (string | number | boolean)[];
+}
+
+type JsonObject = Record<string, unknown>;
+
+export function object(value: unknown): JsonObject {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new SupplierApiError('INVALID_RESPONSE');
+  return value as JsonObject;
+}
+
+function array(value: unknown): unknown[] {
+  if (value == null) return [];
+  if (!Array.isArray(value)) throw new SupplierApiError('INVALID_RESPONSE');
+  return value;
+}
+
+function optionalText(value: unknown): string | null {
+  if (value == null || value === '') return null;
+  if (typeof value !== 'string') throw new SupplierApiError('INVALID_RESPONSE');
+  return value;
+}
+
+function requiredText(value: unknown): string {
+  const result = optionalText(value);
+  if (!result?.trim()) throw new SupplierApiError('INVALID_RESPONSE');
+  return result;
+}
+
+function optionalNumber(value: unknown, kind: 'nonnegative' | 'integer' | 'positive' = 'nonnegative'): number | null {
+  if (value == null) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0
+      || (kind === 'positive' && value === 0) || (kind === 'integer' && !Number.isSafeInteger(value))) {
+    throw new SupplierApiError('INVALID_RESPONSE');
+  }
+  return value;
+}
+
+export function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function parsePrice(
+  payload: unknown,
+  reference: string,
+  quantity: number,
+  options: { currency?: string; priceDate?: string },
+  retrievedAt: Date,
+): SupplierPriceQuote {
+  const body = object(payload);
+  const currency = requiredText(body.currencyCode);
+  const amount = optionalNumber(body.netPrice);
+  if (body.catalogNumber !== reference || body.quantity !== quantity || !/^[A-Z]{3}$/.test(currency)
+      || (options.currency && options.currency !== currency) || amount === null || array(body.errorMessages).length > 0) {
+    throw new SupplierApiError('INVALID_RESPONSE');
+  }
+  const timestamp = optionalText(body.priceDate);
+  let sourcePriceDate: Date | null = null;
+  if (timestamp !== null) {
+    sourcePriceDate = new Date(timestamp);
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(timestamp)
+        || !validDate(timestamp.slice(0, 10)) || !Number.isFinite(sourcePriceDate.getTime())) {
+      throw new SupplierApiError('INVALID_RESPONSE');
+    }
+  }
+  return {
+    reference, currency, requestedQuantity: quantity, netAmount: amount,
+    totalNetAmount: optionalNumber(body.totalNetPrice),
+    listAmount: optionalNumber(body.listPrice),
+    unitOfMeasure: null,
+    priceBasisQuantity: null,
+    sourceNetPriceUom: optionalNumber(body.netPriceUOM),
+    taxTreatment: 'UNVERIFIED',
+    minimumOrderQuantity: optionalNumber(body.minOrderQuantity, 'integer'),
+    standardLeadTime: optionalNumber(body.standardLeadTime, 'integer'),
+    leadTimeUnit: null,
+    requestedPriceDate: options.priceDate ?? null,
+    sourcePriceDate, retrievedAt,
+    warningCount: array(body.warningMessages).length,
+  };
+}
+
+function parseEtimFeature(value: unknown): SupplierTechnicalFeature {
+  const feature = object(value);
+  const name = array(feature.names).map(entry => optionalText(object(entry).name)).find(Boolean) ?? null;
+  // The published schema and examples disagree on the value shape. Retain documented scalar
+  // values and arrays without coercing ETIM value codes or interpreting their units.
+  const raw = feature.value != null && typeof feature.value === 'object' && !Array.isArray(feature.value)
+    ? object(feature.value) : null;
+  const contents = raw ? raw.value : feature.value;
+  const values = contents == null ? [] : Array.isArray(contents) ? contents : [contents];
+  if (values.some(entry => !['string', 'number', 'boolean'].includes(typeof entry)
+    || (typeof entry === 'number' && !Number.isFinite(entry)))) {
+    throw new SupplierApiError('INVALID_RESPONSE');
+  }
+  return {
+    code: requiredText(feature.id), name, unit: optionalText(feature.unit ?? raw?.unit),
+    values: values as SupplierTechnicalFeature['values'],
+  };
+}
+
+function externalUrl(candidate: unknown): string | null {
+  if (typeof candidate !== 'string') return null;
+  try {
+    const url = new URL(candidate);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseRelationships(product: JsonObject): SupplierProductDetail['relationships'] {
+  const direct = array(product.references).map(entry => {
+    const reference = object(entry);
+    return {
+      kind: requiredText(reference.type),
+      targetReference: requiredText(reference.productReference),
+      quantity: optionalNumber(reference.qty),
+    };
+  });
+  const replacements = array(product.substitutions).flatMap((entry, index) => {
+    const substitution = object(entry);
+    const details = substitution.details == null ? {} : object(substitution.details);
+    const rank = optionalNumber(substitution.ranking, 'integer');
+    return array(details.substitutionGroups).map(target => {
+      const candidate = object(target);
+      return {
+        kind: 'replacement', targetReference: requiredText(candidate.productReference),
+        quantity: optionalNumber(candidate.newQty, 'integer'), groupKey: String(index),
+        replacementType: optionalText(substitution.replacementType),
+        sourceQuantity: optionalNumber(details.oldQty, 'integer'),
+        rank: optionalNumber(candidate.ranking, 'integer') ?? rank,
+      };
+    });
+  });
+  return [...direct, ...replacements];
+}
+
+export function parseCatalogue(payload: unknown, references: readonly string[]): SupplierProductDetail[] {
+  const body = object(payload);
+  if (!Array.isArray(body.products)) throw new SupplierApiError('INVALID_RESPONSE');
+  const outstanding = new Set(references);
+  return body.products.map(entry => {
+    const product = object(entry);
+    const identifiers = object(product.identifiers);
+    const manufacturerPartNumber = requiredText(identifiers.manufacturerPID);
+    if (!outstanding.delete(manufacturerPartNumber)) throw new SupplierApiError('INVALID_RESPONSE');
+    const status = product.status == null ? {} : object(product.status);
+    const specifications = Object.fromEntries(
+      ['productSpecifications', 'logistics', 'unspsc', 'sustainability', 'warranty'].flatMap(key => product[key] == null ? [] : [[key, product[key]]]),
+    );
+    return {
+      manufacturer: requiredText(object(product.manufacturer).name),
+      manufacturerPartNumber,
+      supplierReference: optionalText(identifiers.supplierPID),
+      descriptions: array(product.descriptions).map(value => {
+        const description = object(value);
+        return { locale: optionalText(description.lang), short: optionalText(description.short), long: optionalText(description.long) };
+      }),
+      lifecycle: 'UNVERIFIED',
+      sourceStatus: {
+        code: optionalText(status.statusCode),
+        validFrom: optionalText(status.validFrom),
+        expirationDate: optionalText(status.expirationDate),
+        commercialStatuses: array(status.commercialStatus).map(entry => {
+          const item = object(entry);
+          return { locale: optionalText(item.lang), text: requiredText(item.value) };
+        }),
+      },
+      etim: array(product.etim).map(value => {
+        const classification = object(value);
+        return {
+          version: optionalText(classification.version),
+          classCode: optionalText(classification.class),
+          features: array(classification.features).map(parseEtimFeature),
+        };
+      }),
+      assets: array(product.mimeInfos).flatMap(value => {
+        const asset = object(value);
+        const kind = optionalText(asset.type ?? asset.code ?? asset.codeEnum);
+        const locales = array(asset.lang).filter((entry): entry is string => typeof entry === 'string');
+        return kind ? array(asset.sources).flatMap(source => {
+          const url = externalUrl(source);
+          return url ? [{ kind, url, locales }] : [];
+        }) : [];
+      }),
+      relationships: parseRelationships(product),
+      specifications,
+    };
+  });
+}

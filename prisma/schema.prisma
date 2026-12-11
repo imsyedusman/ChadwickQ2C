@@ -335,6 +335,8 @@ model CatalogItem {
   totalCopperWeightKgPerMeter Float?
   components                  Json?
 
+  manufacturerProduct         ManufacturerProduct?
+
   @@unique([partNumber, brand])
 }
 
@@ -471,4 +473,273 @@ model BoardTemplate {
   updatedAt     DateTime @updatedAt
 
   @@index([createdAt])
+}
+
+enum ProductLifecycle {
+  UNVERIFIED
+  CURRENT
+  DISCONTINUED
+}
+
+enum ProductActivation {
+  INACTIVE
+  ACTIVE
+  RETIRED
+}
+
+enum CatalogueTextField {
+  NAME
+  DESCRIPTION
+}
+
+enum CatalogueTextMode {
+  MANUFACTURER
+  OVERRIDE
+}
+
+enum ProductRelationshipKind {
+  ACCESSORY
+  REPLACEMENT
+  SPARE_PART
+  REQUIRED
+  COMPONENT
+  ALTERNATIVE
+  RELATED
+}
+
+enum SupplierTaxTreatment {
+  UNVERIFIED
+  TAX_EXCLUSIVE
+  TAX_INCLUSIVE
+  EXEMPT
+}
+
+enum SupplierSyncStatus {
+  PREVIEW
+  APPROVED
+  APPLIED
+  FAILED
+  CANCELLED
+}
+
+model Manufacturer {
+  id                  String                @id @default(uuid())
+  key                 String                @unique
+  name                String
+  aliases             ManufacturerAlias[]
+  products            ManufacturerProduct[]
+  relationshipTargets ProductRelationship[]
+}
+
+model ManufacturerAlias {
+  alias          String       @id
+  manufacturerId String
+  manufacturer   Manufacturer @relation(fields: [manufacturerId], references: [id], onDelete: Restrict)
+
+  @@index([manufacturerId])
+}
+
+model ManufacturerProduct {
+  id                      String            @id @default(uuid())
+  manufacturerId          String
+  partNumber              String
+  catalogueId             String?           @unique
+  manufacturerName        String?
+  manufacturerDescription String?
+  sourceLocale            String?
+  metadataSourceId        String?
+  specifications          Json?
+  lifecycle               ProductLifecycle  @default(UNVERIFIED)
+  activation              ProductActivation @default(INACTIVE)
+  lifecycleEffectiveAt    DateTime?
+  lifecycleReason         String?
+  revision                Int               @default(0)
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+
+  manufacturer     Manufacturer                 @relation(fields: [manufacturerId], references: [id], onDelete: Restrict)
+  catalogue        CatalogItem?                 @relation(fields: [catalogueId], references: [id], onDelete: SetNull)
+  metadataSource   Supplier?                    @relation(fields: [metadataSourceId], references: [id], onDelete: Restrict)
+  supplierProducts SupplierProduct[]
+  textPolicies     CatalogueProductTextPolicy[]
+  attributes       ProductTechnicalAttribute[]
+  assets           ProductAsset[]
+  relationships    ProductRelationship[]
+
+  @@unique([manufacturerId, partNumber])
+  @@index([activation, lifecycle])
+}
+
+model CatalogueProductTextPolicy {
+  productId     String
+  field         CatalogueTextField
+  mode          CatalogueTextMode
+  overrideValue String?
+  reason        String
+  actorId       String
+  updatedAt     DateTime            @updatedAt
+  product       ManufacturerProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([productId, field])
+}
+
+model TechnicalAttributeDefinition {
+  id      String                      @id @default(uuid())
+  system  String
+  version String
+  code    String
+  name    String
+  values  ProductTechnicalAttribute[]
+
+  @@unique([system, version, code])
+}
+
+model ProductTechnicalAttribute {
+  productId    String
+  definitionId String
+  position     Int
+  textValue    String?
+  numericValue Decimal?                     @db.Decimal(24, 8)
+  numericUpper Decimal?                     @db.Decimal(24, 8)
+  booleanValue Boolean?
+  unit         String?
+  originalText String?
+  product      ManufacturerProduct          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  definition   TechnicalAttributeDefinition @relation(fields: [definitionId], references: [id], onDelete: Restrict)
+
+  @@id([productId, definitionId, position])
+  @@index([definitionId, unit, numericValue])
+  @@index([definitionId, textValue])
+  @@index([definitionId, booleanValue])
+}
+
+model ProductAsset {
+  id        String              @id @default(uuid())
+  productId String
+  kind      String
+  url       String
+  locale    String?
+  label     String?
+  product   ManufacturerProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, kind])
+}
+
+model ProductRelationship {
+  id                   String                  @id @default(uuid())
+  productId            String
+  targetManufacturerId String
+  targetPartNumber     String
+  kind                 ProductRelationshipKind
+  groupKey             String                  @default("")
+  quantity             Decimal?                @db.Decimal(18, 6)
+  metadata             Json?
+  product              ManufacturerProduct     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  targetManufacturer   Manufacturer            @relation(fields: [targetManufacturerId], references: [id], onDelete: Restrict)
+
+  @@unique([productId, kind, targetManufacturerId, targetPartNumber, groupKey], map: "ProductRelationship_identity_key")
+  @@index([targetManufacturerId, targetPartNumber])
+}
+
+model Supplier {
+  id              String                @id @default(uuid())
+  key             String                @unique
+  name            String
+  products        SupplierProduct[]
+  sourcedProducts ManufacturerProduct[]
+  accounts        SupplierAccount[]
+  syncRuns        SupplierSyncRun[]
+}
+
+model SupplierProduct {
+  id                String                     @id @default(uuid())
+  supplierId        String
+  productId         String
+  externalReference String
+  sourceStatus      String?
+  sourceLifecycle   Json?
+  sourceMetadata    Json?
+  retrievedAt       DateTime?
+  supplier          Supplier                   @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  product           ManufacturerProduct        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  prices            SupplierPriceObservation[]
+
+  @@unique([supplierId, externalReference])
+  @@unique([supplierId, id])
+  @@index([productId])
+}
+
+model SupplierAccount {
+  id         String                     @id @default(uuid())
+  supplierId String
+  scopeKey   String
+  supplier   Supplier                   @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  prices     SupplierPriceObservation[]
+
+  @@unique([supplierId, scopeKey])
+  @@unique([supplierId, id])
+}
+
+model SupplierPriceObservation {
+  id                   String               @id @default(uuid())
+  supplierId           String
+  supplierProductId    String
+  accountId            String
+  currency             String               @db.Char(3)
+  requestedQuantity    Decimal              @db.Decimal(18, 6)
+  netAmount            Decimal              @db.Decimal(24, 8)
+  totalNetAmount       Decimal?             @db.Decimal(24, 8)
+  listAmount           Decimal?             @db.Decimal(24, 8)
+  unitOfMeasure        String?
+  sourceNetPriceUom     Decimal?                @db.Decimal(18, 6)
+  priceBasisQuantity   Decimal?             @db.Decimal(18, 6)
+  taxTreatment         SupplierTaxTreatment @default(UNVERIFIED)
+  minimumOrderQuantity Decimal?             @db.Decimal(18, 6)
+  standardLeadTime     Int?
+  leadTimeUnit         String?
+  requestedPriceDate   DateTime?            @db.Date
+  sourcePriceDate      DateTime?
+  retrievedAt          DateTime             @db.Timestamptz(3)
+  supplierProduct      SupplierProduct      @relation(fields: [supplierId, supplierProductId], references: [supplierId, id], onDelete: Restrict)
+  account              SupplierAccount      @relation(fields: [supplierId, accountId], references: [supplierId, id], onDelete: Restrict)
+
+  @@index([supplierId, supplierProductId, accountId, currency, requestedQuantity, retrievedAt(sort: Desc)], map: "SupplierPriceObservation_lookup_idx")
+  @@index([supplierId, accountId, retrievedAt])
+}
+
+model SupplierSyncRun {
+  id             String               @id @default(uuid())
+  supplierId     String
+  idempotencyKey String
+  status         SupplierSyncStatus   @default(PREVIEW)
+  actorId        String?
+  approvedById   String?
+  approvedAt     DateTime?
+  appliedAt      DateTime?
+  revertsRunId   String?
+  createdAt      DateTime             @default(now())
+  supplier       Supplier             @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  revertsRun     SupplierSyncRun?     @relation("SupplierSyncRollback", fields: [supplierId, revertsRunId], references: [supplierId, id], onDelete: Restrict)
+  reversals      SupplierSyncRun[]    @relation("SupplierSyncRollback")
+  changes        SupplierSyncChange[]
+
+  @@unique([supplierId, idempotencyKey])
+  @@unique([supplierId, id])
+  @@index([supplierId, status, createdAt])
+  @@index([supplierId, revertsRunId])
+}
+
+model SupplierSyncChange {
+  runId            String
+  sequence         Int
+  entityType       String
+  entityId         String
+  before           Json?
+  after            Json?
+  expectedRevision Int?
+  appliedRevision  Int?
+  run              SupplierSyncRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+
+  @@id([runId, sequence])
+  @@index([entityType, entityId])
 }
