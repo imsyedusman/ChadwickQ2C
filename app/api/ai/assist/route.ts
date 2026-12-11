@@ -8,6 +8,14 @@ import {
   type AiAssistIntent,
   type GroundedCatalogSuggestion,
 } from '@/lib/ai-assistant';
+import {
+  appendAiConversationMessage,
+  listAiConversationMessages,
+} from '@/lib/ai-conversation-service';
+import {
+  acquireInFlightAiRequest,
+  releaseInFlightAiRequest,
+} from '@/lib/openai-responses';
 import type { Board } from '@/context/QuoteContext';
 
 const VALID_INTENTS = new Set<AiAssistIntent>([
@@ -17,10 +25,14 @@ const VALID_INTENTS = new Set<AiAssistIntent>([
   'general',
 ]);
 
+function encodeSseEvent(event: string, data: unknown): Uint8Array {
+  return new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
   const userId = (session?.user as { id?: string } | undefined)?.id;
-  if (!session?.user) {
+  if (!session?.user || !userId) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -31,11 +43,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { quoteId, boardId, prompt, intent } = (body || {}) as {
+  const { quoteId, boardId, prompt, intent, stream } = (body || {}) as {
     quoteId?: string;
     boardId?: string;
     prompt?: string;
     intent?: AiAssistIntent;
+    stream?: boolean;
   };
 
   if (
@@ -51,93 +64,251 @@ export async function POST(request: Request) {
   if (accessError) return accessError;
 
   const cleanPrompt = typeof prompt === 'string' ? prompt.trim().slice(0, 4000) : '';
+  if (!cleanPrompt) {
+    return NextResponse.json({ error: 'Prompt is required' }, { status: 400 });
+  }
+
   const cleanIntent: AiAssistIntent =
     intent && VALID_INTENTS.has(intent) ? intent : 'general';
 
-  const dbBoard = await prisma.board.findFirst({
-    where: { id: boardId, quoteId },
-    include: { items: { orderBy: { order: 'asc' } } },
-  });
-
-  if (!dbBoard) {
-    return NextResponse.json({ error: 'Board not found' }, { status: 404 });
+  // Prevent concurrent duplicate requests for the same user + quote + board
+  const inFlightKey = `${userId}:${quoteId}:${boardId}`;
+  if (!acquireInFlightAiRequest(inFlightKey)) {
+    return NextResponse.json(
+      { error: 'An assistant request for this board is already in progress. Please wait or stop the active request.' },
+      { status: 409 }
+    );
   }
 
-  const board: Board = {
-    id: dbBoard.id,
-    quoteId: dbBoard.quoteId,
-    name: dbBoard.name,
-    type: dbBoard.type || 'Main Switchboard',
-    description: dbBoard.description,
-    internalNotes: dbBoard.internalNotes,
-    useCustomDescription: dbBoard.useCustomDescription,
-    hideAutoDescription: dbBoard.hideAutoDescription,
-    customDescription: dbBoard.customDescription,
-    descriptionOptions: dbBoard.descriptionOptions,
-    reviewedCategories: dbBoard.reviewedCategories,
-    config: dbBoard.config,
-    items: dbBoard.items.map((it) => ({
-      id: it.id,
-      boardId: it.boardId,
-      category: it.category,
-      subcategory: it.subcategory,
-      name: it.name,
-      description: it.description,
-      quantity: Number(it.quantity),
-      unitPrice: Number(it.unitPrice),
-      labourHours: Number(it.labourHours),
-      cost: Number(it.cost),
-      notes: it.notes,
-      isDefault: it.isDefault,
-      isSheetmetal: it.isSheetmetal,
-      isSystemManaged: it.isSystemManaged,
-      productFrame: it.productFrame,
-      systemTag: it.systemTag,
-      partNumber: it.partNumber,
-      systemRuleType: it.systemRuleType,
-    })),
-  };
+  try {
+    // Always fetch fresh board state from PostgreSQL on each turn to prevent stale suggestions
+    const dbBoard = await prisma.board.findFirst({
+      where: { id: boardId, quoteId },
+      include: { items: { orderBy: { order: 'asc' } } },
+    });
 
-  const catalogLookup = async (terms: string[]): Promise<GroundedCatalogSuggestion[]> => {
-    const results: GroundedCatalogSuggestion[] = [];
-    const seen = new Set<string>();
-    for (const term of terms.slice(0, 4)) {
-      const matches = await prisma.catalogItem.findMany({
-        where: {
-          OR: [
-            { partNumber: { contains: term, mode: 'insensitive' } },
-            { description: { contains: term, mode: 'insensitive' } },
-            { subcategory: { contains: term, mode: 'insensitive' } },
-          ],
-        },
-        take: 2,
-      });
-      for (const m of matches) {
-        if (seen.has(m.id)) continue;
-        seen.add(m.id);
-        results.push({
-          id: m.id,
-          partNumber: m.partNumber || m.description,
-          description: m.description,
-          category: m.category || 'Switchboard',
-          subcategory: m.subcategory || '',
-          unitPrice: Number(m.unitPrice) || 0,
-          labourHours: Number(m.labourHours) || 0,
-          reason: `Matched "${term}" in Chadwick catalogue`,
+    if (!dbBoard) {
+      releaseInFlightAiRequest(inFlightKey);
+      return NextResponse.json({ error: 'Board not found' }, { status: 404 });
+    }
+
+    const board: Board = {
+      id: dbBoard.id,
+      quoteId: dbBoard.quoteId,
+      name: dbBoard.name,
+      type: dbBoard.type || 'Main Switchboard',
+      order: dbBoard.order,
+      isOptional: dbBoard.isOptional,
+      description: dbBoard.description,
+      internalNotes: dbBoard.internalNotes,
+      useCustomDescription: dbBoard.useCustomDescription,
+      hideAutoDescription: dbBoard.hideAutoDescription,
+      customDescription: dbBoard.customDescription,
+      descriptionOptions: dbBoard.descriptionOptions,
+      reviewedCategories: dbBoard.reviewedCategories,
+      config: dbBoard.config,
+      items: dbBoard.items.map((it) => ({
+        id: it.id,
+        boardId: it.boardId,
+        category: it.category,
+        subcategory: it.subcategory,
+        name: it.name,
+        description: it.description,
+        quantity: Number(it.quantity),
+        unitPrice: Number(it.unitPrice),
+        labourHours: Number(it.labourHours),
+        cost: Number(it.cost),
+        notes: it.notes,
+        isDefault: it.isDefault,
+        isSheetmetal: it.isSheetmetal,
+        isSystemManaged: it.isSystemManaged,
+        productFrame: it.productFrame,
+        systemTag: it.systemTag,
+        partNumber: it.partNumber,
+        systemRuleType: it.systemRuleType,
+      })),
+    };
+
+    const catalogLookup = async (terms: string[]): Promise<GroundedCatalogSuggestion[]> => {
+      const results: GroundedCatalogSuggestion[] = [];
+      const seen = new Set<string>();
+      for (const term of terms.slice(0, 4)) {
+        const matches = await prisma.catalogItem.findMany({
+          where: {
+            OR: [
+              { partNumber: { contains: term, mode: 'insensitive' } },
+              { description: { contains: term, mode: 'insensitive' } },
+              { subcategory: { contains: term, mode: 'insensitive' } },
+            ],
+          },
+          take: 2,
         });
+        for (const m of matches) {
+          if (seen.has(m.id)) continue;
+          seen.add(m.id);
+          results.push({
+            id: m.id,
+            partNumber: m.partNumber || m.description,
+            description: m.description,
+            category: m.category || 'Switchboard',
+            subcategory: m.subcategory || '',
+            unitPrice: Number(m.unitPrice) || 0,
+            labourHours: Number(m.labourHours) || 0,
+            reason: `Matched "${term}" in Chadwick catalogue`,
+          });
+        }
+      }
+      return results.slice(0, 6);
+    };
+
+    // Load prior multi-turn conversation history scoped to (userId, quoteId, boardId)
+    const priorMessages = await listAiConversationMessages({
+      userId,
+      quoteId,
+      boardId,
+      limit: 16,
+    });
+    const history = priorMessages.map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+
+    // Persist user turn
+    await appendAiConversationMessage({
+      userId,
+      quoteId,
+      boardId,
+      role: 'user',
+      content: cleanPrompt,
+      status: 'completed',
+    });
+
+    const wantsStream =
+      Boolean(stream) ||
+      (request.headers.get('accept') || '').toLowerCase().includes('text/event-stream');
+
+    if (!wantsStream) {
+      try {
+        const result = await runBoardAiAssist({
+          board,
+          prompt: cleanPrompt,
+          intent: cleanIntent,
+          userId,
+          quoteId,
+          history,
+          stream: false,
+          signal: request.signal,
+          catalogLookup,
+        });
+
+        await appendAiConversationMessage({
+          userId,
+          quoteId,
+          boardId,
+          role: 'assistant',
+          content: result.summary,
+          structuredJson: result,
+          model: result.model,
+          mode: result.mode,
+          inputTokens: result.telemetry?.inputTokens ?? 0,
+          outputTokens: result.telemetry?.outputTokens ?? 0,
+          totalTokens: result.telemetry?.totalTokens ?? 0,
+          estimatedCostUsd: result.telemetry?.estimatedCostUsd ?? 0,
+          latencyMs: result.telemetry?.latencyMs ?? 0,
+          status: result.telemetry?.status ?? 'completed',
+        });
+
+        return NextResponse.json(result);
+      } finally {
+        releaseInFlightAiRequest(inFlightKey);
       }
     }
-    return results.slice(0, 6);
-  };
 
-  const result = await runBoardAiAssist({
-    board,
-    prompt: cleanPrompt,
-    intent: cleanIntent,
-    userId,
-    quoteId,
-    catalogLookup,
-  });
+    // Genuine SSE Streaming response with end-to-end AbortSignal propagation
+    const sseStream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const safeEnqueue = (event: string, payload: unknown) => {
+          try {
+            controller.enqueue(encodeSseEvent(event, payload));
+          } catch {
+            // Stream already closed by client
+          }
+        };
 
-  return NextResponse.json(result);
+        try {
+          const result = await runBoardAiAssist({
+            board,
+            prompt: cleanPrompt,
+            intent: cleanIntent,
+            userId,
+            quoteId,
+            history,
+            stream: true,
+            signal: request.signal,
+            catalogLookup,
+            onStatus: (st) => safeEnqueue('status', st),
+            onSummaryDelta: (delta) => safeEnqueue('delta', { delta }),
+          });
+
+          await appendAiConversationMessage({
+            userId,
+            quoteId,
+            boardId,
+            role: 'assistant',
+            content: result.summary,
+            structuredJson: result,
+            model: result.model,
+            mode: result.mode,
+            inputTokens: result.telemetry?.inputTokens ?? 0,
+            outputTokens: result.telemetry?.outputTokens ?? 0,
+            totalTokens: result.telemetry?.totalTokens ?? 0,
+            estimatedCostUsd: result.telemetry?.estimatedCostUsd ?? 0,
+            latencyMs: result.telemetry?.latencyMs ?? 0,
+            status: result.telemetry?.status ?? 'completed',
+          });
+
+          safeEnqueue('result', result);
+        } catch (err: any) {
+          if (err?.name === 'AbortError' || request.signal.aborted) {
+            await appendAiConversationMessage({
+              userId,
+              quoteId,
+              boardId,
+              role: 'assistant',
+              content: 'Request stopped.',
+              status: 'cancelled',
+            });
+            safeEnqueue('cancelled', { message: 'Request stopped by estimator.' });
+          } else {
+            safeEnqueue('error', {
+              error: err?.message || 'Assistant request failed.',
+            });
+          }
+        } finally {
+          releaseInFlightAiRequest(inFlightKey);
+          try {
+            controller.close();
+          } catch {
+            // Already closed
+          }
+        }
+      },
+      cancel() {
+        releaseInFlightAiRequest(inFlightKey);
+      },
+    });
+
+    return new Response(sseStream, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+      },
+    });
+  } catch (error) {
+    releaseInFlightAiRequest(inFlightKey);
+    console.error('AI Assist route error:', error);
+    return NextResponse.json({ error: 'Assistant request failed' }, { status: 500 });
+  }
 }

@@ -1,12 +1,22 @@
 import { evaluateGuidedBoardState } from './guided-estimator';
 import { getSystemItemExplanation } from './system-explanations';
 import {
+  checkUserAiQuota,
+  estimateOpenAiCostUsd,
   getAiConfig,
   isOpenAiKeyConfigured,
   recordAiUsage,
+  selectModelForTask,
   type AiFeatureConfig,
+  type AiRoutingTier,
 } from './ai-settings-service';
 import { listKnowledgeEntries } from './ai-knowledge-service';
+import {
+  boundConversationHistory,
+  callOpenAiResponses,
+  streamOpenAiResponses,
+  type ResponsesInputMessage,
+} from './openai-responses';
 import type { Board } from '@/context/QuoteContext';
 
 if (typeof window !== 'undefined') {
@@ -58,6 +68,16 @@ export interface AiCitation {
   note: string;
 }
 
+export interface AiResponseTelemetry {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estimatedCostUsd: number;
+  latencyMs: number;
+  routingTier: AiRoutingTier;
+  status: 'completed' | 'fallback' | 'error' | 'cancelled' | 'rate_limited';
+}
+
 export interface AiAssistResponse {
   mode: 'openai' | 'deterministic_fallback';
   configured: boolean;
@@ -69,6 +89,7 @@ export interface AiAssistResponse {
   groundedCatalogSuggestions: GroundedCatalogSuggestion[];
   citations: AiCitation[];
   disclaimer: string;
+  telemetry?: AiResponseTelemetry;
 }
 
 const RESPONSE_JSON_SCHEMA = {
@@ -309,10 +330,24 @@ export async function runBoardAiAssist(params: {
   intent: AiAssistIntent;
   userId?: string | null;
   quoteId?: string | null;
+  history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  stream?: boolean;
+  signal?: AbortSignal;
+  fetchImpl?: typeof fetch;
+  onStatus?: (status: { stage: string; model: string; tier: AiRoutingTier }) => void;
+  onSummaryDelta?: (delta: string) => void;
   catalogLookup?: (terms: string[]) => Promise<GroundedCatalogSuggestion[]>;
 }): Promise<AiAssistResponse> {
+  const started = Date.now();
   const [aiConfig, kbEntries] = await Promise.all([getAiConfig(), listKnowledgeEntries(true)]);
+  const { model: selectedModel, tier: routingTier } = selectModelForTask({
+    intent: params.intent,
+    prompt: params.prompt,
+    config: aiConfig,
+  });
+
   const fallback = buildDeterministicFallback(params.board, params.prompt, params.intent, aiConfig);
+  fallback.model = selectedModel;
   fallback.citations = kbEntries.slice(0, 4).map((k) => ({
     referenceCode: k.referenceCode,
     title: k.title,
@@ -327,17 +362,30 @@ export async function runBoardAiAssist(params: {
     (params.intent === 'extract_spec' && !aiConfig.enableSldExtraction);
 
   if (featureBlocked) {
+    const latencyMs = Date.now() - started;
     const blockedRes: AiAssistResponse = {
       ...fallback,
       disclaimer: 'This AI capability is currently disabled in Admin → AI Settings. Showing deterministic Q2C rules only.',
+      telemetry: {
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        estimatedCostUsd: 0,
+        latencyMs,
+        routingTier,
+        status: 'fallback',
+      },
     };
     await recordAiUsage({
       userId: params.userId,
       quoteId: params.quoteId,
+      boardId: params.board.id,
       intent: params.intent,
-      model: aiConfig.model,
+      model: selectedModel,
       mode: 'deterministic_fallback',
       tokens: 0,
+      latencyMs,
+      status: 'fallback',
     });
     return blockedRes;
   }
@@ -350,15 +398,60 @@ export async function runBoardAiAssist(params: {
         fallback.groundedCatalogSuggestions = await params.catalogLookup(Array.from(new Set(terms)).slice(0, 4));
       }
     }
+    const latencyMs = Date.now() - started;
     await recordAiUsage({
       userId: params.userId,
       quoteId: params.quoteId,
+      boardId: params.board.id,
       intent: params.intent,
-      model: aiConfig.model,
+      model: selectedModel,
       mode: 'deterministic_fallback',
       tokens: 0,
+      latencyMs,
+      status: 'fallback',
     });
-    return fallback;
+    return {
+      ...fallback,
+      telemetry: {
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        estimatedCostUsd: 0,
+        latencyMs,
+        routingTier,
+        status: 'fallback',
+      },
+    };
+  }
+
+  // Enforce configurable per-user 24h usage limits
+  const quota = await checkUserAiQuota(params.userId, aiConfig);
+  if (!quota.allowed) {
+    const latencyMs = Date.now() - started;
+    await recordAiUsage({
+      userId: params.userId,
+      quoteId: params.quoteId,
+      boardId: params.board.id,
+      intent: params.intent,
+      model: selectedModel,
+      mode: 'deterministic_fallback',
+      tokens: 0,
+      latencyMs,
+      status: 'rate_limited',
+    });
+    return {
+      ...fallback,
+      disclaimer: quota.reason || 'Daily AI usage limit reached. Showing deterministic Q2C rules only.',
+      telemetry: {
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        estimatedCostUsd: 0,
+        latencyMs,
+        routingTier,
+        status: 'rate_limited',
+      },
+    };
   }
 
   const boardCfg =
@@ -372,87 +465,86 @@ export async function runBoardAiAssist(params: {
         })()
       : params.board.config || {};
 
-  const systemPrompt = [
+  const developerPrompt = [
     'You are the Chadwick Q2C Estimating Assistant for electrical switchboards.',
     'STRICT RULES:',
     '1. NEVER invent product part numbers, SKUs, prices, electrical connections, dimensions, or AS/NZS compliance claims.',
-    '2. Ground every explanation strictly in the supplied board data and deterministic Q2C findings.',
+    '2. Ground every explanation strictly in the live board snapshot and deterministic Q2C findings provided in the latest turn.',
     '3. For extract_spec intent, populate preselectionPatch ONLY with values explicitly stated in the user specification/SLD text, and put generic device keywords in catalogSearchTerms so the server can match real Chadwick catalogue items.',
-    '4. Always require explicit user confirmation before any change is applied.',
+    '4. Always require explicit user confirmation before any change is applied. Use concise Australian English.',
   ].join('\n');
 
-  try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      signal: AbortSignal.timeout(20000),
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: aiConfig.model,
-        temperature: 0.15,
-        response_format: {
-          type: 'json_schema',
-          json_schema: RESPONSE_JSON_SCHEMA,
-        },
-        messages: [
-          { role: 'system', content: systemPrompt },
-          {
-            role: 'user',
-            content: JSON.stringify({
-              intent: params.intent,
-              userInput: params.prompt,
-              board: {
-                name: params.board.name,
-                type: params.board.type,
-                config: boardCfg,
-                itemCount: params.board.items.length,
-                items: params.board.items.slice(0, 60).map((it) => ({
-                  name: it.name,
-                  partNumber: it.partNumber,
-                  category: it.category,
-                  subcategory: it.subcategory,
-                  quantity: Number(it.quantity),
-                  isSystemManaged: Boolean(it.isSystemManaged),
-                })),
-              },
-              deterministicFindings: {
-                explanations: fallback.explanations,
-                missingItems: fallback.missingItems,
-              },
-            }),
-          },
-        ],
-      }),
-    });
+  const boundedHistory = boundConversationHistory(
+    params.history || [],
+    aiConfig.maxHistoryTurns,
+    1200
+  );
 
-    if (!response.ok) {
-      await recordAiUsage({
-        userId: params.userId,
-        quoteId: params.quoteId,
+  const inputMessages: ResponsesInputMessage[] = [
+    { role: 'developer', content: developerPrompt },
+    ...boundedHistory.map((h) => ({ role: h.role, content: h.content })),
+    {
+      role: 'user',
+      content: JSON.stringify({
         intent: params.intent,
-        model: aiConfig.model,
-        mode: 'deterministic_fallback',
-        tokens: 0,
-      });
-      return fallback;
+        userInput: params.prompt,
+        liveBoardSnapshot: {
+          name: params.board.name,
+          type: params.board.type,
+          config: boardCfg,
+          itemCount: params.board.items.length,
+          items: params.board.items.slice(0, 60).map((it) => ({
+            name: it.name,
+            partNumber: it.partNumber,
+            category: it.category,
+            subcategory: it.subcategory,
+            quantity: Number(it.quantity),
+            isSystemManaged: Boolean(it.isSystemManaged),
+          })),
+        },
+        deterministicFindings: {
+          explanations: fallback.explanations,
+          missingItems: fallback.missingItems,
+        },
+      }),
+    },
+  ];
+
+  params.onStatus?.({ stage: 'calling_openai', model: selectedModel, tier: routingTier });
+
+  try {
+    const responsesOptions = {
+      apiKey,
+      model: selectedModel,
+      input: inputMessages,
+      jsonSchema: {
+        name: RESPONSE_JSON_SCHEMA.name,
+        strict: RESPONSE_JSON_SCHEMA.strict,
+        schema: RESPONSE_JSON_SCHEMA.schema as Record<string, unknown>,
+      },
+      timeoutMs: aiConfig.requestTimeoutMs,
+      signal: params.signal,
+      fetchImpl: params.fetchImpl,
+      onSummaryDelta: params.onSummaryDelta,
+    };
+
+    const apiResult = params.stream
+      ? await streamOpenAiResponses(responsesOptions)
+      : await callOpenAiResponses(responsesOptions);
+
+    if (!apiResult.outputText) {
+      throw new Error('Empty response output_text from OpenAI Responses API');
     }
 
-    const data = await response.json();
-    const totalTokens = Number(data?.usage?.total_tokens) || 0;
-    const rawContent = data?.choices?.[0]?.message?.content;
-    if (typeof rawContent !== 'string') {
-      return fallback;
-    }
-
-    const parsed = JSON.parse(rawContent);
+    const parsed = JSON.parse(apiResult.outputText);
     const patch = aiConfig.enablePreselectionAutofill
       ? sanitizePreselectionPatch(parsed.preselectionPatch)
       : null;
 
     const searchTerms: string[] = Array.isArray(parsed.catalogSearchTerms)
-      ? parsed.catalogSearchTerms.filter((t: unknown) => typeof t === 'string' && t.trim().length > 1).slice(0, 5)
+      ? parsed.catalogSearchTerms
+          .filter((t: unknown) => typeof t === 'string' && t.trim().length > 1)
+          .slice(0, 5)
       : [];
 
     const groundedCatalogSuggestions =
@@ -460,19 +552,31 @@ export async function runBoardAiAssist(params: {
         ? await params.catalogLookup(searchTerms)
         : [];
 
+    const estimatedCostUsd = estimateOpenAiCostUsd(
+      selectedModel,
+      apiResult.usage.inputTokens,
+      apiResult.usage.outputTokens
+    );
+
     await recordAiUsage({
       userId: params.userId,
       quoteId: params.quoteId,
+      boardId: params.board.id,
       intent: params.intent,
-      model: aiConfig.model,
+      model: selectedModel,
       mode: 'openai',
-      tokens: totalTokens,
+      inputTokens: apiResult.usage.inputTokens,
+      outputTokens: apiResult.usage.outputTokens,
+      tokens: apiResult.usage.totalTokens,
+      estimatedCostUsd,
+      latencyMs: apiResult.latencyMs,
+      status: 'completed',
     });
 
     return {
       mode: 'openai',
       configured: true,
-      model: aiConfig.model,
+      model: selectedModel,
       summary: String(parsed.summary || fallback.summary),
       explanations: Array.isArray(parsed.explanations) ? parsed.explanations : fallback.explanations,
       missingItems: Array.isArray(parsed.missingItems)
@@ -488,16 +592,55 @@ export async function runBoardAiAssist(params: {
         parsed.disclaimer ||
           'AI suggestions require estimator confirmation and never verify AS/NZS compliance.'
       ),
+      telemetry: {
+        inputTokens: apiResult.usage.inputTokens,
+        outputTokens: apiResult.usage.outputTokens,
+        totalTokens: apiResult.usage.totalTokens,
+        estimatedCostUsd,
+        latencyMs: apiResult.latencyMs,
+        routingTier,
+        status: 'completed',
+      },
     };
-  } catch {
+  } catch (err: any) {
+    const latencyMs = Date.now() - started;
+    if (err?.name === 'AbortError' || params.signal?.aborted) {
+      await recordAiUsage({
+        userId: params.userId,
+        quoteId: params.quoteId,
+        boardId: params.board.id,
+        intent: params.intent,
+        model: selectedModel,
+        mode: 'deterministic_fallback',
+        tokens: 0,
+        latencyMs,
+        status: 'cancelled',
+      });
+      throw err;
+    }
+
     await recordAiUsage({
       userId: params.userId,
       quoteId: params.quoteId,
+      boardId: params.board.id,
       intent: params.intent,
-      model: aiConfig.model,
+      model: selectedModel,
       mode: 'deterministic_fallback',
       tokens: 0,
+      latencyMs,
+      status: 'error',
     });
-    return fallback;
+    return {
+      ...fallback,
+      telemetry: {
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        estimatedCostUsd: 0,
+        latencyMs,
+        routingTier,
+        status: 'error',
+      },
+    };
   }
 }

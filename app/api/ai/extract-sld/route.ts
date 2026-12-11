@@ -4,8 +4,16 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { requireQuoteEditAccess } from '@/lib/api-auth';
 import prisma from '@/lib/prisma';
-import { getAiConfig, isOpenAiKeyConfigured, recordAiUsage } from '@/lib/ai-settings-service';
+import {
+  checkUserAiQuota,
+  estimateOpenAiCostUsd,
+  getAiConfig,
+  isOpenAiKeyConfigured,
+  recordAiUsage,
+} from '@/lib/ai-settings-service';
 import { listKnowledgeEntries } from '@/lib/ai-knowledge-service';
+import { callOpenAiResponses, type ResponsesInputMessage } from '@/lib/openai-responses';
+import { appendAiConversationMessage } from '@/lib/ai-conversation-service';
 import {
   parseSpecPatchDeterministically,
   type AiPreselectionPatch,
@@ -179,10 +187,33 @@ export async function POST(request: Request) {
     });
   }
 
+  const quota = await checkUserAiQuota(userId, aiConfig);
+  if (!quota.allowed) {
+    return NextResponse.json(
+      {
+        mode: 'deterministic_fallback',
+        configured: true,
+        model: aiConfig.reasoningModel,
+        filename: safeName,
+        summary: quota.reason || 'Daily AI usage limit reached.',
+        preselectionPatch: null,
+        groundedCatalogSuggestions: [],
+        engineeringConcerns: [],
+        citations: [],
+        disclaimer: quota.reason || 'Daily AI usage limit reached.',
+      },
+      { status: 429 }
+    );
+  }
+
   const base64 = buffer.toString('base64');
-  const userContent: Array<Record<string, unknown>> = [
+  const userContent: Array<
+    | { type: 'input_text'; text: string }
+    | { type: 'input_image'; image_url: string }
+    | { type: 'input_file'; filename: string; file_data: string }
+  > = [
     {
-      type: 'text',
+      type: 'input_text',
       text: JSON.stringify({
         task: 'Extract switchboard specification values and device search keywords from the uploaded SLD/specification file.',
         filename: safeName,
@@ -199,71 +230,59 @@ export async function POST(request: Request) {
 
   if (mime.startsWith('image/')) {
     userContent.push({
-      type: 'image_url',
-      image_url: { url: `data:${mime};base64,${base64}` },
+      type: 'input_image',
+      image_url: `data:${mime};base64,${base64}`,
     });
   } else if (mime === 'application/pdf') {
     userContent.push({
-      type: 'file',
-      file: {
-        filename: safeName,
-        file_data: `data:application/pdf;base64,${base64}`,
-      },
+      type: 'input_file',
+      filename: safeName,
+      file_data: `data:application/pdf;base64,${base64}`,
     });
   } else {
     userContent.push({
-      type: 'text',
+      type: 'input_text',
       text: buffer.toString('utf8').slice(0, 6000),
     });
   }
 
+  const selectedModel = aiConfig.reasoningModel;
+  const inputMessages: ResponsesInputMessage[] = [
+    {
+      role: 'developer',
+      content:
+        'You extract switchboard specifications and component keywords from uploaded SLDs and specs for Chadwick Q2C. Never invent part numbers, prices, or compliance verification claims. Only cite referenceCode entries from approvedKnowledgeBase. Every proposed change requires estimator confirmation.',
+    },
+    { role: 'user', content: userContent },
+  ];
+
+  if (userId) {
+    await appendAiConversationMessage({
+      userId,
+      quoteId,
+      boardId,
+      role: 'user',
+      content: notes || `Extract specification from ${safeName}`,
+      attachmentName: safeName,
+      status: 'completed',
+    });
+  }
+
   try {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      signal: AbortSignal.timeout(30000),
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY!.trim()}`,
+    const apiResult = await callOpenAiResponses({
+      apiKey: process.env.OPENAI_API_KEY!.trim(),
+      model: selectedModel,
+      input: inputMessages,
+      jsonSchema: {
+        name: SLD_EXTRACTION_SCHEMA.name,
+        strict: SLD_EXTRACTION_SCHEMA.strict,
+        schema: SLD_EXTRACTION_SCHEMA.schema as Record<string, unknown>,
       },
-      body: JSON.stringify({
-        model: aiConfig.model,
-        temperature: 0.1,
-        response_format: {
-          type: 'json_schema',
-          json_schema: SLD_EXTRACTION_SCHEMA,
-        },
-        messages: [
-          {
-            role: 'system',
-            content:
-              'You extract switchboard specifications and component keywords from uploaded SLDs and specs for Chadwick Q2C. Never invent part numbers, prices, or compliance verification claims. Only cite referenceCode entries from approvedKnowledgeBase. Every proposed change requires estimator confirmation.',
-          },
-          { role: 'user', content: userContent },
-        ],
-      }),
+      timeoutMs: Math.max(aiConfig.requestTimeoutMs, 30000),
+      signal: request.signal,
     });
 
-    if (!res.ok) {
-      return NextResponse.json(
-        {
-          mode: 'deterministic_fallback',
-          configured: true,
-          filename: safeName,
-          summary: `OpenAI could not process ${safeName} (HTTP ${res.status}). Verify the configured model supports PDF/image inputs in Admin AI Settings.`,
-          preselectionPatch: null,
-          groundedCatalogSuggestions: [],
-          engineeringConcerns: [],
-          citations: [],
-          disclaimer: 'AI extraction is advisory only and never verifies compliance.',
-        },
-        { status: 200 }
-      );
-    }
-
-    const payload = await res.json();
-    const tokens = Number(payload?.usage?.total_tokens) || 0;
-    const raw = payload?.choices?.[0]?.message?.content;
-    const parsed = typeof raw === 'string' ? JSON.parse(raw) : {};
+    const parsed = apiResult.outputText ? JSON.parse(apiResult.outputText) : {};
 
     const cleanPatch: AiPreselectionPatch | null = (() => {
       const p = parsed.preselectionPatch;
@@ -286,20 +305,31 @@ export async function POST(request: Request) {
       : [];
 
     const groundedCatalogSuggestions = await groundTerms(terms);
+    const estimatedCostUsd = estimateOpenAiCostUsd(
+      selectedModel,
+      apiResult.usage.inputTokens,
+      apiResult.usage.outputTokens
+    );
 
     await recordAiUsage({
       userId,
       quoteId,
+      boardId,
       intent: 'extract_sld_file',
-      model: aiConfig.model,
+      model: selectedModel,
       mode: 'openai',
-      tokens,
+      inputTokens: apiResult.usage.inputTokens,
+      outputTokens: apiResult.usage.outputTokens,
+      tokens: apiResult.usage.totalTokens,
+      estimatedCostUsd,
+      latencyMs: apiResult.latencyMs,
+      status: 'completed',
     });
 
-    return NextResponse.json({
-      mode: 'openai',
+    const responsePayload = {
+      mode: 'openai' as const,
       configured: true,
-      model: aiConfig.model,
+      model: selectedModel,
       filename: safeName,
       summary: String(parsed.summary || `Extracted schedule from ${safeName}.`),
       preselectionPatch: aiConfig.enablePreselectionAutofill ? cleanPatch : null,
@@ -310,11 +340,83 @@ export async function POST(request: Request) {
         parsed.disclaimer ||
           'AI extraction is advisory only and never verifies AS/NZS compliance. Confirm all items before applying.'
       ),
+      telemetry: {
+        inputTokens: apiResult.usage.inputTokens,
+        outputTokens: apiResult.usage.outputTokens,
+        totalTokens: apiResult.usage.totalTokens,
+        estimatedCostUsd,
+        latencyMs: apiResult.latencyMs,
+        routingTier: 'reasoning' as const,
+        status: 'completed' as const,
+      },
+    };
+
+    if (userId) {
+      await appendAiConversationMessage({
+        userId,
+        quoteId,
+        boardId,
+        role: 'assistant',
+        content: responsePayload.summary,
+        structuredJson: {
+          ...responsePayload,
+          explanations: responsePayload.engineeringConcerns.map((c: string) => ({
+            title: 'Engineering Note',
+            detail: c,
+            basis: 'board_data',
+          })),
+          missingItems: [],
+        },
+        model: selectedModel,
+        mode: 'openai',
+        inputTokens: apiResult.usage.inputTokens,
+        outputTokens: apiResult.usage.outputTokens,
+        totalTokens: apiResult.usage.totalTokens,
+        estimatedCostUsd,
+        latencyMs: apiResult.latencyMs,
+        status: 'completed',
+      });
+    }
+
+    return NextResponse.json(responsePayload);
+  } catch (err: any) {
+    if (err?.name === 'AbortError' || request.signal.aborted) {
+      await recordAiUsage({
+        userId,
+        quoteId,
+        boardId,
+        intent: 'extract_sld_file',
+        model: selectedModel,
+        mode: 'deterministic_fallback',
+        tokens: 0,
+        status: 'cancelled',
+      });
+      return NextResponse.json({ error: 'SLD extraction stopped.' }, { status: 499 });
+    }
+    await recordAiUsage({
+      userId,
+      quoteId,
+      boardId,
+      intent: 'extract_sld_file',
+      model: selectedModel,
+      mode: 'deterministic_fallback',
+      tokens: 0,
+      status: 'error',
     });
-  } catch {
     return NextResponse.json(
-      { error: 'Failed to process SLD upload' },
-      { status: 500 }
+      {
+        mode: 'deterministic_fallback',
+        configured: true,
+        model: selectedModel,
+        filename: safeName,
+        summary: `OpenAI could not process ${safeName}. Verify the configured reasoning model supports PDF/image inputs in Admin AI Settings.`,
+        preselectionPatch: null,
+        groundedCatalogSuggestions: [],
+        engineeringConcerns: [],
+        citations: [],
+        disclaimer: 'AI extraction is advisory only and never verifies compliance.',
+      },
+      { status: 200 }
     );
   }
 }

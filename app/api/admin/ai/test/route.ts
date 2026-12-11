@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/api-auth';
 import { getAiConfig, isOpenAiKeyConfigured } from '@/lib/ai-settings-service';
+import { callOpenAiResponses } from '@/lib/openai-responses';
 
 export async function POST() {
   const authError = await requireAdmin();
@@ -18,47 +19,55 @@ export async function POST() {
   }
 
   const config = await getAiConfig();
-  const started = Date.now();
+  const apiKey = process.env.OPENAI_API_KEY!.trim();
+  const modelsToTest = Array.from(new Set([config.routineModel, config.reasoningModel]));
+  const checks: Array<{
+    model: string;
+    ok: boolean;
+    latencyMs: number;
+    totalTokens: number;
+    error?: string;
+  }> = [];
 
-  try {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY!.trim()}`,
-      },
-      body: JSON.stringify({
-        model: config.model,
-        max_tokens: 16,
-        messages: [{ role: 'user', content: 'Respond with OK.' }],
-      }),
-    });
-
-    const latencyMs = Date.now() - started;
-    if (!res.ok) {
-      return NextResponse.json({
+  for (const model of modelsToTest) {
+    const started = Date.now();
+    try {
+      const result = await callOpenAiResponses({
+        apiKey,
+        model,
+        maxOutputTokens: 32,
+        timeoutMs: 15000,
+        input: [{ role: 'user', content: 'Respond with OK.' }],
+      });
+      checks.push({
+        model,
+        ok: true,
+        latencyMs: result.latencyMs,
+        totalTokens: result.usage.totalTokens,
+      });
+    } catch (err: any) {
+      checks.push({
+        model,
         ok: false,
-        configured: true,
-        model: config.model,
-        latencyMs,
-        message: `OpenAI API returned HTTP ${res.status}. Verify key permissions and model availability.`,
+        latencyMs: Date.now() - started,
+        totalTokens: 0,
+        error: err?.message || 'Connection failed',
       });
     }
-
-    return NextResponse.json({
-      ok: true,
-      configured: true,
-      model: config.model,
-      latencyMs,
-      message: `Connected to OpenAI (${config.model}) in ${latencyMs}ms.`,
-    });
-  } catch {
-    return NextResponse.json({
-      ok: false,
-      configured: true,
-      model: config.model,
-      latencyMs: Date.now() - started,
-      message: 'Network error contacting OpenAI API from server.',
-    });
   }
+
+  const allOk = checks.every((c) => c.ok);
+  const summaryParts = checks.map((c) =>
+    c.ok ? `${c.model} (${c.latencyMs}ms, ${c.totalTokens} tok)` : `${c.model} FAILED`
+  );
+
+  return NextResponse.json({
+    ok: allOk,
+    configured: true,
+    api: 'responses',
+    checks,
+    message: allOk
+      ? `Connected via OpenAI Responses API: ${summaryParts.join(' · ')}.`
+      : `OpenAI Responses API check had errors: ${summaryParts.join(' · ')}.`,
+  });
 }

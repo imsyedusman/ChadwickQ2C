@@ -150,41 +150,75 @@ export default function AiAssistantDrawer({
   );
 
   const [messages, setMessages] = useState<ChatTurn[]>([WELCOME_TURN]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
-  // Restore per-board conversation history from sessionStorage
+  // Load database-backed conversation history scoped to authorised user, quote and board
   useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem(historyKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setMessages(parsed);
+    if (!isOpen || !board?.id) return;
+    let cancelled = false;
+    setLoadingHistory(true);
+
+    fetch(
+      `/api/ai/conversations?quoteId=${encodeURIComponent(quoteId)}&boardId=${encodeURIComponent(board.id)}`,
+      { cache: 'no-store' }
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (cancelled) return;
+        const dbMsgs = Array.isArray(payload?.messages) ? payload.messages : [];
+        if (dbMsgs.length > 0) {
+          const hydrated: ChatTurn[] = dbMsgs.map((m: any) => ({
+            id: m.id,
+            role: m.role === 'user' ? 'user' : 'assistant',
+            text: m.role === 'user' ? m.content : m.structuredJson ? undefined : m.content,
+            attachmentName: m.attachmentName || undefined,
+            data: m.structuredJson || undefined,
+            addedSkus: [],
+            tool:
+              m.role === 'assistant' && m.model
+                ? {
+                    name: `${m.model}${m.mode === 'openai' ? ' · Responses API' : ' · Q2C Fallback'}`,
+                    state:
+                      m.status === 'cancelled'
+                        ? 'aborted'
+                        : m.status === 'error'
+                        ? 'error'
+                        : 'completed',
+                    detail: `${m.totalTokens || 0} tokens${
+                      m.latencyMs ? ` · ${m.latencyMs}ms` : ''
+                    }${m.estimatedCostUsd ? ` · est. $${Number(m.estimatedCostUsd).toFixed(4)}` : ''}`,
+                  }
+                : undefined,
+          }));
+          setMessages([WELCOME_TURN, ...hydrated]);
           return;
         }
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    setMessages([WELCOME_TURN]);
-  }, [historyKey]);
+        // Graceful fallback to sessionStorage if no DB messages exist yet
+        try {
+          const raw = window.sessionStorage.getItem(historyKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setMessages(parsed);
+              return;
+            }
+          }
+        } catch {
+          // Ignore storage errors
+        }
+        setMessages([WELCOME_TURN]);
+      })
+      .catch(() => {
+        if (!cancelled) setMessages([WELCOME_TURN]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingHistory(false);
+      });
 
-  // Persist serialisable turns (excluding non-serialisable File objects & in-flight running state)
-  useEffect(() => {
-    try {
-      const serialisable = messages
-        .filter((m) => m.tool?.state !== 'running')
-        .map((m) => ({
-          ...m,
-          retryPayload:
-            m.retryPayload && m.retryPayload.kind === 'prompt'
-              ? m.retryPayload
-              : undefined,
-        }));
-      window.sessionStorage.setItem(historyKey, JSON.stringify(serialisable.slice(-30)));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [messages, historyKey]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, quoteId, board?.id, historyKey]);
 
   // Abort any in-flight request on unmount
   useEffect(() => {
@@ -203,7 +237,7 @@ export default function AiAssistantDrawer({
     }
   };
 
-  const handleClearHistory = () => {
+  const handleClearHistory = async () => {
     if (isBusy) handleStop();
     setMessages([WELCOME_TURN]);
     setStatus('ready');
@@ -211,6 +245,12 @@ export default function AiAssistantDrawer({
       window.sessionStorage.removeItem(historyKey);
     } catch {
       // Ignore storage errors
+    }
+    if (board?.id) {
+      await fetch(
+        `/api/ai/conversations?quoteId=${encodeURIComponent(quoteId)}&boardId=${encodeURIComponent(board.id)}`,
+        { method: 'DELETE' }
+      ).catch(() => {});
     }
   };
 
@@ -229,10 +269,11 @@ export default function AiAssistantDrawer({
       {
         id: assistantTurnId,
         role: 'assistant',
+        text: '',
         tool: {
-          name: 'Analyse board & catalogue',
+          name: 'Routing request & loading live board',
           state: 'running',
-          detail: `Checking ${board.name} (${board.items.length} items) against Chadwick rules and catalogue.`,
+          detail: `Refreshing ${board.name} (${board.items.length} items) and streaming response.`,
         },
         retryPayload,
       },
@@ -246,13 +287,17 @@ export default function AiAssistantDrawer({
     try {
       const res = await fetch('/api/ai/assist', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
         signal: controller.signal,
         body: JSON.stringify({
           quoteId,
           boardId: board.id,
           prompt: trimmed,
           intent,
+          stream: true,
         }),
       });
 
@@ -265,6 +310,7 @@ export default function AiAssistantDrawer({
             m.id === assistantTurnId
               ? {
                   ...m,
+                  text: undefined,
                   error: errMsg,
                   tool: { name: 'Analyse board & catalogue', state: 'error', detail: errMsg },
                 }
@@ -274,31 +320,160 @@ export default function AiAssistantDrawer({
         return;
       }
 
-      const data: AiAssistResponse = await res.json();
-      setStatus('ready');
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === assistantTurnId
-            ? {
-                ...m,
-                data,
-                addedSkus: [],
-                tool: {
-                  name:
-                    data.mode === 'openai'
-                      ? `OpenAI (${data.model}) + Catalogue Lookup`
-                      : 'Deterministic Q2C Analysis',
-                  state: 'completed',
-                  detail: `${data.groundedCatalogSuggestions.length} verified catalogue match${
-                    data.groundedCatalogSuggestions.length === 1 ? '' : 'es'
-                  }, ${data.explanations.length} explanation${
-                    data.explanations.length === 1 ? '' : 's'
-                  }, ${data.missingItems.length} check${data.missingItems.length === 1 ? '' : 's'}.`,
-                },
-              }
-            : m
-        )
-      );
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (!contentType.includes('text/event-stream') || !res.body) {
+        const data: AiAssistResponse = await res.json();
+        setStatus('ready');
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantTurnId
+              ? {
+                  ...m,
+                  text: undefined,
+                  data,
+                  addedSkus: [],
+                  tool: {
+                    name:
+                      data.mode === 'openai'
+                        ? `${data.model} · Responses API`
+                        : 'Deterministic Q2C Analysis',
+                    state: 'completed',
+                    detail: `${data.telemetry?.totalTokens ?? 0} tokens${
+                      data.telemetry?.latencyMs ? ` · ${data.telemetry.latencyMs}ms` : ''
+                    }`,
+                  },
+                }
+              : m
+          )
+        );
+        return;
+      }
+
+      setStatus('streaming');
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let sseBuffer = '';
+      let streamedSummary = '';
+
+      const handleSseBlock = (block: string) => {
+        const lines = block.split(/\r?\n/);
+        let eventName = 'message';
+        const dataLines: string[] = [];
+        for (const line of lines) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+        }
+        if (dataLines.length === 0) return;
+
+        let parsed: any;
+        try {
+          parsed = JSON.parse(dataLines.join('\n'));
+        } catch {
+          return;
+        }
+
+        if (eventName === 'status') {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantTurnId
+                ? {
+                    ...m,
+                    tool: {
+                      name: `${parsed.model} (${parsed.tier === 'reasoning' ? 'Complex reasoning' : 'Routine'})`,
+                      state: 'running',
+                      detail: `Streaming structured analysis for ${board.name}...`,
+                    },
+                  }
+                : m
+            )
+          );
+        } else if (eventName === 'delta' && typeof parsed.delta === 'string') {
+          streamedSummary += parsed.delta;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantTurnId ? { ...m, text: streamedSummary } : m
+            )
+          );
+        } else if (eventName === 'result') {
+          const data = parsed as AiAssistResponse;
+          const t = data.telemetry;
+          setStatus('ready');
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantTurnId
+                ? {
+                    ...m,
+                    text: undefined,
+                    data,
+                    addedSkus: [],
+                    tool: {
+                      name:
+                        data.mode === 'openai'
+                          ? `${data.model} · Responses API`
+                          : 'Deterministic Q2C Analysis',
+                      state: 'completed',
+                      detail: [
+                        t ? `${t.totalTokens} tokens (${t.inputTokens} in / ${t.outputTokens} out)` : null,
+                        t?.latencyMs ? `${t.latencyMs}ms` : null,
+                        t?.estimatedCostUsd ? `est. $${t.estimatedCostUsd.toFixed(4)}` : null,
+                        `${data.groundedCatalogSuggestions.length} verified catalogue match${
+                          data.groundedCatalogSuggestions.length === 1 ? '' : 'es'
+                        }`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · '),
+                    },
+                  }
+                : m
+            )
+          );
+        } else if (eventName === 'cancelled') {
+          setStatus('ready');
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantTurnId
+                ? {
+                    ...m,
+                    text: 'Request stopped.',
+                    tool: {
+                      name: 'Analyse board & catalogue',
+                      state: 'aborted',
+                      detail: parsed.message || 'Cancelled by estimator.',
+                    },
+                  }
+                : m
+            )
+          );
+        } else if (eventName === 'error') {
+          const errMsg = parsed.error || 'Assistant streaming failed.';
+          setStatus('error');
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantTurnId
+                ? {
+                    ...m,
+                    text: undefined,
+                    error: errMsg,
+                    tool: { name: 'Analyse board & catalogue', state: 'error', detail: errMsg },
+                  }
+                : m
+            )
+          );
+        }
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        sseBuffer += decoder.decode(value, { stream: true });
+        const blocks = sseBuffer.split(/\r?\n\r?\n/);
+        sseBuffer = blocks.pop() || '';
+        for (const blk of blocks) {
+          handleSseBlock(blk);
+        }
+      }
+      if (sseBuffer.trim()) handleSseBlock(sseBuffer);
+      setStatus((cur) => (cur === 'streaming' || cur === 'submitted' ? 'ready' : cur));
     } catch (err: any) {
       if (err?.name === 'AbortError') {
         setStatus('ready');
@@ -325,6 +500,7 @@ export default function AiAssistantDrawer({
             m.id === assistantTurnId
               ? {
                   ...m,
+                  text: undefined,
                   error: errMsg,
                   tool: { name: 'Analyse board & catalogue', state: 'error', detail: errMsg },
                 }
@@ -617,6 +793,9 @@ export default function AiAssistantDrawer({
 
         {/* Conversation History */}
         <Conversation>
+          {loadingHistory && messages.length <= 1 && (
+            <div className="text-xs text-slate-400 px-1">Loading conversation history...</div>
+          )}
           {messages.map((m) => (
             <Message key={m.id} from={m.role}>
               {m.attachmentName && (

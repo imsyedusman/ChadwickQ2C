@@ -34,16 +34,20 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  if (body.model !== undefined && !isValidOpenAiModel(body.model)) {
-    return NextResponse.json(
-      { error: `Invalid model. Allowed: ${ALLOWED_OPENAI_MODELS.join(', ')}` },
-      { status: 400 }
-    );
+  for (const field of ['model', 'routineModel', 'reasoningModel'] as const) {
+    if (body[field] !== undefined && !isValidOpenAiModel(body[field])) {
+      return NextResponse.json(
+        { error: `Invalid ${field}. Allowed: ${ALLOWED_OPENAI_MODELS.join(', ')}` },
+        { status: 400 }
+      );
+    }
   }
 
   const updated = await updateAiConfig({
     enabled: typeof body.enabled === 'boolean' ? body.enabled : undefined,
     model: isValidOpenAiModel(body.model) ? body.model : undefined,
+    routineModel: isValidOpenAiModel(body.routineModel) ? body.routineModel : undefined,
+    reasoningModel: isValidOpenAiModel(body.reasoningModel) ? body.reasoningModel : undefined,
     enableExplanations:
       typeof body.enableExplanations === 'boolean' ? body.enableExplanations : undefined,
     enableMissingItems:
@@ -54,6 +58,14 @@ export async function PATCH(request: Request) {
       typeof body.enablePreselectionAutofill === 'boolean'
         ? body.enablePreselectionAutofill
         : undefined,
+    dailyRequestLimitPerUser:
+      typeof body.dailyRequestLimitPerUser === 'number' ? body.dailyRequestLimitPerUser : undefined,
+    dailyTokenLimitPerUser:
+      typeof body.dailyTokenLimitPerUser === 'number' ? body.dailyTokenLimitPerUser : undefined,
+    maxHistoryTurns:
+      typeof body.maxHistoryTurns === 'number' ? body.maxHistoryTurns : undefined,
+    requestTimeoutMs:
+      typeof body.requestTimeoutMs === 'number' ? body.requestTimeoutMs : undefined,
   });
 
   return NextResponse.json({

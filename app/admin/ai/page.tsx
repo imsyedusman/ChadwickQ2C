@@ -22,10 +22,16 @@ import { Switch } from '@/components/ui/switch';
 interface AiConfig {
   enabled: boolean;
   model: string;
+  routineModel: string;
+  reasoningModel: string;
   enableExplanations: boolean;
   enableMissingItems: boolean;
   enableSldExtraction: boolean;
   enablePreselectionAutofill: boolean;
+  dailyRequestLimitPerUser: number;
+  dailyTokenLimitPerUser: number;
+  maxHistoryTurns: number;
+  requestTimeoutMs: number;
 }
 
 interface AiUsage {
@@ -33,12 +39,19 @@ interface AiUsage {
   openaiRequests: number;
   fallbackRequests: number;
   totalTokens: number;
+  totalEstimatedCostUsd: number;
+  avgLatencyMs: number;
   recent: Array<{
     id: string;
     intent: string;
     model: string;
     mode: string;
+    inputTokens: number;
+    outputTokens: number;
     tokens: number;
+    estimatedCostUsd: number;
+    latencyMs: number;
+    status: string;
     createdAt: string;
   }>;
 }
@@ -49,24 +62,36 @@ export default function AdminAiSettingsPage() {
   const [testing, setTesting] = useState(false);
   const [hasApiKey, setHasApiKey] = useState(false);
   const [allowedModels, setAllowedModels] = useState<string[]>([
-    'gpt-4o-mini',
-    'gpt-4o',
+    'gpt-6-luna',
+    'gpt-6.2-sol',
+    'gpt-5.4-mini',
+    'gpt-5.4',
     'gpt-4.1-mini',
     'gpt-4.1',
+    'gpt-4o-mini',
+    'gpt-4o',
   ]);
   const [config, setConfig] = useState<AiConfig>({
     enabled: true,
-    model: 'gpt-4o-mini',
+    model: 'gpt-6-luna',
+    routineModel: 'gpt-6-luna',
+    reasoningModel: 'gpt-6.2-sol',
     enableExplanations: true,
     enableMissingItems: true,
     enableSldExtraction: true,
     enablePreselectionAutofill: true,
+    dailyRequestLimitPerUser: 60,
+    dailyTokenLimitPerUser: 150000,
+    maxHistoryTurns: 8,
+    requestTimeoutMs: 30000,
   });
   const [usage, setUsage] = useState<AiUsage>({
     totalRequests: 0,
     openaiRequests: 0,
     fallbackRequests: 0,
     totalTokens: 0,
+    totalEstimatedCostUsd: 0,
+    avgLatencyMs: 0,
     recent: [],
   });
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -267,10 +292,10 @@ export default function AdminAiSettingsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700">OpenAI Model</label>
+            <label className="text-xs font-semibold text-slate-700">Routine Model (Default: gpt-6-luna)</label>
             <select
-              value={config.model}
-              onChange={(e) => handleSave({ ...config, model: e.target.value })}
+              value={config.routineModel}
+              onChange={(e) => handleSave({ ...config, routineModel: e.target.value, model: e.target.value })}
               className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm text-slate-900"
             >
               {allowedModels.map((m) => (
@@ -280,20 +305,99 @@ export default function AdminAiSettingsPage() {
               ))}
             </select>
             <p className="text-xs text-slate-500">
-              Used with strict JSON Schema structured outputs for all server-side AI calls.
+              Used via OpenAI Responses API for routine questions and rule explanations.
             </p>
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-lg border border-slate-200 bg-slate-50">
-            <div>
-              <div className="text-sm font-semibold text-slate-900">Enable AI Assistant</div>
-              <div className="text-xs text-slate-600">Master switch for OpenAI calls across New Workspace</div>
-            </div>
-            <Switch
-              checked={config.enabled}
-              onCheckedChange={(checked) => handleSave({ ...config, enabled: checked })}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-700">Complex Reasoning Model (Default: gpt-6.2-sol)</label>
+            <select
+              value={config.reasoningModel}
+              onChange={(e) => handleSave({ ...config, reasoningModel: e.target.value })}
+              className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm text-slate-900"
+            >
+              {allowedModels.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-slate-500">
+              Used for missing-item analysis, SLD/spec extraction, and complex multi-step queries.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-1">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-slate-600">Daily Requests / User</label>
+            <input
+              type="number"
+              min={1}
+              max={1000}
+              value={config.dailyRequestLimitPerUser}
+              onChange={(e) =>
+                setConfig({ ...config, dailyRequestLimitPerUser: Number(e.target.value) || 60 })
+              }
+              onBlur={() => handleSave(config)}
+              className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm tabular-nums"
             />
           </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-slate-600">Daily Tokens / User</label>
+            <input
+              type="number"
+              min={1000}
+              max={5000000}
+              step={5000}
+              value={config.dailyTokenLimitPerUser}
+              onChange={(e) =>
+                setConfig({ ...config, dailyTokenLimitPerUser: Number(e.target.value) || 150000 })
+              }
+              onBlur={() => handleSave(config)}
+              className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm tabular-nums"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-slate-600">Max History Turns</label>
+            <input
+              type="number"
+              min={2}
+              max={24}
+              value={config.maxHistoryTurns}
+              onChange={(e) =>
+                setConfig({ ...config, maxHistoryTurns: Number(e.target.value) || 8 })
+              }
+              onBlur={() => handleSave(config)}
+              className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm tabular-nums"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-slate-600">Request Timeout (ms)</label>
+            <input
+              type="number"
+              min={5000}
+              max={120000}
+              step={1000}
+              value={config.requestTimeoutMs}
+              onChange={(e) =>
+                setConfig({ ...config, requestTimeoutMs: Number(e.target.value) || 30000 })
+              }
+              onBlur={() => handleSave(config)}
+              className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm tabular-nums"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between p-4 rounded-lg border border-slate-200 bg-slate-50">
+          <div>
+            <div className="text-sm font-semibold text-slate-900">Enable AI Assistant</div>
+            <div className="text-xs text-slate-600">Master switch for OpenAI Responses API calls across New Workspace</div>
+          </div>
+          <Switch
+            checked={config.enabled}
+            onCheckedChange={(checked) => handleSave({ ...config, enabled: checked })}
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
@@ -410,7 +514,7 @@ export default function AdminAiSettingsPage() {
       {/* Usage Tracking */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
         <h2 className="text-base font-semibold text-slate-900">Usage Tracking</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 tabular-nums">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 tabular-nums">
           <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
             <div className="text-xs text-slate-500">Total Requests</div>
             <div className="text-xl font-bold text-slate-900 mt-1">{usage.totalRequests}</div>
@@ -420,13 +524,21 @@ export default function AdminAiSettingsPage() {
             <div className="text-xl font-bold text-slate-900 mt-1">{usage.openaiRequests}</div>
           </div>
           <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs text-slate-500">Deterministic Fallbacks</div>
-            <div className="text-xl font-bold text-slate-900 mt-1">{usage.fallbackRequests}</div>
-          </div>
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
             <div className="text-xs text-slate-500">Total Tokens</div>
             <div className="text-xl font-bold text-slate-900 mt-1">
               {usage.totalTokens.toLocaleString('en-AU')}
+            </div>
+          </div>
+          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div className="text-xs text-slate-500">Est. Cost (USD)</div>
+            <div className="text-xl font-bold text-slate-900 mt-1">
+              ${(usage.totalEstimatedCostUsd || 0).toFixed(4)}
+            </div>
+          </div>
+          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div className="text-xs text-slate-500">Avg Latency</div>
+            <div className="text-xl font-bold text-slate-900 mt-1">
+              {usage.avgLatencyMs ? `${usage.avgLatencyMs}ms` : '—'}
             </div>
           </div>
         </div>
@@ -437,18 +549,28 @@ export default function AdminAiSettingsPage() {
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
                 <tr>
                   <th className="py-2 px-3">Intent</th>
-                  <th className="py-2 px-3">Mode</th>
                   <th className="py-2 px-3">Model</th>
-                  <th className="py-2 px-3 text-right">Tokens</th>
+                  <th className="py-2 px-3">Status</th>
+                  <th className="py-2 px-3 text-right">Tokens (In/Out)</th>
+                  <th className="py-2 px-3 text-right">Est. Cost</th>
+                  <th className="py-2 px-3 text-right">Latency</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 tabular-nums">
                 {usage.recent.map((r) => (
                   <tr key={r.id}>
                     <td className="py-2 px-3 font-medium text-slate-900">{r.intent}</td>
-                    <td className="py-2 px-3 text-slate-600">{r.mode}</td>
                     <td className="py-2 px-3 text-slate-600">{r.model}</td>
-                    <td className="py-2 px-3 text-right text-slate-700">{r.tokens}</td>
+                    <td className="py-2 px-3 text-slate-600 capitalize">{r.status || r.mode}</td>
+                    <td className="py-2 px-3 text-right text-slate-700">
+                      {r.tokens} ({r.inputTokens || 0}/{r.outputTokens || 0})
+                    </td>
+                    <td className="py-2 px-3 text-right text-slate-700">
+                      ${(r.estimatedCostUsd || 0).toFixed(4)}
+                    </td>
+                    <td className="py-2 px-3 text-right text-slate-600">
+                      {r.latencyMs ? `${r.latencyMs}ms` : '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
