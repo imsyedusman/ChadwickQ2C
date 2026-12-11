@@ -218,7 +218,7 @@ test('Indicative Drawings & shadcn AI Primitives: SVG/PDF export, physical busba
   assert.match(drawingsSrc, /INDICATIVE ESTIMATE DRAWING/);
   assert.match(drawingsSrc, /Not engineering approved/);
   assert.match(drawingsSrc, /3Ph\+N COPPER BUSBAR/);
-  assert.match(drawingsSrc, /y="454"/);
+  assert.match(drawingsSrc, /titleBlockY/);
 
   const aiDrawerSrc = fs.readFileSync(
     path.join(repoRoot, 'components', 'QuoteBuilder', 'NewWorkspace', 'AiAssistantDrawer.tsx'),

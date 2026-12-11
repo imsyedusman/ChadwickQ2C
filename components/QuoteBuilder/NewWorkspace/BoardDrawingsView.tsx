@@ -86,23 +86,36 @@ export default function BoardDrawingsView({
   });
   const suppressNextClickRef = useRef(false);
 
-  // Intrinsic SVG dimensions (preserved verbatim for placement & export)
+  // Intrinsic SVG dimensions (dynamic height to prevent any visual overlap or silent truncation)
   const contentSize = useMemo(() => {
     if (drawingType === 'elevation') {
-      const tiers = model.elevationTiers;
-      const tW = 178;
+      const tiers = model.placement.tiers;
+      const tW = 192;
       const padX = 60;
+      const maxSlotsHeight = tiers.reduce((max, t) => {
+        const last = t.slots[t.slots.length - 1];
+        const needed = last ? last.yOffsetPx + last.heightPx + 24 : 220;
+        return Math.max(max, needed);
+      }, 240);
+      const unallocExtra =
+        model.placement.unallocatedDevices.length > 0
+          ? 54 + Math.ceil(model.placement.unallocatedDevices.length / 3) * 44
+          : 0;
       return {
         width: Math.max(820, tiers.length * tW + padX * 2),
-        height: 548,
+        height: 296 + maxSlotsHeight + unallocExtra,
       };
     }
-    const branches = model.branchDevices.slice(0, 8);
+    const connCount = Math.max(1, model.topology.connections.length);
+    const unconnExtra =
+      model.topology.unconnectedDevices.length > 0
+        ? 64 + Math.ceil(model.topology.unconnectedDevices.length / 4) * 34
+        : 0;
     return {
-      width: Math.max(780, branches.length * 140 + 120),
-      height: 440,
+      width: Math.max(780, connCount * 144 + 120),
+      height: 440 + unconnExtra,
     };
-  }, [drawingType, model.elevationTiers, model.branchDevices]);
+  }, [drawingType, model.placement.tiers, model.placement.unallocatedDevices.length, model.topology.connections.length, model.topology.unconnectedDevices.length]);
 
   const getContainerSize = useCallback(() => {
     const el = canvasRef.current;
@@ -380,14 +393,29 @@ export default function BoardDrawingsView({
   };
 
   const renderElevation = () => {
-    const tiers = model.elevationTiers;
-    const tW = 178;
+    const tiers = model.placement.tiers;
+    const tW = 192;
     const padX = 60;
-    const svgW = Math.max(820, tiers.length * tW + padX * 2);
-    const svgH = 548;
+    const svgW = contentSize.width;
+    const svgH = contentSize.height;
     const totalCabinetW = tiers.length * tW;
     const splitX = padX + Math.floor(tiers.length / 2) * tW;
-    const isCubic = model.spec.enclosureType === 'Cubic';
+    const isCubic = model.placement.arrangementStyle === 'cubic_modular';
+
+    const maxTierSlotBodyH = tiers.reduce((max, t) => {
+      const last = t.slots[t.slots.length - 1];
+      const needed = last ? last.yOffsetPx + last.heightPx + 24 : 220;
+      return Math.max(max, needed);
+    }, 240);
+    const tierRectY = 111;
+    const tierRectH = maxTierSlotBodyH + 30;
+    const cabinetH = tierRectY - 44 + tierRectH + 14;
+    const plinthY = 44 + cabinetH;
+    const unallocStartY = plinthY + (model.requiresShippingSplit ? 44 : 24);
+    const unallocItems = model.placement.unallocatedDevices;
+    const unallocBoxH =
+      unallocItems.length > 0 ? 36 + Math.ceil(unallocItems.length / 3) * 44 : 0;
+    const titleBlockY = unallocStartY + (unallocBoxH > 0 ? unallocBoxH + 16 : 0);
 
     let refCounter = 1;
 
@@ -413,23 +441,23 @@ export default function BoardDrawingsView({
         <line x1={padX} y1="19" x2={padX} y2="33" stroke="#334155" strokeWidth="1" />
         <line x1={padX + totalCabinetW} y1="19" x2={padX + totalCabinetW} y2="33" stroke="#334155" strokeWidth="1" />
         <text x={padX + totalCabinetW / 2} y="20" textAnchor="middle" fontSize="11" fontWeight="600" fill="#0f172a">
-          {model.spec.boardWidth ? `${model.spec.boardWidth} mm Overall Width` : 'Overall Width TBC'} · Depth {model.spec.enclosureDepth}
+          {model.spec.boardWidth ? `${model.spec.boardWidth} mm Overall Width` : 'Overall Width TBC'} · Depth {model.spec.enclosureDepth} · {isCubic ? 'Cubic Modular' : model.spec.enclosureType}
         </text>
 
         {/* Height Dimension Line (Left) */}
-        <line x1="26" y1="44" x2="26" y2="394" stroke="#334155" strokeWidth="1" />
+        <line x1="26" y1="44" x2="26" y2={plinthY + 14} stroke="#334155" strokeWidth="1" />
         <line x1="20" y1="44" x2="32" y2="44" stroke="#334155" strokeWidth="1" />
-        <line x1="20" y1="394" x2="32" y2="394" stroke="#334155" strokeWidth="1" />
+        <line x1="20" y1={plinthY + 14} x2="32" y2={plinthY + 14} stroke="#334155" strokeWidth="1" />
         <text
           x="18"
-          y="219"
+          y={44 + (plinthY - 30) / 2}
           textAnchor="middle"
           fontSize="10.5"
           fontWeight="600"
           fill="#475569"
-          transform="rotate(-90 18 219)"
+          transform={`rotate(-90 18 ${44 + (plinthY - 30) / 2})`}
         >
-          2000 mm Indicative Height
+          {isCubic ? '2000 mm Modular Height' : 'Indicative Height'}
         </text>
 
         {/* Outer Cabinet Shell */}
@@ -437,7 +465,7 @@ export default function BoardDrawingsView({
           x={padX - 6}
           y="44"
           width={totalCabinetW + 12}
-          height="336"
+          height={cabinetH}
           rx="4"
           fill={isCubic ? '#e2e8f0' : '#f1f5f9'}
           stroke="#334155"
@@ -459,7 +487,6 @@ export default function BoardDrawingsView({
             stroke={model.busbarDevice && selectedItemId === model.busbarDevice.item.id ? '#2b95ff' : '#c2410c'}
             strokeWidth={model.busbarDevice && selectedItemId === model.busbarDevice.item.id ? '2.2' : '1.3'}
           />
-          {/* Insulated Busbar Support Cleats */}
           {tiers.map((t, idx) => (
             <rect
               key={`cleat-${t.tierNumber}`}
@@ -472,7 +499,6 @@ export default function BoardDrawingsView({
               opacity="0.25"
             />
           ))}
-          {/* Physical Copper Phase Bars (L1, L2, L3, N) */}
           <rect x={padX + 26} y="57" width={totalCabinetW - 38} height="4.5" rx="1" fill="#dc2626" />
           <rect x={padX + 26} y="64" width={totalCabinetW - 38} height="4.5" rx="1" fill="#d97706" />
           <rect x={padX + 26} y="71" width={totalCabinetW - 38} height="4.5" rx="1" fill="#2563eb" />
@@ -486,64 +512,79 @@ export default function BoardDrawingsView({
           </text>
         </g>
 
-        {/* Tiers */}
+        {/* Physical Tiers / Modular Columns (Zero Silent Truncation, Zero Overlap) */}
         {tiers.map((tier, ti) => {
           const x = padX + ti * tW;
           return (
             <g key={tier.tierNumber}>
-              <rect x={x + 3} y="111" width={tW - 6} height="252" rx="2" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.1" />
-              <text x={x + tW / 2} y="126" textAnchor="middle" fontSize="10" fontWeight="700" fill="#475569">
-                TIER {tier.tierNumber}
+              <rect
+                x={x + 3}
+                y={tierRectY}
+                width={tW - 6}
+                height={tierRectH}
+                rx="2"
+                fill="#ffffff"
+                stroke={isCubic ? '#64748b' : '#94a3b8'}
+                strokeWidth="1.1"
+              />
+              <text x={x + tW / 2} y={tierRectY + 15} textAnchor="middle" fontSize="10" fontWeight="700" fill="#334155">
+                {isCubic ? `COL ${tier.tierNumber} · CUBIC` : `TIER ${tier.tierNumber}`}
+              </text>
+              <text x={x + tW / 2} y={tierRectY + 26} textAnchor="middle" fontSize="8.5" fill="#64748b">
+                {tier.usedSlots}/{tier.capacitySlots} slots
               </text>
 
-              {tier.devices.length === 0 ? (
-                <text x={x + tW / 2} y="236" textAnchor="middle" fontSize="10.5" fill="#94a3b8">
+              {tier.slots.length === 0 ? (
+                <text x={x + tW / 2} y={tierRectY + tierRectH / 2} textAnchor="middle" fontSize="10" fill="#94a3b8">
                   Spare / Cable Zone
                 </text>
               ) : (
-                tier.devices.slice(0, 3).map((dev: VisualBoardDevice, di: number) => {
-                  const y = 136 + di * 72;
+                tier.slots.map((slot) => {
+                  const dev: VisualBoardDevice = slot.device;
+                  const y = tierRectY + 34 + slot.yOffsetPx;
                   const isSel = selectedItemId === dev.item.id;
+                  const isConfirmed = slot.status === 'confirmed';
                   const refCode =
                     dev.role === 'incomer'
                       ? 'Q0'
                       : dev.role === 'metering'
-                      ? `M${di + 1}`
+                      ? `M${slot.slotIndex + 1}`
                       : dev.role === 'spd'
                       ? 'SPD1'
                       : `Q${refCounter++}`;
-                  const label = dev.partCode.length > 13 ? `${dev.partCode.slice(0, 12)}…` : dev.partCode;
+                  const label = dev.partCode.length > 14 ? `${dev.partCode.slice(0, 13)}…` : dev.partCode;
 
                   return (
-                    <g key={dev.item.id} className="cursor-pointer" onClick={() => handleSelectDevice(dev.item.id)}>
+                    <g key={slot.slotId} className="cursor-pointer" onClick={() => handleSelectDevice(dev.item.id)}>
                       <rect
                         x={x + 10}
                         y={y}
                         width={tW - 20}
-                        height="62"
+                        height={slot.heightPx}
                         rx="5"
                         fill={isSel ? '#eff6ff' : '#ffffff'}
-                        stroke={isSel ? '#2b95ff' : '#64748b'}
-                        strokeWidth={isSel ? '2.2' : '1.1'}
+                        stroke={isSel ? '#2563eb' : isConfirmed ? '#059669' : '#64748b'}
+                        strokeWidth={isSel ? '2.2' : '1.15'}
                       />
-                      <rect x={x + 16} y={y + 10} width="26" height="42" rx="2.5" fill="#1e293b" />
+                      <rect x={x + 16} y={y + 10} width="24" height="42" rx="2.5" fill="#1e293b" />
                       <rect
-                        x={x + 22}
+                        x={x + 21}
                         y={y + 16}
                         width="14"
                         height="12"
                         rx="1.5"
                         fill={dev.role === 'incomer' ? '#ef4444' : dev.role === 'metering' ? '#38bdf8' : '#f8fafc'}
                       />
-                      <circle cx={x + 29} cy={y + 39} r="3.5" fill="#94a3b8" />
-                      <text x={x + 49} y={y + 23} fontSize="10" fontWeight="700" fill="#1466c2">
-                        {refCode}
+                      <circle cx={x + 28} cy={y + 39} r="3.2" fill="#94a3b8" />
+                      <text x={x + 47} y={y + 21} fontSize="9.5" fontWeight="700" fill="#1d4ed8">
+                        {refCode} · {isConfirmed ? 'CONF' : 'IND'}
                       </text>
-                      <text x={x + 49} y={y + 37} fontSize="10.5" fontWeight="600" fill="#0f172a">
+                      <text x={x + 47} y={y + 35} fontSize="10.5" fontWeight="600" fill="#0f172a">
                         {label}
                       </text>
-                      <text x={x + 49} y={y + 50} fontSize="9.5" fill="#475569">
-                        Qty {Number(dev.item.quantity)} · {dev.role}
+                      <text x={x + 47} y={y + 49} fontSize="9" fill="#475569">
+                        Qty {Number(dev.item.quantity)}
+                        {slot.associatedCount > 0 ? ` · +${slot.associatedCount} acc` : ` · ${dev.role}`}
                       </text>
                     </g>
                   );
@@ -554,59 +595,100 @@ export default function BoardDrawingsView({
         })}
 
         {/* Plinth */}
-        <rect x={padX - 6} y="380" width={totalCabinetW + 12} height="14" rx="2" fill="#334155" />
+        <rect x={padX - 6} y={plinthY} width={totalCabinetW + 12} height="14" rx="2" fill="#334155" />
 
         {model.requiresShippingSplit && (
           <g>
-            <line x1={splitX} y1="36" x2={splitX} y2="412" stroke="#d97706" strokeWidth="1.8" strokeDasharray="5 4" />
-            <text x={splitX} y="426" textAnchor="middle" fontSize="10" fontWeight="700" fill="#b45309">
+            <line x1={splitX} y1="36" x2={splitX} y2={plinthY + 26} stroke="#d97706" strokeWidth="1.8" strokeDasharray="5 4" />
+            <text x={splitX} y={plinthY + 38} textAnchor="middle" fontSize="10" fontWeight="700" fill="#b45309">
               SHIPPING SPLIT ({model.spec.shippingSections} SECTIONS)
             </text>
           </g>
         )}
 
-        {/* Embedded Title Block (Zero Overlap — Clear 24px margin below plinth/split) */}
-        <rect x="20" y="454" width={svgW - 40} height="74" rx="4" fill="#f8fafc" stroke="#334155" strokeWidth="1.2" />
-        <line x1={svgW * 0.4} y1="454" x2={svgW * 0.4} y2="528" stroke="#cbd5e1" strokeWidth="1" />
-        <line x1={svgW * 0.72} y1="454" x2={svgW * 0.72} y2="528" stroke="#cbd5e1" strokeWidth="1" />
+        {/* Unallocated Components Panel (Never silently dropped) */}
+        {unallocItems.length > 0 && (
+          <g>
+            <rect
+              x="20"
+              y={unallocStartY}
+              width={svgW - 40}
+              height={unallocBoxH}
+              rx="5"
+              fill="#fffbeb"
+              stroke="#d97706"
+              strokeWidth="1.2"
+            />
+            <text x="32" y={unallocStartY + 18} fontSize="10" fontWeight="700" fill="#92400e">
+              UNALLOCATED COMPONENTS ({unallocItems.length}) — EXCEEDS CONFIGURED {tiers.length}-TIER CAPACITY
+            </text>
+            {unallocItems.map((u, idx) => {
+              const col = idx % 3;
+              const row = Math.floor(idx / 3);
+              const cardW = (svgW - 84) / 3;
+              const cx = 32 + col * (cardW + 10);
+              const cy = unallocStartY + 26 + row * 42;
+              return (
+                <g key={u.device.item.id} className="cursor-pointer" onClick={() => handleSelectDevice(u.device.item.id)}>
+                  <rect x={cx} y={cy} width={cardW} height="34" rx="4" fill="#ffffff" stroke="#f59e0b" strokeWidth="1" />
+                  <text x={cx + 8} y={cy + 14} fontSize="9.5" fontWeight="700" fill="#0f172a">
+                    {u.device.partCode.slice(0, 20)} (Qty {Number(u.device.item.quantity)})
+                  </text>
+                  <text x={cx + 8} y={cy + 27} fontSize="8.5" fill="#92400e">
+                    Needs {u.requiredSlots} slots · Click to inspect
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        )}
 
-        <text x="32" y="474" fontSize="10.5" fontWeight="700" fill="#0f172a">
-          CHADWICK SWITCHBOARDS — ELEVATION
+        {/* Embedded Title Block */}
+        <rect x="20" y={titleBlockY} width={svgW - 40} height="74" rx="4" fill="#f8fafc" stroke="#334155" strokeWidth="1.2" />
+        <line x1={svgW * 0.4} y1={titleBlockY} x2={svgW * 0.4} y2={titleBlockY + 74} stroke="#cbd5e1" strokeWidth="1" />
+        <line x1={svgW * 0.72} y1={titleBlockY} x2={svgW * 0.72} y2={titleBlockY + 74} stroke="#cbd5e1" strokeWidth="1" />
+
+        <text x="32" y={titleBlockY + 20} fontSize="10.5" fontWeight="700" fill="#0f172a">
+          CHADWICK SWITCHBOARDS — ENCLOSURE LAYOUT
         </text>
-        <text x="32" y="493" fontSize="10" fill="#475569">
+        <text x="32" y={titleBlockY + 39} fontSize="10" fill="#475569">
           Project: {projectRef || 'TBC'}
         </text>
-        <text x="32" y="512" fontSize="10" fill="#475569">
+        <text x="32" y={titleBlockY + 58} fontSize="10" fill="#475569">
           Quote: {quoteNumber || 'Draft'} · Date: {todayStr}
         </text>
 
-        <text x={svgW * 0.4 + 12} y="474" fontSize="10.5" fontWeight="700" fill="#0f172a">
+        <text x={svgW * 0.4 + 12} y={titleBlockY + 20} fontSize="10.5" fontWeight="700" fill="#0f172a">
           {board.name} ({board.type || 'Switchboard'})
         </text>
-        <text x={svgW * 0.4 + 12} y="493" fontSize="10" fill="#475569">
+        <text x={svgW * 0.4 + 12} y={titleBlockY + 39} fontSize="10" fill="#475569">
           {model.spec.summaryChips.join(' · ') || 'Spec TBC'}
         </text>
-        <text x={svgW * 0.4 + 12} y="512" fontSize="9.5" fill="#64748b">
+        <text x={svgW * 0.4 + 12} y={titleBlockY + 58} fontSize="9.5" fill="#64748b">
           Select any device to inspect details
         </text>
 
-        <text x={svgW * 0.72 + 12} y="475" fontSize="10" fontWeight="700" fill="#b45309">
-          INDICATIVE ESTIMATE DRAWING
+        <text x={svgW * 0.72 + 12} y={titleBlockY + 21} fontSize="10" fontWeight="700" fill="#b45309">
+          ESTIMATE DRAWING. NOT FOR FABRICATION.
         </text>
-        <text x={svgW * 0.72 + 12} y="494" fontSize="9.5" fill="#475569">
+        <text x={svgW * 0.72 + 12} y={titleBlockY + 40} fontSize="9.5" fill="#475569">
           Not engineering approved.
         </text>
-        <text x={svgW * 0.72 + 12} y="512" fontSize="9.5" fill="#475569">
-          Not for workshop fabrication.
+        <text x={svgW * 0.72 + 12} y={titleBlockY + 58} fontSize="9.5" fill="#475569">
+          Confirmed / Indicative / Unallocated shown.
         </text>
       </svg>
     );
   };
 
   const renderSld = () => {
-    const branches = model.branchDevices.slice(0, 8);
-    const svgW = Math.max(780, branches.length * 140 + 120);
-    const svgH = 440;
+    const connections = model.topology.connections;
+    const unconnected = model.topology.unconnectedDevices;
+    const svgW = contentSize.width;
+    const svgH = contentSize.height;
+    const unconnStartY = 336;
+    const unconnBoxH = unconnected.length > 0 ? 34 + Math.ceil(unconnected.length / 4) * 34 : 0;
+    const titleBlockY = unconnBoxH > 0 ? unconnStartY + unconnBoxH + 14 : 356;
 
     return (
       <svg
@@ -626,9 +708,17 @@ export default function BoardDrawingsView({
         <rect x="0" y="0" width={svgW} height={svgH} fill="#ffffff" />
 
         <text x={svgW / 2} y="22" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">
-          415V 3Ph+N INCOMING SUPPLY ({model.spec.faultRating || 'Fault TBC'})
+          415V 3Ph+N INCOMING SUPPLY ({model.spec.faultRating || 'Fault TBC'}) · TOPOLOGY: {model.topology.confidence.toUpperCase()}
         </text>
-        <line x1={svgW / 2} y1="28" x2={svgW / 2} y2="54" stroke="#0f172a" strokeWidth="2" />
+        <line
+          x1={svgW / 2}
+          y1="28"
+          x2={svgW / 2}
+          y2="54"
+          stroke="#0f172a"
+          strokeWidth="2"
+          strokeDasharray={model.topology.incomerStatus === 'confirmed' ? undefined : '4 3'}
+        />
 
         {/* IEC Incomer Circuit Breaker Symbol */}
         <g
@@ -642,31 +732,35 @@ export default function BoardDrawingsView({
             height="58"
             rx="6"
             fill={model.incomerDevice && selectedItemId === model.incomerDevice.item.id ? '#eff6ff' : '#ffffff'}
-            stroke={model.incomerDevice && selectedItemId === model.incomerDevice.item.id ? '#2b95ff' : '#475569'}
+            stroke={
+              model.incomerDevice && selectedItemId === model.incomerDevice.item.id
+                ? '#2563eb'
+                : model.topology.incomerStatus === 'confirmed'
+                ? '#059669'
+                : '#475569'
+            }
             strokeWidth="1.5"
           />
-          {/* IEC X-contact CB symbol */}
           <line x1={svgW / 2 - 96} y1="62" x2={svgW / 2 - 96} y2="74" stroke="#0f172a" strokeWidth="1.8" />
           <line x1={svgW / 2 - 101} y1="69" x2={svgW / 2 - 91} y2="79" stroke="#0f172a" strokeWidth="1.6" />
           <line x1={svgW / 2 - 91} y1="69" x2={svgW / 2 - 101} y2="79" stroke="#0f172a" strokeWidth="1.6" />
           <line x1={svgW / 2 - 96} y1="74" x2={svgW / 2 - 84} y2="94" stroke="#0f172a" strokeWidth="1.8" />
           <line x1={svgW / 2 - 96} y1="94" x2={svgW / 2 - 96} y2="106" stroke="#0f172a" strokeWidth="1.8" />
 
-          <text x={svgW / 2 - 70} y="76" fontSize="11" fontWeight="700" fill="#1466c2">
-            Q0 · MAIN INCOMER
+          <text x={svgW / 2 - 70} y="76" fontSize="11" fontWeight="700" fill="#1d4ed8">
+            Q0 · MAIN INCOMER ({model.topology.incomerStatus.toUpperCase()})
           </text>
           <text x={svgW / 2 - 70} y="93" fontSize="11" fontWeight="600" fill="#0f172a">
-            {model.incomerDevice ? `${model.incomerDevice.partCode.slice(0, 18)} (×${Number(model.incomerDevice.item.quantity)})` : 'Not selected yet'}
+            {model.incomerDevice ? `${model.incomerDevice.partCode.slice(0, 18)} (×${Number(model.incomerDevice.item.quantity)})` : 'Not identified'}
           </text>
         </g>
 
         <line x1={svgW / 2} y1="112" x2={svgW / 2} y2="146" stroke="#0f172a" strokeWidth="2" />
 
-        {/* CT Ring Symbol if CT Metering = Yes */}
         {model.spec.ctMetering === 'Yes' && (
           <g>
-            <circle cx={svgW / 2} cy="129" r="7" fill="none" stroke="#1466c2" strokeWidth="1.6" />
-            <text x={svgW / 2 + 14} y="133" fontSize="10" fontWeight="600" fill="#1466c2">
+            <circle cx={svgW / 2} cy="129" r="7" fill="none" stroke="#1d4ed8" strokeWidth="1.6" />
+            <text x={svgW / 2 + 14} y="133" fontSize="10" fontWeight="600" fill="#1d4ed8">
               CT1 ({model.spec.currentRating || 'CT'})
             </text>
           </g>
@@ -692,11 +786,16 @@ export default function BoardDrawingsView({
           </text>
         </g>
 
-        {/* Outgoing Branches */}
-        {branches.map((dev, idx) => {
+        {/* Outgoing Connections (Solid = Confirmed SLD, Dashed = Indicative BOM) */}
+        {connections.map((conn, idx) => {
+          const dev = model.devices.find((d) => d.item.id === conn.toItemId);
+          if (!dev) return null;
           const cx =
-            branches.length === 1 ? svgW / 2 : 96 + idx * ((svgW - 192) / (branches.length - 1));
+            connections.length === 1
+              ? svgW / 2
+              : 96 + idx * ((svgW - 192) / (connections.length - 1));
           const isSel = selectedItemId === dev.item.id;
+          const isConfirmed = conn.status === 'confirmed';
           const refTag =
             dev.role === 'metering'
               ? `M${idx + 1}`
@@ -709,7 +808,15 @@ export default function BoardDrawingsView({
 
           return (
             <g key={dev.item.id}>
-              <line x1={cx} y1="170" x2={cx} y2="210" stroke="#334155" strokeWidth="1.8" />
+              <line
+                x1={cx}
+                y1="170"
+                x2={cx}
+                y2="210"
+                stroke={isConfirmed ? '#059669' : '#475569'}
+                strokeWidth="1.8"
+                strokeDasharray={isConfirmed ? undefined : '4 3'}
+              />
               <g className="cursor-pointer" onClick={() => handleSelectDevice(dev.item.id)}>
                 <rect
                   x={cx - 60}
@@ -718,11 +825,11 @@ export default function BoardDrawingsView({
                   height="78"
                   rx="6"
                   fill={isSel ? '#eff6ff' : '#ffffff'}
-                  stroke={isSel ? '#2b95ff' : '#64748b'}
+                  stroke={isSel ? '#2563eb' : isConfirmed ? '#059669' : '#64748b'}
                   strokeWidth={isSel ? '2.2' : '1.3'}
                 />
-                <text x={cx} y="229" textAnchor="middle" fontSize="10" fontWeight="700" fill="#1466c2">
-                  {refTag} · {dev.role.toUpperCase()}
+                <text x={cx} y="229" textAnchor="middle" fontSize="9.5" fontWeight="700" fill={isConfirmed ? '#047857' : '#1d4ed8'}>
+                  {refTag} · {isConfirmed ? 'CONFIRMED' : 'INDICATIVE'}
                 </text>
                 <text x={cx} y="249" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#0f172a">
                   {code}
@@ -731,44 +838,79 @@ export default function BoardDrawingsView({
                   Qty {Number(dev.item.quantity)}
                 </text>
               </g>
-              <line x1={cx} y1="288" x2={cx} y2="322" stroke="#94a3b8" strokeWidth="1.3" strokeDasharray="3 3" />
+              <line x1={cx} y1="288" x2={cx} y2="320" stroke="#94a3b8" strokeWidth="1.3" strokeDasharray="3 3" />
             </g>
           );
         })}
 
-        {/* Embedded Title Block */}
-        <rect x="20" y="356" width={svgW - 40} height="68" rx="4" fill="#f8fafc" stroke="#334155" strokeWidth="1.2" />
-        <line x1={svgW * 0.42} y1="356" x2={svgW * 0.42} y2="424" stroke="#cbd5e1" strokeWidth="1" />
-        <line x1={svgW * 0.72} y1="356" x2={svgW * 0.72} y2="424" stroke="#cbd5e1" strokeWidth="1" />
+        {/* Unconfirmed Electrical Connections Panel (Never fabricated onto busbar) */}
+        {unconnected.length > 0 && (
+          <g>
+            <rect
+              x="20"
+              y={unconnStartY}
+              width={svgW - 40}
+              height={unconnBoxH}
+              rx="4"
+              fill="#f8fafc"
+              stroke="#94a3b8"
+              strokeWidth="1.1"
+              strokeDasharray="4 3"
+            />
+            <text x="32" y={unconnStartY + 18} fontSize="9.5" fontWeight="700" fill="#475569">
+              UNCONFIRMED ELECTRICAL TOPOLOGY ({unconnected.length}) — NOT CONNECTED TO BUSBAR WITHOUT SLD CONFIRMATION
+            </text>
+            {unconnected.map((dev, idx) => {
+              const col = idx % 4;
+              const row = Math.floor(idx / 4);
+              const cardW = (svgW - 94) / 4;
+              const cx = 32 + col * (cardW + 10);
+              const cy = unconnStartY + 26 + row * 32;
+              return (
+                <g key={dev.item.id} className="cursor-pointer" onClick={() => handleSelectDevice(dev.item.id)}>
+                  <rect x={cx} y={cy} width={cardW} height="26" rx="3" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
+                  <text x={cx + 8} y={cy + 16} fontSize="9.5" fontWeight="600" fill="#334155">
+                    {dev.partCode.slice(0, 18)} (×{Number(dev.item.quantity)})
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        )}
 
-        <text x="32" y="375" fontSize="10.5" fontWeight="700" fill="#0f172a">
+        {/* Embedded Title Block */}
+        <rect x="20" y={titleBlockY} width={svgW - 40} height="68" rx="4" fill="#f8fafc" stroke="#334155" strokeWidth="1.2" />
+        <line x1={svgW * 0.42} y1={titleBlockY} x2={svgW * 0.42} y2={titleBlockY + 68} stroke="#cbd5e1" strokeWidth="1" />
+        <line x1={svgW * 0.72} y1={titleBlockY} x2={svgW * 0.72} y2={titleBlockY + 68} stroke="#cbd5e1" strokeWidth="1" />
+
+        <text x="32" y={titleBlockY + 19} fontSize="10.5" fontWeight="700" fill="#0f172a">
           CHADWICK SWITCHBOARDS — SINGLE-LINE DIAGRAM
         </text>
-        <text x="32" y="393" fontSize="10" fill="#475569">
+        <text x="32" y={titleBlockY + 37} fontSize="10" fill="#475569">
           Project: {projectRef || 'TBC'} · Quote: {quoteNumber || 'Draft'}
         </text>
-        <text x="32" y="410" fontSize="10" fill="#475569">
+        <text x="32" y={titleBlockY + 54} fontSize="10" fill="#475569">
           Date: {todayStr}
         </text>
 
-        <text x={svgW * 0.42 + 12} y="375" fontSize="10.5" fontWeight="700" fill="#0f172a">
+        <text x={svgW * 0.42 + 12} y={titleBlockY + 19} fontSize="10.5" fontWeight="700" fill="#0f172a">
           {board.name}
         </text>
-        <text x={svgW * 0.42 + 12} y="393" fontSize="10" fill="#475569">
+        <text x={svgW * 0.42 + 12} y={titleBlockY + 37} fontSize="10" fill="#475569">
           {model.spec.currentRating || 'TBC'} · {model.spec.faultRating || 'TBC'} · Form {model.spec.form || 'TBC'}
         </text>
-        <text x={svgW * 0.42 + 12} y="410" fontSize="9.5" fill="#64748b">
-          Component references (Q0, Q1...) are indicative
+        <text x={svgW * 0.42 + 12} y={titleBlockY + 54} fontSize="9.5" fill="#64748b">
+          Solid = SLD confirmed · Dashed = Indicative BOM
         </text>
 
-        <text x={svgW * 0.72 + 12} y="376" fontSize="10" fontWeight="700" fill="#b45309">
-          INDICATIVE ESTIMATE SLD
+        <text x={svgW * 0.72 + 12} y={titleBlockY + 20} fontSize="10" fontWeight="700" fill="#b45309">
+          ESTIMATE DRAWING. NOT FOR FABRICATION.
         </text>
-        <text x={svgW * 0.72 + 12} y="394" fontSize="9.5" fill="#475569">
+        <text x={svgW * 0.72 + 12} y={titleBlockY + 38} fontSize="9.5" fill="#475569">
           Not an engineered schematic.
         </text>
-        <text x={svgW * 0.72 + 12} y="410" fontSize="9.5" fill="#475569">
-          Not for workshop fabrication.
+        <text x={svgW * 0.72 + 12} y={titleBlockY + 54} fontSize="9.5" fill="#475569">
+          Topology: {model.topology.confidence}
         </text>
       </svg>
     );
@@ -1013,7 +1155,10 @@ export default function BoardDrawingsView({
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50/95 border border-amber-200/90 text-[11px] text-amber-900 shadow-xs">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
             <span>
-              <strong className="font-semibold">Indicative Estimate Drawing</strong> — not for workshop fabrication
+              <strong className="font-semibold">Estimate drawing. Not for fabrication.</strong>
+              {model.placement.unallocatedDevices.length > 0
+                ? ` · ${model.placement.unallocatedDevices.length} unallocated`
+                : ''}
             </span>
           </div>
           <div className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-white/90 border border-slate-200 text-[11px] text-slate-500 shadow-xs">

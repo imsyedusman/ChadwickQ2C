@@ -1,5 +1,12 @@
 import type { Board, BoardTotals, Item } from '@/context/QuoteContext';
 import { evaluateGuidedBoardState, type GuidedReviewFlag } from './guided-estimator';
+import {
+  buildElectricalTopologyModel,
+  buildPhysicalEnclosureLayout,
+  type DrawingPlacementOptions,
+  type ElectricalTopologyModel,
+  type PhysicalEnclosureLayout,
+} from './drawing-placement';
 
 export type VisualDeviceRole =
   | 'incomer'
@@ -45,6 +52,8 @@ export interface VisualBoardModel {
   incomerDevice: VisualBoardDevice | null;
   branchDevices: VisualBoardDevice[];
   elevationTiers: Array<{ tierNumber: number; devices: VisualBoardDevice[] }>;
+  placement: PhysicalEnclosureLayout;
+  topology: ElectricalTopologyModel;
   isIndicative: true;
   indicativeNotice: string;
   requiresShippingSplit: boolean;
@@ -180,10 +189,10 @@ export function classifyItemRole(item: Item): VisualDeviceRole {
 export function buildVisualBoardModel(
   board: Board,
   boardTotals?: Partial<BoardTotals>,
-  settings?: { copperPricePerKg: number; minMarginAlertPct?: number }
+  settings?: { copperPricePerKg: number; minMarginAlertPct?: number },
+  placementOptions?: DrawingPlacementOptions
 ): VisualBoardModel {
   const spec = parseBoardSpec(board);
-  const displayTierCount = Math.max(2, Math.min(8, spec.tierCount || 3));
 
   const devices: VisualBoardDevice[] = [];
   let incomerFound = false;
@@ -196,46 +205,49 @@ export function buildVisualBoardModel(
       else incomerFound = true;
     }
 
-    let tierIndex = 1;
-    if (role === 'incomer' || role === 'busbar' || role === 'enclosure') {
-      tierIndex = 1;
-    } else if (role === 'metering' || role === 'spd') {
-      tierIndex = Math.min(2, displayTierCount);
-    } else if (role === 'ats') {
-      tierIndex = Math.min(2, displayTierCount);
-    } else {
-      const feederIdx = devices.filter((d) => d.role === 'feeder').length;
-      tierIndex = Math.min(displayTierCount, Math.max(2, 2 + Math.floor(feederIdx / 3)));
-    }
-
     devices.push({
       item,
       role,
       displayLabel: item.description || item.name,
       partCode: item.partNumber || item.name,
-      tierIndex,
+      tierIndex: 0,
     });
   }
 
-  const busbarDevice = devices.find((d) => d.role === 'busbar') || null;
-  const incomerDevice = devices.find((d) => d.role === 'incomer') || null;
-  const branchDevices = devices.filter((d) =>
-    ['feeder', 'ats', 'metering', 'spd'].includes(d.role)
+  // Separated Physical Enclosure Placement & Electrical Topology engines
+  const placement = buildPhysicalEnclosureLayout({
+    spec,
+    devices,
+    options: placementOptions,
+  });
+
+  const topology = buildElectricalTopologyModel({
+    devices,
+    options: placementOptions,
+  });
+
+  // Backfill allocated tierIndex onto devices array for backwards compatibility
+  const tierByItemId = new Map<string, number>();
+  for (const tier of placement.tiers) {
+    for (const d of tier.devices) {
+      tierByItemId.set(d.item.id, tier.tierNumber);
+    }
+  }
+  const hydratedDevices = devices.map((d) => ({
+    ...d,
+    tierIndex: tierByItemId.get(d.item.id) ?? (d.role === 'busbar' || d.role === 'enclosure' ? 1 : 0),
+  }));
+
+  const busbarDevice = topology.busbar;
+  const incomerDevice = topology.incomer;
+  const branchDevices = hydratedDevices.filter((d) =>
+    topology.connections.some((c) => c.toItemId === d.item.id)
   );
 
-  const elevationTiers = Array.from({ length: displayTierCount }).map((_, idx) => {
-    const tierNumber = idx + 1;
-    return {
-      tierNumber,
-      devices: devices.filter(
-        (d) =>
-          d.tierIndex === tierNumber &&
-          d.role !== 'enclosure' &&
-          d.role !== 'busbar' &&
-          d.role !== 'accessory'
-      ),
-    };
-  });
+  const elevationTiers = placement.tiers.map((t) => ({
+    tierNumber: t.tierNumber,
+    devices: t.devices,
+  }));
 
   const evalResult = evaluateGuidedBoardState(
     board,
@@ -248,14 +260,16 @@ export function buildVisualBoardModel(
 
   return {
     spec,
-    devices,
+    devices: hydratedDevices,
     busbarDevice,
     incomerDevice,
     branchDevices,
     elevationTiers,
+    placement,
+    topology,
     isIndicative: true,
     indicativeNotice:
-      'Indicative visual layout derived from current BOM items and board configuration — not an engineered wiring or mechanical drawing.',
+      'Estimate drawing. Not for fabrication. Indicative layout derived from current BOM items and board configuration.',
     requiresShippingSplit: Boolean(spec.boardWidth && spec.boardWidth > 4000),
     continuousChecks,
   };
