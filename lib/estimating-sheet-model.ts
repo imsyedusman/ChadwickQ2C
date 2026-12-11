@@ -75,10 +75,11 @@ export const WORKBOOK_GROUP_ORDER: Readonly<Record<EstimatingCategoryId, readonl
     'Wiring',
     'Current Transformers',
     'Surge Protection',
+    'General Control',
     'Power Cable',
     'Fault Current Limiters',
     'Contactors',
-    'General Control',
+    'Temperature Control',
   ],
   switches: [
     'Isolators — 3P',
@@ -88,7 +89,6 @@ export const WORKBOOK_GROUP_ORDER: Readonly<Record<EstimatingCategoryId, readonl
     'Switch Accessories',
   ],
   busbars: [
-    'Busbar Insulation',
     'Custom Busbar',
     'Cubic Busbars',
     'Busbar Supports',
@@ -96,6 +96,7 @@ export const WORKBOOK_GROUP_ORDER: Readonly<Record<EstimatingCategoryId, readonl
     'CT Chamber Labour',
     'ACB & Isolators Labour',
     'Chassis Tee Offs Labour',
+    'Busbar Insulation',
     'Miscellaneous',
   ],
 };
@@ -255,7 +256,7 @@ export function classifyBoardItemToExcelCategory(item: Item): EstimatingCategory
 
   if (
     sub.startsWith('switches') ||
-    sub.includes('isolator') ||
+    (!sub.startsWith('circuit breakers') && sub.includes('isolator')) ||
     sub.includes('changeover') ||
     sub.includes('mts')
   ) {
@@ -353,10 +354,11 @@ export function getEstimatingGroupLabel(
   if (subLower.includes('wiring')) return 'Wiring';
   if (subLower.includes('current transformer')) return 'Current Transformers';
   if (subLower.includes('surge')) return 'Surge Protection';
+  if (subLower.includes('temperature')) return 'Temperature Control';
+  if (subLower.includes('general control')) return 'General Control';
   if (subLower.includes('power cable')) return 'Power Cable';
   if (subLower.includes('fault current')) return 'Fault Current Limiters';
   if (subLower.includes('contactor')) return 'Contactors';
-  if (subLower.includes('general control') || subLower.includes('temperature')) return 'General Control';
   return 'Other Miscellaneous';
 }
 

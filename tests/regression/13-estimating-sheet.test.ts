@@ -4,10 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   ESTIMATING_CATEGORIES,
+  WORKBOOK_GROUP_ORDER,
   classifyBoardItemToExcelCategory,
   computeCategoryFingerprint,
   computeWorkflowStageStatuses,
   doesCatalogProductBelongToCategory,
+  getEstimatingGroupLabel,
   mapCheckToExcelCategory,
   mergeCategoryRows,
   resolveCategoryReviewState,
@@ -257,4 +259,62 @@ test('Unified New Workspace Layout & UI: persistent vertical stepper, status ico
   assert.match(viewSrc, /Not required/);
   assert.match(viewSrc, /Add from catalogue/);
   assert.match(viewSrc, /est-busbar-insulation/);
+});
+
+test('Workbook Reconciliation: Misc/Busbar group order and MCB Isolator category mapping match Current Tender Tool v2', () => {
+  // Misc sheet exact order: General Control follows Surge Protection, Temperature Control is last
+  assert.deepEqual([...WORKBOOK_GROUP_ORDER.miscellaneous], [
+    'Power Metering',
+    'Fuses',
+    'Wiring',
+    'Current Transformers',
+    'Surge Protection',
+    'General Control',
+    'Power Cable',
+    'Fault Current Limiters',
+    'Contactors',
+    'Temperature Control',
+  ]);
+  assert.equal(
+    getEstimatingGroupLabel('miscellaneous', 'Miscellaneous > General Control > Temperature'),
+    'Temperature Control'
+  );
+  assert.equal(
+    getEstimatingGroupLabel('miscellaneous', 'Miscellaneous > General Control > Extras'),
+    'General Control'
+  );
+
+  // Busbars sheet exact order: Custom/Cubic Main Bars first, Busbar Insulation after Chassis Tee Offs Labour
+  assert.deepEqual([...WORKBOOK_GROUP_ORDER.busbars], [
+    'Custom Busbar',
+    'Cubic Busbars',
+    'Busbar Supports',
+    'MCCB Tee Off Bars',
+    'CT Chamber Labour',
+    'ACB & Isolators Labour',
+    'Chassis Tee Offs Labour',
+    'Busbar Insulation',
+    'Miscellaneous',
+  ]);
+
+  // Circuit Breakers > MCB > Isolator 1P / 3P must stay in circuit_breakers (consistent with prelist)
+  const mcbIso1P: any = {
+    id: 'mcb-iso-1p',
+    category: 'Switchboard',
+    subcategory: 'Circuit Breakers > MCB > Isolator 1P',
+    name: 'A9S65163',
+    partNumber: 'A9S65163',
+    quantity: 1,
+    unitPrice: 25,
+    labourHours: 0.2,
+  };
+  const mcbIso3P: any = {
+    ...mcbIso1P,
+    id: 'mcb-iso-3p',
+    subcategory: 'Circuit Breakers > MCB > Isolator 3P',
+  };
+  assert.equal(classifyBoardItemToExcelCategory(mcbIso1P), 'circuit_breakers');
+  assert.equal(classifyBoardItemToExcelCategory(mcbIso3P), 'circuit_breakers');
+  assert.equal(doesCatalogProductBelongToCategory(mcbIso1P, 'circuit_breakers'), true);
+  assert.equal(doesCatalogProductBelongToCategory(mcbIso3P, 'circuit_breakers'), true);
 });
