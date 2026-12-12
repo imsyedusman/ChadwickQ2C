@@ -1,3 +1,5 @@
+import { basePrisma } from '@/lib/prisma';
+import { withCatalogueLifecycle } from '@/lib/catalogue-lifecycle';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -52,7 +54,7 @@ export async function POST(request: Request) {
       limit,
       signal: request.signal,
     });
-    return NextResponse.json(response);
+    return NextResponse.json({ ...response, results: await withCatalogueLifecycle(basePrisma, response.results) });
   } catch (err: any) {
     if (err?.name === 'AbortError' || request.signal.aborted) {
       return NextResponse.json({ error: 'Search cancelled' }, { status: 499 });

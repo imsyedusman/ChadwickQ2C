@@ -1,5 +1,7 @@
 'use client';
 
+import { BoardSupplierWarnings } from './SupplierLifecycleNotice';
+
 import { useState, useEffect } from 'react';
 import { useQuote, Item } from '@/context/QuoteContext';
 import { generateDescriptionBullets, syncDescriptionWithDraft } from '@/lib/description-logic';
@@ -903,6 +905,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
 
     return (
         <>
+            <BoardSupplierWarnings items={items} />
             {presentationMode === 'estimator' ? (
                 <EstimatorBoardContent 
                     items={items} 

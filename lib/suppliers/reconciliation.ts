@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { matchCatalogueItem } from './catalogue-identity';
+import { lifecycleObservation, type LifecycleObservation } from './lifecycle-evidence';
 import { SupplierApiError, validDate } from './schneider-response';
 import type { SupplierProductDetail } from './schneider-response';
 
@@ -42,6 +43,7 @@ interface Entry {
   lifecycle: Lifecycle;
   currentLifecycle: Lifecycle | null;
   sourceExpirationDate?: string;
+  observation?: LifecycleObservation;
   sourceMetadata?: unknown;
   replacements: SupplierProductDetail['relationships'];
   protectedFields: readonly string[];
@@ -126,12 +128,6 @@ function isComposite(value: unknown): boolean {
   return typeof value !== 'object' || Object.keys(value).length > 0;
 }
 
-function explicitDiscontinuation(product: SupplierProductDetail): boolean {
-  return product.sourceStatus.code?.toLowerCase() === 'discontinued'
-    || product.sourceStatus.commercialStatuses.some(status =>
-      /^en(?:g|[-_].+)?$/i.test(status.locale ?? '') && status.text.trim().toLowerCase() === 'discontinued');
-}
-
 function scope(references: readonly string[]): string[] {
   if (!references.length || references.length > maxReferences
       || references.some(ref => !ref.trim() || ref.length > 128 || /[\x00-\x1f\x7f]/u.test(ref))) {
@@ -156,6 +152,7 @@ export function makePreview(
   stats: RunStats = { planned: 0, attempted: 0, failures: new Map(), pending: new Set(), stopReason: null },
 ) {
   const references = scope(input);
+  const retrievedAt = new Date();
   const aliases = new Map(snapshot.aliases.map(alias => [alias.alias, alias.manufacturerId]));
   const entries = references.map((reference): Entry => {
     const entry: Entry = {
@@ -190,14 +187,14 @@ export function makePreview(
     entry.status = matched ? 'matched' : 'new-candidate';
     entry.currentLifecycle = link?.lifecycle ?? null;
     if (matched && link?.sourceMetadata) entry.sourceMetadata = link.sourceMetadata;
-    if (explicitDiscontinuation(product)) {
-      entry.lifecycle = 'DISCONTINUED';
+    entry.observation = lifecycleObservation(product.sourceStatus, product.relationships, reference, retrievedAt)!;
+    entry.lifecycle = entry.observation.status;
+    if (entry.lifecycle === 'DISCONTINUED') {
       const expiration = product.sourceStatus.expirationDate;
       if (expiration && validDate(expiration)) entry.sourceExpirationDate = expiration;
       if (matched && entry.currentLifecycle !== 'DISCONTINUED') entry.approvals.push('retirement');
     }
-    entry.replacements = order(product.relationships.filter(rel =>
-      (rel.kind === 'replacement' || rel.kind === 'followup') && rel.targetReference.trim()),
+    entry.replacements = order(entry.observation.replacements,
       rel => JSON.stringify(sortJson(rel)));
     if (entry.replacements.length) entry.approvals.push('replacement-review');
     if (!matched && entry.lifecycle !== 'DISCONTINUED') entry.approvals.push('activation');

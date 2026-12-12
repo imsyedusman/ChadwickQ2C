@@ -1,5 +1,7 @@
 'use client';
 
+import { BoardSupplierWarnings } from '../SupplierLifecycleNotice';
+
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -1079,6 +1081,7 @@ export default function NewWorkspaceShell({
           )}
         </div>
 
+        {stage === 'estimating' && activeBoard && <BoardSupplierWarnings items={activeBoard.items} />}
         {stage === 'estimating' && activeBoard && (
           <div className="flex items-center gap-2">
             <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">

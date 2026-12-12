@@ -9,6 +9,7 @@ import { maxPreviewReferences, parseReferences } from '@/lib/suppliers/reference
 import type { schneiderStatus } from '@/lib/suppliers/preview-service';
 import { metadataGroups, type MetadataGroup } from '@/lib/suppliers/sync-metadata';
 import { cn } from '@/lib/utils';
+import { LifecycleRegister, LifecycleReview } from './LifecycleReview';
 import { BrandLogo } from './BrandLogo';
 import { cell, control, head, panel, textLink } from './styles';
 
@@ -60,6 +61,7 @@ interface Props {
 }
 
 export function SupplierSyncView({ request, active, onShowProduct }: Props) {
+  const [lifecycleRevision, setLifecycleRevision] = useState(0);
   const [status, setStatus] = useState<Status | 'failed' | null>(null);
   const [connection, setConnection] = useState<'testing' | { ok: boolean; text: string } | null>(null);
   const [input, setInput] = useState('');
@@ -275,6 +277,7 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
             )}
           </div>
 
+          <LifecycleReview key={run.at} preview={run.preview} ticket={run.ticket} onSaved={() => setLifecycleRevision(value => value + 1)} />
           <ul className="space-y-3">
             {run.preview.entries.map(entry => (
               <li key={entry.reference} className={panel}>
@@ -289,8 +292,8 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
                 {(entry.lifecycle === 'DISCONTINUED' || entry.replacements.length > 0) && (
                   <div className="border-t border-slate-100 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                     {entry.lifecycle === 'DISCONTINUED' && <p>Schneider reports this product as discontinued{entry.sourceExpirationDate ? ` (source expiry date ${entry.sourceExpirationDate})` : ''}.</p>}
-                    {entry.replacements.map(replacement => (
-                      <p key={replacement.kind + replacement.targetReference}>
+                    {entry.replacements.map((replacement, index) => (
+                      <p key={replacement.targetReference + ':' + index}>
                         {replacement.kind === 'followup' ? 'Follow-on' : 'Replacement'}: <span className="font-mono text-xs break-all">{replacement.targetReference}</span>
                       </p>
                     ))}
@@ -389,6 +392,7 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
           ) : <p className="text-sm text-slate-600">Applying changes requires retention approval and a complete preview with matched products.</p>}
         </section>
       )}
+      <LifecycleRegister active={active} revision={lifecycleRevision} onReview={reference => { setInput(reference); setInvalid(null); }} />
     </div>
   );
 }

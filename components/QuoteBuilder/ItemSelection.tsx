@@ -11,6 +11,8 @@ import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
 import { normalizeSubcategory, formatSubcategoryLabel } from '@/lib/category-utils';
 import { getDisplayPartNumber } from '@/lib/display-utils';
 import { AlertCircle } from 'lucide-react';
+import type { CatalogueLifecycleNotice } from '@/lib/catalogue-lifecycle';
+import { SupplierLifecycleNotice } from './SupplierLifecycleNotice';
 import SgSheetView from './SgSheetView';
 
 interface CatalogItem {
@@ -22,6 +24,8 @@ interface CatalogItem {
     description: string;
     unitPrice: number;
     labourHours: number;
+    manufacturerDisplayName?: string | null;
+    lifecycleNotice?: CatalogueLifecycleNotice;
     meterType?: string | null;
     isCopperPriced?: boolean;
     totalCopperWeightKgPerMeter?: number | null; // Add this if missing in CatalogItem interface?
@@ -108,6 +112,7 @@ function ItemRow({ item, existingQty = 0, existingItemId, isSystemManaged, onAdd
                     {item.description}
                 </div>
 
+                <SupplierLifecycleNotice notice={item.lifecycleNotice} />
                 {/* Meta Line */}
                 <div className="flex items-center gap-1.5 text-xs text-gray-500 truncate">
                     {item.partNumber && (
@@ -116,7 +121,7 @@ function ItemRow({ item, existingQty = 0, existingItemId, isSystemManaged, onAdd
                     {item.partNumber && (item.brand || item.subcategory) && <span>•</span>}
 
                     {item.brand && (
-                        <span>{item.brand}</span>
+                        <span>{item.manufacturerDisplayName ?? item.brand}</span>
                     )}
                     {item.brand && item.subcategory && <span>•</span>}
 

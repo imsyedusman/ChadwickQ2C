@@ -100,3 +100,11 @@ Apply the supplier foundation and replay migrations before enabling writes. Keep
 Select the metadata groups and independent text decisions for exact catalogue matches, enter a reason, and apply within ten minutes of the preview. Preview tickets live in the process that created them. A restart, expiry or catalogue change requires a fresh preview. The manufacturer name policy uses the canonical record and preserves the legacy brand identifier. The description policy can update the catalogue description for future selections. Normalized Schneider metadata lives under the `schneider` key of canonical specifications. Dimensions use documented net measurements and relationships require a verified target in the same preview.
 
 A failed or cancelled transaction leaves the product changes unapplied. History records the outcome and allows an administrator to roll back a completed run. Rollback checks each affected product for subsequent edits and rejects the entire rollback on conflict.
+
+## Supplier discovery and lifecycle review
+
+Supplier sync looks up up to 20 exact references per preview. Search the results by reference or description, review selected observations in batches, and use the reviewed-product filters to find candidates and recorded lifecycle statuses. A missing response, expired supplier record or generic commercial status does not establish discontinuation. The review records explicit status evidence, retrieval time and supplier replacement references.
+
+A candidate can be activated after Schneider confirms current status and an administrator approves category, subcategory, labour, material cost and estimating configuration. The standalone activation form leaves automation and formula pricing assignments to their existing workflows. Manufacturer text is the default, with independent Chadwick overrides. Activation does not consume NetPrice values.
+
+Classic and New Estimating display discontinued notices when identity is known. Replacement references come from Schneider follow-up records and substitutions. History can reverse a lifecycle review or an unused activation. Activation rollback is blocked once the new catalogue row is referenced or edited. Writes use the same retention approval gate as metadata synchronisation.

@@ -5,6 +5,7 @@
  * while accommodating future external supplier enrichment (e.g. Schneider API)
  * without coupling the UI to any single supplier.
  */
+import type { CatalogueLifecycleNotice } from './catalogue-lifecycle';
 import { POWER_METER_DEPENDENCIES } from '@/lib/automation-rules';
 import { normalizeSubcategory } from '@/lib/category-utils';
 
@@ -42,6 +43,8 @@ export interface CatalogProduct {
   totalCopperWeightKgPerMeter?: number | null;
   components?: CatalogCompositeComponent[] | string | null;
   updatedAt?: string | null;
+  lifecycleNotice?: CatalogueLifecycleNotice;
+  manufacturerDisplayName?: string | null;
   supplierMeta?: SupplierEnrichmentMeta | null;
 }
 

@@ -20,6 +20,7 @@ import {
   Star,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { SupplierLifecycleNotice } from '../SupplierLifecycleNotice';
 import { useQuote } from '@/context/QuoteContext';
 import { useCatalogShortcuts } from '@/hooks/useCatalogShortcuts';
 import { getCatalogPriceFreshness, type SavedCatalogShortcut } from '@/lib/estimator-productivity';
@@ -610,6 +611,8 @@ export default function SmartCatalogDrawer({
           totalCopperWeightKgPerMeter: entry.totalCopperWeightKgPerMeter,
           mccbRole: entry.mccbRole,
           meterType: entry.meterType,
+          manufacturerDisplayName: entry.manufacturerDisplayName,
+          lifecycleNotice: entry.lifecycleNotice,
           productFrame: entry.productFrame,
         });
         rowMetaById[entry.id] = {
@@ -800,6 +803,7 @@ export default function SmartCatalogDrawer({
               )}
             </div>
 
+            <SupplierLifecycleNotice notice={item.lifecycleNotice} />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
               {displayPart && <span className="font-medium text-slate-700 tabular-nums">{displayPart}</span>}
               {item.brand && <span>· {item.brand}</span>}

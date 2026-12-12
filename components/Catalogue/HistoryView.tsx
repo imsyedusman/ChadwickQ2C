@@ -94,7 +94,7 @@ export function HistoryView() {
             <summary>{formatDateTime(run.createdAt)} ? {run.reversals.length || run.revertsRunId ? 'Rolled back' : run.status.toLowerCase()}</summary>
             <ul className="my-2 space-y-1">
               {run.changes.map((change, index) => (
-                <li key={index}>{change.after?.reference ?? change.entityId} ? {change.entityType === 'PRODUCT_METADATA' ? 'Applied' : change.entityType.toLowerCase().replaceAll('_', ' ')}</li>
+                <li key={index}>{change.after?.reference ?? change.entityId} ? {({ PRODUCT_METADATA: 'Metadata applied', PRODUCT_ACTIVATION: 'Product activated', PRODUCT_LIFECYCLE: 'Lifecycle reviewed', ROLLED_BACK: 'Rolled back' }[change.entityType] ?? change.entityType.toLowerCase())}</li>
               ))}
             </ul>
             {run.status === 'APPLIED' && !run.reversals.length && !run.revertsRunId && (

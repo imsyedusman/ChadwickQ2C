@@ -18,13 +18,19 @@ const tickets = new Map<string, {
 export const retentionEnabled = () => process.env.SCHNEIDER_METADATA_RETENTION_APPROVED === 'true';
 
 export function issueTicket(actor: string, preview: Preview, products: readonly SupplierProductDetail[]) {
-  if (!preview.summary.complete || !retentionEnabled() || !preview.entries.some(entry => entry.status === 'matched')) return;
+  if (!preview.summary.complete || !retentionEnabled() || !preview.entries.some(entry => (entry.status === 'matched' || entry.status === 'new-candidate'))) return;
   const now = Date.now();
   for (const [id, ticket] of tickets) if (ticket.expires <= now) tickets.delete(id);
   if (tickets.size >= 64) tickets.delete(tickets.keys().next().value!);
   const id = randomUUID();
   tickets.set(id, { actor, preview, products, expires: now + ttl, cancellation: new AbortController() });
   return id;
+}
+
+export function requirePreviewTicket(actor: string, id: string) {
+  const ticket = tickets.get(id);
+  if (!ticket || ticket.actor !== actor || ticket.expires <= Date.now()) throw new Error('INVALID_PREVIEW');
+  return ticket;
 }
 
 export function cancelTicket(actor: string, id: string) {
@@ -89,7 +95,7 @@ async function writeState(tx: Prisma.TransactionClient, product: Product, next: 
   return tx.manufacturerProduct.findUniqueOrThrow({ where: { id: product.id }, include });
 }
 
-async function lockCatalogue(tx: Prisma.TransactionClient) {
+export async function lockCatalogue(tx: Prisma.TransactionClient) {
   await tx.$executeRaw`LOCK TABLE "CatalogItem", "Manufacturer", "ManufacturerAlias", "ManufacturerProduct", "CatalogueProductTextPolicy" IN SHARE ROW EXCLUSIVE MODE`;
 }
 

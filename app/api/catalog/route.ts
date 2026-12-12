@@ -1,3 +1,4 @@
+import { readBoardLifecycle, withCatalogueLifecycle } from '@/lib/catalogue-lifecycle';
 import { CatalogueInUse, deleteCatalogueProducts } from '@/lib/catalogue-deletion';
 import { requirePermission } from '@/lib/api-auth';
 import { NextResponse } from 'next/server';
@@ -19,6 +20,13 @@ export async function GET(request: Request) {
             if (denied) return denied;
         }
         const mode = searchParams.get('mode');
+        if (mode === 'lifecycle') {
+            const references = searchParams.getAll('ref');
+            if (!references.length || references.length > 40 || references.some(ref => !ref.trim() || ref.length > 128)) {
+                return NextResponse.json({ error: 'Provide up to 40 exact references' }, { status: 400 });
+            }
+            return NextResponse.json(await readBoardLifecycle(basePrisma, [...new Set(references)]), { headers: { 'Cache-Control': 'no-store' } });
+        }
         const search = searchParams.get('search')?.trim() || '';
         const category = searchParams.get('category');
         const subcategory = searchParams.get('subcategory');
@@ -155,7 +163,7 @@ export async function GET(request: Request) {
                 return 0; // Stable
             });
 
-            return NextResponse.json(rankedDocs.map(r => r.item));
+            return NextResponse.json(await withCatalogueLifecycle(basePrisma, rankedDocs.map(r => r.item)));
         }
 
         // Non-Search Filtering (Browser Mode)
@@ -243,7 +251,7 @@ export async function GET(request: Request) {
             });
         }
 
-        return NextResponse.json(items);
+        return NextResponse.json(await withCatalogueLifecycle(basePrisma, items));
     } catch (error) {
         console.error('Catalog API Error:', error);
         return NextResponse.json({ error: 'Failed to fetch catalog' }, { status: 500 });
