@@ -13,7 +13,7 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Token is required' }, { status: 400 });
         }
 
-        const settings = await (prisma as any).settings.upsert({
+        const settings = await prisma.settings.upsert({
             where: { id: 'global' },
             update: { pipedriveToken: token },
             create: {
@@ -34,12 +34,12 @@ export async function GET(request: Request) {
         const authError = await requireAdmin();
         if (authError) return authError;
 
-        const settings = await (prisma as any).settings.findUnique({
+        const settings = await prisma.settings.findUnique({
             where: { id: 'global' },
             select: { pipedriveToken: true }
         });
 
-        const runningBatch = await (prisma as any).importBatch.findFirst({
+        const runningBatch = await prisma.importBatch.findFirst({
             where: { 
                 status: 'RUNNING',
                 source: 'pipedrive'

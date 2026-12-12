@@ -15,7 +15,7 @@ export async function GET() {
         return NextResponse.json({
             isConfigured: !!token,
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('[Pipedrive Status API] Error:', error);
         return NextResponse.json({ error: 'Failed to fetch Pipedrive status' }, { status: 500 });
     }

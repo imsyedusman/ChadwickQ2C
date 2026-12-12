@@ -1,4 +1,5 @@
 // eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- pdfmake ships this entry as untyped CommonJS
 const PdfPrinterModule = require('pdfmake/js/Printer');
 const PdfPrinter = PdfPrinterModule.default || PdfPrinterModule;
 import { TDocumentDefinitions, Content, ContextPageSize } from 'pdfmake/interfaces';

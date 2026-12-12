@@ -169,7 +169,7 @@ export async function POST(request: Request) {
                 } else {
                     console.log(`[IMPORT] Batch ${batchIndex + 1}/${totalBatches} completed in ${batchDuration}ms`);
                 }
-            } catch (batchError: any) {
+            } catch (batchError: unknown) {
                 console.error(`[IMPORT] Batch ${batchIndex + 1} FAILED:`, batchError);
                 
                 return NextResponse.json({

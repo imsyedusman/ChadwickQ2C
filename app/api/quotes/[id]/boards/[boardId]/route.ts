@@ -50,7 +50,7 @@ export async function PUT(
         }
 
         // Build data object dynamically to avoid sending undefined fields
-        const data: any = {};
+        const data: Record<string, unknown> = {};
         if (name !== undefined) data.name = name;
         if (type !== undefined) data.type = type;
         if (internalNotes !== undefined) data.internalNotes = internalNotes;

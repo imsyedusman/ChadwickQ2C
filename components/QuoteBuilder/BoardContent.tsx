@@ -397,7 +397,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
         }
 
         // Use database flag for system management, fallback to name-check only if necessary
-        let isAuto = item.isSystemManaged || (item as any).autoAdded || isAutoManaged(item.name) || item.isDefault;
+        const isAuto = item.isSystemManaged || (item as any).autoAdded || isAutoManaged(item.name) || item.isDefault;
 
         const autoManaged = isAuto;
         const formulaPriced = isFormulaPriced(item.name);
@@ -656,7 +656,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
         items.forEach(item => {
             const parts = normalizeSubcategory(item.subcategory, item.category);
             let currentLevel = root;
-            let pathParts: string[] = [];
+            const pathParts: string[] = [];
 
             parts.forEach((part, index) => {
                 pathParts.push(part);
@@ -785,7 +785,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
             return acc;
         }, {} as Record<string, Item[]>);
 
-        let subcatKeys = Object.keys(groupedBySubcat);
+        const subcatKeys = Object.keys(groupedBySubcat);
 
         if (isBasics) {
             // Sort keys by the position of their first item in the BASICS_STRICT_ORDER
@@ -1157,7 +1157,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                                     }}
                                                     onBlur={() => {
                                                         const options = (selectedBoard.descriptionOptions as any) || {};
-                                                        let newEditedIds = [...(options.editedIds || [])];
+                                                        const newEditedIds = [...(options.editedIds || [])];
                                                         if (bullet.id && !newEditedIds.includes(bullet.id)) {
                                                             newEditedIds.push(bullet.id);
                                                         }

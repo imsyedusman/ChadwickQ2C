@@ -39,7 +39,7 @@ export async function PATCH(request: Request) {
         if (!VALID_QUOTE_FIELDS.includes(field)) {
             // Check if we are updating project status (which is on the project model)
             if (field === 'projectStatus' && body.projectId) {
-                await (prisma as any).project.update({
+                await prisma.project.update({
                     where: { id: body.projectId },
                     data: { projectStatus: value }
                 });
@@ -54,7 +54,7 @@ export async function PATCH(request: Request) {
         console.log(`[BulkUpdate] Updating ${field} for quote ${id}`, { value });
         
         // Update the quote fields
-        const updatedQuote = await (prisma as any).quote.update({
+        const updatedQuote = await prisma.quote.update({
             where: { id },
             data: { [field]: value },
             include: {
@@ -69,7 +69,7 @@ export async function PATCH(request: Request) {
     } catch (error) {
         console.error('Failed to update quote:', error);
         // Return more specific error message if possible
-        const errorMessage = (error as any).message || 'Failed to update quote';
+        const errorMessage = (error as Record<string, unknown>).message || 'Failed to update quote';
         return NextResponse.json({ error: errorMessage }, { status: 500 });
     }
 }

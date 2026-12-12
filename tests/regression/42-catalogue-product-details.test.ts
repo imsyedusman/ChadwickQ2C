@@ -1,3 +1,4 @@
+import * as auth from 'next-auth/next';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -206,7 +207,6 @@ test('supplier pricing is visible to administrators and catalogue managers only'
 });
 
 test('the details route needs a signed-in user and never imports supplier price code for estimators by default', async t => {
-  const auth = require('next-auth/next');
   const { GET } = await import('../../app/api/catalog/[id]/details/route');
   t.mock.method(auth, 'getServerSession', async () => null);
   assert.equal((await GET(new Request('http://local/x'), { params: Promise.resolve({ id: 'c1' }) })).status, 401);

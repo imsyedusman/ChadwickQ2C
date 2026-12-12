@@ -1,3 +1,4 @@
+import * as auth from 'next-auth/next';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
@@ -34,12 +35,11 @@ test('supplier prices never appear in product details for an unprivileged viewer
 });
 
 test('the details route gates supplier pricing by role and permission against the real database', async t => {
-  const auth = require('next-auth/next');
   const row = await pricedProduct();
   const { GET } = await import('../../app/api/catalog/[id]/details/route');
   const session = t.mock.method(auth, 'getServerSession', async () => null);
   const call = async (user: unknown) => {
-    session.mock.mockImplementation(async () => (user ? { user } : null));
+    session.mock.mockImplementation(async () => (user ? { user } : null) as never);
     const response = await GET(new Request('http://local/x'), { params: Promise.resolve({ id: row.id }) });
     return { status: response.status, text: await response.text() };
   };
@@ -57,8 +57,7 @@ test('the details route gates supplier pricing by role and permission against th
 });
 
 test('an unknown product is a 404 and an oversized id a 400', async t => {
-  const auth = require('next-auth/next');
-  t.mock.method(auth, 'getServerSession', async () => ({ user: { id: 'a', role: 'ADMIN' } }));
+  t.mock.method(auth, 'getServerSession', async () => ({ user: { id: 'a', role: 'ADMIN' } }) as never);
   const { GET } = await import('../../app/api/catalog/[id]/details/route');
   assert.equal((await GET(new Request('http://local/x'), { params: Promise.resolve({ id: randomUUID() }) })).status, 404);
   assert.equal((await GET(new Request('http://local/x'), { params: Promise.resolve({ id: 'x'.repeat(80) }) })).status, 400);

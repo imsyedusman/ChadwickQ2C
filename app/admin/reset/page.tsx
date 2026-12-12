@@ -59,8 +59,8 @@ export default function DataResetPage() {
             } else {
                 throw new Error(data.error || 'Failed to reset quotes.');
             }
-        } catch (error: any) {
-            toast.error(error.message);
+        } catch (error: unknown) {
+            toast.error((error as Error).message);
         } finally {
             setIsResettingQuotes(false);
         }
@@ -85,8 +85,8 @@ export default function DataResetPage() {
             } else {
                 throw new Error(data.error || 'Failed to reset projects.');
             }
-        } catch (error: any) {
-            toast.error(error.message);
+        } catch (error: unknown) {
+            toast.error((error as Error).message);
         } finally {
             setIsResettingProjects(false);
         }

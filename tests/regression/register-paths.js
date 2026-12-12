@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS loader hook, run by node before TypeScript is registered */
 /**
  * Phase 0 Regression Test Preload Hook
  *

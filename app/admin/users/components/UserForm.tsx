@@ -76,7 +76,7 @@ export default function UserForm({ user, isOpen, onClose, onSuccess }: UserFormP
             
             const payload = { ...formData };
             if (user && !payload.password) {
-                delete (payload as any).password;
+                delete (payload as Record<string, unknown>).password;
             }
 
             // Client-side domain validation for NEW users
@@ -98,8 +98,8 @@ export default function UserForm({ user, isOpen, onClose, onSuccess }: UserFormP
 
             toast.success(user ? 'User updated successfully' : 'User created successfully');
             onSuccess();
-        } catch (error: any) {
-            toast.error(error.message);
+        } catch (error: unknown) {
+            toast.error((error as Error).message);
         } finally {
             setIsLoading(false);
         }
@@ -245,7 +245,7 @@ export default function UserForm({ user, isOpen, onClose, onSuccess }: UserFormP
     );
 }
 
-function PlusCircle(props: any) {
+function PlusCircle(props: Record<string, unknown>) {
     return (
         <svg
             {...props}

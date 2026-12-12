@@ -59,7 +59,7 @@ export async function GET(request: Request) {
 
         // Mode: Tree (Get distinct subcategories for navigation)
         if (mode === 'tree') {
-            const treeWhere: any = {
+            const treeWhere: Record<string, unknown> = {
                 subcategory: { not: null }
             };
 
@@ -307,12 +307,12 @@ export async function POST(request: Request) {
 
                 if (existing) {
                     // --- PARTIAL UPDATE LOGIC ---
-                    const updateData: any = {};
+                    const updateData: Record<string, unknown> = {};
                     let itemChanged = false;
                     const strategies = body.strategies || {}; // { unitPrice: 'OVERWRITE', labourHours: 'PATCH', ... }
 
                     // Helper to build partial update
-                    const applyUpdate = (field: string, incoming: any, existingVal: any, isNumeric = false) => {
+                    const applyUpdate = (field: string, incoming: unknown, existingVal: any, isNumeric = false) => {
                         const strategy = strategies[field] || 'ALWAYS_UPDATE';
                         if (strategy === 'IGNORE') return;
                         
@@ -379,7 +379,7 @@ export async function POST(request: Request) {
             }
 
             // --- AUDIT LOGGING ---
-            await (tx as any).catalogImport.create({
+            await tx.catalogImport.create({
                 data: {
                     filename: metadata?.filename || 'manual_upload',
                     brand: metadata?.brand || 'Multiple',

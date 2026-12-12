@@ -101,7 +101,7 @@ export async function POST(request: Request) {
 
                         if (items && items.length > 0) {
                             await tx.item.createMany({
-                                data: items.map((item: any) => {
+                                data: items.map((item: Record<string, unknown>) => {
                                     // eslint-disable-next-line @typescript-eslint/no-unused-vars
                                     const { id, boardId, ...rest } = item;
                                     return {
@@ -136,7 +136,7 @@ export async function POST(request: Request) {
 
                         if (items && items.length > 0) {
                             await tx.item.createMany({
-                                data: items.map((item: any) => {
+                                data: items.map((item: Record<string, unknown>) => {
                                     // eslint-disable-next-line @typescript-eslint/no-unused-vars
                                     const { id, boardId, ...rest } = item;
                                     return {

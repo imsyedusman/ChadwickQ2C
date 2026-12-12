@@ -7,23 +7,23 @@ export async function GET() {
     if (authError) return authError;
     try {
         const counts = {
-            catalogItem: await (prisma as any).catalogItem.count(),
-            item: await (prisma as any).item.count(),
-            quote: await (prisma as any).quote.count(),
-            board: await (prisma as any).board.count(),
-            project: await (prisma as any).project.count(),
+            catalogItem: await prisma.catalogItem.count(),
+            item: await prisma.item.count(),
+            quote: await prisma.quote.count(),
+            board: await prisma.board.count(),
+            project: await prisma.project.count(),
         };
 
-        const categories = await (prisma as any).catalogItem.groupBy({
+        const categories = await prisma.catalogItem.groupBy({
             by: ['category'],
             _count: { id: true }
         });
 
-        const samples = await (prisma as any).catalogItem.findMany({
+        const samples = await prisma.catalogItem.findMany({
             take: 10
         });
 
-        const distinctBrands = await (prisma as any).catalogItem.findMany({
+        const distinctBrands = await prisma.catalogItem.findMany({
             select: { brand: true },
             distinct: ['brand']
         });
@@ -34,7 +34,7 @@ export async function GET() {
             distinctBrands,
             samples
         });
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        return NextResponse.json({ error: (error as Error).message }, { status: 500 });
     }
 }

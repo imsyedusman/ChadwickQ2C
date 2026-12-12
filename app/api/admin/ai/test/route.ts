@@ -45,13 +45,13 @@ export async function POST() {
         latencyMs: result.latencyMs,
         totalTokens: result.usage.totalTokens,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       checks.push({
         model,
         ok: false,
         latencyMs: Date.now() - started,
         totalTokens: 0,
-        error: err?.message || 'Connection failed',
+        error: (err as Error)?.message || 'Connection failed',
       });
     }
   }

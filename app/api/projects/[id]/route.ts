@@ -25,7 +25,7 @@ export async function PATCH(
             'expectedCloseDate', 'quoteFolder', 'pipedriveDealUrl', 'pipedriveDealStatus'
         ];
 
-        const updates: any = {};
+        const updates: Record<string, unknown> = {};
         Object.keys(body).forEach(key => {
             if (VALID_PROJECT_FIELDS.includes(key)) {
                 updates[key] = body[key];
@@ -46,7 +46,7 @@ export async function PATCH(
             };
             // Also update the organization name if it already exists but changed
             if (body.client.pipedrive_org_id) {
-                await (prisma as any).client.updateMany({
+                await prisma.client.updateMany({
                    where: { pipedrive_org_id: body.client.pipedrive_org_id },
                    data: { name: body.client.name }
                 });
@@ -67,7 +67,7 @@ export async function PATCH(
             };
             // Also update the person name if it already exists but changed
             if (body.contact.pipedrive_person_id) {
-                await (prisma as any).contact.updateMany({
+                await prisma.contact.updateMany({
                     where: { pipedrive_person_id: body.contact.pipedrive_person_id },
                     data: { name: body.contact.name }
                 });
@@ -78,7 +78,7 @@ export async function PATCH(
             return NextResponse.json({ error: 'No valid fields provided' }, { status: 400 });
         }
 
-        const updatedProject = await (prisma as any).project.update({
+        const updatedProject = await prisma.project.update({
             where: { id },
             data: updates,
             include: {
@@ -107,7 +107,7 @@ export async function GET(
         
         console.log(`[API GET Project] Incoming ID: "${id}" (type: ${typeof id})`);
 
-        const project = await (prisma as any).project.findUnique({
+        const project = await prisma.project.findUnique({
             where: { id: String(id) },
             include: {
                 client: true,
@@ -134,7 +134,7 @@ export async function GET(
         console.log(`[API GET Project] Found: "${project.projectName}" with ${project.quotes.length} quotes`);
 
         // 4. Calculate totals for each quote using the definitive source of truth
-        const quotesWithTotal = await Promise.all(project.quotes.map(async (quote: any) => {
+        const quotesWithTotal = await Promise.all(project.quotes.map(async (quote) => {
             const { grandTotals } = await calculateQuoteTotalsServerSide(quote);
             
             const { boards, ...quoteWithoutBoards } = quote;
@@ -154,7 +154,7 @@ export async function GET(
             project: { ...project, quotes: undefined },
             quotes: quotesWithTotal
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Failed to fetch project:', error);
         return NextResponse.json({ error: 'Failed to fetch project' }, { status: 500 });
     }
@@ -173,12 +173,12 @@ export async function DELETE(
         const { id } = await params;
 
         // Delete all associated quotes first
-        await (prisma as any).quote.deleteMany({
+        await prisma.quote.deleteMany({
             where: { projectId: id }
         });
 
         // Delete the project
-        await (prisma as any).project.delete({
+        await prisma.project.delete({
             where: { id }
         });
 

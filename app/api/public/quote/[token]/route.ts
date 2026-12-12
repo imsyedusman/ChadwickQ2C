@@ -9,7 +9,7 @@ export async function GET(
     try {
         const { token } = await params;
 
-        const shareLink = await (prisma as any).shareLink.findUnique({
+        const shareLink = await prisma.shareLink.findUnique({
             where: { token, active: true },
             include: {
                 quote: {

@@ -38,7 +38,7 @@ export default function ProjectQuotesTable({
     };
 
     const sortedQuotes = (() => {
-        let sorted = [...quotes].sort((a: any, b: any) => {
+        const sorted = [...quotes].sort((a: any, b: any) => {
             let aVal, bVal;
             
             switch (currentSort) {

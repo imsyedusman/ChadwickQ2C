@@ -78,7 +78,7 @@ export async function GET(
             clientCompany: quote.clientCompany || '',
             projectRef: quote.projectRef || '',
             description: quote.description || '',
-            boards: quote.boards.map((board: any) => ({
+            boards: quote.boards.map((board) => ({
                 ...board,
                 totalSellPrice: boardTotals[board.id]?.sellPriceRounded ?? 0,
             })),

@@ -26,7 +26,7 @@ export async function GET() {
         };
 
         // Fetch all quotes (not in trash)
-        const quotes = await (prisma.quote as any).findMany({
+        const quotes = await prisma.quote.findMany({
             where: { status: { not: 'TRASH' } },
             include: {
                 boards: {
@@ -38,10 +38,10 @@ export async function GET() {
 
         const stats = {
             total: quotes.length,
-            sent: quotes.filter((q: any) => q.status === 'SENT').length,
-            won: quotes.filter((q: any) => q.status === 'WON').length,
-            lost: quotes.filter((q: any) => q.status === 'LOST').length,
-            draft: quotes.filter((q: any) => q.status === 'DRAFT').length,
+            sent: quotes.filter((q) => q.status === 'SENT').length,
+            won: quotes.filter((q) => q.status === 'WON').length,
+            lost: quotes.filter((q) => q.status === 'LOST').length,
+            draft: quotes.filter((q) => q.status === 'DRAFT').length,
             createdToday: 0,
             createdThisWeek: 0,
             winRate: 0,
@@ -59,7 +59,7 @@ export async function GET() {
             stats.winRate = (stats.won / (stats.won + stats.lost)) * 100;
         }
 
-        quotes.forEach((quote: any) => {
+        quotes.forEach((quote) => {
             const createdDate = new Date(quote.createdAt);
             if (createdDate >= todayStart) stats.createdToday++;
             if (createdDate >= weekStart) stats.createdThisWeek++;

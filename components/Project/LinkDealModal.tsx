@@ -148,7 +148,7 @@ export default function LinkDealModal({ isOpen, onClose, onSelect }: LinkDealMod
                         ) : hasSearched ? (
                             <div className="text-center py-20 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-100">
                                 <Search className="mx-auto w-12 h-12 text-slate-200 mb-4" />
-                                <p className="text-slate-500 font-medium">No deals found for "{searchTerm}"</p>
+                                <p className="text-slate-500 font-medium">No deals found for &quot;{searchTerm}&quot;</p>
                             </div>
                         ) : (
                             <div className="text-center py-20">

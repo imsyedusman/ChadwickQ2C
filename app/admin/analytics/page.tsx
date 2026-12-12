@@ -262,7 +262,7 @@ function MetricCard({ title, value, subvalue, icon, trend, trendUp }: any) {
     );
 }
 
-function XCircle(props: any) {
+function XCircle(props: Record<string, unknown>) {
     return (
         <svg
             {...props}

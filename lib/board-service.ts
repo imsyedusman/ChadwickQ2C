@@ -11,7 +11,8 @@ export async function createBoard(params: {
     type: string;
     config?: BoardConfig;
 }) {
-    let { quoteId, name, type, config } = params;
+    const { quoteId, name, config } = params;
+    let { type } = params;
 
     // Normalise type
     if (type) {

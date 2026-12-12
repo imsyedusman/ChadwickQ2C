@@ -41,7 +41,7 @@ interface ImportBatch {
     totalContactsCommitted: number;
     totalProjectsCommitted: number;
     skippedDeals: number;
-    errorLog: any;
+    errorLog: unknown;
 }
 
 interface FileState {
@@ -156,8 +156,8 @@ export default function PipedriveImporter() {
             setDeals({ file: null, rowCount: 0, status: 'empty' });
             setConfirmReplace(false);
             fetchHistory();
-        } catch (e: any) {
-            toast.error(e.message);
+        } catch (e: unknown) {
+            toast.error((e as Error).message);
         } finally {
             setIsUploading(false);
         }
@@ -480,8 +480,8 @@ export default function PipedriveImporter() {
             if (data.error) throw new Error(data.error);
             toast.success('Batch data removed');
             fetchHistory();
-        } catch (e: any) {
-            toast.error(e.message);
+        } catch (e: unknown) {
+            toast.error((e as Error).message);
         }
     }
 }
@@ -562,7 +562,7 @@ function StatusBadge({ status }: { status: string }) {
     );
 }
 
-function ErrorLogView({ log }: { log: any }) {
+function ErrorLogView({ log }: { log: unknown }) {
     if (!log) return <div className="text-xs text-slate-400 italic bg-slate-100/50 p-4 rounded-2xl text-center border border-dashed border-slate-200">No linking issues or errors recorded.</div>;
     
     const data = typeof log === 'string' ? JSON.parse(log) : log;

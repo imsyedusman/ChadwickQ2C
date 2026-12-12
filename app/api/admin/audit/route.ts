@@ -12,17 +12,17 @@ export async function GET() {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
         }
 
-        const logs = await (prisma as any).auditLog.findMany({
+        const logs = await prisma.auditLog.findMany({
             take: 100,
             orderBy: { timestamp: 'desc' },
         });
 
-        const users = await (prisma as any).user.findMany({
+        const users = await prisma.user.findMany({
             where: { id: { in: [...new Set(logs.map((log: any) => log.userId).filter(Boolean))] } },
             select: { id: true, name: true, email: true, role: { select: { name: true } } },
         });
 
-        return NextResponse.json(logs.map((log: any) => toAuditView(log, users)));
+        return NextResponse.json(logs.map((log) => toAuditView(log, users)));
     } catch (error) {
         console.error('Failed to fetch audit logs:', error);
         return NextResponse.json({ error: 'Failed' }, { status: 500 });

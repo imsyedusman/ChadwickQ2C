@@ -55,7 +55,7 @@ export async function POST(
             const newFullQuoteNumber = await generateRevisionNumber(originalQuote.quoteNumber, groupId, tx);
 
             // Create the new quote with all boards and items
-            return await (tx.quote as any).create({
+            return await tx.quote.create({
                 data: {
                     quoteNumber: newFullQuoteNumber,
                     revision: 0, // Suffix is handled in the quoteNumber string itself
@@ -140,7 +140,7 @@ export async function POST(
 
         // --- 3. Final Update ---
         // Update with calculated totals (Note: only persist fields that exist in Quote model)
-        const finalizedQuote = await (prisma.quote as any).update({
+        const finalizedQuote = await prisma.quote.update({
             where: { id: newQuote.id },
             data: {
                 lastModifiedBy: resolvedUserId,
@@ -167,11 +167,11 @@ export async function POST(
             total: grandTotals.sellPriceRounded,
             totalIncGst: grandTotals.finalSellPrice
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Failed to create revision:', error);
         return NextResponse.json({
             error: 'Failed to create revision',
-            details: error.message,
+            details: (error as Error).message,
             success: false
         }, { status: 500 });
     }

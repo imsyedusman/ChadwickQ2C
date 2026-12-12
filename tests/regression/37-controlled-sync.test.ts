@@ -1,3 +1,4 @@
+import * as auth from 'next-auth/next';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isCatalogueReference } from '../../lib/catalogue-deletion';
@@ -17,16 +18,15 @@ test('metadata selection never copies prices or protected catalogue fields', () 
 });
 
 test('compare enforces catalogue management before parsing the request or reading prices', async t => {
-  const auth = require('next-auth/next');
   const { POST } = await import('../../app/api/catalog/compare/route');
   const session = t.mock.method(auth, 'getServerSession', async () => null);
   const request = () => new Request('http://local/api/catalog/compare', { method: 'POST', body: '{"items":[]}' });
   assert.equal((await POST(request())).status, 401);
-  session.mock.mockImplementation(async () => ({ user: { role: 'ESTIMATOR', permissions: [] } }));
+  session.mock.mockImplementation(async () => ({ user: { role: 'ESTIMATOR', permissions: [] } }) as never);
   assert.equal((await POST(request())).status, 403);
-  session.mock.mockImplementation(async () => ({ user: { role: 'ESTIMATOR', permissions: ['catalog:manage'] } }));
+  session.mock.mockImplementation(async () => ({ user: { role: 'ESTIMATOR', permissions: ['catalog:manage'] } }) as never);
   assert.equal((await POST(request())).status, 400);
-  session.mock.mockImplementation(async () => ({ user: { role: 'ADMIN' } }));
+  session.mock.mockImplementation(async () => ({ user: { role: 'ADMIN' } }) as never);
   assert.equal((await POST(request())).status, 400);
 });
 

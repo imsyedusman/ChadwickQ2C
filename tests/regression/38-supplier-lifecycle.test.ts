@@ -1,3 +1,4 @@
+import * as auth from 'next-auth/next';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { lifecycleObservation, parseActivation } from '../../lib/suppliers/lifecycle-evidence';
@@ -36,13 +37,12 @@ test('activation requires explicit estimating configuration and approved finite 
 });
 
 test('lifecycle review and activation require administrator access', async t => {
-  const auth = require('next-auth/next');
   const { GET, POST } = await import('../../app/api/admin/catalogue/supplier-sync/route');
   const session = t.mock.method(auth, 'getServerSession', async () => null);
   const url = 'http://local/api/admin/catalogue/supplier-sync?view=lifecycle';
   const apply = () => new Request(url, { method: 'POST', body: '{"action":"lifecycle","ticket":"invalid","choices":[],"reason":"test"}' });
   assert.equal((await POST(apply())).status, 401);
-  session.mock.mockImplementation(async () => ({ user: { id: 'estimator', role: 'ESTIMATOR', permissions: ['catalog:manage'] } }));
+  session.mock.mockImplementation(async () => ({ user: { id: 'estimator', role: 'ESTIMATOR', permissions: ['catalog:manage'] } }) as never);
   assert.equal((await GET(new Request(url))).status, 403);
   assert.equal((await POST(apply())).status, 403);
 });

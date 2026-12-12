@@ -12,7 +12,7 @@ export default async function ProfilePage() {
     }
 
     const { user } = session;
-    const userWithRole = user as any;
+    const userWithRole = user;
 
     return (
         <div className="min-h-screen bg-[#f8fafc] py-12">

@@ -76,7 +76,7 @@ export class ExportService {
         const engineeringCost = costBase * settings.engineeringPct;
 
         // 6. Total Cost = Cost Base + Overhead + Engineering
-        let totalCost = costBase + overheadAmount + engineeringCost;
+        const totalCost = costBase + overheadAmount + engineeringCost;
 
         // --- SURCHARGES ---
         // Stainless Steel Surcharge (Custom + Stainless)

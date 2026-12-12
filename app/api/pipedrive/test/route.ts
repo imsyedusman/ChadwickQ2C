@@ -6,7 +6,7 @@ import { testConnection } from '@/lib/pipedrive';
 export async function POST(request: Request) {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || (session.user as any).role === 'VIEWER') {
+        if (!session || session.user.role === 'VIEWER') {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
         }
 

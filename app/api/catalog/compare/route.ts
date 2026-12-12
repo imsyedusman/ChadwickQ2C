@@ -55,9 +55,9 @@ export async function POST(request: Request) {
         });
 
         const updatedItems: any[] = [];
-        const descriptionChanges: any[] = [];
-        const newItems: any[] = [];
-        const duplicates: any[] = [];
+        const descriptionChanges: unknown[] = [];
+        const newItems: unknown[] = [];
+        const duplicates: unknown[] = [];
         const highImpactChanges: any[] = [];
         let unchangedCount = 0;
 
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
             const preserved: string[] = [];
             
             // Numeric validation & comparison
-            const compareNumeric = (field: string, incoming: any, existing: any) => {
+            const compareNumeric = (field: string, incoming: unknown, existing: any) => {
                 const newVal = typeof incoming === 'number' ? incoming : parseFloat(String(incoming || ''));
                 const oldVal = existing || 0;
                 
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
             };
 
             // String validation & comparison
-            const compareString = (field: string, incoming: any, existing: any) => {
+            const compareString = (field: string, incoming: unknown, existing: unknown) => {
                 const newVal = String(incoming || '').trim();
                 const oldVal = String(existing || '').trim();
                 
@@ -184,7 +184,7 @@ export async function POST(request: Request) {
         }
 
         // 6. Non-Destructive Missing Item Logic
-        const missingItems: any[] = [];
+        const missingItems: unknown[] = [];
         existingMap.forEach((existingItem, key) => {
             if (!seenInUpload.has(key)) {
                 missingItems.push({

@@ -467,7 +467,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
 
     // Separate Memo for Search Grouping (Depends on Items)
     const groupedItems = useMemo(() => {
-        let grouped = {
+        const grouped = {
             topHits: [] as CatalogItem[],
             basics: [] as CatalogItem[],
             switchgears: [] as CatalogItem[],
@@ -1125,7 +1125,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                 ) : items.length === 0 ? (
                     <div className="text-center py-12 text-gray-500">
                         {searchQuery ? (
-                            <p>No items found matching "{searchQuery}"</p>
+                            <p>No items found matching &quot;{searchQuery}&quot;</p>
                         ) : (
                             <p className="text-sm">Select a category to view items</p>
                         )}

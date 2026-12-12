@@ -1,3 +1,4 @@
+import * as auth from 'next-auth/next';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
@@ -42,12 +43,11 @@ test('drawing metadata resolves verified links only, skips shared part numbers a
 });
 
 test('the drawing metadata route rejects anonymous and oversized requests', async t => {
-  const auth = require('next-auth/next');
   const { POST } = await import('../../app/api/catalog/drawing-metadata/route');
   const session = t.mock.method(auth, 'getServerSession', async () => null);
   const call = (partNumbers: unknown) => POST(new Request('http://local/x', { method: 'POST', body: JSON.stringify({ partNumbers }) }));
   assert.equal((await call(['A'])).status, 401);
-  session.mock.mockImplementation(async () => ({ user: { id: 'u', role: 'ESTIMATOR' } }));
+  session.mock.mockImplementation(async () => ({ user: { id: 'u', role: 'ESTIMATOR' } }) as never);
   assert.equal((await call(Array.from({ length: 61 }, (_, index) => 'P' + index))).status, 400);
   assert.equal((await call([])).status, 400);
   assert.equal((await call(['DRW-ABSENT'])).status, 200);

@@ -1,3 +1,5 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -50,6 +52,6 @@ test('brands without a logo, or without a name, still read as text', () => {
 });
 
 test('brand marks are served directly, because the image optimiser cannot pass the sign-in proxy', () => {
-  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../components/Catalogue/BrandLogo.tsx'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '../../components/Catalogue/BrandLogo.tsx'), 'utf8');
   assert.match(source, /<Image[^>]*\sunoptimized[\s/]/);
 });

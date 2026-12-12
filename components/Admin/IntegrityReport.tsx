@@ -165,7 +165,7 @@ export default function IntegrityReport() {
             <div className="p-6">
                 {!lastRun && (
                     <div className="text-center py-8 text-gray-400 text-sm">
-                        Click "Run Report" to scan the catalogue.
+                        Click &quot;Run Report&quot; to scan the catalogue.
                     </div>
                 )}
 

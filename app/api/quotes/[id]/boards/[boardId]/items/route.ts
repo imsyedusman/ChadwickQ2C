@@ -38,7 +38,7 @@ export async function GET(
         const catalogMap = new Map((catalogItems as any[]).map(c => [c.partNumber, c]));
 
         const enrichedItems = items.map(item => {
-            let enriched = { ...item };
+            const enriched = { ...item };
 
             if (item.systemTag === 'COMPOSITE' && item.partNumber) {
                 // Find parent who specifies this partNumber in components

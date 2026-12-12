@@ -13,7 +13,7 @@ export async function GET(request: Request) {
         const { searchParams } = new URL(request.url);
         const search = searchParams.get('search') || '';
 
-        const clients = await (prisma as any).client.findMany({
+        const clients = await prisma.client.findMany({
             where: {
                 name: { contains: search, mode: 'insensitive' }
             },

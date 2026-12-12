@@ -73,7 +73,7 @@ export function ExportBomDropdown({ quoteId, boardId }: ExportBomDropdownProps) 
                     <FileSpreadsheet size={14} className="text-blue-600" />
                     <div className="flex flex-col">
                         <span className="text-sm font-medium text-gray-700">Export Full CSV</span>
-                        <span className="text-[10px] text-gray-400">Flat table with 'Board' column</span>
+                        <span className="text-[10px] text-gray-400">Flat table with &apos;Board&apos; column</span>
                     </div>
                 </DropdownMenuItem>
                 

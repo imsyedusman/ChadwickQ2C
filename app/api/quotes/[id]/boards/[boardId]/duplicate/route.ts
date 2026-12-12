@@ -129,7 +129,7 @@ function incrementRevision(rev: string): string {
     let i = chars.length - 1;
 
     while (i >= 0) {
-        let code = chars[i].charCodeAt(0);
+        const code = chars[i].charCodeAt(0);
 
         // Handle Z/z wrapping
         if (chars[i] === 'Z') {

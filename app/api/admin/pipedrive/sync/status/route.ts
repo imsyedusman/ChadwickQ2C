@@ -15,12 +15,12 @@ export async function GET(request: Request) {
 
         let batch;
         if (batchId) {
-            batch = await (prisma as any).importBatch.findUnique({
+            batch = await prisma.importBatch.findUnique({
                 where: { id: batchId }
             });
         } else {
             // Get the most recent batch
-            batch = await (prisma as any).importBatch.findFirst({
+            batch = await prisma.importBatch.findFirst({
                 where: { source: 'pipedrive' },
                 orderBy: { startedAt: 'desc' }
             });
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
             minutesSinceActivity,
             errorLog: batch.errorLog
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('[Pipedrive Sync Status] Error:', error);
         return NextResponse.json({ error: 'Failed to fetch sync status' }, { status: 500 });
     }

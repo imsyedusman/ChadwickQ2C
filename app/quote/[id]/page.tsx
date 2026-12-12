@@ -444,7 +444,7 @@ function QuoteBuilderContent() {
                                 setIsItemDrawerOpen(true);
                             }
                         }}
-                        onAddItems={(cat: any, l1?: string, l2?: string, l3?: string) => {
+                        onAddItems={(cat, l1?: string, l2?: string, l3?: string) => {
                             setDrawerCategory(cat);
                             setDrawerL1(l1);
                             setDrawerL2(l2);

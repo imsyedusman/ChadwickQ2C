@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- the test loads modules at run time to prove what they pull in */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

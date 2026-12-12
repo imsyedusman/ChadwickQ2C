@@ -93,7 +93,7 @@ export async function generateRevisionNumber(
     const baseNumber = match ? match[1] : originalQuoteNumber;
 
     // Determine existing suffixes in the group
-    let existingSuffixes: string[] = [];
+    const existingSuffixes: string[] = [];
 
     // Search by prefix (baseNumber) to ensure global uniqueness across all groups.
     // Even if using revisionGroupId for logical grouping, quoteNumber-revision must be unique.
@@ -153,7 +153,7 @@ function getNumberSuffix(num: number): string {
     let suffix = "";
     let n = num;
     while (n > 0) {
-        let rem = (n - 1) % 26;
+        const rem = (n - 1) % 26;
         suffix = String.fromCharCode(65 + rem) + suffix;
         n = Math.floor((n - rem) / 26);
     }
@@ -190,7 +190,7 @@ export async function syncQuoteSequence(year: number, deletedNumber?: number) {
     }
 
     await prisma.$transaction(async (tx) => {
-        let sequence = await tx.quoteSequence.findUnique({
+        const sequence = await tx.quoteSequence.findUnique({
             where: { year }
         });
 

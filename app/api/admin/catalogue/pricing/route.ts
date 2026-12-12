@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       case 'approve': {
         if (typeof body.key !== 'string' || typeof body.reason !== 'string' || !Array.isArray(body.items)) throw new PricingError('INVALID_SELECTION');
         // Documented verification travels with each item. Anything but a plain text reference is dropped, so the store rejects it.
-        const items = body.items.map((item: any) => ({ ...item,
+        const items = body.items.map((item) => ({ ...item,
           verification: typeof item?.verification?.reference === 'string' ? { reference: item.verification.reference } : undefined }));
         const run = await approvePrices(basePrisma, actor, body.key, items, body.reason);
         await logAction(actor, 'SUPPLIER_PRICE_APPROVE', 'CATALOGUE', run.id, { items: body.items.length });

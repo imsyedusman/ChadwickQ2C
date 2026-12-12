@@ -197,13 +197,13 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(payload);
-  } catch (err: any) {
-    if (err?.name === 'AbortError' || request.signal.aborted) {
+  } catch (err: unknown) {
+    if ((err as Error)?.name === 'AbortError' || request.signal.aborted) {
       return NextResponse.json({ error: 'SLD extraction cancelled.' }, { status: 499 });
     }
     console.error('SLD extraction error:', err);
     return NextResponse.json(
-      { error: err?.message || 'SLD extraction failed.' },
+      { error: (err as Error)?.message || 'SLD extraction failed.' },
       { status: 500 }
     );
   } finally {

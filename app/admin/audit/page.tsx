@@ -36,7 +36,7 @@ interface AuditLog {
     action: string;
     entityType: string;
     entityId: string;
-    metadata: any;
+    metadata: unknown;
     createdAt: string;
     user: {
         name: string | null;

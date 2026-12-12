@@ -1,3 +1,4 @@
+import * as crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { Board, Item } from '@prisma/client';
@@ -118,11 +119,10 @@ export async function POST(
             const newRevision = (maxRevisionResult._max.revision ?? 0) + 1;
 
             // Generate a fresh ID to use as the revisionGroupId (standalone root)
-            const crypto = require('crypto');
             const newId = crypto.randomUUID();
 
             // Create the new quote as a fully independent record
-            return await (tx.quote as any).create({
+            return await tx.quote.create({
                 data: {
                     id: newId,
                     quoteNumber: newFullQuoteNumber,
@@ -208,7 +208,7 @@ export async function POST(
 
         // --- 3. Final Update ---
         // Update with calculated totals (Note: only persist fields that exist in Quote model)
-        const finalizedQuote = await (prisma.quote as any).update({
+        const finalizedQuote = await prisma.quote.update({
             where: { id: newQuote.id },
             data: {
                 lastModifiedBy: resolvedUserId,
@@ -237,11 +237,11 @@ export async function POST(
             total: grandTotals.sellPriceRounded,
             totalIncGst: grandTotals.finalSellPrice
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Failed to duplicate quote:', error);
         return NextResponse.json({
             error: 'Failed to duplicate quote',
-            details: error.message,
+            details: (error as Error).message,
             success: false
         }, { status: 500 });
     }

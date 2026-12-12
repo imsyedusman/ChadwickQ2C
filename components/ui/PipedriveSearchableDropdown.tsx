@@ -213,7 +213,7 @@ export function PipedriveSearchableDropdown({
                                     className="flex items-center gap-2 py-2 px-3 cursor-pointer text-blue-600 font-medium"
                                 >
                                     <Plus size={14} />
-                                    <span>Use "{search}"</span>
+                                    <span>Use &quot;{search}&quot;</span>
                                 </CommandItem>
                             )}
                         </CommandGroup>

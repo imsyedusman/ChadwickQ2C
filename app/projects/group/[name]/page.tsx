@@ -524,7 +524,7 @@ export default function GroupDetail() {
                     <AlertCircle size={32} />
                 </div>
                 <h2 className="text-xl font-bold text-gray-900">No Projects Found</h2>
-                <p className="text-gray-500 max-w-xs">We couldn't find any projects matching this name.</p>
+                <p className="text-gray-500 max-w-xs">We couldn&apos;t find any projects matching this name.</p>
                 <Button onClick={() => router.push('/projects')} variant="outline" className="rounded-xl border-gray-200">
                     Back to Projects
                 </Button>

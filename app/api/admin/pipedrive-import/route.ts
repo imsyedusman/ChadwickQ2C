@@ -40,14 +40,14 @@ const dealsMap = {
 };
 
 function mapRow(row: any, mapping: Record<string, string[]>): any {
-    const normalizedRow: Record<string, any> = {};
+    const normalizedRow: Record<string, unknown> = {};
     Object.keys(row).forEach(key => {
         normalizedRow[hardenHeader(key)] = row[key];
     });
 
-    const result: Record<string, any> = {};
+    const result: Record<string, unknown> = {};
     Object.entries(mapping).forEach(([targetKey, sourceKeys]) => {
-        let foundValue: any = null;
+        let foundValue = null;
         for (const sourceKey of sourceKeys) {
             if (normalizedRow[sourceKey] !== undefined && normalizedRow[sourceKey] !== null) {
                 foundValue = normalizedRow[sourceKey];
@@ -81,8 +81,8 @@ export async function GET(req: NextRequest) {
             }
         });
         return NextResponse.json({ history, activeBatch });
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        return NextResponse.json({ error: (error as Error).message }, { status: 500 });
     }
 }
 
@@ -101,9 +101,9 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Missing required files' }, { status: 400 });
         }
 
-        const orgsRaw = await parseCSV<any>(orgsFile);
-        const peopleRaw = await parseCSV<any>(peopleFile);
-        const dealsRaw = await parseCSV<any>(dealsFile);
+        const orgsRaw = await parseCSV<unknown>(orgsFile);
+        const peopleRaw = await parseCSV<unknown>(peopleFile);
+        const dealsRaw = await parseCSV<unknown>(dealsFile);
 
         const orgs = orgsRaw.map(r => mapRow(r, organizationsMap));
         const people = peopleRaw.map(r => mapRow(r, peopleMap));
@@ -128,9 +128,9 @@ export async function POST(req: NextRequest) {
         const result = await syncPipedriveData(orgs, people, deals, { mode, debug });
         return NextResponse.json(result);
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('API Error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: (error as Error).message }, { status: 500 });
     }
 }
 
@@ -142,8 +142,8 @@ export async function DELETE(req: NextRequest) {
         const batchId = searchParams.get('batchId') || undefined;
         await deletePipedriveData(batchId);
         return NextResponse.json({ success: true });
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        return NextResponse.json({ error: (error as Error).message }, { status: 500 });
     }
 }
 

@@ -7,11 +7,11 @@ import { logAction } from '@/lib/audit';
 export async function POST() {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || (session.user as any).role !== 'ADMIN') {
+        if (!session || session.user.role !== 'ADMIN') {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
         }
 
-        const userId = (session.user as any)?.id;
+        const userId = session.user?.id;
 
         await prisma.$transaction(async (tx) => {
             const shareLinksCount = await tx.shareLink.deleteMany({});
@@ -25,11 +25,11 @@ export async function POST() {
         });
 
         return NextResponse.json({ success: true, message: 'All quotes and related data have been reset' });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Reset Quotes Error:', error);
         return NextResponse.json({ 
             error: 'Failed to reset quotes', 
-            details: error.message 
+            details: (error as Error).message 
         }, { status: 500 });
     }
 }

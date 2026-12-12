@@ -11,7 +11,7 @@ export async function GET() {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
         }
 
-        const roles = await (prisma.role as any).findMany({
+        const roles = await prisma.role.findMany({
             orderBy: { name: 'asc' },
         });
 

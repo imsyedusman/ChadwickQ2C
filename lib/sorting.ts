@@ -129,10 +129,10 @@ export function getSortParts(item: SortableItem): any[] {
     let inMccbAccessories = false;
 
     for (let i = 0; i < segments.length; i++) {
-        let seg = segments[i];
+        const seg = segments[i];
 
         let priority = 999999; // Default high (neutral)
-        let val: string | number = seg;
+        const val: string | number = seg;
 
         // Context checks
         if (masterCat === 'Switchboard') {

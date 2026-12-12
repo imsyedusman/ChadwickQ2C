@@ -1,3 +1,5 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,6 +16,7 @@ const sources = (directory: string): string[] => readdirSync(join(process.cwd(),
 
 test('the admin workspace and global navigation share the 1440px estimating container', () => {
   assert.match(adminContainer, /max-w-\[1440px\]/);
+  // eslint-disable-next-line react/no-children-prop -- children is a required prop, so the typed createElement needs it here
   const html = renderToStaticMarkup(createElement(AdminShell, { initiallyCollapsed: false, children: 'x' }));
   assert.ok(html.includes('max-w-[1440px]'));
   assert.match(read('components/Shared/Navbar.tsx'), /isAdmin \? adminContainer/);
@@ -37,7 +40,6 @@ test('visible admin copy uses the Australian spelling of catalogue', () => {
 });
 
 test('catalogue buttons keep white text readable: the brand blue-600 is too light behind it', () => {
-  const fs = require('node:fs'), path = require('node:path');
   const folder = path.join(__dirname, '../../components/Catalogue');
   const offenders = fs.readdirSync(folder).filter((name: string) => /(?<![:-])bg-blue-600 (hover:bg-blue-700|text-white)/.test(fs.readFileSync(path.join(folder, name), 'utf8')));
   assert.deepEqual(offenders, []);

@@ -1,3 +1,4 @@
+import * as auth from 'next-auth/next';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -194,11 +195,10 @@ test('retrieval, assistant, SLD and comparison code never read supplier prices',
 });
 
 test('technical comparison and the cross-check route require a session or an administrator', async t => {
-  const auth = require('next-auth/next');
   const { POST } = await import('../../app/api/catalog/technical-compare/route');
   const session = t.mock.method(auth, 'getServerSession', async () => null);
   assert.equal((await POST(new Request('http://local/x', { method: 'POST', body: '{"ids":["a","b"]}' }))).status, 401);
-  session.mock.mockImplementation(async () => ({ user: { id: 'u', role: 'ESTIMATOR' } }));
+  session.mock.mockImplementation(async () => ({ user: { id: 'u', role: 'ESTIMATOR' } }) as never);
   assert.equal((await POST(new Request('http://local/x', { method: 'POST', body: '{"ids":["a"]}' }))).status, 400);
   const cross = await import('../../app/api/admin/catalogue/automation-crosscheck/route');
   assert.equal((await cross.GET(new Request('http://local/x'))).status, 403);

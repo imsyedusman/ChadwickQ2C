@@ -1,3 +1,4 @@
+import * as auth from 'next-auth/next';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,14 +46,13 @@ test('the zero-cost table is additive and the migration backfills nothing', () =
 });
 
 test('zero-cost review needs an administrator before reading the request', async t => {
-  const auth = require('next-auth/next');
   const { GET, POST } = await import('../../app/api/admin/catalogue/zero-costs/route');
   const session = t.mock.method(auth, 'getServerSession', async () => null);
   let read = false;
   const request = () => { const value = new Request('http://local/x', { method: 'POST', body: '{}' }); value.json = async () => { read = true; return {}; }; return value; };
   assert.equal((await GET(new Request('http://local/x'))).status, 401);
   assert.equal((await POST(request())).status, 401);
-  session.mock.mockImplementation(async () => ({ user: { id: 'u', role: 'ESTIMATOR', permissions: ['catalog:manage'] } }));
+  session.mock.mockImplementation(async () => ({ user: { id: 'u', role: 'ESTIMATOR', permissions: ['catalog:manage'] } }) as never);
   assert.equal((await GET(new Request('http://local/x'))).status, 403);
   assert.equal((await POST(request())).status, 403);
   assert.equal(read, false);

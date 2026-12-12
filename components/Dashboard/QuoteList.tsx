@@ -1546,7 +1546,7 @@ export default function QuoteList() {
                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                                     // Basic pagination logic
                                     let startPage = Math.max(1, page - 2);
-                                    let endPage = Math.min(totalPages, startPage + 4);
+                                    const endPage = Math.min(totalPages, startPage + 4);
                                     if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
 
                                     const p = startPage + i;
