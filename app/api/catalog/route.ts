@@ -1,5 +1,7 @@
+import { CatalogueInUse, deleteCatalogueProducts } from '@/lib/catalogue-deletion';
+import { requirePermission } from '@/lib/api-auth';
 import { NextResponse } from 'next/server';
-import prisma from '@/lib/prisma';
+import prisma, { basePrisma } from '@/lib/prisma';
 import { CatalogItem } from '@prisma/client';
 import * as XLSX from 'xlsx';
 import { getServerSession } from "next-auth/next";
@@ -9,7 +11,13 @@ import { spellingsFor } from "@/lib/catalogue-brands";
 
 export async function GET(request: Request) {
     try {
+        const session = await getServerSession(authOptions);
+        if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         const { searchParams } = new URL(request.url);
+        if (searchParams.get('export') === 'true') {
+            const denied = await requirePermission('catalog:manage');
+            if (denied) return denied;
+        }
         const mode = searchParams.get('mode');
         const search = searchParams.get('search')?.trim() || '';
         const category = searchParams.get('category');
@@ -590,14 +598,13 @@ export async function DELETE(request: Request) {
             ? { OR: [{ brand: null }, { brand: '' }] }
             : { brand: brand };
 
-        const result = await prisma.catalogItem.deleteMany({
-            where: whereClause,
-        });
+        const result = await deleteCatalogueProducts(basePrisma, whereClause);
 
         await logAction(session.user.id, 'CATALOGUE_BRAND_DELETE', 'CATALOGUE', undefined, { brand: isUnknown ? null : brand, deleted: result.count });
 
         return NextResponse.json({ count: result.count });
     } catch (error) {
+        if (error instanceof CatalogueInUse) return NextResponse.json({ error: error.message }, { status: 409 });
         console.error(error);
         return NextResponse.json({ error: 'Failed to delete brand' }, { status: 500 });
     }

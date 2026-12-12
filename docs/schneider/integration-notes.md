@@ -79,7 +79,7 @@ The Schneider client is server-side and is exercised with synthetic responses. I
 
 Store account scopes using opaque internal keys. NetPrice observations stay separate from approved catalogue costs. A numeric `netPriceUOM` is kept as a source value, with the verified UOM and price basis left unset. GST treatment remains unverified. The client performs no persistence or asset fetch. Confirm retention rights, asset display policy, supplier limits, and lifecycle and commercial interpretation before connecting a storage or update workflow.
 
-Audit runs and ordered changes can hold idempotency keys, approval and application metadata, before/after values, revisions and references to a run being compensated. The workflow and compensating writes are future work. Keep audit snapshots limited to fields that the eventual audit reader is authorised to see. ChadGPT can use the canonical identities and indexed typed values under its own access controls. The schema has no embedding dependency.
+Audit runs and ordered changes hold idempotency keys, approval and application metadata, before/after values, revisions and references to a run being compensated. ChadGPT can use the canonical identities and indexed typed values under its own access controls. The schema has no embedding dependency.
 
 ## Read-only reconciliation previews
 
@@ -89,6 +89,14 @@ The engine uses sequential batches of five by default. It preserves exact part-n
 
 Q2C stores the manufacturer display name in the catalogue brand field. The preview compares it with the upstream manufacturer name and compares the legacy description with the applicable locale's supplier descriptions. Exact equality makes a field a supplier-managed candidate. Differing unclassified text and competing upstream descriptions require review. Existing overrides are protected. Composite rows, identity conflicts and duplicates cannot produce text updates. Explicit discontinuation, substitution groups and documented follow-up links produce review items. Expiry dates, omissions and accessory relationships alone provide no evidence of discontinuation or replacement.
 
-The read-only snapshot covers the requested catalogue rows, existing canonical links and relevant aliases and policies. The baseline fingerprint includes each full catalogue row without reporting protected amounts or rule data. The freshness guard rejects incomplete and changed previews. A future writer must re-read and verify the fingerprint inside its application transaction and enforce the listed approvals. The current command has no write entry point.
+The read-only snapshot covers the requested catalogue rows, existing canonical links and relevant aliases and policies. The baseline fingerprint includes each full catalogue row without reporting protected amounts or rule data. The freshness guard rejects incomplete and changed previews. The command has no write entry point.
 
 In production, one diagnostic catalogue request confirmed the lowercase legacy brand spelling needed an explicit alias. A second bounded run then used one OAuth request, one detail request for two references and one successful AUD NetPrice check. Both references matched exact Q2C IDs. Four display-text fields were flagged for review. Two normalized product objects totalled 30,496 JSON bytes. Extrapolating those two samples across 28,096 catalogue rows gives about 428 MB of normalized JSON, with PostgreSQL overhead, compression, indexes and history outside that estimate. The sample provided no live discontinued or replacement examples.
+
+## Controlled metadata synchronisation
+
+Apply the supplier foundation and replay migrations before enabling writes. Keep `SCHNEIDER_METADATA_RETENTION_APPROVED` unset until the supplier has approved retention of metadata, asset URLs and audit history. Supplier sync can still preview live references while writes are disabled.
+
+Select the metadata groups and independent text decisions for exact catalogue matches, enter a reason, and apply within ten minutes of the preview. Preview tickets live in the process that created them. A restart, expiry or catalogue change requires a fresh preview. The manufacturer name policy uses the canonical record and preserves the legacy brand identifier. The description policy can update the catalogue description for future selections. Normalized Schneider metadata lives under the `schneider` key of canonical specifications. Dimensions use documented net measurements and relationships require a verified target in the same preview.
+
+A failed or cancelled transaction leaves the product changes unapplied. History records the outcome and allows an administrator to roll back a completed run. Rollback checks each affected product for subsequent edits and rejects the entire rollback on conflict.

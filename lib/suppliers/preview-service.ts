@@ -48,13 +48,15 @@ export interface PreviewRunSummary {
 interface Dependencies {
   getClient: () => { getProducts(references: readonly string[], signal?: AbortSignal): Promise<SupplierProductDetail[]> };
   readSnapshot: (references: readonly string[]) => Promise<{ manufacturerId: string; snapshot: PreviewSnapshot }>;
+  previewMetadata?: (preview: ReturnType<typeof import('./reconciliation').makePreview>, products: readonly SupplierProductDetail[]) => unknown;
+  issueTicket?: (actorId: string, preview: ReturnType<typeof import('./reconciliation').makePreview>, products: readonly SupplierProductDetail[]) => string | undefined;
   record: (summary: PreviewRunSummary, actorId: string) => Promise<void>;
 }
 
 const problem = (status: number, code: string, message: string) => Response.json({ code, message }, { status });
 
 /** Streams newline-delimited JSON: `progress` events, then one `result` or `error`. Reads only. */
-export function createPreviewHandler({ getClient, readSnapshot, record }: Dependencies) {
+export function createPreviewHandler({ getClient, readSnapshot, record, issueTicket, previewMetadata }: Dependencies) {
   let running = false;
 
   return async function preview(request: Request, actorId: string): Promise<Response> {
@@ -87,17 +89,20 @@ export function createPreviewHandler({ getClient, readSnapshot, record }: Depend
         const run = async () => {
           send({ type: 'progress', attempted: 0, planned: Math.ceil(references.length / batchSize) });
           const baseline = await readSnapshot(references);
+          let evidence: readonly SupplierProductDetail[] = [];
           const result = await runPreview(references, client, async scope => {
             const latest = await readSnapshot(scope);
             if (latest.manufacturerId !== baseline.manufacturerId) throw new Error('MANUFACTURER_IDENTITY_CHANGED');
             return latest.snapshot;
           }, {
             manufacturerId: baseline.manufacturerId, batchSize, signal: controller.signal,
+            onEvidence: products => { evidence = products; },
             onProgress: (attempted, planned) => send({ type: 'progress', attempted, planned }),
           });
           const { requested, returned, matched, stopReason, complete } = result.summary;
           await record({ requested, returned, matched, stopReason, complete }, actorId);
-          send({ type: 'result', preview: result });
+          const ticket = !controller.signal.aborted && complete ? issueTicket?.(actorId, result, evidence) : undefined;
+          send({ type: 'result', preview: result, ticket, metadata: previewMetadata?.(result, evidence) });
         };
         void run()
           .catch(failure => {

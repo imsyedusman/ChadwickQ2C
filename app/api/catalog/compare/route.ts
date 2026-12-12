@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
+import { requirePermission } from '@/lib/api-auth';
 import prisma from '@/lib/prisma';
 
 export async function POST(request: Request) {
+    const denied = await requirePermission('catalog:manage');
+    if (denied) return denied;
     try {
         const body = await request.json();
         const { items } = body;

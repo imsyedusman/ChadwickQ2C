@@ -5,10 +5,10 @@ if (typeof window !== 'undefined') {
     throw new Error('lib/prisma.ts is server-only and cannot be imported in client components.');
 }
 
-const prismaClientSingleton = () => {
-    const client = new PrismaClient()
+export const basePrisma = globalThis.prismaBaseGlobal ?? new PrismaClient()
 
-    return client.$extends({
+const prismaClientSingleton = () => {
+    return basePrisma.$extends({
         query: {
             item: {
                 async create({ args, query }) {
@@ -95,6 +95,7 @@ const prismaClientSingleton = () => {
 }
 
 declare global {
+    var prismaBaseGlobal: PrismaClient | undefined
     var prismaGlobal: undefined | ReturnType<typeof prismaClientSingleton>
 }
 
@@ -102,4 +103,7 @@ const prismaClient = (globalThis.prismaGlobal ?? prismaClientSingleton()) as Ret
 
 export default prismaClient
 
-if (process.env.NODE_ENV !== 'production') globalThis.prismaGlobal = prismaClient
+if (process.env.NODE_ENV !== 'production') {
+    globalThis.prismaBaseGlobal = basePrisma
+    globalThis.prismaGlobal = prismaClient
+}

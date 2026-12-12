@@ -1,5 +1,6 @@
+import { CatalogueInUse, deleteCatalogueProducts } from '@/lib/catalogue-deletion';
 import { NextResponse } from 'next/server';
-import prisma from '@/lib/prisma';
+import prisma, { basePrisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { classifyCatalogItem } from '@/lib/catalog-service';
 import { requireAdmin } from '@/lib/api-auth';
@@ -110,7 +111,7 @@ export async function POST(request: Request) {
 
         if (clearBeforeImport) {
             // Full clear is a single operation
-            const deleted = await prisma.catalogItem.deleteMany({});
+            const deleted = await deleteCatalogueProducts(basePrisma, {});
             deletedCount = deleted.count;
             console.log(`[IMPORT] Cleared ${deletedCount} existing items.`);
         }
@@ -193,6 +194,7 @@ export async function POST(request: Request) {
         });
 
     } catch (error) {
+        if (error instanceof CatalogueInUse) return NextResponse.json({ error: error.message }, { status: 409 });
         console.error('Catalog Import Error:', error);
         return NextResponse.json({ 
             status: 'FAILURE',

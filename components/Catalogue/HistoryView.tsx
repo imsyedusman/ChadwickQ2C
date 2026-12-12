@@ -10,6 +10,10 @@ import { cn } from '@/lib/utils';
 import { cell, head, panel } from './styles';
 
 interface History {
+  sync: {
+    id: string; createdAt: string; status: string; revertsRunId: string | null; reversals: { id: string }[];
+    changes: { entityType: string; entityId: string; before: unknown; after: { reference?: string } | null }[];
+  }[];
   imports: {
     id: string; filename: string; brand: string | null; timestamp: string; status: string; batches: number;
     itemsCreated: number; itemsUpdated: number; fieldsChangedCount: number;
@@ -44,6 +48,7 @@ const person = (user: { name: string | null; email: string | null } | null) => u
 export function HistoryView() {
   const [data, setData] = useState<History | null>(null);
   const [failed, setFailed] = useState(false);
+  const [rollback, setRollback] = useState<{ id: string; message: string } | null>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -58,6 +63,22 @@ export function HistoryView() {
     return () => controller.abort();
   }, [version]);
 
+  async function revert(id: string) {
+    setRollback({ id, message: 'Rolling back?' });
+    try {
+      const response = await fetch('/api/admin/catalogue/supplier-sync', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'rollback', runId: id }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.code === 'ROLLBACK_CONFLICT'
+        ? 'A product has changed since this run. The rollback was cancelled.' : 'The rollback could not be completed.');
+      setRollback(null);
+      setVersion(value => value + 1);
+    } catch (error) {
+      setRollback({ id, message: error instanceof Error ? error.message : 'Rollback failed.' });
+    }
+  }
+
   if (failed) {
     return <AdminErrorState title="History couldn’t load" description="Check your connection and try again." action={<Button variant="outline" size="sm" className="mt-2" onClick={() => { setFailed(false); setVersion(value => value + 1); }}>Try again</Button>} />;
   }
@@ -65,6 +86,26 @@ export function HistoryView() {
 
   return (
     <div className="space-y-6">
+      <section aria-labelledby="sync-history-heading" className="space-y-2">
+        <h2 id="sync-history-heading" className="text-sm font-semibold">Supplier synchronisation</h2>
+        {!data.sync.length && <p className="text-sm text-slate-600">No synchronisation runs yet.</p>}
+        {data.sync.map(run => (
+          <details key={run.id} className={cn(panel, 'p-3 text-sm')}>
+            <summary>{formatDateTime(run.createdAt)} ? {run.reversals.length || run.revertsRunId ? 'Rolled back' : run.status.toLowerCase()}</summary>
+            <ul className="my-2 space-y-1">
+              {run.changes.map((change, index) => (
+                <li key={index}>{change.after?.reference ?? change.entityId} ? {change.entityType === 'PRODUCT_METADATA' ? 'Applied' : change.entityType.toLowerCase().replaceAll('_', ' ')}</li>
+              ))}
+            </ul>
+            {run.status === 'APPLIED' && !run.reversals.length && !run.revertsRunId && (
+              <Button variant="outline" size="sm" disabled={rollback?.message === 'Rolling back?'} onClick={() => {
+                if (window.confirm('Roll back the changes in this synchronisation run?')) void revert(run.id);
+              }}>Roll back</Button>
+            )}
+            {rollback?.id === run.id && <p role="status">{rollback.message}</p>}
+          </details>
+        ))}
+      </section>
       <section aria-labelledby="imports-heading" className="space-y-2">
         <h2 id="imports-heading" className="text-sm font-semibold text-slate-950">Excel imports</h2>
         <div className={panel}>

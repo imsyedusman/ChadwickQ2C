@@ -1,5 +1,7 @@
+import { Prisma } from '@prisma/client';
+import { CatalogueInUse, deleteCatalogueProducts } from '@/lib/catalogue-deletion';
 import { NextResponse } from 'next/server';
-import prisma from '@/lib/prisma';
+import prisma, { basePrisma } from '@/lib/prisma';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
@@ -15,14 +17,19 @@ export async function PUT(
         }
 
         const { id } = await params;
-        const body = await request.json();
+        const body = await request.json().catch(() => null);
+        if (!body || typeof body !== 'object' || Array.isArray(body) || (body.id !== undefined && body.id !== id) ||
+            Object.keys(body).some(key => !Object.prototype.hasOwnProperty.call(Prisma.CatalogItemScalarFieldEnum, key))) {
+            return NextResponse.json({ error: 'Invalid catalogue fields' }, { status: 400 });
+        }
+        const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...data } = body;
 
         const updatedItem = await prisma.catalogItem.update({
             where: { id },
-            data: body,
+            data,
         });
 
-        await logAction(session.user.id, 'CATALOGUE_ITEM_UPDATE', 'CATALOGUE', id, { partNumber: updatedItem.partNumber, fields: Object.keys(body) });
+        await logAction(session.user.id, 'CATALOGUE_ITEM_UPDATE', 'CATALOGUE', id, { partNumber: updatedItem.partNumber, fields: Object.keys(data) });
 
         return NextResponse.json(updatedItem);
     } catch (error) {
@@ -43,14 +50,14 @@ export async function DELETE(
 
         const { id } = await params;
 
-        const removed = await prisma.catalogItem.delete({
-            where: { id }
-        });
+        const removed = await deleteCatalogueProducts(basePrisma, { id });
+        if (!removed.count) return NextResponse.json({ error: 'Product not found' }, { status: 404 });
 
         await logAction(session.user.id, 'CATALOGUE_ITEM_DELETE', 'CATALOGUE', id, { partNumber: removed.partNumber });
 
         return NextResponse.json({ success: true });
     } catch (error) {
+        if (error instanceof CatalogueInUse) return NextResponse.json({ error: error.message }, { status: 409 });
         console.error('Failed to delete catalog item', error);
         return NextResponse.json({ error: 'Failed to delete catalog item' }, { status: 500 });
     }

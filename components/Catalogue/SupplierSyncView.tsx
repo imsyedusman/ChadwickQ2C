@@ -7,6 +7,7 @@ import { readEvents } from '@/lib/suppliers/read-events';
 import type { makePreview } from '@/lib/suppliers/reconciliation';
 import { maxPreviewReferences, parseReferences } from '@/lib/suppliers/references';
 import type { schneiderStatus } from '@/lib/suppliers/preview-service';
+import { metadataGroups, type MetadataGroup } from '@/lib/suppliers/sync-metadata';
 import { cn } from '@/lib/utils';
 import { BrandLogo } from './BrandLogo';
 import { cell, control, head, panel, textLink } from './styles';
@@ -16,12 +17,13 @@ type Entry = Preview['entries'][number];
 type FieldName = keyof Entry['fields'];
 type Status = ReturnType<typeof schneiderStatus> & { foundation: boolean | null };
 type Failure = { code: string; status?: number; message: string };
+type Metadata = { reference: string; groups: Record<MetadataGroup, unknown> }[];
 type Run =
   | { state: 'idle' }
   | { state: 'running'; attempted: number; planned: number }
   | { state: 'cancelled' }
   | { state: 'failed'; failure: Failure }
-  | { state: 'done'; preview: Preview; at: string };
+  | { state: 'done'; preview: Preview; at: string; ticket?: string; metadata?: Metadata };
 
 const entryStatus: Record<Entry['status'], string> = {
   matched: 'Matched', 'new-candidate': 'Not in catalogue', duplicate: 'Duplicated by Schneider', ambiguous: 'Ambiguous match',
@@ -64,9 +66,18 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
   const [invalid, setInvalid] = useState<string | null>(null);
   const [run, setRun] = useState<Run>({ state: 'idle' });
   const [decisions, setDecisions] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<Record<string, MetadataGroup[]>>({});
+  const [reason, setReason] = useState('');
+  const [applying, setApplying] = useState(false);
+  const [applyMessage, setApplyMessage] = useState('');
+  const [applied, setApplied] = useState(false);
+  const applyController = useRef<AbortController | null>(null);
   const controller = useRef<AbortController | null>(null);
 
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => () => {
+    controller.current?.abort();
+    applyController.current?.abort();
+  }, []);
   useEffect(() => {
     if (request) {
       setInput(request.reference);
@@ -113,6 +124,9 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
     const abort = new AbortController();
     controller.current = abort;
     setDecisions({});
+    setSelected({});
+    setApplied(false);
+    setApplyMessage('');
     setRun({ state: 'running', attempted: 0, planned: 0 });
     try {
       const response = await fetch('/api/admin/catalogue/supplier-sync', {
@@ -125,12 +139,12 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
       }
       let finished = false;
       await readEvents(response.body, raw => {
-        const message = raw as { type: string; attempted: number; planned: number; preview: Preview } & Failure;
+        const message = raw as { type: string; attempted: number; planned: number; preview: Preview; ticket?: string; metadata?: Metadata } & Failure;
         if (message.type === 'progress') setRun({ state: 'running', attempted: message.attempted, planned: message.planned });
         else {
           finished = true;
           setRun(message.type === 'result'
-            ? { state: 'done', preview: message.preview, at: new Date().toISOString() }
+            ? { state: 'done', preview: message.preview, ticket: message.ticket, metadata: message.metadata, at: new Date().toISOString() }
             : { state: 'failed', failure: message });
         }
       });
@@ -142,7 +156,54 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
 
   const ready = status !== null && status !== 'failed' && status.configured;
   const running = run.state === 'running';
-  const chosen = Object.values(decisions).filter(value => value !== '').length;
+
+  async function apply() {
+    if (run.state !== 'done' || !run.ticket || applying || applied || !reason.trim()) return;
+    const choices = run.preview.entries.filter(entry => entry.status === 'matched').flatMap(({ reference }) => {
+      const groups = selected[reference] ?? [];
+      const name = decisions[reference + ':NAME'] || undefined;
+      const description = decisions[reference + ':DESCRIPTION'] || undefined;
+      return groups.length || name || description ? [{ reference, groups, name, description }] : [];
+    });
+    if (!choices.length) {
+      setApplyMessage('Select at least one metadata group or text decision.');
+      return;
+    }
+    const abort = new AbortController();
+    applyController.current = abort;
+    setApplying(true);
+    setApplyMessage('');
+    try {
+      const response = await fetch('/api/admin/catalogue/supplier-sync', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'apply', ticket: run.ticket, choices, reason }), signal: abort.signal,
+      });
+      const result = await response.json();
+      if (!response.ok || result.status !== 'APPLIED') {
+        setApplyMessage(result.code === 'CANCELLED' ? 'Synchronisation cancelled.'
+          : 'Synchronisation did not complete. Check History and refresh the preview before retrying.');
+        return;
+      }
+      setApplied(true);
+      setApplyMessage('Selected changes applied. See History for details.');
+    } catch {
+      setApplyMessage(abort.signal.aborted
+        ? 'Cancellation requested. Check History to confirm the result.'
+        : 'The result could not be confirmed. Check History or retry this request.');
+    } finally {
+      setApplying(false);
+      applyController.current = null;
+    }
+  }
+
+  function cancelApply(ticket: string) {
+    setApplyMessage('Cancellation requested.');
+    void fetch('/api/admin/catalogue/supplier-sync', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel', ticket }),
+    }).then(response => {
+      if (!response.ok && applyController.current) applyController.current.abort();
+    }).catch(() => applyController.current?.abort());
+  }
 
   return (
     <div className="space-y-5">
@@ -175,12 +236,12 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
       <form onSubmit={start} className="space-y-2">
         <label className="grid gap-1 text-sm font-medium text-slate-700">
           Product references
-          <textarea rows={3} value={input} onChange={event => setInput(event.target.value)} disabled={running} aria-invalid={Boolean(invalid)} aria-describedby="references-help" placeholder="A9F74210, LV429630" className={cn(control, 'h-auto py-2 font-mono font-normal')} />
+          <textarea rows={3} value={input} onChange={event => setInput(event.target.value)} disabled={running || applying} aria-invalid={Boolean(invalid)} aria-describedby="references-help" placeholder="A9F74210, LV429630" className={cn(control, 'h-auto py-2 font-mono font-normal')} />
         </label>
         <p id="references-help" className="text-sm text-slate-600">Up to {maxPreviewReferences}, separated by spaces, commas or new lines. A preview only reads: no products or prices are changed.</p>
         {invalid && <p role="alert" className="text-sm text-red-700">{invalid}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={!ready || running} className="bg-blue-700 hover:bg-blue-800">Preview changes</Button>
+          <Button type="submit" disabled={!ready || running || applying} className="bg-blue-700 hover:bg-blue-800">Preview changes</Button>
           {running && <Button type="button" variant="outline" onClick={() => controller.current?.abort()}>Cancel</Button>}
         </div>
       </form>
@@ -235,6 +296,36 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
                     ))}
                   </div>
                 )}
+                {run.metadata?.filter(item => item.reference === entry.reference).map(item => (
+                  <details key={item.reference} className="border-t border-slate-100 px-3 py-2 text-sm">
+                    <summary>Supplier metadata</summary>
+                    {metadataGroups.filter(group => Object.keys(item.groups[group] ?? {}).length > 0).map(group => (
+                      <div key={group} className="my-2">
+                        <label className="flex items-center gap-2 capitalize">
+                          {run.ticket && <input type="checkbox" disabled={applying || applied}
+                            checked={selected[entry.reference]?.includes(group) ?? false}
+                            onChange={event => {
+                              const checked = event.target.checked;
+                              setSelected(previous => ({ ...previous, [entry.reference]: checked
+                                ? [...(previous[entry.reference] ?? []), group]
+                                : previous[entry.reference]?.filter(value => value !== group) ?? [] }));
+                            }} />}
+                          {group}
+                        </label>
+                        {Boolean((entry.sourceMetadata as Partial<Record<MetadataGroup, unknown>> | undefined)?.[group]) && (
+                          <>
+                            <p className="font-medium">Current</p>
+                            <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs">
+                              {JSON.stringify((entry.sourceMetadata as Partial<Record<MetadataGroup, unknown>>)[group], null, 2)}
+                            </pre>
+                          </>
+                        )}
+                        <p className="font-medium">Schneider</p>
+                        <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(item.groups[group], null, 2)}</pre>
+                      </div>
+                    ))}
+                  </details>
+                ))}
                 {Object.keys(entry.fields).length > 0 && (
                   <table className="w-full table-fixed border-t border-slate-100 text-sm max-sm:block">
                     <caption className="sr-only">Field comparison for {entry.reference}</caption>
@@ -250,7 +341,7 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
                       {(Object.keys(entry.fields) as FieldName[]).map(name => {
                         const field = entry.fields[name]!;
                         const choices = field.upstreamChoices ?? (field.upstream ? [field.upstream] : []);
-                        const decidable = ['review', 'propose-update', 'new-field'].includes(field.action) && choices.length > 0;
+                        const decidable = Boolean(run.ticket) && entry.status === 'matched' && (field.current !== null || choices.length > 0);
                         const key = entry.reference + ':' + name;
                         return (
                           <tr key={name} className="max-sm:block max-sm:py-1">
@@ -267,9 +358,9 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
                               {choices.length ? choices.map(choice => <span key={choice} className="block">{choice}</span>) : 'None'}</td>
                             <td className={cn(cell, 'max-sm:block max-sm:py-1')}>
                               {decidable ? (
-                                <select aria-label={`Decision for ${fieldLabels[name]} of ${entry.reference}`} value={decisions[key] ?? ''} onChange={event => setDecisions(previous => ({ ...previous, [key]: event.target.value }))} className={cn(control, 'w-full px-2')}>
+                                <select disabled={applying || applied} aria-label={`Decision for ${fieldLabels[name]} of ${entry.reference}`} value={decisions[key] ?? ''} onChange={event => setDecisions(previous => ({ ...previous, [key]: event.target.value }))} className={cn(control, 'w-full px-2')}>
                                   <option value="">Undecided</option>
-                                  <option value="keep">{field.action === 'new-field' ? 'Leave out' : 'Keep catalogue'}</option>
+                                  {field.current !== null && <option value="keep">Keep as override</option>}
                                   {choices.map((choice, index) => <option key={choice} value={'use:' + index}>{choices.length > 1 ? `Use Schneider ${index + 1}` : 'Use Schneider'}</option>)}
                                 </select>
                               ) : <span className="text-slate-600">{field.action === 'protected-override' ? 'Override kept' : 'None needed'}</span>}
@@ -283,9 +374,19 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
               </li>
             ))}
           </ul>
-          <p role="status" className="text-sm text-slate-600">
-            {chosen ? `${plural(chosen, 'decision')} noted on this screen. ` : ''}Decisions are for review only. Applying supplier changes isn’t available yet, and leaving this page discards them.
-          </p>
+          {run.ticket ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="grid gap-1 text-sm">
+                Reason for changes
+                <input className={control} value={reason} maxLength={500} disabled={applying || applied} onChange={event => setReason(event.target.value)} />
+              </label>
+              <Button type="button" disabled={!reason.trim() || applying || applied} onClick={() => void apply()}>
+                {applying ? 'Applying?' : 'Apply selected changes'}
+              </Button>
+              {applying && <Button type="button" variant="outline" onClick={() => cancelApply(run.ticket!)}>Cancel request</Button>}
+              <p role="status" className="text-sm">{applyMessage}</p>
+            </div>
+          ) : <p className="text-sm text-slate-600">Applying changes requires retention approval and a complete preview with matched products.</p>}
         </section>
       )}
     </div>

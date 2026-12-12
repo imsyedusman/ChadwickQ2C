@@ -711,6 +711,8 @@ model SupplierSyncRun {
   id             String               @id @default(uuid())
   supplierId     String
   idempotencyKey String
+  requestDigest  String?
+  failureCode    String?
   status         SupplierSyncStatus   @default(PREVIEW)
   actorId        String?
   approvedById   String?

@@ -20,7 +20,7 @@ export interface PreviewSnapshot {
   }[];
   links: {
     manufacturerId: string; partNumber: string; catalogueId: string | null; revision: number;
-    lifecycle: Lifecycle; policies: Policy[];
+    lifecycle: Lifecycle; policies: Policy[]; stateDigest?: string; manufacturerName?: string | null; sourceMetadata?: unknown;
   }[];
   coveragePopulation: number;
 }
@@ -42,6 +42,7 @@ interface Entry {
   lifecycle: Lifecycle;
   currentLifecycle: Lifecycle | null;
   sourceExpirationDate?: string;
+  sourceMetadata?: unknown;
   replacements: SupplierProductDetail['relationships'];
   protectedFields: readonly string[];
   approvals: Approval[];
@@ -53,6 +54,7 @@ interface PreviewOptions {
   manufacturerId: string;
   batchSize?: number;
   signal?: AbortSignal;
+  onEvidence?: (products: readonly SupplierProductDetail[]) => void;
   onProgress?: (attempted: number, planned: number) => void;
 }
 
@@ -187,6 +189,7 @@ export function makePreview(
     }
     entry.status = matched ? 'matched' : 'new-candidate';
     entry.currentLifecycle = link?.lifecycle ?? null;
+    if (matched && link?.sourceMetadata) entry.sourceMetadata = link.sourceMetadata;
     if (explicitDiscontinuation(product)) {
       entry.lifecycle = 'DISCONTINUED';
       const expiration = product.sourceStatus.expirationDate;
@@ -204,7 +207,7 @@ export function makePreview(
       const choices = field === 'NAME' ? [product.manufacturer] : descriptionChoices(product, legacy);
       const upstream = choices.length === 1 ? choices[0] : null;
       const policy = link?.policies.find(item => item.field === field);
-      const value = fieldPreview(legacy, upstream, policy);
+      const value = fieldPreview(field === 'NAME' && policy?.mode === 'MANUFACTURER' ? link?.manufacturerName ?? legacy : legacy, upstream, policy);
       if (choices.length > 1) {
         value.upstreamChoices = choices;
         if (value.action !== 'protected-override') value.action = 'review';
@@ -305,5 +308,7 @@ export async function runPreview(
     options.onProgress?.(stats.attempted, stats.planned);
   }
   if (options.signal?.aborted) stats.stopReason = 'cancelled';
-  return makePreview(input, products, await readSnapshot(references), options, stats);
+  const snapshot = await readSnapshot(references);
+  options.onEvidence?.(products);
+  return makePreview(input, products, snapshot, options, stats);
 }
