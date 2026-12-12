@@ -149,7 +149,9 @@ test('New Workspace Parity UI, Inter-only styling, contextual menus, and exclude
 
   // 3. Refresh Catalogue Prices and Restore Accessories in contextual board actions menu
   assert.match(shellSrc, /Board actions/);
-  assert.match(shellSrc, /\/api\/boards\/\$\{activeBoard\.id\}\/refresh-catalog/);
+  // The refresh now previews its financial impact in a shared dialog that owns the endpoint call.
+  assert.match(shellSrc, /<RefreshPricesDialog/);
+  assert.match(fs.readFileSync('components/QuoteBuilder/RefreshPricesDialog.tsx', 'utf8'), /\/api\/boards\/\$\{boardId\}\/refresh-catalog/);
   assert.match(shellSrc, /\/restore-accessories/);
   assert.match(shellSrc, /Refresh catalogue prices/);
   assert.match(shellSrc, /Restore accessories/);

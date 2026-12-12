@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { RefreshPricesDialog } from './RefreshPricesDialog';
 import { Item, useQuote } from '@/context/QuoteContext';
 import { Search, ChevronUp, ChevronDown, ChevronRight, X, Info, Trash2, Minus, Plus, FileText, FileSpreadsheet, Clock, RefreshCw } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
@@ -221,6 +222,7 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
     const selectedBoard = boards.find(b => b.id === boardId);
 
     const [showManualForm, setShowManualForm] = useState(false);
+    const [refreshOpen, setRefreshOpen] = useState(false);
     const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
 
     const toggleSection = (group: string) => {
@@ -482,24 +484,10 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                             <ExportBomDropdown quoteId={quoteId} boardId={selectedBoard.id} />
                             <BoardMoreActions 
                                 onOpenDocxDescription={onOpenDocxDescription} 
-                                onRefreshPrices={async () => {
-                                    if (!confirm('Refresh prices from catalog? This will update unit prices and labour hours for manually added items to match the current catalog. Formula-based items will effectively just update their descriptions.')) return;
-
-                                    try {
-                                        const res = await fetch(`/api/boards/${selectedBoard.id}/refresh-catalog`, { method: 'POST' });
-                                        if (res.ok) {
-                                            const data = await res.json();
-                                            alert(data.message);
-                                            window.location.reload(); // Simple reload to see changes
-                                        } else {
-                                            const err = await res.json();
-                                            alert(err.error || 'Failed to refresh');
-                                        }
-                                    } catch (e) {
-                                        alert('Network error');
-                                    }
-                                }}
+                                onRefreshPrices={() => setRefreshOpen(true)}
                             />
+                            <RefreshPricesDialog boardId={selectedBoard.id} open={refreshOpen} onClose={() => setRefreshOpen(false)}
+                                onApplied={() => window.location.reload()} />
                         </>
                     )}
 

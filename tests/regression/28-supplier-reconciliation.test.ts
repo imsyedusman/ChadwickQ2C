@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import { makePreview, runPreview, assertFreshPreview } from '../../lib/suppliers/reconciliation';
 import type { PreviewSnapshot } from '../../lib/suppliers/reconciliation';
 import { SchneiderClient } from '../../lib/suppliers/schneider-client';
 import { SupplierApiError } from '../../lib/suppliers/schneider-response';
+
+// Previews stamp the retrieval time. A frozen clock keeps equality checks between two previews deterministic.
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-12T00:00:00Z') });
 import type { SupplierProductDetail } from '../../lib/suppliers/schneider-response';
 
 const detail = (part: string, changes: Partial<SupplierProductDetail> = {}): SupplierProductDetail => ({

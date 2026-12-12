@@ -220,7 +220,7 @@ export async function rollbackSync(db: Pick<PrismaClient, '$transaction' | 'supp
   return db.$transaction(async tx => {
     await lockCatalogue(tx);
     await tx.$executeRaw`LOCK TABLE "ProductAsset", "ProductRelationship", "ProductTechnicalAttribute", "SupplierProduct" IN SHARE ROW EXCLUSIVE MODE`;
-    const run = await tx.supplierSyncRun.findFirst({ where: { id: runId, status: 'APPLIED', revertsRunId: null, supplier: { key: supplierKey } }, include: { changes: true, reversals: true } });
+    const run = await tx.supplierSyncRun.findFirst({ where: { id: runId, status: 'APPLIED', revertsRunId: null, NOT: { idempotencyKey: { startsWith: 'price:' } }, supplier: { key: supplierKey } }, include: { changes: true, reversals: true } });
     if (!run) throw new Error('INVALID_RUN');
     if (run.reversals.length) return run.reversals[0];
     const reversal = await tx.supplierSyncRun.create({ data: {

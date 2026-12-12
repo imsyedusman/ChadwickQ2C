@@ -71,7 +71,7 @@ export function HistoryView() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.code === 'ROLLBACK_CONFLICT'
-        ? 'A product has changed since this run. The rollback was cancelled.' : 'The rollback could not be completed.');
+        ? 'A product or cost has changed since this run. The rollback was cancelled.' : 'The rollback could not be completed.');
       setRollback(null);
       setVersion(value => value + 1);
     } catch (error) {
@@ -94,7 +94,7 @@ export function HistoryView() {
             <summary>{formatDateTime(run.createdAt)} ? {run.reversals.length || run.revertsRunId ? 'Rolled back' : run.status.toLowerCase()}</summary>
             <ul className="my-2 space-y-1">
               {run.changes.map((change, index) => (
-                <li key={index}>{change.after?.reference ?? change.entityId} ? {({ PRODUCT_METADATA: 'Metadata applied', PRODUCT_ACTIVATION: 'Product activated', PRODUCT_LIFECYCLE: 'Lifecycle reviewed', ROLLED_BACK: 'Rolled back' }[change.entityType] ?? change.entityType.toLowerCase())}</li>
+                <li key={index}>{change.after?.reference ?? change.entityId} ? {({ PRODUCT_METADATA: 'Metadata applied', PRODUCT_ACTIVATION: 'Product activated', PRODUCT_LIFECYCLE: 'Lifecycle reviewed', CATALOGUE_COST: 'Catalogue cost approved', ROLLED_BACK: 'Rolled back' }[change.entityType] ?? change.entityType.toLowerCase())}</li>
               ))}
             </ul>
             {run.status === 'APPLIED' && !run.reversals.length && !run.revertsRunId && (

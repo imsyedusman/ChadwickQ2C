@@ -1,3 +1,4 @@
+import { rollbackPrices } from '@/lib/suppliers/pricing-store';
 import { applyLifecycle, listLifecycle, rollbackLifecycle } from '@/lib/suppliers/lifecycle-store';
 import { applySync, cancelTicket, rollbackSync, issueTicket, previewMetadata, retentionEnabled } from '@/lib/suppliers/sync-store';
 import { NextResponse } from 'next/server';
@@ -61,7 +62,8 @@ export async function POST(request: Request) {
       const run = await prisma.supplierSyncRun.findUnique({ where: { id: body.runId }, select: { idempotencyKey: true } });
       return Response.json(run?.idempotencyKey.startsWith('lifecycle:')
         ? await rollbackLifecycle(basePrisma, actor, body.runId)
-        : await rollbackSync(basePrisma, actor, body.runId, request.signal));
+        : run?.idempotencyKey.startsWith('price:') ? await rollbackPrices(basePrisma, actor, body.runId)
+          : await rollbackSync(basePrisma, actor, body.runId, request.signal));
     }
     if (body?.action === 'apply' && typeof body.ticket === 'string' && typeof body.reason === 'string') {
       const run = await applySync(basePrisma, actor, body.ticket, body.choices, body.reason, request.signal);

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { RefreshPricesDialog } from './RefreshPricesDialog';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -75,6 +76,7 @@ export default function GuidedBoardContent({
   const selectedBoard = boards.find((b) => b.id === boardId);
   const boardTotals = selectedBoard ? allBoardTotals[selectedBoard.id] : null;
 
+  const [refreshOpen, setRefreshOpen] = useState(false);
   const [activeCategoryId, setActiveCategoryId] = useState<GuidedCategoryId>('basics');
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -238,22 +240,10 @@ export default function GuidedBoardContent({
           <ExportBomDropdown quoteId={quoteId} boardId={selectedBoard.id} />
           <BoardMoreActions
             onOpenDocxDescription={onOpenDocxDescription}
-            onRefreshPrices={async () => {
-              if (!confirm('Refresh catalog prices for manual items on this board?')) return;
-              try {
-                const res = await fetch(`/api/boards/${selectedBoard.id}/refresh-catalog`, { method: 'POST' });
-                if (res.ok) {
-                  toast.success('Catalog prices refreshed');
-                  await refreshQuote();
-                } else {
-                  const err = await res.json();
-                  toast.error(err.error || 'Failed to refresh catalog prices');
-                }
-              } catch {
-                toast.error('Network error while refreshing prices');
-              }
-            }}
+            onRefreshPrices={() => setRefreshOpen(true)}
           />
+          <RefreshPricesDialog boardId={selectedBoard.id} open={refreshOpen} onClose={() => setRefreshOpen(false)}
+            onApplied={() => { setRefreshOpen(false); toast.success('Catalog prices refreshed'); void refreshQuote(); }} />
           <ViewModeToggle presentationMode="standard" setPresentationMode={setPresentationMode} />
         </div>
       </div>

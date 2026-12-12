@@ -567,6 +567,7 @@ model ManufacturerProduct {
   attributes       ProductTechnicalAttribute[]
   assets           ProductAsset[]
   relationships    ProductRelationship[]
+  pricePolicy      SupplierPricePolicy?
 
   @@unique([manufacturerId, partNumber])
   @@index([activation, lifecycle])
@@ -702,6 +703,9 @@ model SupplierPriceObservation {
   requestedPriceDate   DateTime?            @db.Date
   sourcePriceDate      DateTime?
   retrievedAt          DateTime             @db.Timestamptz(3)
+  source               String               @default("schneider-netprice-v1")
+  checkedById          String?
+  costApprovals        CatalogueCostApproval[]
   supplierProduct      SupplierProduct      @relation(fields: [supplierId, supplierProductId], references: [supplierId, id], onDelete: Restrict)
   account              SupplierAccount      @relation(fields: [supplierId, accountId], references: [supplierId, id], onDelete: Restrict)
 
@@ -726,6 +730,7 @@ model SupplierSyncRun {
   revertsRun     SupplierSyncRun?     @relation("SupplierSyncRollback", fields: [supplierId, revertsRunId], references: [supplierId, id], onDelete: Restrict)
   reversals      SupplierSyncRun[]    @relation("SupplierSyncRollback")
   changes        SupplierSyncChange[]
+  costApprovals  CatalogueCostApproval[]
 
   @@unique([supplierId, idempotencyKey])
   @@unique([supplierId, id])
@@ -746,4 +751,42 @@ model SupplierSyncChange {
 
   @@id([runId, sequence])
   @@index([entityType, entityId])
+}
+
+enum SupplierPricePolicyMode {
+  MANUAL
+  APPROVAL_REQUIRED
+  AUTOMATIC
+}
+
+model SupplierPricePolicy {
+  productId       String                  @id
+  mode            SupplierPricePolicyMode @default(APPROVAL_REQUIRED)
+  manualException Boolean                 @default(false)
+  maxPercent      Decimal?                @db.Decimal(9, 4)
+  maxAbsolute     Decimal?                @db.Decimal(24, 8)
+  actorId         String?
+  reason          String?
+  revision        Int                     @default(0)
+  updatedAt       DateTime                @updatedAt
+  product         ManufacturerProduct     @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model CatalogueCostApproval {
+  id            String                   @id @default(uuid())
+  catalogueId   String
+  observationId String
+  runId         String
+  previousCost  Decimal?                 @db.Decimal(24, 8)
+  approvedCost  Decimal                  @db.Decimal(24, 8)
+  currency      String                   @db.Char(3)
+  acknowledged  String[]
+  reason        String
+  approvedById  String
+  effectiveFrom DateTime                 @default(now()) @db.Timestamptz(3)
+  revertedAt    DateTime?                @db.Timestamptz(3)
+  observation   SupplierPriceObservation @relation(fields: [observationId], references: [id], onDelete: Restrict)
+  run           SupplierSyncRun          @relation(fields: [runId], references: [id], onDelete: Restrict)
+
+  @@index([catalogueId, effectiveFrom(sort: Desc)])
 }

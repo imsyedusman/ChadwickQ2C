@@ -95,6 +95,7 @@ import ProactiveChecksDrawer from './ProactiveChecksDrawer';
 import SmartCatalogDrawer from './SmartCatalogDrawer';
 import CommercialPriceAdjustments from './CommercialPriceAdjustments';
 import CopyComponentsDialog from './CopyComponentsDialog';
+import { RefreshPricesDialog } from '../RefreshPricesDialog';
 import { AddFromTemplateDialog, SaveBoardTemplateDialog } from './BoardTemplateDialogs';
 import type { Item as QuoteBoardItem } from '@/context/QuoteContext';
 import { getWorkspaceBoardTools, type WorkspaceBoardToolId } from '@/lib/board-tools';
@@ -370,25 +371,8 @@ export default function NewWorkspaceShell({
     }
   };
 
-  const handleRefreshCatalogPrices = async () => {
-    if (!activeBoard || refreshingPrices) return;
-    setRefreshingPrices(true);
-    try {
-      const res = await fetch(`/api/boards/${activeBoard.id}/refresh-catalog`, {
-        method: 'POST',
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(data.error || 'Could not refresh catalogue prices');
-        return;
-      }
-      await refreshQuote();
-      toast.success(data.message || `Refreshed catalogue prices for ${activeBoard.name}`);
-    } catch {
-      toast.error('Error refreshing catalogue prices');
-    } finally {
-      setRefreshingPrices(false);
-    }
+  const handleRefreshCatalogPrices = () => {
+    if (activeBoard && !refreshingPrices) setRefreshingPrices(true);
   };
 
   const handleRestoreAccessories = async () => {
@@ -1056,8 +1040,8 @@ export default function NewWorkspaceShell({
                       disabled={refreshingPrices}
                       onClick={handleRefreshCatalogPrices}
                     >
-                      <RefreshCw className={`w-3.5 h-3.5 mr-2 text-slate-500 ${refreshingPrices ? 'animate-spin' : ''}`} />
-                      {refreshingPrices ? 'Refreshing prices...' : 'Refresh catalogue prices'}
+                      <RefreshCw className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      Refresh catalogue prices
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       disabled={restoringAccessories}
@@ -1840,6 +1824,20 @@ export default function NewWorkspaceShell({
             </div>
           </aside>
         </div>
+      )}
+
+      {/* REFRESH CATALOGUE PRICES PREVIEW (shows the financial impact before confirming) */}
+      {activeBoard && (
+        <RefreshPricesDialog
+          boardId={activeBoard.id}
+          open={refreshingPrices}
+          onClose={() => setRefreshingPrices(false)}
+          onApplied={async message => {
+            setRefreshingPrices(false);
+            await refreshQuote();
+            toast.success(message || `Refreshed catalogue prices for ${activeBoard.name}`);
+          }}
+        />
       )}
 
       {/* DELETE BOARD CONFIRMATION DIALOG */}

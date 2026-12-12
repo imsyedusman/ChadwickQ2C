@@ -6,10 +6,11 @@ import { catalogueSearchParams, parseCatalogueQuery } from '@/lib/catalogue-quer
 import { catalogueViews, type CatalogueView } from '@/lib/catalogue-views';
 import { ExcelImportView } from './ExcelImportView';
 import { HistoryView } from './HistoryView';
+import { PricingView } from './PricingView';
 import { ProductsView } from './ProductsView';
 import { SupplierSyncView } from './SupplierSyncView';
 
-const labels: Record<CatalogueView, string> = { products: 'Products', sync: 'Supplier sync', imports: 'Excel imports', history: 'History' };
+const labels: Record<CatalogueView, string> = { products: 'Products', sync: 'Supplier sync', pricing: 'Pricing', imports: 'Excel imports', history: 'History' };
 
 export function CatalogueWorkspace({ initialView, initialQuery }: { initialView: CatalogueView; initialQuery: string }) {
   const [view, setView] = useState(initialView);
@@ -55,6 +56,9 @@ export function CatalogueWorkspace({ initialView, initialQuery }: { initialView:
             address('products', next);
           }}
         />
+      </TabsContent>
+      <TabsContent value="pricing" forceMount className="data-[state=inactive]:hidden">
+        <PricingView request={check} />
       </TabsContent>
       <TabsContent value="imports" forceMount className="data-[state=inactive]:hidden">
         <ExcelImportView />
