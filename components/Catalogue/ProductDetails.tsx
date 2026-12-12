@@ -89,7 +89,7 @@ export function ProductDetailsView({ details, onOpenProduct }: { details: Produc
       </Section>
 
       {details.specifications.length > 0 && (
-        <Section title="Technical specifications" note={`${details.specifications.length} · ${details.specifications[0].system} ${details.specifications[0].version}`}>
+        <Section title="Technical specifications" note={`${details.deviceType ? details.deviceType + ' · ' : ''}${details.specifications.length} · ${details.specifications[0].system} ${details.specifications[0].version}`.trim()}>
           <Facts rows={details.specifications.map(spec => ({ label: spec.name, value: spec.value }))} />
         </Section>
       )}

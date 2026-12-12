@@ -1,29 +1,23 @@
-import { reviewedAttributes, type ReviewedAttribute, type SpecKey } from './technical-attribute-registry';
+import { reviewedAttributes, reviewedClasses, type ReviewedAttribute, type SpecKey, type SpecUnit } from './technical-attribute-registry';
+import { displayFeatureValue, parseFeatureValue, unitSymbol } from './technical-units';
 
 /**
  * Pure rules for using manufacturer metadata in retrieval. Nothing here reads a database, a price or free text to decide
  * what a product is compatible with. Descriptions only ever produce 'inferred' values, which never outrank a verified one.
  */
 export interface SupplierAttribute {
-  system: string; version: string | null; code: string; name: string | null; unit: string | null;
-  values: (string | number | boolean)[]; source: 'typed' | 'supplier-metadata';
-}
-
-export interface TypedAttributeRow {
-  system: string; version: string; code: string; name: string; unit: string | null;
-  textValue: string | null; numericValue: unknown; booleanValue: boolean | null;
+  system: string; version: string | null; classCode: string | null; className?: string | null; code: string; name: string | null;
+  unit: string | null; unitName?: string | null; valueNames?: string[]; values: (string | number | boolean)[]; source: 'supplier-metadata';
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Reads both places supplier attributes live: typed rows and the synchronised metadata document. */
-export function supplierAttributes(product: { specifications: unknown; attributes?: readonly TypedAttributeRow[] }): SupplierAttribute[] {
+/**
+ * Reads supplier attributes from the synchronised metadata document. That document is the only source: the typed
+ * attribute tables have no writer, and reading two sources would let them disagree.
+ */
+export function supplierAttributes(product: { specifications: unknown }): SupplierAttribute[] {
   const found: SupplierAttribute[] = [];
-  for (const row of product.attributes ?? []) {
-    const value = row.numericValue !== null && row.numericValue !== undefined && Number.isFinite(Number(row.numericValue)) ? Number(row.numericValue)
-      : row.textValue ?? row.booleanValue;
-    if (value !== null && value !== undefined) found.push({ system: row.system, version: row.version, code: row.code, name: row.name, unit: row.unit, values: [value], source: 'typed' });
-  }
   const classifications = isRecord(product.specifications) && isRecord(product.specifications.schneider) ? product.specifications.schneider.classifications : null;
   for (const entry of Array.isArray(classifications) ? classifications : []) {
     if (!isRecord(entry) || !Array.isArray(entry.features)) continue;
@@ -32,8 +26,13 @@ export function supplierAttributes(product: { specifications: unknown; attribute
       const values = feature.values.filter((value): value is string | number | boolean => ['string', 'number', 'boolean'].includes(typeof value));
       if (!values.length) continue;
       found.push({
-        system: 'ETIM', version: typeof entry.version === 'string' ? entry.version : null, code: feature.code,
-        name: typeof feature.name === 'string' ? feature.name : null, unit: typeof feature.unit === 'string' ? feature.unit : null,
+        system: 'ETIM', version: typeof entry.version === 'string' ? entry.version : null,
+        classCode: typeof entry.classCode === 'string' ? entry.classCode : null,
+        className: typeof entry.className === 'string' ? entry.className : null,
+        code: feature.code, name: typeof feature.name === 'string' ? feature.name : null,
+        unit: typeof feature.unit === 'string' ? feature.unit : null,
+        unitName: typeof feature.unitName === 'string' ? feature.unitName : null,
+        valueNames: Array.isArray(feature.valueNames) ? feature.valueNames.filter((name): name is string => typeof name === 'string') : [],
         values, source: 'supplier-metadata',
       });
     }
@@ -47,25 +46,31 @@ const toNumber = (value: unknown): number | null => {
   return null;
 };
 
-/** Converts a stated unit to the unit the registry expects. Returns null when the unit is not a known equivalent. */
-function convert(value: number, stated: string | null, expected: 'A' | 'kA' | null): number | null {
+const scale: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  A: { mA: 0.001, A: 1, kA: 1000 }, kA: { A: 0.001, kA: 1 }, V: { V: 1, kV: 1000 }, mm: { mm: 1 },
+};
+
+/** Converts a stated unit symbol to the unit the registry expects. Returns null when the unit is not a known equivalent. */
+function convert(value: number, stated: string | null, expected: SpecUnit): number | null {
   if (expected === null) return stated === null || stated === '' ? value : null;
-  const unit = (stated ?? '').trim();
-  if (expected === 'A') return unit === 'A' ? value : unit === 'mA' ? value / 1000 : unit === 'kA' ? value * 1000 : null;
-  return unit === 'kA' ? value : unit === 'A' ? value / 1000 : null;
+  const factor = scale[expected]?.[(stated ?? '').trim()];
+  return factor === undefined ? null : value * factor;
 }
 
-/** Verified manufacturer values per specification, using reviewed attribute meanings only. */
+/**
+ * Verified manufacturer values per specification, using reviewed attribute meanings only: the code, the release and the
+ * ETIM class must all match. Only single-valued features count. A range (for example an adjustment range) is a
+ * setting window, not a rating, and "-" means not applicable.
+ */
 export function mapAttributes(attributes: readonly SupplierAttribute[], registry: readonly ReviewedAttribute[] = reviewedAttributes): Partial<Record<SpecKey, number[]>> {
   const mapped: Partial<Record<SpecKey, number[]>> = {};
   for (const attribute of attributes) {
-    const entry = registry.find(item => item.system === attribute.system && item.code === attribute.code && item.version === attribute.version);
-    if (!entry) continue;
-    for (const raw of attribute.values) {
-      const number = toNumber(raw);
-      const value = number === null ? null : convert(number, attribute.unit, entry.unit);
-      if (value !== null) (mapped[entry.key] ??= []).push(Math.round(value * 1e6) / 1e6);
-    }
+    const entry = registry.find(item => item.system === attribute.system && item.code === attribute.code && item.version === attribute.version
+      && attribute.classCode !== null && item.classes.includes(attribute.classCode));
+    if (!entry || attribute.values.length !== 1) continue;
+    const number = toNumber(attribute.values[0]);
+    const value = number === null ? null : convert(number, unitSymbol(attribute.unit), entry.unit);
+    if (value !== null) (mapped[entry.key] ??= []).push(Math.round(value * 1e6) / 1e6);
   }
   return mapped;
 }
@@ -131,20 +136,26 @@ export interface ProductEvidence {
 export interface ComparedProduct { id: string; partNumber: string | null; attributes: readonly SupplierAttribute[] }
 export interface ComparisonRow { system: string; version: string | null; code: string; name: string | null; unit: string | null; values: (string | null)[]; status: 'same' | 'different' | 'partial' }
 
-const display = (attribute: SupplierAttribute) => attribute.values.map(String).join(', ');
+/** Readable value with the unit symbol. Null when the supplier marks the feature as not applicable. */
+const display = (attribute: SupplierAttribute): string | null => {
+  const value = parseFeatureValue(attribute);
+  return value.kind === 'not-applicable' ? null : displayFeatureValue(value, unitSymbol(attribute.unit));
+};
 
 /**
  * Side-by-side manufacturer attributes. Rows are matched by identical system, release and feature code, never by name.
  * The result states what differs. It does not say whether products are compatible or interchangeable.
  */
-export function compareProducts(products: readonly ComparedProduct[]): { products: { id: string; partNumber: string | null; attributeCount: number }[]; rows: ComparisonRow[] } {
+export function compareProducts(products: readonly ComparedProduct[]): { products: { id: string; partNumber: string | null; attributeCount: number; deviceType: string | null }[]; rows: ComparisonRow[] } {
   const index = new Map<string, ComparisonRow>();
   products.forEach((product, position) => {
     for (const attribute of product.attributes) {
+      const shown = display(attribute);
+      if (shown === null) continue;
       const key = [attribute.system, attribute.version ?? '', attribute.code].join('|');
       const row = index.get(key) ?? { system: attribute.system, version: attribute.version, code: attribute.code, name: attribute.name, unit: attribute.unit,
         values: products.map(() => null), status: 'same' as const };
-      if (row.values[position] === null) row.values[position] = display(attribute) + (attribute.unit ? ' ' + attribute.unit : '');
+      if (row.values[position] === null) row.values[position] = shown;
       index.set(key, row);
     }
   });
@@ -155,7 +166,11 @@ export function compareProducts(products: readonly ComparedProduct[]): { product
   });
   const rank = { different: 0, partial: 1, same: 2 };
   rows.sort((a, b) => rank[a.status] - rank[b.status] || (a.name ?? a.code).localeCompare(b.name ?? b.code));
-  return { products: products.map(product => ({ id: product.id, partNumber: product.partNumber, attributeCount: product.attributes.length })), rows };
+  return { products: products.map(product => {
+    const first = product.attributes.find(attribute => attribute.classCode);
+    return { id: product.id, partNumber: product.partNumber, attributeCount: product.attributes.length,
+      deviceType: first?.classCode ? first.className ?? reviewedClasses[first.classCode] ?? first.classCode : null };
+  }), rows };
 }
 
 /* ---------- Automation cross-check ---------- */
@@ -228,7 +243,9 @@ export interface PromptEvidenceInput {
   evidence?: ProductEvidence; lifecycleNotice?: { reference: string; replacements: string[] };
 }
 
-const specLabel: Record<SpecKey, string> = { currentRatingAmps: 'rating A', poles: 'poles', breakingCapacityKa: 'breaking kA' };
+const specLabel: Record<SpecKey, string> = {
+  currentRatingAmps: 'rating A', poles: 'poles', breakingCapacityKa: 'breaking kA', ratedVoltageV: 'rated V', widthMm: 'width mm', heightMm: 'height mm', depthMm: 'depth mm',
+};
 
 /** One short line per product. It carries identity, verified or conflicting specs and lifecycle. Never a price. */
 export function promptLine(product: PromptEvidenceInput): string {

@@ -1,0 +1,102 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
+
+interface Comparison {
+  products: { id: string; partNumber: string | null; attributeCount: number; deviceType: string | null; hasManufacturerData: boolean }[];
+  rows: { code: string; name: string | null; values: (string | null)[]; status: 'same' | 'different' | 'partial' }[];
+  note: string;
+}
+
+type Result = { key: string; comparison: Comparison } | { key: string; error: string };
+
+/**
+ * Compact side-by-side manufacturer data for two to four products. It states what differs and never whether products
+ * are compatible or interchangeable. No prices are requested or shown.
+ */
+export function TechnicalComparison({ ids, onClose, zIndex = 70 }: { ids: string[] | null; onClose: () => void; zIndex?: number }) {
+  const [result, setResult] = useState<Result | null>(null);
+  const [showSame, setShowSame] = useState(false);
+  const key = ids?.join(',') ?? null;
+
+  useEffect(() => {
+    if (!ids || !key) return;
+    const controller = new AbortController();
+    fetch('/api/catalog/technical-compare', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }), signal: controller.signal,
+    })
+      .then(async response => {
+        if (!response.ok) throw new Error('The comparison could not be loaded.');
+        setResult({ key, comparison: await response.json() });
+      })
+      .catch(error => { if (!controller.signal.aborted) setResult({ key, error: error instanceof Error ? error.message : 'The comparison could not be loaded.' }); });
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the stable identity of `ids`.
+  }, [key]);
+
+  const current = result && result.key === key ? result : null;
+  const comparison = current && 'comparison' in current ? current.comparison : null;
+  const rows = comparison ? comparison.rows.filter(row => showSame || row.status !== 'same') : [];
+  const identical = comparison ? comparison.rows.length - comparison.rows.filter(row => row.status !== 'same').length : 0;
+  const without = comparison?.products.filter(product => !product.hasManufacturerData) ?? [];
+
+  return (
+    <Sheet open={Boolean(ids)} onOpenChange={open => { if (!open) onClose(); }}>
+      <SheetContent style={{ zIndex }} className="w-full gap-0 overflow-y-auto bg-white font-sans sm:max-w-2xl">
+        <SheetHeader className="border-b border-slate-200 pr-12">
+          <SheetTitle className="text-sm font-semibold text-slate-900">Compare technical data</SheetTitle>
+          <SheetDescription className="text-xs text-slate-600">Manufacturer data only. This does not check compatibility.</SheetDescription>
+        </SheetHeader>
+        <div className="px-4 py-3 text-[13px]">
+          {!current && <p role="status" className="text-slate-600">Loading comparison…</p>}
+          {current && 'error' in current && <p role="alert" className="text-red-800">{current.error}</p>}
+          {comparison && (
+            <>
+              {without.length > 0 && (
+                <p className="mb-2 text-amber-800">No synchronised manufacturer data for {without.map(product => product.partNumber ?? 'a product').join(', ')}.</p>
+              )}
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-slate-200 align-bottom">
+                      <th scope="col" className="py-1.5 pr-3 font-medium text-slate-600">Specification</th>
+                      {comparison.products.map(product => (
+                        <th key={product.id} scope="col" className="px-2 py-1.5 font-semibold text-slate-900">
+                          <span className="block break-all">{product.partNumber ?? 'No part number'}</span>
+                          {product.deviceType && <span className="block text-[11px] font-normal text-slate-600">{product.deviceType}</span>}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map(row => (
+                      <tr key={row.code} className={cn('border-b border-slate-100', row.status === 'different' && 'bg-amber-50/60')}>
+                        <th scope="row" className="py-1.5 pr-3 font-normal text-slate-700">{row.name ?? row.code}</th>
+                        {row.values.map((value, index) => (
+                          <td key={comparison.products[index].id} className={cn('px-2 py-1.5 tabular-nums', value === null ? 'text-slate-500' : 'text-slate-900')}>
+                            {value ?? 'Not stated'}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                    {rows.length === 0 && (
+                      <tr><td colSpan={comparison.products.length + 1} className="py-3 text-slate-600">No differences in the data the manufacturer states.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              {identical > 0 && (
+                <button type="button" onClick={() => setShowSame(value => !value)} className="mt-2 text-xs text-slate-700 underline hover:text-slate-900">
+                  {showSame ? 'Hide identical rows' : `Show ${identical} identical row${identical === 1 ? '' : 's'}`}
+                </button>
+              )}
+              <p className="mt-3 text-xs text-slate-600">{comparison.note}</p>
+            </>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

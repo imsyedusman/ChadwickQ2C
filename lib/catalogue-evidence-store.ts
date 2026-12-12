@@ -3,15 +3,9 @@ import { isVerifiedLink } from './catalogue-lifecycle';
 import type { ReviewedAttribute, SpecKey } from './technical-attribute-registry';
 import { describedValues, evaluateSpecs, mapAttributes, supplierAttributes, type ProductEvidence, type SupplierAttribute } from './technical-evidence';
 
-const attributeInclude = { attributes: { include: { definition: true }, take: 400 } } as const;
+type LinkRow = Prisma.ManufacturerProductGetPayload<{ include: { catalogue: { select: { brand: true; partNumber: true } }; manufacturer: { select: { key: true; aliases: { select: { alias: true } } } } } }>;
 
-type LinkRow = Prisma.ManufacturerProductGetPayload<{ include: typeof attributeInclude & { catalogue: { select: { brand: true; partNumber: true } }; manufacturer: { select: { key: true; aliases: { select: { alias: true } } } } } }>;
-
-const attributesOf = (link: Pick<LinkRow, 'specifications' | 'attributes'>): SupplierAttribute[] => supplierAttributes({
-  specifications: link.specifications,
-  attributes: link.attributes.map(row => ({ system: row.definition.system, version: row.definition.version, code: row.definition.code, name: row.definition.name,
-    unit: row.unit, textValue: row.textValue, numericValue: row.numericValue, booleanValue: row.booleanValue })),
-});
+const attributesOf = (link: Pick<LinkRow, 'specifications'>): SupplierAttribute[] => supplierAttributes({ specifications: link.specifications });
 
 /**
  * Verified manufacturer values for candidate products. Only supplier links that pass the same identity check as lifecycle
@@ -32,7 +26,7 @@ export async function loadEvidence(
   try {
     const links = await db.manufacturerProduct.findMany({
       where: { catalogueId: { in: candidates.map(item => item.id) } },
-      include: { ...attributeInclude, catalogue: { select: { brand: true, partNumber: true } }, manufacturer: { select: { key: true, aliases: { select: { alias: true } } } } },
+      include: { catalogue: { select: { brand: true, partNumber: true } }, manufacturer: { select: { key: true, aliases: { select: { alias: true } } } } },
     });
     const byId = new Map(candidates.map(item => [item.id, item]));
     for (const link of links) {
@@ -58,7 +52,7 @@ export async function loadComparable(db: Pick<PrismaClient, 'catalogItem' | 'man
     db.catalogItem.findMany({ where: { id: { in: [...ids] } }, select: { id: true, partNumber: true, brand: true } }),
     db.manufacturerProduct.findMany({
       where: { catalogueId: { in: [...ids] } },
-      include: { ...attributeInclude, catalogue: { select: { brand: true, partNumber: true } }, manufacturer: { select: { key: true, aliases: { select: { alias: true } } } } },
+      include: { catalogue: { select: { brand: true, partNumber: true } }, manufacturer: { select: { key: true, aliases: { select: { alias: true } } } } },
     }),
   ]);
   const verified = new Map(links.filter(isVerifiedLink).map(link => [link.catalogueId!, attributesOf(link)]));

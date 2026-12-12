@@ -24,6 +24,7 @@ import { SupplierLifecycleNotice } from '../SupplierLifecycleNotice';
 import { BrandLogo } from '@/components/Catalogue/BrandLogo';
 import { ManufacturerFilter } from '@/components/Catalogue/ManufacturerFilter';
 import { ProductDetailsDrawer } from '@/components/Catalogue/ProductDetails';
+import { TechnicalComparison } from '@/components/Catalogue/TechnicalComparison';
 import { useQuote } from '@/context/QuoteContext';
 import { useCatalogShortcuts } from '@/hooks/useCatalogShortcuts';
 import { getCatalogPriceFreshness, type SavedCatalogShortcut } from '@/lib/estimator-productivity';
@@ -172,6 +173,7 @@ export default function SmartCatalogDrawer({
   const [brandFilter, setBrandFilter] = useState<string>('All');
   const [showBrandBar, setShowBrandBar] = useState(false);
   const [detailsId, setDetailsId] = useState<string | null>(null);
+  const [compareIds, setCompareIds] = useState<string[] | null>(null);
   // Read by the window Escape handler, which runs before React re-renders after the details drawer closes itself.
   const detailsOpenRef = useRef(false);
   detailsOpenRef.current = detailsId !== null;
@@ -1655,6 +1657,15 @@ export default function SmartCatalogDrawer({
                 >
                   Clear
                 </button>
+                {selectedEntries.length >= 2 && selectedEntries.length <= 4 && (
+                  <button
+                    type="button"
+                    onClick={() => setCompareIds(selectedEntries.map(entry => entry.item.id))}
+                    className="text-xs text-slate-700 hover:text-slate-900 underline"
+                  >
+                    Compare specs
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -1679,6 +1690,7 @@ export default function SmartCatalogDrawer({
         onClose={() => setDetailsId(null)}
         onOpenProduct={setDetailsId}
       />
+      <TechnicalComparison ids={compareIds} onClose={() => setCompareIds(null)} />
     </div>
   );
 }

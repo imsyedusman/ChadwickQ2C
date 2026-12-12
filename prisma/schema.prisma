@@ -572,6 +572,7 @@ model ManufacturerProduct {
 
   @@unique([manufacturerId, partNumber])
   @@index([activation, lifecycle])
+  @@index([partNumber])
 }
 
 model CatalogueProductTextPolicy {

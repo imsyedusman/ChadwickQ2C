@@ -15,12 +15,12 @@ const root = path.join(__dirname, '../..');
 
 // Fixture-only registry. Real entries need review against the supplier's feature catalogue.
 const fixtureRegistry: ReviewedAttribute[] = [
-  { system: 'ETIM', version: '9', code: 'FIXTURE-AMPS', key: 'currentRatingAmps', unit: 'A', reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
-  { system: 'ETIM', version: '9', code: 'FIXTURE-POLES', key: 'poles', unit: null, reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
-  { system: 'ETIM', version: '9', code: 'FIXTURE-KA', key: 'breakingCapacityKa', unit: 'kA', reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
+  { system: 'ETIM', version: '9', code: 'FIXTURE-AMPS', name: 'fixture', classes: ['EC1'], key: 'currentRatingAmps', unit: 'A', reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
+  { system: 'ETIM', version: '9', code: 'FIXTURE-POLES', name: 'fixture', classes: ['EC1'], key: 'poles', unit: null, reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
+  { system: 'ETIM', version: '9', code: 'FIXTURE-KA', name: 'fixture', classes: ['EC1'], key: 'breakingCapacityKa', unit: 'kA', reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
 ];
 const attr = (code: string, values: (string | number | boolean)[], unit: string | null, version: string | null = '9'): SupplierAttribute =>
-  ({ system: 'ETIM', version, code, name: code, unit, values, source: 'supplier-metadata' });
+  ({ system: 'ETIM', version, classCode: 'EC1', code, name: code, unit, values, source: 'supplier-metadata' });
 
 /* ---------- Registry and attribute reading ---------- */
 
@@ -31,14 +31,13 @@ test('the shipped registry lists only reviewed attributes and never guesses a co
   assert.deepEqual(mapAttributes([attr('EF000041', [100], 'A')]), {});
 });
 
-test('attributes are read from typed rows and from synchronised supplier metadata', () => {
+test('attributes are read from the synchronised supplier metadata only', () => {
   const specifications = { schneider: { classifications: [
     { version: '9', classCode: 'EC000066', features: [{ code: 'FIXTURE-AMPS', name: 'Rated current', unit: 'A', values: [100] }, { code: 'X', name: null, unit: null, values: [] }] },
     { unspsc: '39121000' },
   ] } };
-  const typed = [{ system: 'ETIM', version: '9', code: 'FIXTURE-POLES', name: 'Poles', unit: null, textValue: null, numericValue: '3', booleanValue: null }];
-  const found = supplierAttributes({ specifications, attributes: typed });
-  assert.deepEqual(found.map(item => [item.code, item.source]), [['FIXTURE-POLES', 'typed'], ['FIXTURE-AMPS', 'supplier-metadata']]);
+  const found = supplierAttributes({ specifications });
+  assert.deepEqual(found.map(item => [item.code, item.classCode, item.source]), [['FIXTURE-AMPS', 'EC000066', 'supplier-metadata']]);
   assert.deepEqual(supplierAttributes({ specifications: null }), []);
   assert.deepEqual(supplierAttributes({ specifications: { schneider: { classifications: 'bad' } } }), []);
 });
@@ -47,7 +46,7 @@ test('only reviewed codes, releases and units become verified values', () => {
   const mapped = mapAttributes([
     attr('FIXTURE-AMPS', [100], 'A'), attr('FIXTURE-AMPS', [500], 'mA'), attr('FIXTURE-AMPS', [7], 'V'),
     attr('FIXTURE-AMPS', [63], 'A', '10'), attr('FIXTURE-KA', [36000], 'A'), attr('FIXTURE-KA', ['not a number'], 'kA'),
-    attr('FIXTURE-POLES', ['3'], null), attr('FIXTURE-POLES', [3], 'mm'),
+    attr('FIXTURE-POLES', ['3'], null), attr('FIXTURE-POLES', [3], 'mm'), { ...attr('FIXTURE-AMPS', [5], 'A'), classCode: 'EC9' },
   ], fixtureRegistry);
   assert.deepEqual(mapped, { currentRatingAmps: [100, 0.5], breakingCapacityKa: [36], poles: [3] });
 });

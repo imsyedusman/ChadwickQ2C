@@ -12,10 +12,48 @@ interface IntegrityIssue {
     items?: any[];
 }
 
+interface CrossCheck {
+    rows: { parent: string; accessory: string; rule: string | null; status: 'confirmed' | 'not-confirmed' | 'manufacturer-only'; manufacturerKind: string | null }[];
+    counts: { confirmed: number; notConfirmed: number; manufacturerOnly: number };
+    note: string;
+}
+
+const crossCheckListLimit = 25;
+
+function ManufacturerRelationships({ data }: { data: CrossCheck }) {
+    const groups = [
+        { status: 'not-confirmed' as const, title: 'Automation pairs the manufacturer does not list', count: data.counts.notConfirmed },
+        { status: 'manufacturer-only' as const, title: 'Manufacturer pairs with no automation rule', count: data.counts.manufacturerOnly },
+    ];
+    return (
+        <div className="mt-6 border-t border-gray-100 pt-4">
+            <h4 className="text-sm font-semibold text-gray-800">Manufacturer relationships</h4>
+            <p className="text-xs text-gray-500 mb-2">{data.counts.confirmed} automation pairs confirmed by the manufacturer. Automation rules are never changed here.</p>
+            {groups.map(group => {
+                const rows = data.rows.filter(row => row.status === group.status);
+                return (
+                    <details key={group.status} className="mb-1 text-xs" open={false}>
+                        <summary className="cursor-pointer py-1 text-gray-700">{group.title}: <span className="tabular-nums font-medium">{group.count}</span></summary>
+                        <ul className="ml-4 list-disc font-mono text-gray-600">
+                            {rows.slice(0, crossCheckListLimit).map(row => (
+                                <li key={row.parent + '>' + row.accessory}>{row.parent} → {row.accessory}{row.rule ? ` (${row.rule})` : ''}{row.manufacturerKind ? ` [${row.manufacturerKind}]` : ''}</li>
+                            ))}
+                            {rows.length > crossCheckListLimit && <li>and {rows.length - crossCheckListLimit} more</li>}
+                            {rows.length === 0 && <li>None</li>}
+                        </ul>
+                    </details>
+                );
+            })}
+            <p className="text-xs text-gray-500 mt-1">{data.note}</p>
+        </div>
+    );
+}
+
 export default function IntegrityReport() {
     const [loading, setLoading] = useState(false);
     const [issues, setIssues] = useState<IntegrityIssue[]>([]);
     const [lastRun, setLastRun] = useState<Date | null>(null);
+    const [crossCheck, setCrossCheck] = useState<CrossCheck | null>(null);
 
     const checkIntegrity = async () => {
         setLoading(true);
@@ -96,6 +134,10 @@ export default function IntegrityReport() {
             setIssues(foundIssues);
             setLastRun(new Date());
 
+            // Administrators only. Any other response simply leaves this section out.
+            const response = await fetch('/api/admin/catalogue/automation-crosscheck', { cache: 'no-store' });
+            setCrossCheck(response.status === 403 || !response.ok ? null : await response.json() as CrossCheck);
+
         } catch (error) {
             console.error('Integrity check failed', error);
         } finally {
@@ -155,6 +197,7 @@ export default function IntegrityReport() {
                         ))}
                     </div>
                 )}
+                {lastRun && crossCheck && <ManufacturerRelationships data={crossCheck} />}
             </div>
         </div>
     );

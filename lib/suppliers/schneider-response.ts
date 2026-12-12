@@ -46,7 +46,7 @@ export interface SupplierProductDetail {
   descriptions: { locale: string | null; short: string | null; long: string | null }[];
   lifecycle: 'UNVERIFIED';
   sourceStatus: { code: string | null; validFrom: string | null; expirationDate: string | null; commercialStatuses: { locale: string | null; text: string }[] };
-  etim: { version: string | null; classCode: string | null; features: SupplierTechnicalFeature[] }[];
+  etim: { version: string | null; classCode: string | null; className?: string | null; features: SupplierTechnicalFeature[] }[];
   assets: { kind: string; url: string; locales: string[] }[];
   relationships: {
     kind: string; targetReference: string; quantity: number | null;
@@ -59,6 +59,9 @@ interface SupplierTechnicalFeature {
   code: string;
   name: string | null;
   unit: string | null;
+  /** Supplier-declared English unit and value names. Absent from metadata stored before they were captured. */
+  unitName?: string | null;
+  valueNames?: string[];
   values: (string | number | boolean)[];
 }
 
@@ -142,9 +145,20 @@ export function parsePrice(
   };
 }
 
+const englishLanguages = ['eng', 'en', 'en-GB', 'en-AU'];
+
 function parseEtimFeature(value: unknown): SupplierTechnicalFeature {
   const feature = object(value);
-  const name = array(feature.names).map(entry => optionalText(object(entry).name)).find(Boolean) ?? null;
+  const names = array(feature.names).map(entry => object(entry));
+  const english = (pick: (entry: JsonObject) => unknown): string | null => {
+    const matching = names.filter(entry => pick(entry));
+    const chosen = matching.find(entry => englishLanguages.includes(String(entry.lang))) ?? matching[0];
+    return chosen ? optionalText(pick(chosen)) : null;
+  };
+  const name = english(entry => entry.name);
+  const unitName = english(entry => entry.unitName);
+  const valueNames = names.filter(entry => englishLanguages.includes(String(entry.lang)))
+    .map(entry => optionalText(entry.valueName)).filter((entry): entry is string => !!entry);
   // The published schema and examples disagree on the value shape. Retain documented scalar
   // values and arrays without coercing ETIM value codes or interpreting their units.
   const raw = feature.value != null && typeof feature.value === 'object' && !Array.isArray(feature.value)
@@ -156,9 +170,15 @@ function parseEtimFeature(value: unknown): SupplierTechnicalFeature {
     throw new SupplierApiError('INVALID_RESPONSE');
   }
   return {
-    code: requiredText(feature.id), name, unit: optionalText(feature.unit ?? raw?.unit),
+    code: requiredText(feature.id), name, unit: optionalText(feature.unit ?? raw?.unit), unitName, valueNames,
     values: values as SupplierTechnicalFeature['values'],
   };
+}
+
+function englishClassName(value: unknown): string | null {
+  const entries = array(value).map(entry => object(entry));
+  const chosen = entries.find(entry => englishLanguages.includes(String(entry.lang)) && entry.value) ?? entries.find(entry => entry.value);
+  return chosen ? optionalText(chosen.value) : null;
 }
 
 function externalUrl(candidate: unknown): string | null {
@@ -172,14 +192,12 @@ function externalUrl(candidate: unknown): string | null {
 }
 
 function parseRelationships(product: JsonObject): SupplierProductDetail['relationships'] {
-  const direct = array(product.references).map(entry => {
-    const reference = object(entry);
-    return {
-      kind: requiredText(reference.type),
-      targetReference: requiredText(reference.productReference),
-      quantity: optionalNumber(reference.qty),
-    };
-  });
+  // An entry without a type says nothing about how the products relate, so it is dropped rather than given a kind.
+  const direct = array(product.references).map(object).filter(reference => reference.type != null && reference.type !== '').map(reference => ({
+    kind: requiredText(reference.type),
+    targetReference: requiredText(reference.productReference),
+    quantity: optionalNumber(reference.qty),
+  }));
   const replacements = array(product.substitutions).flatMap((entry, index) => {
     const substitution = object(entry);
     const details = substitution.details == null ? {} : object(substitution.details);
@@ -237,6 +255,7 @@ export function parseCatalogue(payload: unknown, references: readonly string[]):
         return {
           version: optionalText(classification.version),
           classCode: optionalText(classification.class),
+          className: englishClassName(classification.className),
           features: array(classification.features).map(parseEtimFeature),
         };
       }),

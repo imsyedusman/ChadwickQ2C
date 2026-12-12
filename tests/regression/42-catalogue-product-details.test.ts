@@ -248,3 +248,18 @@ test('the shared drawer is used by estimating and catalogue administration and f
   assert.match(component, /\/details/);
   assert.match(component, /AbortController|signal/);
 });
+
+test('synchronised ETIM specifications are shown with names, units and device type, and take precedence over typed rows', () => {
+  const synced = { schneider: { classifications: [{ version: '9', classCode: 'EC000066', className: 'Power contactor, AC switching', features: [
+    { code: 'EF001392', name: 'Rated operation current Ie at AC-3, 400 V', unit: 'EU570459', unitName: 'Ampere', values: ['9'] },
+    { code: 'EF008242', name: 'Voltage type for actuating', unit: null, valueNames: ['AC'], values: ['EV000460'] },
+    { code: 'EF008495', name: 'Rated operation current Ie at AC-4, 400 V', unit: 'EU570459', values: ['-'] },
+  ] }] } };
+  const details = shapeProductDetails({ ...base, product: { ...base.product!, specifications: synced } });
+  assert.deepEqual(details.specifications.map(s => [s.code, s.name, s.value]), [
+    ['EF001392', 'Rated operation current Ie at AC-3, 400 V', '9 A'],
+    ['EF008242', 'Voltage type for actuating', 'AC'],
+  ], 'not-applicable values are omitted, never shown as zero');
+  assert.equal(details.deviceType, 'Power contactor, AC switching');
+  assert.equal(shapeProductDetails(base).deviceType, null);
+});

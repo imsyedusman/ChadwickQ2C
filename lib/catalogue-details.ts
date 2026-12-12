@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { brandName, spellingsFor } from './catalogue-brands';
 import { catalogueCost, costFreshness, supplierPriceState } from './catalogue-cost';
 import { freshness } from './suppliers/pricing';
+import { normaliseMetadata } from './technical-metadata';
 
 /** Everything the product details drawer shows. Built from recorded data only; absent data stays absent. */
 export interface DetailsInput {
@@ -51,12 +52,19 @@ function attributeValue(a: Attribute): string | null {
   return a.originalText?.trim() || null;
 }
 
+function firstVersion(specifications: unknown): string | null {
+  const classifications = (specifications as { schneider?: { classifications?: { version?: unknown }[] } } | null)?.schneider?.classifications;
+  const version = Array.isArray(classifications) ? classifications.find(entry => typeof entry?.version === 'string')?.version : null;
+  return typeof version === 'string' ? version : null;
+}
+
 const isImage = (kind: string) => /image|illustration|picture|photo/i.test(kind);
 
 export function shapeProductDetails(input: DetailsInput) {
   const { catalogue, product, now } = input;
   const policy = product?.textPolicies.find(item => item.field === 'DESCRIPTION') ?? null;
   const manufacturerDescription = product?.manufacturerDescription?.trim() || null;
+  const synced = { ...normaliseMetadata(product?.specifications), version: firstVersion(product?.specifications) };
   const schneider = (product?.specifications as { schneider?: { dimensions?: Record<string, unknown> } } | null)?.schneider;
 
   const assets = (product?.assets ?? []).filter(asset => trustedUrl(asset.url))
@@ -80,10 +88,16 @@ export function shapeProductDetails(input: DetailsInput) {
       locale: product?.sourceLocale ?? null,
       source: (policy?.mode === 'OVERRIDE' ? 'chadwick-override' : manufacturerDescription && manufacturerDescription === catalogue.description.trim() ? 'manufacturer' : 'chadwick') as 'chadwick-override' | 'manufacturer' | 'chadwick',
     },
-    specifications: [...(product?.attributes ?? [])].sort((a, b) => a.name.localeCompare(b.name) || a.position - b.position).flatMap(attribute => {
-      const value = attributeValue(attribute);
-      return value ? [{ system: attribute.system, version: attribute.version, code: attribute.code, name: attribute.name, value }] : [];
-    }),
+    // Synchronised metadata is the source. Typed rows are shown only for a product that has none.
+    specifications: synced.features.length
+      ? synced.features.filter(feature => feature.value.kind !== 'not-applicable')
+        .sort((a, b) => a.name.localeCompare(b.name) || a.code.localeCompare(b.code))
+        .map(feature => ({ system: 'ETIM', version: synced.version ?? '', code: feature.code, name: feature.name, value: feature.display }))
+      : [...(product?.attributes ?? [])].sort((a, b) => a.name.localeCompare(b.name) || a.position - b.position).flatMap(attribute => {
+        const value = attributeValue(attribute);
+        return value ? [{ system: attribute.system, version: attribute.version, code: attribute.code, name: attribute.name, value }] : [];
+      }),
+    deviceType: synced.deviceType?.label ?? null,
     dimensions: Object.entries(dimensionLabels).flatMap(([key, label]) => {
       const value = schneider?.dimensions?.[key];
       return typeof value === 'string' && value.trim() ? [{ label, value: value.trim() }] : [];

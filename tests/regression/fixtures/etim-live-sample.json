@@ -1,0 +1,1004 @@
+{
+ "source": "Schneider Product Catalog V2, ETIM-9.0, retrieved 2026-12-12 for ten Chadwick catalogue references. Selected ETIM feature definitions only: no prices, no other product data.",
+ "products": [
+  {
+   "version": "9",
+   "class": "EC000066",
+   "className": [
+    {
+     "lang": "eng",
+     "value": "Power contactor, AC switching"
+    }
+   ],
+   "features": [
+    {
+     "id": "EF000008",
+     "unit": "EU570448",
+     "value": [
+      "45"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Width",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF003978",
+     "unit": "EU570079",
+     "value": [
+      "220"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated control supply voltage AC 50 Hz",
+       "unitName": "Volt",
+       "valueName": "220 Volt"
+      }
+     ]
+    },
+    {
+     "id": "EF008206",
+     "unit": "EU570079",
+     "value": [
+      "440"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Operating voltage AC 50 Hz",
+       "unitName": "Volt",
+       "valueName": "440 Volt"
+      }
+     ]
+    },
+    {
+     "id": "EF000049",
+     "unit": "EU570448",
+     "value": [
+      "86"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Depth",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF001393",
+     "unit": "EU570459",
+     "value": [
+      "25"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated operation current Ie at AC-1, 400 V",
+       "unitName": "Ampere"
+      }
+     ]
+    },
+    {
+     "id": "EF000040",
+     "unit": "EU570448",
+     "value": [
+      "77"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Height",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF001392",
+     "unit": "EU570459",
+     "value": [
+      "9"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated operation current Ie at AC-3, 400 V",
+       "unitName": "Ampere"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "version": "9",
+   "class": "EC000228",
+   "className": [
+    {
+     "lang": "eng",
+     "value": "Power circuit-breaker for trafo/generator/installation protection"
+    }
+   ],
+   "features": [
+    {
+     "id": "EF002336",
+     "unit": "EU570459",
+     "value": [
+      "0",
+      "100"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Overload release current setting",
+       "unitName": "Ampere",
+       "valueName": "0…100 Ampere"
+      }
+     ]
+    },
+    {
+     "id": "EF003977",
+     "unit": "EU570079",
+     "value": [
+      "440"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated voltage",
+       "unitName": "Volt",
+       "valueName": "440 Volt"
+      }
+     ]
+    },
+    {
+     "id": "EF001389",
+     "unit": "EU570459",
+     "value": [
+      "100"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated permanent current Iu",
+       "unitName": "Ampere"
+      }
+     ]
+    },
+    {
+     "id": "EF007048",
+     "unit": "EU570170",
+     "value": [
+      "25"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated short-circuit breaking capacity lcu at 400 V, 50 Hz",
+       "unitName": "kiloampere"
+      }
+     ]
+    },
+    {
+     "id": "EF001391",
+     "value": [
+      "3"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Number of poles"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "version": "9",
+   "class": "EC001605",
+   "className": [
+    {
+     "lang": "eng",
+     "value": "Fieldbus, decentr. periphery - power module, motor switch"
+    }
+   ],
+   "features": [
+    {
+     "id": "EF000040",
+     "unit": "EU570448",
+     "value": [
+      "121"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Height",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF000008",
+     "unit": "EU570448",
+     "value": [
+      "45"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Width",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF000049",
+     "unit": "EU570448",
+     "value": [
+      "115"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Depth",
+       "unitName": "Millimetre"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "version": "9",
+   "class": "EC000042",
+   "className": [
+    {
+     "lang": "eng",
+     "value": "Miniature circuit breaker (MCB)"
+    }
+   ],
+   "features": [
+    {
+     "id": "EF000416",
+     "unit": "EU570028",
+     "value": [
+      "50",
+      "60"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Frequency",
+       "unitName": "Hertz",
+       "valueName": "50…60 Hertz"
+      }
+     ]
+    },
+    {
+     "id": "EF000218",
+     "unit": "EU570448",
+     "value": [
+      "44.5"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Built-in depth",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF001366",
+     "unit": "EU570079",
+     "value": [
+      "500"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated insulation voltage Ui",
+       "unitName": "Volt"
+      }
+     ]
+    },
+    {
+     "id": "EF008618",
+     "value": [
+      "1"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Number of poles (total)"
+      }
+     ]
+    },
+    {
+     "id": "EF005548",
+     "value": [
+      "1"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Number of protected poles"
+      }
+     ]
+    },
+    {
+     "id": "EF009557",
+     "unit": "EU570170",
+     "value": [
+      "10"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated short-circuit breaking capacity Icu according to IEC 60947-2 at 230 V",
+       "unitName": "kiloampere"
+      }
+     ]
+    },
+    {
+     "id": "EF009556",
+     "unit": "EU570170",
+     "value": [
+      "6"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated short-circuit breaking capacity Icn according to EN 60898 at 230 V",
+       "unitName": "kiloampere"
+      }
+     ]
+    },
+    {
+     "id": "EF011980",
+     "unit": "EU570193",
+     "value": [
+      "6"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated impulse withstand voltage Uimp",
+       "unitName": "Kilovolt"
+      }
+     ]
+    },
+    {
+     "id": "EF000227",
+     "unit": "EU570459",
+     "value": [
+      "63"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated current",
+       "unitName": "Ampere"
+      }
+     ]
+    },
+    {
+     "id": "EF000228",
+     "unit": "EU570079",
+     "value": [
+      "230"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated voltage",
+       "unitName": "Volt"
+      }
+     ]
+    },
+    {
+     "id": "EF000187",
+     "value": [
+      "EV000509"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Voltage type",
+       "valueName": "AC/DC"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "version": "9",
+   "class": "EC002301",
+   "className": [
+    {
+     "lang": "eng",
+     "value": "Multifunction measuring instrument"
+    }
+   ],
+   "features": [
+    {
+     "id": "EF000877",
+     "unit": "EU570459",
+     "value": [
+      "12"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Max. current (Imax)",
+       "unitName": "Ampere"
+      }
+     ]
+    },
+    {
+     "id": "EF000040",
+     "unit": "EU570448",
+     "value": [
+      "96"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Height",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF000008",
+     "unit": "EU570448",
+     "value": [
+      "96"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Width",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF000049",
+     "unit": "EU570448",
+     "value": [
+      "65.43"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Depth",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF008873",
+     "unit": "EU570459",
+     "value": [
+      "5"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Nominal current (In)",
+       "unitName": "Ampere"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "version": "9",
+   "class": "EC000066",
+   "className": [
+    {
+     "lang": "eng",
+     "value": "Power contactor, AC switching"
+    }
+   ],
+   "features": [
+    {
+     "id": "EF000008",
+     "unit": "EU570448",
+     "value": [
+      "120"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Width",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF003978",
+     "unit": "EU570079",
+     "value": [
+      "240"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated control supply voltage AC 50 Hz",
+       "unitName": "Volt",
+       "valueName": "240 Volt"
+      }
+     ]
+    },
+    {
+     "id": "EF008206",
+     "unit": "EU570079",
+     "value": [
+      "440"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Operating voltage AC 50 Hz",
+       "unitName": "Volt",
+       "valueName": "440 Volt"
+      }
+     ]
+    },
+    {
+     "id": "EF000049",
+     "unit": "EU570448",
+     "value": [
+      "136"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Depth",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF001393",
+     "unit": "EU570459",
+     "value": [
+      "200"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated operation current Ie at AC-1, 400 V",
+       "unitName": "Ampere"
+      }
+     ]
+    },
+    {
+     "id": "EF000040",
+     "unit": "EU570448",
+     "value": [
+      "158"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Height",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF001392",
+     "unit": "EU570459",
+     "value": [
+      "115"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated operation current Ie at AC-3, 400 V",
+       "unitName": "Ampere"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "version": "9",
+   "class": "EC000905",
+   "className": [
+    {
+     "lang": "eng",
+     "value": "Earth leakage circuit breaker"
+    }
+   ],
+   "features": [
+    {
+     "id": "EF000218",
+     "unit": "EU570448",
+     "value": [
+      "45"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Built-in depth",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF001366",
+     "unit": "EU570079",
+     "value": [
+      "400"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated insulation voltage Ui",
+       "unitName": "Volt"
+      }
+     ]
+    },
+    {
+     "id": "EF008618",
+     "value": [
+      "2"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Number of poles (total)"
+      }
+     ]
+    },
+    {
+     "id": "EF005548",
+     "value": [
+      "1"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Number of protected poles"
+      }
+     ]
+    },
+    {
+     "id": "EF011981",
+     "unit": "EU570170",
+     "value": [
+      "10"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated short-circuit breaking capacity Icn according to EN 61009-1",
+       "unitName": "kiloampere"
+      }
+     ]
+    },
+    {
+     "id": "EF011980",
+     "unit": "EU570193",
+     "value": [
+      "4"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated impulse withstand voltage Uimp",
+       "unitName": "Kilovolt"
+      }
+     ]
+    },
+    {
+     "id": "EF000227",
+     "unit": "EU570459",
+     "value": [
+      "45"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated current",
+       "unitName": "Ampere"
+      }
+     ]
+    },
+    {
+     "id": "EF000228",
+     "unit": "EU570079",
+     "value": [
+      "240"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated voltage",
+       "unitName": "Volt"
+      }
+     ]
+    },
+    {
+     "id": "EF000187",
+     "value": [
+      "EV000460"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Voltage type",
+       "valueName": "AC"
+      }
+     ]
+    },
+    {
+     "id": "EF002564",
+     "unit": "EU570170",
+     "value": [
+      "0.25"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Surge current capacity",
+       "unitName": "kiloampere"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "version": "9",
+   "class": "EC000228",
+   "className": [
+    {
+     "lang": "eng",
+     "value": "Power circuit-breaker for trafo/generator/installation protection"
+    }
+   ],
+   "features": [
+    {
+     "id": "EF002336",
+     "unit": "EU570459",
+     "value": [
+      "70",
+      "100"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Overload release current setting",
+       "unitName": "Ampere",
+       "valueName": "70…100 Ampere"
+      }
+     ]
+    },
+    {
+     "id": "EF003977",
+     "unit": "EU570079",
+     "value": [
+      "690"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated voltage",
+       "unitName": "Volt",
+       "valueName": "690 Volt"
+      }
+     ]
+    },
+    {
+     "id": "EF001389",
+     "unit": "EU570459",
+     "value": [
+      "100"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated permanent current Iu",
+       "unitName": "Ampere"
+      }
+     ]
+    },
+    {
+     "id": "EF007048",
+     "unit": "EU570170",
+     "value": [
+      "25"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated short-circuit breaking capacity lcu at 400 V, 50 Hz",
+       "unitName": "kiloampere"
+      }
+     ]
+    },
+    {
+     "id": "EF001391",
+     "value": [
+      "3"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Number of poles"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "version": "9",
+   "class": "EC000261",
+   "className": [
+    {
+     "lang": "eng",
+     "value": "Enclosure/cabinet (empty)"
+    }
+   ],
+   "features": [
+    {
+     "id": "EF000040",
+     "unit": "EU570448",
+     "value": [
+      "1200"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Height",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF000008",
+     "unit": "EU570448",
+     "value": [
+      "1000"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Width",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF000049",
+     "unit": "EU570448",
+     "value": [
+      "300"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Depth",
+       "unitName": "Millimetre"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "version": "9",
+   "class": "EC000216",
+   "className": [
+    {
+     "lang": "eng",
+     "value": "Switch disconnector (low voltage)"
+    }
+   ],
+   "features": [
+    {
+     "id": "EF001389",
+     "unit": "EU570459",
+     "value": [
+      "125"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated permanent current Iu",
+       "unitName": "Ampere"
+      }
+     ]
+    },
+    {
+     "id": "EF001391",
+     "value": [
+      "3"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Number of poles"
+      }
+     ]
+    },
+    {
+     "id": "EF000040",
+     "unit": "EU570448",
+     "value": [
+      "85"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Height",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF007050",
+     "unit": "EU570170",
+     "value": [
+      "5.5"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated short-time withstand current lcw",
+       "unitName": "kiloampere"
+      }
+     ]
+    },
+    {
+     "id": "EF000008",
+     "unit": "EU570448",
+     "value": [
+      "90"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Width",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF000049",
+     "unit": "EU570448",
+     "value": [
+      "62.5"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Depth",
+       "unitName": "Millimetre"
+      }
+     ]
+    },
+    {
+     "id": "EF001435",
+     "unit": "EU570079",
+     "value": [
+      "690"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Rated operating voltage",
+       "unitName": "Volt",
+       "valueName": "690 Volt"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
