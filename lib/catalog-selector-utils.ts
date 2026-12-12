@@ -313,6 +313,19 @@ export function getAvailableBrands(items: CatalogProduct[]): string[] {
     .map(([brand]) => brand);
 }
 
+export interface BrandOption { name: string; count: number }
+
+/** Manufacturer choices for the catalogue filter: reviewed spellings merged, largest first. Rows without a brand are left out. */
+export function getBrandOptions(items: readonly { brand?: string | null }[]): BrandOption[] {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    const name = normalizeBrandLabel(item.brand);
+    if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts].map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
 export function filterPowerMeterProducts<T extends CatalogProduct>(
   items: T[],
   filters: PowerMeterFilterState

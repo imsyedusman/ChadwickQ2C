@@ -25,6 +25,7 @@ export const errorMessages: Record<string, string> = {
   REPLAY_CONFLICT: 'This approval was already submitted with different details.',
   ROLLBACK_CONFLICT: 'A cost has changed since this run. The rollback was cancelled.',
   BLOCKED: 'One or more selected prices are blocked.',
+  VERIFICATION_REQUIRED: 'Unconfirmed GST, unit of measure or account context needs a documented reference, such as the written supplier confirmation.',
   ACKNOWLEDGEMENT_REQUIRED: 'Confirm each unverified item before approving.',
   POLICY_NOT_AUTOMATIC: 'The policy does not allow automatic updates.',
   INVALID_POLICY: 'Automatic policies need both thresholds. Thresholds cannot be negative.',

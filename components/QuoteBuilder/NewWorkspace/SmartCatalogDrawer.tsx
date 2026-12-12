@@ -21,6 +21,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SupplierLifecycleNotice } from '../SupplierLifecycleNotice';
+import { BrandLogo } from '@/components/Catalogue/BrandLogo';
+import { ManufacturerFilter } from '@/components/Catalogue/ManufacturerFilter';
+import { ProductDetailsDrawer } from '@/components/Catalogue/ProductDetails';
 import { useQuote } from '@/context/QuoteContext';
 import { useCatalogShortcuts } from '@/hooks/useCatalogShortcuts';
 import { getCatalogPriceFreshness, type SavedCatalogShortcut } from '@/lib/estimator-productivity';
@@ -44,6 +47,7 @@ import {
   filterAndSortMccbProducts,
   filterPowerMeterProducts,
   getAvailableBrands,
+  getBrandOptions,
   getDependencyHint,
   groupSearchResults,
   isMccbContext,
@@ -167,6 +171,10 @@ export default function SmartCatalogDrawer({
   const [meterFilters, setMeterFilters] = useState<PowerMeterFilterState>(DEFAULT_METER_FILTERS);
   const [brandFilter, setBrandFilter] = useState<string>('All');
   const [showBrandBar, setShowBrandBar] = useState(false);
+  const [detailsId, setDetailsId] = useState<string | null>(null);
+  // Read by the window Escape handler, which runs before React re-renders after the details drawer closes itself.
+  const detailsOpenRef = useRef(false);
+  detailsOpenRef.current = detailsId !== null;
 
   // Selection, composite expansion & account-level favourites / recently used
   const {
@@ -260,6 +268,7 @@ export default function SmartCatalogDrawer({
     setMeterFilters(DEFAULT_METER_FILTERS);
     setBrandFilter('All');
     setShowBrandBar(false);
+    setDetailsId(null);
     setErrorMsg(null);
     mccbCacheRef.current = null;
   }, [isOpen, initialCategory, initialL1, initialL2]);
@@ -269,6 +278,7 @@ export default function SmartCatalogDrawer({
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (detailsOpenRef.current) return;
         e.preventDefault();
         onClose();
         return;
@@ -447,6 +457,7 @@ export default function SmartCatalogDrawer({
   }, [isOpen, fetchCatalogRows, retryToken, search, intelligentSearch?.active]);
 
   const availableBrands = useMemo(() => getAvailableBrands(rows), [rows]);
+  const brandOptions = useMemo(() => getBrandOptions(rows), [rows]);
 
   // Apply specialised filters only when active context matches
   const visibleRows = useMemo(() => {
@@ -806,7 +817,7 @@ export default function SmartCatalogDrawer({
             <SupplierLifecycleNotice notice={item.lifecycleNotice} />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
               {displayPart && <span className="font-medium text-slate-700 tabular-nums">{displayPart}</span>}
-              {item.brand && <span>· {item.brand}</span>}
+              {item.brand && <span className="inline-flex items-center gap-1">· <BrandLogo brand={normalizeBrandLabel(item.brand)} /></span>}
               {item.subcategory && (
                 <span className="truncate max-w-[260px]" title={item.subcategory}>
                   · {formatSubcategoryLabel(item.subcategory, item.category)}
@@ -873,6 +884,19 @@ export default function SmartCatalogDrawer({
               </div>
             )}
           </div>
+
+          {/* Product details (loaded on demand) */}
+          {!item.id.startsWith('shortcut-') && (
+            <button
+              type="button"
+              onClick={() => setDetailsId(item.id)}
+              aria-label={`Product details for ${item.description}`}
+              title="Product details"
+              className="p-1 rounded text-slate-400 hover:text-slate-900 hover:bg-slate-100 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+            >
+              <Info className="w-3.5 h-3.5" />
+            </button>
+          )}
 
           {/* Price & Labour */}
           <div className="text-right shrink-0 w-24 tabular-nums">
@@ -1352,31 +1376,7 @@ export default function SmartCatalogDrawer({
             {/* Progressive Brand Filter Bar (Only when explicitly toggled on generic lists) */}
             {showBrandBar && !isPowerMeter && !isMccb && availableBrands.length > 1 && (
               <div className="px-4 py-2 border-b border-slate-200 bg-slate-50 flex items-center gap-2 shrink-0">
-                <label className="text-xs font-medium text-slate-600" htmlFor="generic-brand-filter">
-                  Brand
-                </label>
-                <select
-                  id="generic-brand-filter"
-                  value={brandFilter}
-                  onChange={(e) => setBrandFilter(e.target.value)}
-                  className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
-                >
-                  <option value="All">All brands</option>
-                  {availableBrands.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
-                {brandFilter !== 'All' && (
-                  <button
-                    type="button"
-                    onClick={() => setBrandFilter('All')}
-                    className="text-xs text-slate-600 hover:text-slate-900 underline"
-                  >
-                    Reset
-                  </button>
-                )}
+                <ManufacturerFilter options={brandOptions} value={brandFilter} onChange={setBrandFilter} />
               </div>
             )}
 
@@ -1674,6 +1674,11 @@ export default function SmartCatalogDrawer({
           </button>
         </footer>
       </div>
+      <ProductDetailsDrawer
+        catalogueId={detailsId}
+        onClose={() => setDetailsId(null)}
+        onOpenProduct={setDetailsId}
+      />
     </div>
   );
 }

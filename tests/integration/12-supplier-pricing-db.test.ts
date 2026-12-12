@@ -40,6 +40,7 @@ const check = (refs: string[], prices: Record<string, number | Error>, env: Reco
   checkPrices(db, client(prices), { actor: 'admin', references: refs, now, env });
 const request = (result: Awaited<ReturnType<typeof check>>[number], row: { unitPrice: number; updatedAt: Date }, acknowledge: string[] = []) => ({
   observationId: result.observationId!, expectedCost: row.unitPrice, expectedUpdatedAt: row.updatedAt.toISOString(), acknowledge,
+  ...(acknowledge.length ? { verification: { reference: 'Schneider email 2026-12-10 confirming AU terms' } } : {}),
 });
 
 test('retention off keeps checks in memory and persists nothing', async () => {
@@ -112,6 +113,8 @@ test('stale catalogue edits, stale observations and unverified context reject th
   await assert.rejects(approvePrices(db, 'admin', randomUUID(), [request(first, a.row, ack)], reason, { now, env: retained }), /SUPERSEDED/);
   const later = new Date(now.getTime() + 30 * 3_600_000);
   await assert.rejects(approvePrices(db, 'admin', randomUUID(), [request(newer, a.row, ack)], reason, { now: later, env: retained }), /BLOCKED/);
+  const undocumented = { ...request(newer, a.row, ack), verification: undefined };
+  await assert.rejects(approvePrices(db, 'admin', randomUUID(), [undocumented], reason, { now, env: retained }), /VERIFICATION_REQUIRED/);
   const applied = await approvePrices(db, 'admin', randomUUID(), [request(newer, a.row, ack)], reason, { now, env: retained });
   assert.equal(applied.status, 'APPLIED');
   const changes = await db.supplierSyncChange.findMany({ where: { runId: applied.id } });

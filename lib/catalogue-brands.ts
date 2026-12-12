@@ -17,6 +17,18 @@ const reviewed: Record<string, readonly string[]> = {
 
 const names = new Map(Object.entries(reviewed).flatMap(([name, spellings]) => spellings.map(spelling => [spelling, name])));
 
+/** Approved local brand marks, 32px display size. Only manufacturers with a reviewed asset appear here. */
+const assets: Record<string, { src: string; width: number; height: number }> = {
+  'Schneider Electric': { src: '/brands/schneider-electric.webp', width: 32, height: 32 },
+  'NHP': { src: '/brands/nhp.svg', width: 32, height: 32 },
+};
+
+/** Only a reviewed spelling resolves. Anything else gets a text label, never a guessed logo. */
+export function brandAsset(stored: string | null | undefined) {
+  const name = stored ? names.get(stored) : undefined;
+  return name ? assets[name] ?? null : null;
+}
+
 export const schneiderManufacturer = { manufacturerKey: 'schneider-electric', verifiedNames: reviewed['Schneider Electric'] };
 
 export function brandName(stored: string | null | undefined): string | null {

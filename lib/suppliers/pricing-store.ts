@@ -3,9 +3,10 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { schneiderManufacturer } from '../catalogue-brands';
 import { isFormulaPriced } from '../system-definitions';
 import {
-  commercialSemantics, compareCost, evaluatePolicy, freshness, priceBlockers,
+  commercialSemantics, compareCost, evaluatePolicy, freshness, priceBlockers, verificationGate,
   type Blockers, type ObservationFacts, type PricePolicy, type ProductFacts,
 } from './pricing';
+import { catalogueCost, type CostState } from '../catalogue-cost';
 import { accountScope, automaticPriceApplyEnabled, priceRetentionEnabled } from './pricing-env';
 import { maxPreviewReferences } from './references';
 import { SupplierApiError, type SupplierPriceQuote } from './schneider-response';
@@ -127,7 +128,7 @@ const observationFacts = (o: StoredObservation): ObservationFacts => ({
   accountKnown: o.account.scopeKey.startsWith('sap:'), retrievedAt: o.retrievedAt, sourcePriceDate: o.sourcePriceDate,
 });
 
-export interface ApprovalRequest { observationId: string; expectedCost: number; expectedUpdatedAt: string; acknowledge: string[] }
+export interface ApprovalRequest { observationId: string; expectedCost: number; expectedUpdatedAt: string; acknowledge: string[]; verification?: { reference: string } }
 
 export async function approvePrices(
   db: Db, actor: string, key: string, requests: readonly ApprovalRequest[], reason: string,
@@ -166,20 +167,23 @@ export async function approvePrices(
       const view = assess(catalogue, observationFacts(observation), policy, now, env);
       if (view.blockers.hard.length) throw new PricingError('BLOCKED', { reference: catalogue.partNumber, blockers: view.blockers.hard });
       if (automatic && view.action !== 'AUTO_APPLY') throw new PricingError('POLICY_NOT_AUTOMATIC', catalogue.partNumber);
-      const missing = view.blockers.unverified.filter(item => !request.acknowledge.includes(item));
-      if (missing.length) throw new PricingError('ACKNOWLEDGEMENT_REQUIRED', { reference: catalogue.partNumber, missing });
+      const gate = verificationGate(view.blockers.unverified, request);
+      if (!gate.ok) {
+        if (gate.missing === 'REFERENCE') throw new PricingError('VERIFICATION_REQUIRED', { reference: catalogue.partNumber, unverified: view.blockers.unverified });
+        throw new PricingError('ACKNOWLEDGEMENT_REQUIRED', { reference: catalogue.partNumber, missing: view.blockers.unverified.filter(item => !request.acknowledge.includes(item)) });
+      }
       const approvedCost = Number(observation.netAmount);
       const changed = await tx.catalogItem.updateMany({ where: { id: catalogue.id, unitPrice: catalogue.unitPrice, updatedAt: catalogue.updatedAt }, data: { unitPrice: approvedCost } });
       if (changed.count !== 1) throw new PricingError('STALE_PRICE', catalogue.partNumber);
       const updated = await tx.catalogItem.findUniqueOrThrow({ where: { id: catalogue.id } });
       await tx.catalogueCostApproval.create({ data: {
         catalogueId: catalogue.id, observationId: observation.id, runId: run.id, previousCost: catalogue.unitPrice, approvedCost,
-        currency: observation.currency, acknowledged: view.blockers.unverified, reason, approvedById: actor, effectiveFrom: now,
+        currency: observation.currency, acknowledged: view.blockers.unverified, reason: gate.reference ? `${reason}\nCommercial verification: ${gate.reference}` : reason, approvedById: actor, effectiveFrom: now,
       } });
       await tx.supplierSyncChange.create({ data: {
         runId: run.id, sequence, entityType: 'CATALOGUE_COST', entityId: catalogue.id,
         before: json({ unitPrice: catalogue.unitPrice, reference: catalogue.partNumber }),
-        after: json({ unitPrice: updated.unitPrice, catalogueUpdatedAt: updated.updatedAt, reference: catalogue.partNumber, observationId: observation.id, reason }),
+        after: json({ unitPrice: updated.unitPrice, catalogueUpdatedAt: updated.updatedAt, reference: catalogue.partNumber, observationId: observation.id, reason, verification: gate.reference }),
       } });
     }
     return tx.supplierSyncRun.update({ where: { id: run.id }, data: { status: 'APPLIED', appliedAt: now } });
@@ -263,8 +267,8 @@ export async function autoApplyPrices(db: Db, { now = new Date(), env = process.
 }
 
 export interface PricingRow {
-  catalogueId: string; reference: string; description: string; approvedCost: number | null; policy: PricePolicy & { revision: number } | null;
-  approvedAt: string | null; latest: null | { id: string; netAmount: number; currency: string; quantity: number; unitOfMeasure: string | null;
+  catalogueId: string; reference: string; description: string; approvedCost: number | null; costState: CostState; policy: PricePolicy & { revision: number } | null;
+  approvedAt: string | null; latest: null | { id: string; netAmount: number | null; currency: string; quantity: number; unitOfMeasure: string | null;
     taxTreatment: string; accountKnown: boolean; retrievedAt: string; sourcePriceDate: string | null; source: string; updatedAt: string };
   comparison: ReturnType<typeof compareCost> | null; blockers: Blockers | null; action: string | null; freshness: ReturnType<typeof freshness>;
   catalogueUpdatedAt: string;
@@ -286,6 +290,8 @@ export async function listPricing(db: Db, { search = '', filter = 'all', take = 
     });
     const approval = await db.catalogueCostApproval.findFirst({ where: { catalogueId: catalogue.id, revertedAt: null }, orderBy: { effectiveFrom: 'desc' } });
     const policy = policyFacts(supplierProduct.product.pricePolicy);
+    const cost = catalogueCost({ unitPrice: catalogue.unitPrice, hasComponents: catalogue.components !== null,
+      approvedZero: catalogue.unitPrice === 0 && (await db.catalogueCostApproval.count({ where: { catalogueId: catalogue.id, revertedAt: null, approvedCost: 0 } })) > 0 });
     let view: ReturnType<typeof assess> | null = null;
     if (latest) {
       const facts: ObservationFacts = { currency: latest.currency, requestedQuantity: 1, netAmount: num(latest.netAmount), listAmount: num(latest.listAmount),
@@ -295,10 +301,10 @@ export async function listPricing(db: Db, { search = '', filter = 'all', take = 
     }
     const row: PricingRow = {
       catalogueId: catalogue.id, reference: supplierProduct.externalReference, description: catalogue.description,
-      approvedCost: catalogue.unitPrice > 0 ? catalogue.unitPrice : null,
+      approvedCost: cost.amount, costState: cost.state,
       policy: policy ? { ...policy, revision: supplierProduct.product.pricePolicy!.revision } : null,
       approvedAt: approval?.effectiveFrom.toISOString() ?? null,
-      latest: latest && { id: latest.id, netAmount: Number(latest.netAmount), currency: latest.currency, quantity: 1, unitOfMeasure: latest.unitOfMeasure,
+      latest: latest && { id: latest.id, netAmount: num(latest.netAmount), currency: latest.currency, quantity: 1, unitOfMeasure: latest.unitOfMeasure,
         taxTreatment: latest.taxTreatment, accountKnown: latest.account.scopeKey.startsWith('sap:'), retrievedAt: latest.retrievedAt.toISOString(),
         sourcePriceDate: latest.sourcePriceDate?.toISOString() ?? null, source: latest.source, updatedAt: latest.retrievedAt.toISOString() },
       comparison: view?.comparison ?? null, blockers: view?.blockers ?? null, action: view?.action ?? null,
@@ -316,7 +322,7 @@ export async function priceHistory(db: Pick<PrismaClient, 'supplierPriceObservat
   const rows = await db.supplierPriceObservation.findMany({
     where: { supplierProduct: { product: { catalogueId } } }, orderBy: { retrievedAt: 'desc' }, take: 50, include: { account: true },
   });
-  return rows.map(o => ({ id: o.id, netAmount: Number(o.netAmount), currency: o.currency, quantity: Number(o.requestedQuantity), unitOfMeasure: o.unitOfMeasure,
+  return rows.map(o => ({ id: o.id, netAmount: num(o.netAmount), currency: o.currency, quantity: Number(o.requestedQuantity), unitOfMeasure: o.unitOfMeasure,
     taxTreatment: o.taxTreatment, accountKnown: o.account.scopeKey.startsWith('sap:'), source: o.source, retrievedAt: o.retrievedAt.toISOString(),
     sourcePriceDate: o.sourcePriceDate?.toISOString() ?? null }));
 }

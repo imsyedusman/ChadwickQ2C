@@ -95,3 +95,20 @@ export function commercialSemantics(env: Env) {
     priceBasisQuantity: confirmedUnit ? 1 : null,
   };
 }
+
+export const minimumReferenceLength = 12;
+
+/**
+ * Prices with unknown GST, unit of measure or account context are applied only against a written reference
+ * (for example the supplier's email or price-list terms). A tick box alone is not evidence.
+ */
+export function verificationGate(
+  unverified: readonly string[],
+  { acknowledge, verification }: { acknowledge: readonly string[]; verification?: { reference?: unknown } | null },
+): { ok: true; reference: string | null } | { ok: false; missing: 'ACKNOWLEDGEMENT' | 'REFERENCE' } {
+  if (!unverified.length) return { ok: true, reference: null };
+  if (unverified.some(item => !acknowledge.includes(item))) return { ok: false, missing: 'ACKNOWLEDGEMENT' };
+  const reference = typeof verification?.reference === 'string' ? verification.reference.trim() : '';
+  if (reference.length < minimumReferenceLength || reference.length > 300) return { ok: false, missing: 'REFERENCE' };
+  return { ok: true, reference };
+}

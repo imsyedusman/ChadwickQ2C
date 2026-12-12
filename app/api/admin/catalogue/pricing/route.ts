@@ -13,7 +13,7 @@ import { getSchneiderClient } from '@/lib/suppliers/schneider-server';
 import { describeSupplierError } from '@/lib/suppliers/preview-service';
 import { SupplierApiError } from '@/lib/suppliers/schneider-response';
 
-const conflicts = ['SUPERSEDED', 'STALE_PRICE', 'STALE_POLICY', 'REPLAY_CONFLICT', 'ROLLBACK_CONFLICT', 'IDENTITY_CONFLICT', 'BLOCKED', 'ACKNOWLEDGEMENT_REQUIRED', 'POLICY_NOT_AUTOMATIC'];
+const conflicts = ['SUPERSEDED', 'STALE_PRICE', 'STALE_POLICY', 'REPLAY_CONFLICT', 'ROLLBACK_CONFLICT', 'IDENTITY_CONFLICT', 'BLOCKED', 'ACKNOWLEDGEMENT_REQUIRED', 'VERIFICATION_REQUIRED', 'POLICY_NOT_AUTOMATIC'];
 
 export async function GET(request: Request) {
   const denied = await requireAdmin();
@@ -51,7 +51,10 @@ export async function POST(request: Request) {
       }
       case 'approve': {
         if (typeof body.key !== 'string' || typeof body.reason !== 'string' || !Array.isArray(body.items)) throw new PricingError('INVALID_SELECTION');
-        const run = await approvePrices(basePrisma, actor, body.key, body.items, body.reason);
+        // Documented verification travels with each item. Anything but a plain text reference is dropped, so the store rejects it.
+        const items = body.items.map((item: any) => ({ ...item,
+          verification: typeof item?.verification?.reference === 'string' ? { reference: item.verification.reference } : undefined }));
+        const run = await approvePrices(basePrisma, actor, body.key, items, body.reason);
         await logAction(actor, 'SUPPLIER_PRICE_APPROVE', 'CATALOGUE', run.id, { items: body.items.length });
         return NextResponse.json({ id: run.id, status: run.status });
       }

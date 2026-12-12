@@ -1,5 +1,7 @@
 'use client';
 
+import { supplierPriceState } from '@/lib/catalogue-cost';
+import { verificationGate } from '@/lib/suppliers/pricing';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/Admin/AdminPrimitives';
 import { Button } from '@/components/ui/button';
@@ -14,7 +16,7 @@ import { cell, control, head, panel } from './styles';
 interface Row {
   catalogueId: string; reference: string; description: string; approvedCost: number | null; approvedAt: string | null;
   policy: { mode: string; manualException: boolean; maxPercent: number | null; maxAbsolute: number | null; revision: number } | null;
-  latest: null | { id: string; netAmount: number; currency: string; retrievedAt: string; sourcePriceDate: string | null; source: string };
+  latest: null | { id: string; netAmount: number | null; currency: string; retrievedAt: string; sourcePriceDate: string | null; source: string };
   comparison: null | { comparable: boolean; noApprovedCost: boolean; delta: number | null; percent: number | null; direction: string };
   blockers: null | { hard: string[]; unverified: string[] }; action: string | null;
   freshness: { level: keyof typeof freshnessLabels; ageHours: number | null }; catalogueUpdatedAt: string;
@@ -25,6 +27,13 @@ interface Check { reference: string; status: string; code?: string; stored: bool
 const filters = [['all', 'All'], ['changed', 'Changed'], ['approval', 'Needs approval'], ['stale', 'Stale'], ['blocked', 'Blocked']] as const;
 const freshnessStyle = { fresh: 'text-emerald-800', aging: 'text-amber-800', stale: 'text-red-800', unknown: 'text-slate-600' };
 const sign = (value: number) => (value > 0 ? '+' : value < 0 ? '−' : '') ;
+
+export function SupplierPrice({ amount }: { amount: number | null | undefined }) {
+  const state = supplierPriceState(amount);
+  if (state === 'missing') return <span className="text-slate-600">No price returned</span>;
+  if (state === 'zero') return <span className="text-amber-800">Supplier quoted $0.00</span>;
+  return <>{formatMoney(amount!)}</>;
+}
 
 export function ChangeIndicator({ comparison }: { comparison: Row['comparison'] }) {
   if (!comparison?.comparable) return <span className="text-slate-600">Not comparable</span>;
@@ -120,7 +129,7 @@ export function PricingView({ request }: { request: { reference: string } | null
               <li key={check.reference} className="flex flex-wrap items-baseline justify-between gap-x-4 px-3 py-2">
                 <span className="font-mono">{check.reference}</span>
                 <span className="text-slate-700">
-                  {check.status === 'checked' ? <>{formatMoney(check.netAmount ?? 0)} · <ChangeIndicator comparison={check.comparison ?? null} /></>
+                  {check.status === 'checked' ? <><SupplierPrice amount={check.netAmount} /> · <ChangeIndicator comparison={check.comparison ?? null} /></>
                     : check.status === 'unmatched' ? 'Not in the catalogue as an exact Schneider part number'
                       : check.status === 'unstarted' ? 'Not checked because an earlier request stopped the run'
                         : errorMessages[check.code ?? ''] ?? `Check failed (${check.code ?? 'unknown'})`}
@@ -174,10 +183,10 @@ export function PricingView({ request }: { request: { reference: string } | null
                       <span className="block truncate text-xs text-slate-600">{row.description}</span>
                     </TableCell>
                     <TableCell className={cn(cell, 'text-right tabular-nums')}>
-                      {row.approvedCost === null ? <span className="text-slate-600">None</span> : formatMoney(row.approvedCost)}
+                      {row.approvedCost === null ? <span className="text-slate-600">No cost set</span> : row.approvedCost === 0 ? <span title="Priced from its components or approved at zero">Zero by design</span> : formatMoney(row.approvedCost)}
                       {row.approvedAt && <span className="block text-xs text-slate-600">since {formatDateTime(row.approvedAt)}</span>}
                     </TableCell>
-                    <TableCell className={cn(cell, 'text-right tabular-nums')}>{row.latest ? formatMoney(row.latest.netAmount) : '—'}</TableCell>
+                    <TableCell className={cn(cell, 'text-right tabular-nums')}>{row.latest ? <SupplierPrice amount={row.latest.netAmount} /> : '—'}</TableCell>
                     <TableCell className={cell}><ChangeIndicator comparison={row.comparison} /></TableCell>
                     <TableCell className={cell}>
                       <span className={cn('font-medium', freshnessStyle[row.freshness.level])}>{freshnessLabels[row.freshness.level]}</span>
@@ -214,17 +223,18 @@ function ApproveDialog({ rows, post, onClose, onDone }: { rows: Row[]; post: (bo
   const unverified = [...new Set(rows.flatMap(row => row.blockers?.unverified ?? []))];
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [reason, setReason] = useState('');
+  const [verification, setVerification] = useState('');
   const [key] = useState(() => crypto.randomUUID());
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const total = rows.reduce((sum, row) => sum + (row.comparison?.delta ?? 0), 0);
-  const ready = reason.trim().length > 0 && unverified.every(code => confirmed.has(code));
+  const ready = reason.trim().length > 0 && unverified.every(code => confirmed.has(code)) && verificationGate(unverified, { acknowledge: unverified, verification: { reference: verification } }).ok;
 
   async function submit() {
     setBusy(true); setError('');
     try {
       await post({ action: 'approve', key, reason, items: rows.map(row => ({
-        observationId: row.latest!.id, expectedCost: row.approvedCost ?? 0, expectedUpdatedAt: row.catalogueUpdatedAt, acknowledge: row.blockers?.unverified ?? [] })) });
+        observationId: row.latest!.id, expectedCost: row.approvedCost ?? 0, expectedUpdatedAt: row.catalogueUpdatedAt, acknowledge: row.blockers?.unverified ?? [], ...(unverified.length ? { verification: { reference: verification.trim() } } : {}) })) });
       onDone();
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Approval failed.'); setBusy(false); }
   }
@@ -240,7 +250,7 @@ function ApproveDialog({ rows, post, onClose, onDone }: { rows: Row[]; post: (bo
           {rows.map(row => (
             <li key={row.catalogueId} className="flex items-baseline justify-between gap-3 py-1.5">
               <span className="font-mono">{row.reference}</span>
-              <span className="tabular-nums text-slate-700">{row.approvedCost === null ? 'None' : formatMoney(row.approvedCost)} → {formatMoney(row.latest!.netAmount)}</span>
+              <span className="tabular-nums text-slate-700">{row.approvedCost === null ? 'No cost set' : formatMoney(row.approvedCost)} → <SupplierPrice amount={row.latest!.netAmount} /></span>
             </li>
           ))}
         </ul>
@@ -256,6 +266,14 @@ function ApproveDialog({ rows, post, onClose, onDone }: { rows: Row[]; post: (bo
               </label>
             ))}
           </fieldset>
+        )}
+        {unverified.length > 0 && (
+          <div className="space-y-1 text-sm">
+            <label className="block font-medium text-slate-900" htmlFor="approval-verification">Documented verification</label>
+            <input id="approval-verification" className={cn(control, 'w-full')} value={verification} maxLength={300} onChange={event => setVerification(event.target.value)}
+              placeholder="e.g. Schneider email 10 Dec 2026 confirming AU prices exclude GST, per each" aria-describedby="approval-verification-help" />
+            <p id="approval-verification-help" className="text-xs text-slate-600">Cite the written confirmation. A tick box alone is not accepted.</p>
+          </div>
         )}
         <label className="block text-sm font-medium text-slate-900" htmlFor="approval-reason">Reason</label>
         <input id="approval-reason" className={cn(control, 'w-full')} value={reason} maxLength={500} onChange={event => setReason(event.target.value)} />
@@ -277,7 +295,7 @@ function PolicyDialog({ row, post, onClose, onDone, defaults }: { row: Row; post
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [history, setHistory] = useState<{ id: string; netAmount: number; currency: string; quantity: number; retrievedAt: string; taxTreatment: string; unitOfMeasure: string | null }[]>([]);
+  const [history, setHistory] = useState<{ id: string; netAmount: number | null; currency: string; quantity: number; retrievedAt: string; taxTreatment: string; unitOfMeasure: string | null }[]>([]);
 
   useEffect(() => {
     fetch('/api/admin/catalogue/pricing?history=' + encodeURIComponent(row.catalogueId)).then(r => r.json()).then(r => setHistory(r.history ?? [])).catch(() => undefined);
@@ -321,7 +339,7 @@ function PolicyDialog({ row, post, onClose, onDone, defaults }: { row: Row; post
               {history.map(item => (
                 <li key={item.id} className="flex justify-between gap-3 py-1 tabular-nums">
                   <span>{formatDateTime(item.retrievedAt)}</span>
-                  <span>{formatMoney(item.netAmount)} · qty {item.quantity} · {item.currency} · {item.taxTreatment === 'UNVERIFIED' ? 'GST unconfirmed' : item.taxTreatment.replace('_', ' ').toLowerCase()}</span>
+                  <span><SupplierPrice amount={item.netAmount} /> · qty {item.quantity} · {item.currency} · {item.taxTreatment === 'UNVERIFIED' ? 'GST unconfirmed' : item.taxTreatment.replace('_', ' ').toLowerCase()}</span>
                 </li>
               ))}
             </ul></details>

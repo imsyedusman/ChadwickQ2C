@@ -10,6 +10,7 @@ import { formatDateTime } from '@/lib/format';
 import { productChanges, productDraft, type ProductDraft } from '@/lib/product-edit';
 import { cn } from '@/lib/utils';
 import { control } from './styles';
+import { ProductDetailsDrawer } from './ProductDetails';
 
 interface Props {
   product: Product | null;
@@ -20,16 +21,20 @@ interface Props {
 }
 
 export function ProductSheet({ product, ...props }: Props) {
+  const [detailsId, setDetailsId] = useState<string | null>(null);
   return (
-    <Sheet open={Boolean(product)} onOpenChange={open => { if (!open) props.onClose(); }}>
-      <SheetContent className="z-[60] w-full gap-0 overflow-y-auto bg-white font-sans sm:max-w-lg">
-        {product && <ProductForm key={product.id} product={product} {...props} />}
-      </SheetContent>
-    </Sheet>
+    <>
+      <Sheet open={Boolean(product)} onOpenChange={open => { if (!open) props.onClose(); }}>
+        <SheetContent className="z-[60] w-full gap-0 overflow-y-auto bg-white font-sans sm:max-w-lg">
+          {product && <ProductForm key={product.id} product={product} {...props} onDetails={() => setDetailsId(product.id)} />}
+        </SheetContent>
+      </Sheet>
+      <ProductDetailsDrawer catalogueId={detailsId} onClose={() => setDetailsId(null)} onOpenProduct={setDetailsId} />
+    </>
   );
 }
 
-function ProductForm({ product, categories, onChanged, onPreview }: Omit<Props, 'product'> & { product: Product }) {
+function ProductForm({ product, categories, onChanged, onPreview, onDetails }: Omit<Props, 'product'> & { product: Product; onDetails: () => void }) {
   const [draft, setDraft] = useState(() => productDraft(product));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +105,7 @@ function ProductForm({ product, categories, onChanged, onPreview }: Omit<Props, 
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-slate-200 p-4">
         <Button type="submit" disabled={busy || !dirty || Boolean(invalid)} className="bg-blue-700 hover:bg-blue-800">{busy ? 'Saving…' : 'Save changes'}</Button>
+        <Button type="button" variant="outline" onClick={onDetails}>Product details</Button>
         {manufacturer === 'Schneider Electric' && product.partNumber && (
           <Button type="button" variant="outline" onClick={() => onPreview(product.partNumber!)}>Check with Schneider</Button>
         )}
