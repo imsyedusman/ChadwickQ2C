@@ -4,6 +4,7 @@ export const blockerLabels: Record<string, string> = {
   QUANTITY_TIER: 'Price is for a quantity other than one',
   GST_INCLUSIVE: 'Price includes GST',
   STALE_OBSERVATION: 'Price is older than 24 hours. Check it again',
+  INTENTIONAL_ZERO: 'Cost is deliberately zero. Withdraw the zero-cost decision first',
   COPPER_PRICED: 'Copper-priced item',
   COMPOSITE: 'Composite item',
   FORMULA_PRICED: 'Formula-priced item',

@@ -85,6 +85,10 @@ export interface GroundedCatalogSuggestion {
   unitPrice: number;
   labourHours: number;
   reason: string;
+  /** Manufacturer discontinuation warning, with manufacturer-confirmed replacements only. */
+  lifecycleWarning?: string;
+  /** Specifications confirmed or contradicted by reviewed manufacturer data. */
+  verifiedSpecs?: string[];
 }
 
 export interface AiCitation {

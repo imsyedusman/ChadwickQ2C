@@ -336,6 +336,7 @@ model CatalogItem {
   components                  Json?
 
   manufacturerProduct         ManufacturerProduct?
+  zeroCostDecision            CatalogueZeroCostDecision?
 
   @@unique([partNumber, brand])
 }
@@ -770,6 +771,16 @@ model SupplierPricePolicy {
   revision        Int                     @default(0)
   updatedAt       DateTime                @updatedAt
   product         ManufacturerProduct     @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+/// A deliberate decision about a catalogue item whose cost is zero. It counts only while the cost is still zero.
+model CatalogueZeroCostDecision {
+  catalogueId String      @id
+  intentional Boolean
+  reason      String
+  actorId     String
+  decidedAt   DateTime    @default(now()) @db.Timestamptz(3)
+  catalogue   CatalogItem @relation(fields: [catalogueId], references: [id], onDelete: Cascade)
 }
 
 model CatalogueCostApproval {

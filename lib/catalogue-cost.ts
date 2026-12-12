@@ -3,13 +3,13 @@
 export type CostState = 'priced' | 'zero-by-design' | 'not-set';
 
 /**
- * A zero cost is intentional only when the product is priced from its components or a cost approval recorded it.
+ * A zero cost is intentional only when the product is priced from its components, a cost approval recorded it, or an administrator declared it.
  * Any other zero is a cost nobody set, and it is never presented as free.
  */
-export function catalogueCost({ unitPrice, hasComponents, approvedZero }: { unitPrice: number; hasComponents: boolean; approvedZero: boolean }) {
+export function catalogueCost({ unitPrice, hasComponents, approvedZero, declaredZero = false }: { unitPrice: number; hasComponents: boolean; approvedZero: boolean; declaredZero?: boolean }) {
   if (!Number.isFinite(unitPrice) || unitPrice < 0) return { state: 'not-set' as CostState, amount: null };
   if (unitPrice > 0) return { state: 'priced' as CostState, amount: unitPrice };
-  return hasComponents || approvedZero ? { state: 'zero-by-design' as CostState, amount: 0 } : { state: 'not-set' as CostState, amount: null };
+  return hasComponents || approvedZero || declaredZero ? { state: 'zero-by-design' as CostState, amount: 0 } : { state: 'not-set' as CostState, amount: null };
 }
 
 export type SupplierPriceState = 'priced' | 'zero' | 'missing';

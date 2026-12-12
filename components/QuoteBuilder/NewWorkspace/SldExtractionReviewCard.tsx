@@ -471,6 +471,9 @@ export default function SldExtractionReviewCard({
                                 · Pairs with {chosenProduct.pairedBasePartNumber}
                               </span>
                             )}
+                            {chosenProduct.lifecycleWarning && (
+                              <span role="note" className="text-amber-800 font-medium">· {chosenProduct.lifecycleWarning}</span>
+                            )}
                           </div>
                         </div>
 

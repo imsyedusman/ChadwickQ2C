@@ -15,9 +15,11 @@ export interface ObservationFacts {
 }
 export interface ProductFacts {
   partNumber: string | null; category: string | null; isCopperPriced: boolean; hasComponents: boolean; formulaPriced: boolean;
+  /** An administrator declared the zero cost deliberate. A supplier price must not silently replace it. */
+  intentionalZero?: boolean;
 }
 export type HardBlocker = 'MISSING_PRICE' | 'CURRENCY_MISMATCH' | 'QUANTITY_TIER' | 'GST_INCLUSIVE' | 'STALE_OBSERVATION'
-  | 'COPPER_PRICED' | 'COMPOSITE' | 'FORMULA_PRICED' | 'AUTO_REPRICED_BUSBAR';
+  | 'INTENTIONAL_ZERO' | 'COPPER_PRICED' | 'COMPOSITE' | 'FORMULA_PRICED' | 'AUTO_REPRICED_BUSBAR';
 export type UnverifiedBlocker = 'GST_UNVERIFIED' | 'UOM_UNKNOWN' | 'ACCOUNT_UNKNOWN';
 export interface Blockers { hard: HardBlocker[]; unverified: UnverifiedBlocker[] }
 
@@ -55,6 +57,7 @@ export function priceBlockers(product: ProductFacts, observation: ObservationFac
   if (observation.taxTreatment === 'TAX_INCLUSIVE') hard.push('GST_INCLUSIVE');
   const age = freshness({ retrievedAt: observation.retrievedAt, sourcePriceDate: null }, now).ageHours;
   if (age === null || age > maxObservationAgeHours) hard.push('STALE_OBSERVATION');
+  if (product.intentionalZero) hard.push('INTENTIONAL_ZERO');
   if (product.isCopperPriced) hard.push('COPPER_PRICED');
   if (product.hasComponents) hard.push('COMPOSITE');
   if (product.formulaPriced) hard.push('FORMULA_PRICED');

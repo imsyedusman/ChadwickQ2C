@@ -1044,6 +1044,9 @@ export default function AiAssistantDrawer({
                                   {catItem.reason}
                                 </div>
                               )}
+                              {catItem.lifecycleWarning && (
+                                <div role="note" className="text-[11px] font-medium text-amber-800 mt-0.5">{catItem.lifecycleWarning}</div>
+                              )}
                             </div>
                             <Button
                               type="button"

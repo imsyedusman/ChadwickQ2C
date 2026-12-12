@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   try {
     const history = params.get('history');
     if (history) return NextResponse.json({ history: await priceHistory(basePrisma, history) });
-    const table = await basePrisma.$queryRaw<{ present: boolean }[]>`SELECT to_regclass('"CatalogueCostApproval"') IS NOT NULL AS present`;
+    const table = await basePrisma.$queryRaw<{ present: boolean }[]>`SELECT (to_regclass('"CatalogueCostApproval"') IS NOT NULL AND to_regclass('"CatalogueZeroCostDecision"') IS NOT NULL) AS present`;
     const status = { ...schneiderStatus(), retentionApproved: priceRetentionEnabled(), automaticEnabled: automaticPriceApplyEnabled(), ready: table[0]?.present === true };
     if (!status.ready) return NextResponse.json({ ...status, rows: [] });
     return NextResponse.json({ ...status, ...await listPricing(basePrisma, { search: params.get('search') ?? '', filter: params.get('filter') ?? 'all' }) });

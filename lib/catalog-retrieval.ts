@@ -1,4 +1,8 @@
-import prisma from '@/lib/prisma';
+import prisma, { basePrisma } from '@/lib/prisma';
+import { withCatalogueLifecycle, type CatalogueLifecycleNotice } from '@/lib/catalogue-lifecycle';
+import { loadEvidence } from '@/lib/catalogue-evidence-store';
+import { extractReferenceCandidates, isReferenceOnlyQuery, type ProductEvidence } from '@/lib/technical-evidence';
+import { reviewedAttributes, type ReviewedAttribute } from '@/lib/technical-attribute-registry';
 import {
   getDependencyHint,
   normalizeBrandLabel,
@@ -52,6 +56,10 @@ export interface RetrievedCatalogProduct extends CatalogCandidateRecord {
   isComposite: boolean;
   compositeComponents: CatalogCompositeComponent[];
   pairedBasePartNumber: string | null;
+  /** Present only when reviewed manufacturer metadata backs at least one requested specification. */
+  evidence?: ProductEvidence;
+  /** Present when the manufacturer has discontinued the product. Replacements are manufacturer-confirmed references only. */
+  lifecycleNotice?: CatalogueLifecycleNotice;
 }
 
 export interface IntelligentCatalogSearchResponse {
@@ -313,6 +321,8 @@ export function scoreAndRankCatalogCandidates(
   options?: {
     mccbPairingMap?: Record<string, string>;
     limit?: number;
+    /** Verified manufacturer values by catalogue id. They replace description-derived specifications for those products. */
+    evidence?: ReadonlyMap<string, ProductEvidence>;
   }
 ): RetrievedCatalogProduct[] {
   const pairingMap = options?.mccbPairingMap || {};
@@ -323,6 +333,8 @@ export function scoreAndRankCatalogCandidates(
 
   for (const item of candidates) {
     let score = 0;
+    let contradicted = false;
+    const verified = options?.evidence?.get(item.id)?.mapped;
     const matchReasons: string[] = [];
     const partUp = (item.partNumber || '').trim().toUpperCase();
     const desc = item.description || '';
@@ -375,7 +387,12 @@ export function scoreAndRankCatalogCandidates(
     }
 
     // 4. Current rating (Amps)
-    if (intent.currentRatingAmps !== null) {
+    if (intent.currentRatingAmps !== null && verified?.currentRatingAmps?.length) {
+      if (verified.currentRatingAmps.includes(intent.currentRatingAmps)) {
+        score += 160;
+        matchReasons.push(`${intent.currentRatingAmps}A rating (manufacturer data)`);
+      } else contradicted = true;
+    } else if (intent.currentRatingAmps !== null) {
       const ampRegex = new RegExp(`\\b${intent.currentRatingAmps}\\s*A\\b`, 'i');
       const nsxRegex = new RegExp(`NSX${intent.currentRatingAmps}\\b`, 'i');
       if (ampRegex.test(combined) || nsxRegex.test(combined)) {
@@ -387,7 +404,12 @@ export function scoreAndRankCatalogCandidates(
     }
 
     // 5. Poles (1P / 2P / 3P / 4P)
-    if (intent.poles) {
+    if (intent.poles && verified?.poles?.length) {
+      if (verified.poles.includes(Number(intent.poles[0]))) {
+        score += 130;
+        matchReasons.push(`${intent.poles} poles (manufacturer data)`);
+      } else contradicted = true;
+    } else if (intent.poles) {
       const poleDigit = intent.poles[0];
       const poleRegex = new RegExp(`\\b${poleDigit}\\s*(?:P|POLE)\\b`, 'i');
       if (poleRegex.test(combined)) {
@@ -399,7 +421,12 @@ export function scoreAndRankCatalogCandidates(
     }
 
     // 6. Breaking capacity (kA)
-    if (intent.breakingCapacityKa !== null) {
+    if (intent.breakingCapacityKa !== null && verified?.breakingCapacityKa?.length) {
+      if (verified.breakingCapacityKa.includes(intent.breakingCapacityKa)) {
+        score += 140;
+        matchReasons.push(`${intent.breakingCapacityKa}kA breaking capacity (manufacturer data)`);
+      } else contradicted = true;
+    } else if (intent.breakingCapacityKa !== null) {
       const { kA } = parseMccbTokens(sub);
       const kaRegex = new RegExp(`\\b${intent.breakingCapacityKa}\\s*KA\\b`, 'i');
       if (kA === intent.breakingCapacityKa || kaRegex.test(combined)) {
@@ -476,6 +503,9 @@ export function scoreAndRankCatalogCandidates(
       matchReasons.push(`Matched ${matchedKeywords} search term${matchedKeywords === 1 ? '' : 's'}`);
     }
 
+    // The manufacturer's reviewed data contradicts a requested specification. A description cannot rescue it.
+    if (contradicted && !isExactSku) continue;
+
     // Reject false positives / nonexistent products (must have meaningful positive relevance)
     const minScoreThreshold = exactSet.size > 0 ? 150 : 60;
     if (score < minScoreThreshold || matchReasons.length === 0) {
@@ -504,6 +534,7 @@ export function scoreAndRankCatalogCandidates(
       isComposite,
       compositeComponents,
       pairedBasePartNumber,
+      ...(options?.evidence?.has(item.id) ? { evidence: options.evidence.get(item.id) } : {}),
     });
   }
 
@@ -678,8 +709,10 @@ export async function retrieveCatalogProductsFromDb(params: {
   intent: CatalogSearchIntent;
   boardMccbVariant?: string | null;
   limit?: number;
+  /** Reviewed attribute meanings. Defaults to the shipped registry. */
+  registry?: readonly ReviewedAttribute[];
 }): Promise<RetrievedCatalogProduct[]> {
-  const { intent, boardMccbVariant, limit = 30 } = params;
+  const { intent, boardMccbVariant, limit = 30, registry = reviewedAttributes } = params;
   const candidateMap = new Map<string, CatalogCandidateRecord>();
 
   // 1. Exact SKU lookup (highest priority)
@@ -695,6 +728,18 @@ export async function retrieveCatalogProductsFromDb(params: {
     });
     for (const r of exactRows) {
       candidateMap.set(r.id, r as unknown as CatalogCandidateRecord);
+    }
+    // The manufacturer's own part number may be linked to a catalogue row whose stored spelling differs.
+    const linked = await prisma.manufacturerProduct.findMany({
+      where: { partNumber: { in: intent.exactPartNumbers.map((pn) => pn.toUpperCase()) }, catalogueId: { not: null } },
+      select: { catalogueId: true },
+      take: 40,
+    }).catch(() => []);
+    const linkedIds = linked.map((link) => link.catalogueId).filter((id): id is string => Boolean(id) && !candidateMap.has(id as string));
+    if (linkedIds.length > 0) {
+      for (const r of await prisma.catalogItem.findMany({ where: { id: { in: linkedIds } } })) {
+        candidateMap.set(r.id, r as unknown as CatalogCandidateRecord);
+      }
     }
   }
 
@@ -779,10 +824,35 @@ export async function retrieveCatalogProductsFromDb(params: {
     }
   }
 
-  return scoreAndRankCatalogCandidates(allCandidates, intent, {
-    mccbPairingMap,
-    limit,
-  });
+  const wantsSpecs = intent.currentRatingAmps !== null || Boolean(intent.poles) || intent.breakingCapacityKa !== null;
+  // Manufacturer metadata is large, so it is fetched only for the best description-ranked slice, and only when
+  // reviewed attribute meanings exist and the query asks for a specification they could verify.
+  let evidence = new Map<string, ProductEvidence>();
+  let pool = allCandidates;
+  if (wantsSpecs && registry.length > 0) {
+    const slice = scoreAndRankCatalogCandidates(allCandidates, intent, { mccbPairingMap, limit: Math.max(limit * 3, 60) });
+    const ids = new Set(slice.map((item) => item.id));
+    pool = allCandidates.filter((item) => ids.has(item.id) || allCandidates.length <= 60);
+    evidence = await loadEvidence(basePrisma, pool, intent, registry);
+  }
+
+  const ranked = scoreAndRankCatalogCandidates(pool, intent, { mccbPairingMap, limit, evidence });
+  // Lifecycle warnings and manufacturer-confirmed replacements, for every consumer of retrieval.
+  return withCatalogueLifecycle(basePrisma, ranked);
+}
+
+/** Which of these tokens are exact part numbers in the catalogue or in linked manufacturer records. One small indexed query each. */
+export async function findKnownReferences(references: readonly string[]): Promise<string[]> {
+  if (!references.length) return [];
+  const [catalogue, manufacturer] = await Promise.all([
+    prisma.catalogItem.findMany({
+      where: { OR: references.map((reference) => ({ partNumber: { equals: reference, mode: 'insensitive' as const } })) },
+      select: { partNumber: true }, take: 60,
+    }),
+    prisma.manufacturerProduct.findMany({ where: { partNumber: { in: [...references] } }, select: { partNumber: true }, take: 60 }).catch(() => []),
+  ]);
+  const known = new Set([...catalogue, ...manufacturer].map((row) => (row.partNumber || '').toUpperCase()));
+  return references.filter((reference) => known.has(reference.toUpperCase()));
 }
 
 export async function runIntelligentCatalogSearch(params: {
@@ -815,13 +885,24 @@ export async function runIntelligentCatalogSearch(params: {
     }
   }
 
+  // Exact manufacturer part numbers inside a longer query are resolved without a language model when nothing else is asked.
+  const knownReferences = await findKnownReferences(extractReferenceCandidates(params.query));
+  const referenceOnly = isReferenceOnlyQuery(params.query, knownReferences);
+
   const interpreted = await interpretCatalogSearchWithAi({
     query: params.query,
     previousIntent: params.previousIntent,
     config: aiConfig,
-    apiKey: allowAi ? process.env.OPENAI_API_KEY : null,
+    apiKey: allowAi && !referenceOnly ? process.env.OPENAI_API_KEY : null,
     signal: params.signal,
   });
+  if (knownReferences.length > 0) {
+    interpreted.intent = {
+      ...interpreted.intent,
+      exactPartNumbers: [...new Set([...interpreted.intent.exactPartNumbers, ...knownReferences.map((reference) => reference.toUpperCase())])],
+      ...(referenceOnly ? { keywords: [] } : {}),
+    };
+  }
 
   const results = await retrieveCatalogProductsFromDb({
     intent: interpreted.intent,

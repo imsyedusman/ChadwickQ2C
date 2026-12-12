@@ -21,6 +21,7 @@ import {
   parseCatalogQueryDeterministically,
   retrieveCatalogProductsFromDb,
 } from '@/lib/catalog-retrieval';
+import { lifecycleWarning, specSummary } from '@/lib/technical-evidence';
 import type { Board } from '@/context/QuoteContext';
 
 const VALID_INTENTS = new Set<AiAssistIntent>([
@@ -208,6 +209,8 @@ export async function POST(request: Request) {
               reasonParts.length > 0
                 ? reasonParts.join(' · ')
                 : `Matched "${term}" in Chadwick catalogue`,
+            ...(lifecycleWarning(m.lifecycleNotice) ? { lifecycleWarning: lifecycleWarning(m.lifecycleNotice) } : {}),
+            ...(specSummary(m.evidence).length ? { verifiedSpecs: specSummary(m.evidence) } : {}),
           });
         }
       }

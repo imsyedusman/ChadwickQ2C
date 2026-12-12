@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { brandName, spellingsFor } from './catalogue-brands';
 import { catalogueCost, costFreshness, supplierPriceState } from './catalogue-cost';
 import { freshness } from './suppliers/pricing';
@@ -19,6 +19,7 @@ export interface DetailsInput {
   verifiedTargets: ReadonlyMap<string, { id: string; description: string }>;
   approval: null | { effectiveFrom: Date; approvedCost: number };
   approvedZero: boolean;
+  declaredZero?: boolean;
   supplierObservation: null | { netAmount: number | null; currency: string; retrievedAt: Date; sourcePriceDate: Date | null; taxTreatment: string; unitOfMeasure: string | null };
 }
 
@@ -66,7 +67,7 @@ export function shapeProductDetails(input: DetailsInput) {
       quantity: relationship.quantity === null || relationship.quantity === undefined ? null : Number(relationship.quantity) }] : [];
   });
 
-  const cost = catalogueCost({ unitPrice: catalogue.unitPrice, hasComponents: catalogue.hasComponents, approvedZero: input.approvedZero });
+  const cost = catalogueCost({ unitPrice: catalogue.unitPrice, hasComponents: catalogue.hasComponents, approvedZero: input.approvedZero, declaredZero: input.declaredZero });
   const observation = input.canViewSupplierPricing ? input.supplierObservation : null;
 
   return {
@@ -109,9 +110,19 @@ export function shapeProductDetails(input: DetailsInput) {
 
 export type ProductDetails = ReturnType<typeof shapeProductDetails>;
 
+/** A declaration counts only while the cost is zero. A database without the table yet has no declarations. */
+async function declaredZero(db: Pick<PrismaClient, 'catalogueZeroCostDecision'>, catalogueId: string): Promise<boolean> {
+  try {
+    return (await db.catalogueZeroCostDecision.findUnique({ where: { catalogueId }, select: { intentional: true } }))?.intentional === true;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2021') return false;
+    throw error;
+  }
+}
+
 /** Reads one product's detail on demand. Supplier observations are queried only for an authorised viewer. */
 export async function loadProductDetails(
-  db: Pick<PrismaClient, 'catalogItem' | 'catalogueCostApproval' | 'supplierPriceObservation'>,
+  db: Pick<PrismaClient, 'catalogItem' | 'catalogueCostApproval' | 'catalogueZeroCostDecision' | 'supplierPriceObservation'>,
   id: string, { canViewSupplierPricing: privileged, now = new Date() }: { canViewSupplierPricing: boolean; now?: Date },
 ): Promise<ProductDetails | null> {
   const row = await db.catalogItem.findUnique({
@@ -125,10 +136,11 @@ export async function loadProductDetails(
   const product = row.manufacturerProduct;
   const targetNames = [...new Set((product?.relationships ?? []).map(item => item.targetPartNumber))];
   const manufacturers = [...new Set((product?.relationships ?? []).flatMap(item => spellingsFor(item.targetManufacturer.name)))];
-  const [targets, approval, zeroApprovals, observation] = await Promise.all([
+  const [targets, approval, zeroApprovals, declared, observation] = await Promise.all([
     targetNames.length ? db.catalogItem.findMany({ where: { partNumber: { in: targetNames }, brand: { in: manufacturers } }, select: { id: true, partNumber: true, description: true, brand: true } }) : [],
     db.catalogueCostApproval.findFirst({ where: { catalogueId: id, revertedAt: null }, orderBy: { effectiveFrom: 'desc' } }),
     row.unitPrice === 0 ? db.catalogueCostApproval.count({ where: { catalogueId: id, revertedAt: null, approvedCost: 0 } }) : 0,
+    row.unitPrice === 0 ? declaredZero(db, id) : false,
     privileged && product
       ? db.supplierPriceObservation.findFirst({ where: { supplierProduct: { productId: product.id }, requestedQuantity: 1 }, orderBy: { retrievedAt: 'desc' } })
       : null,
@@ -153,6 +165,7 @@ export async function loadProductDetails(
     },
     approval: approval && { effectiveFrom: approval.effectiveFrom, approvedCost: Number(approval.approvedCost) },
     approvedZero: zeroApprovals > 0,
+    declaredZero: declared,
     supplierObservation: observation && { netAmount: observation.netAmount === null ? null : Number(observation.netAmount), currency: observation.currency,
       retrievedAt: observation.retrievedAt, sourcePriceDate: observation.sourcePriceDate, taxTreatment: observation.taxTreatment, unitOfMeasure: observation.unitOfMeasure },
   });

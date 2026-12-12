@@ -1,0 +1,241 @@
+import { reviewedAttributes, type ReviewedAttribute, type SpecKey } from './technical-attribute-registry';
+
+/**
+ * Pure rules for using manufacturer metadata in retrieval. Nothing here reads a database, a price or free text to decide
+ * what a product is compatible with. Descriptions only ever produce 'inferred' values, which never outrank a verified one.
+ */
+export interface SupplierAttribute {
+  system: string; version: string | null; code: string; name: string | null; unit: string | null;
+  values: (string | number | boolean)[]; source: 'typed' | 'supplier-metadata';
+}
+
+export interface TypedAttributeRow {
+  system: string; version: string; code: string; name: string; unit: string | null;
+  textValue: string | null; numericValue: unknown; booleanValue: boolean | null;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Reads both places supplier attributes live: typed rows and the synchronised metadata document. */
+export function supplierAttributes(product: { specifications: unknown; attributes?: readonly TypedAttributeRow[] }): SupplierAttribute[] {
+  const found: SupplierAttribute[] = [];
+  for (const row of product.attributes ?? []) {
+    const value = row.numericValue !== null && row.numericValue !== undefined && Number.isFinite(Number(row.numericValue)) ? Number(row.numericValue)
+      : row.textValue ?? row.booleanValue;
+    if (value !== null && value !== undefined) found.push({ system: row.system, version: row.version, code: row.code, name: row.name, unit: row.unit, values: [value], source: 'typed' });
+  }
+  const classifications = isRecord(product.specifications) && isRecord(product.specifications.schneider) ? product.specifications.schneider.classifications : null;
+  for (const entry of Array.isArray(classifications) ? classifications : []) {
+    if (!isRecord(entry) || !Array.isArray(entry.features)) continue;
+    for (const feature of entry.features) {
+      if (!isRecord(feature) || typeof feature.code !== 'string' || !Array.isArray(feature.values)) continue;
+      const values = feature.values.filter((value): value is string | number | boolean => ['string', 'number', 'boolean'].includes(typeof value));
+      if (!values.length) continue;
+      found.push({
+        system: 'ETIM', version: typeof entry.version === 'string' ? entry.version : null, code: feature.code,
+        name: typeof feature.name === 'string' ? feature.name : null, unit: typeof feature.unit === 'string' ? feature.unit : null,
+        values, source: 'supplier-metadata',
+      });
+    }
+  }
+  return found;
+}
+
+const toNumber = (value: unknown): number | null => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && /^\s*-?\d+(?:\.\d+)?\s*$/.test(value)) return Number(value);
+  return null;
+};
+
+/** Converts a stated unit to the unit the registry expects. Returns null when the unit is not a known equivalent. */
+function convert(value: number, stated: string | null, expected: 'A' | 'kA' | null): number | null {
+  if (expected === null) return stated === null || stated === '' ? value : null;
+  const unit = (stated ?? '').trim();
+  if (expected === 'A') return unit === 'A' ? value : unit === 'mA' ? value / 1000 : unit === 'kA' ? value * 1000 : null;
+  return unit === 'kA' ? value : unit === 'A' ? value / 1000 : null;
+}
+
+/** Verified manufacturer values per specification, using reviewed attribute meanings only. */
+export function mapAttributes(attributes: readonly SupplierAttribute[], registry: readonly ReviewedAttribute[] = reviewedAttributes): Partial<Record<SpecKey, number[]>> {
+  const mapped: Partial<Record<SpecKey, number[]>> = {};
+  for (const attribute of attributes) {
+    const entry = registry.find(item => item.system === attribute.system && item.code === attribute.code && item.version === attribute.version);
+    if (!entry) continue;
+    for (const raw of attribute.values) {
+      const number = toNumber(raw);
+      const value = number === null ? null : convert(number, attribute.unit, entry.unit);
+      if (value !== null) (mapped[entry.key] ??= []).push(Math.round(value * 1e6) / 1e6);
+    }
+  }
+  return mapped;
+}
+
+/** Values stated in free text. Only an unambiguous single value counts, and it is only ever 'inferred'. */
+export function describedValues(text: string): Partial<Record<SpecKey, number>> {
+  const single = (pattern: RegExp, scale = 1): number | undefined => {
+    const values = new Set([...text.matchAll(pattern)].map(match => Number(match[1]) * scale));
+    return values.size === 1 ? [...values][0] : undefined;
+  };
+  const result: Partial<Record<SpecKey, number>> = {};
+  const amps = single(/\b(\d+(?:\.\d+)?)\s*A\b/gi);
+  const poles = single(/\b([1-4])\s*P\b/gi);
+  const kiloamps = single(/\b(\d+(?:\.\d+)?)\s*kA\b/gi);
+  if (amps !== undefined) result.currentRatingAmps = amps;
+  if (poles !== undefined) result.poles = poles;
+  if (kiloamps !== undefined) result.breakingCapacityKa = kiloamps;
+  return result;
+}
+
+export type SpecStatus = 'verified' | 'inferred' | 'conflicting' | 'missing';
+export interface SpecCheck {
+  key: SpecKey; requested: number; status: SpecStatus;
+  manufacturerValues: number[]; descriptionValue: number | null;
+  /** The description states a different value from the manufacturer's verified data. */
+  descriptionDisagrees: boolean;
+}
+
+/**
+ * verified: a reviewed manufacturer attribute equals the request.
+ * conflicting: a reviewed manufacturer attribute exists and differs from the request.
+ * inferred: only the description states the requested value.
+ * missing: nothing states it.
+ */
+export function evaluateSpecs(
+  requested: Partial<Record<SpecKey, number | null>>,
+  mapped: Partial<Record<SpecKey, number[]>>,
+  described: Partial<Record<SpecKey, number>>,
+): SpecCheck[] {
+  const checks: SpecCheck[] = [];
+  for (const key of Object.keys(requested) as SpecKey[]) {
+    const wanted = requested[key];
+    if (wanted === null || wanted === undefined) continue;
+    const manufacturerValues = mapped[key] ?? [];
+    const descriptionValue = described[key] ?? null;
+    const base = { key, requested: wanted, manufacturerValues, descriptionValue };
+    if (manufacturerValues.length) {
+      const verified = manufacturerValues.includes(wanted);
+      checks.push({ ...base, status: verified ? 'verified' : 'conflicting', descriptionDisagrees: descriptionValue !== null && !manufacturerValues.includes(descriptionValue) });
+    } else checks.push({ ...base, status: descriptionValue === wanted ? 'inferred' : 'missing', descriptionDisagrees: false });
+  }
+  return checks;
+}
+
+export interface ProductEvidence {
+  source: 'manufacturer-metadata' | 'catalogue-only';
+  specs: SpecCheck[];
+  mapped: Partial<Record<SpecKey, number[]>>;
+}
+
+/* ---------- Technical comparison ---------- */
+
+export interface ComparedProduct { id: string; partNumber: string | null; attributes: readonly SupplierAttribute[] }
+export interface ComparisonRow { system: string; version: string | null; code: string; name: string | null; unit: string | null; values: (string | null)[]; status: 'same' | 'different' | 'partial' }
+
+const display = (attribute: SupplierAttribute) => attribute.values.map(String).join(', ');
+
+/**
+ * Side-by-side manufacturer attributes. Rows are matched by identical system, release and feature code, never by name.
+ * The result states what differs. It does not say whether products are compatible or interchangeable.
+ */
+export function compareProducts(products: readonly ComparedProduct[]): { products: { id: string; partNumber: string | null; attributeCount: number }[]; rows: ComparisonRow[] } {
+  const index = new Map<string, ComparisonRow>();
+  products.forEach((product, position) => {
+    for (const attribute of product.attributes) {
+      const key = [attribute.system, attribute.version ?? '', attribute.code].join('|');
+      const row = index.get(key) ?? { system: attribute.system, version: attribute.version, code: attribute.code, name: attribute.name, unit: attribute.unit,
+        values: products.map(() => null), status: 'same' as const };
+      if (row.values[position] === null) row.values[position] = display(attribute) + (attribute.unit ? ' ' + attribute.unit : '');
+      index.set(key, row);
+    }
+  });
+  const rows = [...index.values()].map(row => {
+    const present = row.values.filter((value): value is string => value !== null);
+    const status: ComparisonRow['status'] = present.length < row.values.length ? 'partial' : new Set(present).size === 1 ? 'same' : 'different';
+    return { ...row, status };
+  });
+  const rank = { different: 0, partial: 1, same: 2 };
+  rows.sort((a, b) => rank[a.status] - rank[b.status] || (a.name ?? a.code).localeCompare(b.name ?? b.code));
+  return { products: products.map(product => ({ id: product.id, partNumber: product.partNumber, attributeCount: product.attributes.length })), rows };
+}
+
+/* ---------- Automation cross-check ---------- */
+
+export interface AutomationPair { parent: string; accessory: string; rule: string }
+export interface ManufacturerRelation { parent: string; target: string; kind: string }
+export type CrossCheckStatus = 'confirmed' | 'not-confirmed' | 'manufacturer-only';
+export interface CrossCheckRow { parent: string; accessory: string; rule: string | null; status: CrossCheckStatus; manufacturerKind: string | null }
+
+const accessoryKinds = new Set(['ACCESSORY', 'REQUIRED', 'accessories', 'mandatory']);
+
+/**
+ * Compares what the automation rules add with what the manufacturer lists. Read-only: it returns findings and never
+ * touches a rule. 'not-confirmed' means the manufacturer data does not list the pair, not that the rule is wrong.
+ */
+export function crossCheckAutomation(pairs: readonly AutomationPair[], relations: readonly ManufacturerRelation[]): CrossCheckRow[] {
+  const listed = new Map(relations.filter(item => accessoryKinds.has(item.kind)).map(item => [item.parent + '\u0000' + item.target, item.kind]));
+  const parents = new Set(pairs.map(pair => pair.parent));
+  const rows: CrossCheckRow[] = pairs.map(pair => {
+    const kind = listed.get(pair.parent + '\u0000' + pair.accessory) ?? null;
+    return { parent: pair.parent, accessory: pair.accessory, rule: pair.rule, status: kind ? 'confirmed' : 'not-confirmed', manufacturerKind: kind };
+  });
+  const automated = new Set(pairs.map(pair => pair.parent + '\u0000' + pair.accessory));
+  for (const relation of relations) {
+    if (!accessoryKinds.has(relation.kind) || !parents.has(relation.parent) || automated.has(relation.parent + '\u0000' + relation.target)) continue;
+    rows.push({ parent: relation.parent, accessory: relation.target, rule: null, status: 'manufacturer-only', manufacturerKind: relation.kind });
+  }
+  return rows;
+}
+
+/* ---------- Exact references in free text ---------- */
+
+const REFERENCE = /^(?=.*\d)(?=.*[A-Za-z])[A-Za-z0-9][A-Za-z0-9._/-]{3,31}$/;
+const RATING = /^\d{1,4}(?:A|kA|V|W|mm)$/i;
+const FILLER = new Set(['a', 'an', 'the', 'for', 'and', 'or', 'of', 'to', 'in', 'with', 'need', 'needs', 'find', 'show', 'me', 'part', 'parts', 'sku', 'skus', 'item', 'items', 'code', 'number', 'numbers', 'please', 'is', 'are', 'what', 'about', 'on', 'quote', 'add', 'x']);
+
+/** Tokens shaped like manufacturer part numbers, in order, upper-cased. Ratings such as 250A are not references. */
+export function extractReferenceCandidates(query: string): string[] {
+  const tokens = query.split(/[\s,;]+/).map(token => token.replace(/^[("']+|[)"'.:]+$/g, '')).filter(Boolean);
+  return [...new Set(tokens.filter(token => REFERENCE.test(token) && !RATING.test(token)).map(token => token.toUpperCase()))].slice(0, 12);
+}
+
+/** True when nothing but filler remains once the references are removed, so a language model adds nothing. */
+export function isReferenceOnlyQuery(query: string, references: readonly string[]): boolean {
+  if (!references.length) return false;
+  const known = new Set(references.map(reference => reference.toUpperCase()));
+  return query.split(/[\s,;]+/).map(token => token.replace(/^[("']+|[)"'.:]+$/g, '')).filter(Boolean)
+    .every(token => known.has(token.toUpperCase()) || FILLER.has(token.toLowerCase()));
+}
+
+/* ---------- Compact, price-free prompt context ---------- */
+
+/** 'rating A 100 verified' style summaries for the specifications the manufacturer's reviewed data speaks to. */
+export function specSummary(evidence: ProductEvidence | undefined): string[] {
+  return (evidence?.specs ?? []).filter(spec => spec.status === 'verified' || spec.status === 'conflicting')
+    .map(spec => `${specLabel[spec.key]} ${spec.requested} ${spec.status}`);
+}
+
+/** Plain-language lifecycle warning from manufacturer data, with manufacturer-confirmed replacement references only. */
+export function lifecycleWarning(notice: { reference: string; replacements: string[] } | undefined): string | undefined {
+  if (!notice) return undefined;
+  return notice.replacements.length
+    ? `Discontinued by the manufacturer. Manufacturer-confirmed replacement: ${notice.replacements.join(', ')}. Review before substituting.`
+    : 'Discontinued by the manufacturer. No replacement is confirmed.';
+}
+
+
+export interface PromptEvidenceInput {
+  partNumber: string | null; brand: string | null; description: string;
+  evidence?: ProductEvidence; lifecycleNotice?: { reference: string; replacements: string[] };
+}
+
+const specLabel: Record<SpecKey, string> = { currentRatingAmps: 'rating A', poles: 'poles', breakingCapacityKa: 'breaking kA' };
+
+/** One short line per product. It carries identity, verified or conflicting specs and lifecycle. Never a price. */
+export function promptLine(product: PromptEvidenceInput): string {
+  const parts = [product.partNumber ?? 'no part number', product.brand ?? ''].filter(Boolean);
+  const specs = (product.evidence?.specs ?? []).filter(spec => spec.status !== 'missing').map(spec =>
+    `${specLabel[spec.key]} ${spec.requested} ${spec.status}${spec.status === 'conflicting' ? ` (manufacturer ${spec.manufacturerValues.join('/')})` : ''}`);
+  const lifecycle = product.lifecycleNotice
+    ? `DISCONTINUED${product.lifecycleNotice.replacements.length ? `; manufacturer replacement ${product.lifecycleNotice.replacements.join(', ')}` : '; no replacement confirmed'}` : '';
+  return [parts.join(' '), product.description.slice(0, 80), ...specs, lifecycle].filter(Boolean).join(' | ');
+}

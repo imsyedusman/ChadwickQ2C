@@ -29,6 +29,10 @@ export interface SldMatchedCatalogProduct {
   dependencies: string[];
   isComposite: boolean;
   pairedBasePartNumber: string | null;
+  /** Set when the manufacturer has discontinued the product. */
+  lifecycleWarning?: string;
+  /** Specifications backed by reviewed manufacturer data: 'verified' or 'conflicting'. */
+  verifiedSpecs?: string[];
 }
 
 export type SldDeviceRole =

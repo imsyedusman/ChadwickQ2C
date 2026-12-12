@@ -23,7 +23,8 @@ export class PricingError extends Error {
   constructor(readonly code: string, readonly detail?: unknown) { super(code); this.name = 'PricingError'; }
 }
 
-const catalogueFacts = (row: { partNumber: string | null; category: string | null; isCopperPriced: boolean; components: Prisma.JsonValue | null }): ProductFacts => ({
+const catalogueFacts = (row: { partNumber: string | null; category: string | null; isCopperPriced: boolean; components: Prisma.JsonValue | null; unitPrice?: number; zeroCostDecision?: { intentional: boolean } | null }): ProductFacts => ({
+  intentionalZero: row.unitPrice === 0 && row.zeroCostDecision?.intentional === true,
   partNumber: row.partNumber, category: row.category, isCopperPriced: row.isCopperPriced, hasComponents: row.components !== null,
   formulaPriced: row.partNumber ? isFormulaPriced(row.partNumber) : false,
 });
@@ -46,7 +47,7 @@ export interface CheckResult {
 }
 
 const matchCatalogue = async (db: Pick<PrismaClient, 'catalogItem'>, reference: string) => {
-  const rows = await db.catalogItem.findMany({ where: { partNumber: reference, brand: { in: [...schneiderManufacturer.verifiedNames] } } });
+  const rows = await db.catalogItem.findMany({ where: { partNumber: reference, brand: { in: [...schneiderManufacturer.verifiedNames] } }, include: { zeroCostDecision: true } });
   return rows.length === 1 ? rows[0] : null;
 };
 
@@ -119,7 +120,7 @@ export async function checkPrices(
   return results;
 }
 
-const observationInclude = { supplierProduct: { include: { product: { include: { catalogue: true, pricePolicy: true } } } }, account: true } satisfies Prisma.SupplierPriceObservationInclude;
+const observationInclude = { supplierProduct: { include: { product: { include: { catalogue: { include: { zeroCostDecision: true } }, pricePolicy: true } } } }, account: true } satisfies Prisma.SupplierPriceObservationInclude;
 type StoredObservation = Prisma.SupplierPriceObservationGetPayload<{ include: typeof observationInclude }>;
 
 const observationFacts = (o: StoredObservation): ObservationFacts => ({
@@ -280,7 +281,7 @@ export async function listPricing(db: Db, { search = '', filter = 'all', take = 
   const products = await db.supplierProduct.findMany({
     where: { prices: { some: {} }, product: { catalogueId: { not: null } }, ...(term ? { externalReference: { contains: term, mode: 'insensitive' } } : {}) },
     take: Math.min(Math.max(take, 1), 100), orderBy: { externalReference: 'asc' },
-    include: { product: { include: { catalogue: true, pricePolicy: true } } },
+    include: { product: { include: { catalogue: { include: { zeroCostDecision: true } }, pricePolicy: true } } },
   });
   const rows: PricingRow[] = [];
   for (const supplierProduct of products) {
@@ -291,6 +292,7 @@ export async function listPricing(db: Db, { search = '', filter = 'all', take = 
     const approval = await db.catalogueCostApproval.findFirst({ where: { catalogueId: catalogue.id, revertedAt: null }, orderBy: { effectiveFrom: 'desc' } });
     const policy = policyFacts(supplierProduct.product.pricePolicy);
     const cost = catalogueCost({ unitPrice: catalogue.unitPrice, hasComponents: catalogue.components !== null,
+      declaredZero: catalogue.unitPrice === 0 && catalogue.zeroCostDecision?.intentional === true,
       approvedZero: catalogue.unitPrice === 0 && (await db.catalogueCostApproval.count({ where: { catalogueId: catalogue.id, revertedAt: null, approvedCost: 0 } })) > 0 });
     let view: ReturnType<typeof assess> | null = null;
     if (latest) {

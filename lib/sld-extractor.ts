@@ -12,6 +12,7 @@ import {
   parseCatalogQueryDeterministically,
   retrieveCatalogProductsFromDb,
 } from '@/lib/catalog-retrieval';
+import { lifecycleWarning, specSummary } from '@/lib/technical-evidence';
 import {
   parseSpecPatchDeterministically,
   type AiPreselectionPatch,
@@ -336,6 +337,8 @@ async function defaultCatalogMatcher(
     dependencies: r.dependencies,
     isComposite: r.isComposite,
     pairedBasePartNumber: r.pairedBasePartNumber,
+    ...(lifecycleWarning(r.lifecycleNotice) ? { lifecycleWarning: lifecycleWarning(r.lifecycleNotice) } : {}),
+    ...(specSummary(r.evidence).length ? { verifiedSpecs: specSummary(r.evidence) } : {}),
   }));
 }
 
