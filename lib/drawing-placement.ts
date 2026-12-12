@@ -14,6 +14,7 @@
  *    or physical tier placement.
  */
 import type { Item } from '@/context/QuoteContext';
+import type { DrawingMetadata } from '@/lib/drawing-metadata';
 import type { SldExtractedBoard, SldExtractedDevice } from '@/lib/sld-requirements-model';
 import type { ParsedBoardSpec, VisualBoardDevice, VisualDeviceRole } from '@/lib/visual-board-model';
 
@@ -25,13 +26,40 @@ export interface ComponentDimensionMetadata {
   heightMm?: number | null;
   depthMm?: number | null;
   supplier?: string | null;
+  /** Where the numbers came from. Manufacturer data supplied by the shared metadata normaliser is 'manufacturer-etim'. */
+  provenance?: 'manufacturer-etim' | 'caller-supplied';
+  reviewStatus?: 'pending' | 'approved' | null;
+  manufacturer?: string | null;
+  mountingModules?: number | null;
 }
+
+export type DimensionProvenance = 'manufacturer-etim' | 'caller-supplied' | 'description-text' | 'none';
 
 export interface ResolvedComponentDimensions {
   widthMm: number | null;
   heightMm: number | null;
   depthMm: number | null;
   source: 'metadata' | 'parsed_spec' | 'none';
+  provenance: DimensionProvenance;
+  reviewStatus: 'pending' | 'approved' | null;
+  /** Plain statement of where the dimensions come from, for the screen and for exports. */
+  basis: string;
+  /** Modules the manufacturer counts for DIN-rail width. Never converted to millimetres. */
+  mountingModules: number | null;
+  /** Installation clearances are not stated by any source this engine reads, so none are ever applied. */
+  clearances: 'not-stated';
+}
+
+export type UnresolvedConstraintCode =
+  | 'DIMENSIONS_NOT_STATED' | 'DIMENSIONS_FROM_DESCRIPTION' | 'CLEARANCES_NOT_STATED'
+  | 'COLUMN_WIDTH_NOT_STATED' | 'DEPTH_NOT_CHECKED' | 'USABLE_DEPTH_NOT_STATED' | 'USABLE_HEIGHT_NOT_STATED' | 'MOUNTING_FOOTPRINT_NOT_STATED';
+
+export interface UnresolvedConstraint {
+  code: UnresolvedConstraintCode;
+  /** Absent for a statement about the whole layout. */
+  itemId?: string;
+  partNumber?: string;
+  message: string;
 }
 
 export interface DrawingPlacementOptions {
@@ -39,6 +67,8 @@ export interface DrawingPlacementOptions {
   componentDimensionsByPartNumber?: Record<string, ComponentDimensionMetadata>;
   /** Confirmed SLD board extraction (if estimator reviewed/confirmed SLD data) */
   confirmedSld?: SldExtractedBoard | null;
+  /** Manufacturer data by part number, carried through to the inspector and exports. Never written to items. */
+  manufacturerData?: Record<string, DrawingMetadata>;
 }
 
 export interface PlacedDeviceSlot {
@@ -51,6 +81,7 @@ export interface PlacedDeviceSlot {
   heightPx: number;
   status: 'confirmed' | 'indicative';
   dimensions: ResolvedComponentDimensions;
+  unresolved: UnresolvedConstraint[];
   associatedCount: number;
   associatedLabels: string[];
   placementReason: string;
@@ -59,6 +90,8 @@ export interface PlacedDeviceSlot {
 export interface UnallocatedDeviceRecord {
   device: VisualBoardDevice;
   status: 'unallocated';
+  /** Why it could not be placed: no tier had room, or it is deeper than the configured enclosure. */
+  cause: 'capacity' | 'depth';
   requiredSlots: number;
   dimensions: ResolvedComponentDimensions;
   reason: string;
@@ -70,6 +103,9 @@ export interface PhysicalEnclosureTier {
   capacitySlots: number;
   usedSlots: number;
   usableHeightMm: number | null;
+  /** Sum of stated device heights (rows of up to two units). A minimum while `occupancyComplete` is false. Null when no height is stated. */
+  usedHeightMm: number | null;
+  occupancyComplete: boolean;
   slots: PlacedDeviceSlot[];
   devices: VisualBoardDevice[];
 }
@@ -79,6 +115,8 @@ export interface PhysicalEnclosureLayout {
   tierCount: number;
   tiers: PhysicalEnclosureTier[];
   unallocatedDevices: UnallocatedDeviceRecord[];
+  /** Everything the drawing could not resolve from stated data. Shown on screen and in exports. */
+  unresolvedConstraints: UnresolvedConstraint[];
   warnings: string[];
 }
 
@@ -119,6 +157,8 @@ export function resolveComponentDimensions(
     (partKey && metadataMap?.[partKey]) ||
     (partKey && metadataMap?.[partKey.toUpperCase()]) ||
     undefined;
+  const positive = (value: unknown) => (typeof value === 'number' && value > 0 ? value : null);
+  const mountingModules = positive(meta?.mountingModules);
 
   if (
     meta &&
@@ -126,11 +166,19 @@ export function resolveComponentDimensions(
       typeof meta.widthMm === 'number' ||
       typeof meta.depthMm === 'number')
   ) {
+    const manufacturer = meta.provenance === 'manufacturer-etim';
     return {
-      widthMm: typeof meta.widthMm === 'number' && meta.widthMm > 0 ? meta.widthMm : null,
-      heightMm: typeof meta.heightMm === 'number' && meta.heightMm > 0 ? meta.heightMm : null,
-      depthMm: typeof meta.depthMm === 'number' && meta.depthMm > 0 ? meta.depthMm : null,
+      widthMm: positive(meta.widthMm),
+      heightMm: positive(meta.heightMm),
+      depthMm: positive(meta.depthMm),
       source: 'metadata',
+      provenance: manufacturer ? 'manufacturer-etim' : 'caller-supplied',
+      reviewStatus: manufacturer ? meta.reviewStatus ?? 'pending' : null,
+      basis: manufacturer
+        ? `Manufacturer ETIM 9 data${meta.manufacturer ? ` (${meta.manufacturer})` : ''}, ${meta.reviewStatus === 'approved' ? 'mapping reviewed by Chadwick' : 'mapping pending Chadwick review'}`
+        : 'Dimensions supplied by the caller; source not recorded',
+      mountingModules,
+      clearances: 'not-stated',
     };
   }
 
@@ -146,6 +194,11 @@ export function resolveComponentDimensions(
         heightMm: b,
         depthMm: null,
         source: 'parsed_spec',
+        provenance: 'description-text',
+        reviewStatus: null,
+        basis: 'Stated in the description, indicative only: width and height order assumed (orientation assumed), not manufacturer data',
+        mountingModules,
+        clearances: 'not-stated',
       };
     }
   }
@@ -155,7 +208,26 @@ export function resolveComponentDimensions(
     heightMm: null,
     depthMm: null,
     source: 'none',
+    provenance: 'none',
+    reviewStatus: null,
+    basis: 'Dimensions not stated',
+    mountingModules,
+    clearances: 'not-stated',
   };
+}
+
+/** A placement is confirmed only when the SLD confirms the device and the manufacturer states its dimensions. */
+export function placementStatusFor(sldConfirmed: boolean, dims: ResolvedComponentDimensions): 'confirmed' | 'indicative' {
+  return sldConfirmed && dims.source === 'metadata' ? 'confirmed' : 'indicative';
+}
+
+function constraintsFor(item: Item, dims: ResolvedComponentDimensions): UnresolvedConstraint[] {
+  const partNumber = item.partNumber || item.name;
+  const list: UnresolvedConstraint[] = [];
+  if (dims.provenance === 'none') list.push({ code: 'DIMENSIONS_NOT_STATED', itemId: item.id, partNumber, message: 'No dimensions stated; slot sizing is indicative.' });
+  if (dims.provenance === 'description-text') list.push({ code: 'DIMENSIONS_FROM_DESCRIPTION', itemId: item.id, partNumber, message: 'Dimensions come from the description, not the manufacturer; orientation assumed.' });
+  if (dims.mountingModules === null) list.push({ code: 'MOUNTING_FOOTPRINT_NOT_STATED', itemId: item.id, partNumber, message: 'Mounting footprint not stated.' });
+  return list;
 }
 
 function isAssociatedChildItem(item: ItemWithParent, role: VisualDeviceRole): boolean {
@@ -287,6 +359,8 @@ export function buildPhysicalEnclosureLayout(params: {
       capacitySlots: capacityPerTier,
       usedSlots: 0,
       usableHeightMm,
+      usedHeightMm: null,
+      occupancyComplete: true,
       slots: [],
       devices: [],
     };
@@ -311,7 +385,12 @@ export function buildPhysicalEnclosureLayout(params: {
   });
 
   const unallocatedDevices: UnallocatedDeviceRecord[] = [];
+  const unresolvedConstraints: UnresolvedConstraint[] = [];
+  const enclosureDepthMm = Number(/\d+/.exec(spec.enclosureDepth)?.[0]) || null;
   let missingDimensionCount = 0;
+  let anyWidthStated = false;
+  let anyDepthUnchecked = false;
+  let anyDepthChecked = false;
 
   const pickBestTier = (
     preferredTierNumbers: number[],
@@ -351,11 +430,25 @@ export function buildPhysicalEnclosureLayout(params: {
   for (const dev of ordered) {
     const dims = resolveComponentDimensions(dev.item, options?.componentDimensionsByPartNumber);
     if (dims.source === 'none') missingDimensionCount++;
+    const itemConstraints = constraintsFor(dev.item, dims);
+    if (dims.widthMm !== null) anyWidthStated = true;
 
     const requiredSlots = computeRequiredSlots(dev.item, dev.role, dims, arrangementStyle);
     const sldMatch = matchItemToConfirmedSldDevice(dev.item, confirmedSldDevices);
-    const placementStatus: 'confirmed' | 'indicative' =
-      sldMatch && dims.source !== 'none' ? 'confirmed' : 'indicative';
+    const placementStatus = placementStatusFor(Boolean(sldMatch), dims);
+
+    // A device deeper than the configured enclosure depth cannot be placed in it, whatever the slot count.
+    if (dims.depthMm !== null && enclosureDepthMm !== null && dims.depthMm > enclosureDepthMm) {
+      unresolvedConstraints.push(...itemConstraints);
+      unallocatedDevices.push({
+        device: { ...dev, tierIndex: 0 }, status: 'unallocated', cause: 'depth', requiredSlots, dimensions: dims,
+        reason: `Device is ${dims.depthMm} mm deep (${dims.provenance === 'manufacturer-etim' ? 'manufacturer data' : 'stated'}); the configured enclosure depth is ${enclosureDepthMm} mm.`,
+      });
+      continue;
+    }
+    if (dims.depthMm !== null && enclosureDepthMm === null) anyDepthUnchecked = true;
+    if (dims.depthMm !== null && enclosureDepthMm !== null) anyDepthChecked = true;
+    const rowHeightMm = dims.heightMm !== null ? dims.heightMm * Math.max(1, Math.ceil((Math.max(1, Math.ceil(Number(dev.item.quantity) || 1))) / 2)) : null;
 
     let preferred: number[];
     let reason: string;
@@ -375,9 +468,11 @@ export function buildPhysicalEnclosureLayout(params: {
 
     const chosenTier = pickBestTier(preferred, requiredSlots);
     if (!chosenTier) {
+      unresolvedConstraints.push(...itemConstraints);
       unallocatedDevices.push({
         device: { ...dev, tierIndex: 0 },
         status: 'unallocated',
+        cause: 'capacity',
         requiredSlots,
         dimensions: dims,
         reason: `Requires ${requiredSlots} indicative slot${requiredSlots === 1 ? '' : 's'} (Qty ${Number(dev.item.quantity) || 1}); exceeds configured ${tierCount}-tier capacity (${capacityPerTier} slots/tier).`,
@@ -397,6 +492,9 @@ export function buildPhysicalEnclosureLayout(params: {
     };
 
     chosenTier.usedSlots += requiredSlots;
+    if (rowHeightMm !== null) chosenTier.usedHeightMm = (chosenTier.usedHeightMm ?? 0) + rowHeightMm;
+    else chosenTier.occupancyComplete = false;
+    unresolvedConstraints.push(...itemConstraints);
     chosenTier.devices.push(placedDev);
     chosenTier.slots.push({
       slotId: `${chosenTier.tierNumber}-${slotIndex}-${dev.item.id}`,
@@ -408,10 +506,27 @@ export function buildPhysicalEnclosureLayout(params: {
       heightPx,
       status: placementStatus,
       dimensions: dims,
+      unresolved: itemConstraints,
       associatedCount: associated.length,
       associatedLabels: associated.map((a) => a.partNumber || a.name),
       placementReason: reason,
     });
+  }
+
+  if (ordered.length > 0) {
+    unresolvedConstraints.push({ code: 'CLEARANCES_NOT_STATED', message: 'No source states installation clearances (arc, heat or access). None were applied and none are implied.' });
+  }
+  if (anyWidthStated) {
+    unresolvedConstraints.push({ code: 'COLUMN_WIDTH_NOT_STATED', message: 'Usable column width is not stated, so device widths were not checked against it.' });
+  }
+  if (tiers.some((tier) => tier.usedHeightMm !== null)) {
+    unresolvedConstraints.push({ code: 'USABLE_HEIGHT_NOT_STATED', message: 'Usable tier height is not stated, so stated device heights were not checked against it. Capacity is by indicative slots.' });
+  }
+  if (anyDepthChecked) {
+    unresolvedConstraints.push({ code: 'USABLE_DEPTH_NOT_STATED', message: 'Device depths were compared with the overall configured depth only. Usable depth after mounting plate, door and clearances is not stated.' });
+  }
+  if (anyDepthUnchecked) {
+    unresolvedConstraints.push({ code: 'DEPTH_NOT_CHECKED', message: 'Enclosure depth is not configured, so device depths were not checked.' });
   }
 
   const warnings: string[] = [];
@@ -436,6 +551,7 @@ export function buildPhysicalEnclosureLayout(params: {
     tierCount,
     tiers,
     unallocatedDevices,
+    unresolvedConstraints,
     warnings,
   };
 }
@@ -540,4 +656,18 @@ export function buildElectricalTopologyModel(params: {
     unconnectedDevices,
     warnings,
   };
+}
+
+/** Placement basis for one board item: its dimensions and the constraints left unresolved for it. Null when it was not placed. */
+export function placementFor(
+  model: { placement: PhysicalEnclosureLayout } | null,
+  itemId: string
+): { dimensions: ResolvedComponentDimensions; unresolved: UnresolvedConstraint[] } | null {
+  if (!model) return null;
+  const slot = model.placement.tiers.flatMap((tier) => tier.slots).find((entry) => entry.device.item.id === itemId);
+  if (slot) return { dimensions: slot.dimensions, unresolved: slot.unresolved };
+  const left = model.placement.unallocatedDevices.find((entry) => entry.device.item.id === itemId);
+  return left
+    ? { dimensions: left.dimensions, unresolved: model.placement.unresolvedConstraints.filter((entry) => entry.itemId === itemId) }
+    : null;
 }

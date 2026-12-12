@@ -20,12 +20,46 @@ export interface NormalisedFeature {
   display: string;
   /** The reviewed specification this feature feeds, or null when it is shown but never used for matching. */
   key: SpecKey | null;
+  /** Review status of the mapping behind `key`. Null when the feature is shown but not mapped. */
+  reviewStatus: ReviewedAttribute['reviewStatus'] | null;
+}
+
+/**
+ * Physical data kept in four separate parts, because a drawing needs to say which one it is using:
+ * product dimensions (front-view width, height, depth), mounting footprint, installation clearances, and the net
+ * size per order unit the supplier reports for logistics (no orientation stated, so never a drawing dimension).
+ */
+export interface PhysicalData {
+  productDimensions: { widthMm: number | null; heightMm: number | null; depthMm: number | null; source: 'manufacturer-etim' | 'none'; reviewStatus: ReviewedAttribute['reviewStatus'] | null };
+  mountingFootprint: { widthModules: number | null; status: 'modules-only' | 'not-stated' };
+  clearances: { status: 'not-stated' };
+  packedSize: { label: string; value: string }[];
 }
 
 export interface NormalisedMetadata {
   deviceType: { classCode: string; label: string } | null;
   specs: Partial<Record<SpecKey, number[]>>;
   features: NormalisedFeature[];
+  physical: PhysicalData;
+}
+
+const packedLabels: Readonly<Record<string, string>> = { netLength: 'Length', netWidth: 'Width', netHeight: 'Height', netDepth: 'Depth', netVolume: 'Volume', netWeight: 'Weight' };
+
+/** A dimension counts only when the feature states exactly one value. */
+const single = (values: number[] | undefined): number | null => (values && values.length === 1 ? values[0] : null);
+
+function physicalData(specifications: unknown, specs: Partial<Record<SpecKey, number[]>>, features: NormalisedFeature[], registry: readonly ReviewedAttribute[]): PhysicalData {
+  const [widthMm, heightMm, depthMm] = [single(specs.widthMm), single(specs.heightMm), single(specs.depthMm)];
+  const stated = widthMm !== null || heightMm !== null || depthMm !== null;
+  const statuses = new Set(features.filter(feature => feature.key === 'widthMm' || feature.key === 'heightMm' || feature.key === 'depthMm').map(feature => feature.reviewStatus));
+  const modules = single(specs.widthModules);
+  const net = (specifications as { schneider?: { dimensions?: Record<string, unknown> } } | null)?.schneider?.dimensions ?? {};
+  return {
+    productDimensions: { widthMm, heightMm, depthMm, source: stated ? 'manufacturer-etim' : 'none', reviewStatus: stated ? (statuses.has('pending') || !statuses.size ? 'pending' : 'approved') : null },
+    mountingFootprint: modules === null ? { widthModules: null, status: 'not-stated' } : { widthModules: modules, status: 'modules-only' },
+    clearances: { status: 'not-stated' },
+    packedSize: Object.entries(packedLabels).flatMap(([key, label]) => typeof net[key] === 'string' && (net[key] as string).trim() ? [{ label, value: (net[key] as string).trim() }] : []),
+  };
 }
 
 export function normaliseMetadata(specifications: unknown, registry: readonly ReviewedAttribute[] = reviewedAttributes): NormalisedMetadata {
@@ -37,10 +71,11 @@ export function normaliseMetadata(specifications: unknown, registry: readonly Re
     const value = parseFeatureValue(attribute);
     const unit = unitSymbol(attribute.unit);
     const entry = registry.find(item => item.code === attribute.code && item.version === attribute.version && !!attribute.classCode && item.classes.includes(attribute.classCode));
+    const mapped = entry && value.kind === 'number' ? entry : null;
     return {
       code: attribute.code, name: attribute.name ?? attribute.code, unit, value, display: displayFeatureValue(value, unit),
-      key: entry && value.kind === 'number' ? entry.key : null,
+      key: mapped?.key ?? null, reviewStatus: mapped?.reviewStatus ?? null,
     };
   });
-  return { deviceType, specs, features };
+  return { deviceType, specs, features, physical: physicalData(specifications, specs, features, registry) };
 }

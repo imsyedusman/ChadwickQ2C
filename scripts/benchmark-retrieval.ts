@@ -17,9 +17,9 @@ if (url.hostname !== '127.0.0.1' || url.pathname !== '/q2c_test') throw new Erro
 const db = new PrismaClient({ datasourceUrl: url.href });
 
 const registry: ReviewedAttribute[] = [
-  { system: 'ETIM', version: '9', code: 'BENCH-AMPS', name: 'bench', classes: ['EC1'], key: 'currentRatingAmps', unit: 'A', reviewedBy: 'benchmark', reviewedOn: '2026-12-12' },
-  { system: 'ETIM', version: '9', code: 'BENCH-POLES', name: 'bench', classes: ['EC1'], key: 'poles', unit: null, reviewedBy: 'benchmark', reviewedOn: '2026-12-12' },
-  { system: 'ETIM', version: '9', code: 'BENCH-KA', name: 'bench', classes: ['EC1'], key: 'breakingCapacityKa', unit: 'kA', reviewedBy: 'benchmark', reviewedOn: '2026-12-12' },
+  { system: 'ETIM', version: '9', code: 'BENCH-AMPS', name: 'bench', classes: ['EC1'], reviewStatus: 'pending', checkedAgainst: [], key: 'currentRatingAmps', unit: 'A', reviewedBy: 'benchmark', reviewedOn: '2026-12-12' },
+  { system: 'ETIM', version: '9', code: 'BENCH-POLES', name: 'bench', classes: ['EC1'], reviewStatus: 'pending', checkedAgainst: [], key: 'poles', unit: null, reviewedBy: 'benchmark', reviewedOn: '2026-12-12' },
+  { system: 'ETIM', version: '9', code: 'BENCH-KA', name: 'bench', classes: ['EC1'], reviewStatus: 'pending', checkedAgainst: [], key: 'breakingCapacityKa', unit: 'kA', reviewedBy: 'benchmark', reviewedOn: '2026-12-12' },
 ];
 const AMPS = [63, 80, 100, 125, 160, 200, 250, 400, 630];
 const POLES = [3, 4];

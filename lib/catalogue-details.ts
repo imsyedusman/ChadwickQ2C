@@ -2,6 +2,9 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { brandName, spellingsFor } from './catalogue-brands';
 import { catalogueCost, costFreshness, supplierPriceState } from './catalogue-cost';
 import { freshness } from './suppliers/pricing';
+import { trustedUrl } from './trusted-hosts';
+
+export { trustedUrl };
 import { normaliseMetadata } from './technical-metadata';
 
 /** Everything the product details drawer shows. Built from recorded data only; absent data stays absent. */
@@ -26,14 +29,6 @@ export interface DetailsInput {
 
 export function canViewSupplierPricing(user: { role?: string; permissions?: string[] } | null | undefined): boolean {
   return Boolean(user && (user.role === 'ADMIN' || user.permissions?.includes('catalog:manage')));
-}
-
-const trustedHosts = ['se.com', 'schneider-electric.com'];
-function trustedUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password && trustedHosts.some(host => url.hostname === host || url.hostname.endsWith('.' + host));
-  } catch { return false; }
 }
 
 const dimensionLabels: Record<string, string> = { netLength: 'Length', netWidth: 'Width', netHeight: 'Height', netDepth: 'Depth', netVolume: 'Volume', netWeight: 'Weight' };

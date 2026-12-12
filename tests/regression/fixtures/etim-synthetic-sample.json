@@ -1,5 +1,5 @@
 {
- "source": "Schneider Product Catalog V2, ETIM-9.0, retrieved 2026-12-12 for ten Chadwick catalogue references. Selected ETIM feature definitions only: no prices, no other product data.",
+ "source": "SYNTHETIC. Feature codes, names, units and class names follow the public ETIM structure as returned by Schneider Product Catalog V2 for ETIM 9; every value is invented for tests. Real supplier responses are not committed because storage and redistribution approval is unconfirmed (docs/schneider/integration-notes.md).",
  "products": [
   {
    "version": "9",
@@ -15,7 +15,7 @@
      "id": "EF000008",
      "unit": "EU570448",
      "value": [
-      "45"
+      "50"
      ],
      "names": [
       {
@@ -29,14 +29,14 @@
      "id": "EF003978",
      "unit": "EU570079",
      "value": [
-      "220"
+      "661"
      ],
      "names": [
       {
        "lang": "eng",
        "name": "Rated control supply voltage AC 50 Hz",
        "unitName": "Volt",
-       "valueName": "220 Volt"
+       "valueName": "661"
       }
      ]
     },
@@ -44,14 +44,14 @@
      "id": "EF008206",
      "unit": "EU570079",
      "value": [
-      "440"
+      "1321"
      ],
      "names": [
       {
        "lang": "eng",
        "name": "Operating voltage AC 50 Hz",
        "unitName": "Volt",
-       "valueName": "440 Volt"
+       "valueName": "1321"
       }
      ]
     },
@@ -59,7 +59,7 @@
      "id": "EF000049",
      "unit": "EU570448",
      "value": [
-      "86"
+      "90"
      ],
      "names": [
       {
@@ -73,7 +73,7 @@
      "id": "EF001393",
      "unit": "EU570459",
      "value": [
-      "25"
+      "76"
      ],
      "names": [
       {
@@ -87,7 +87,7 @@
      "id": "EF000040",
      "unit": "EU570448",
      "value": [
-      "77"
+      "80"
      ],
      "names": [
       {
@@ -101,7 +101,7 @@
      "id": "EF001392",
      "unit": "EU570459",
      "value": [
-      "9"
+      "12"
      ],
      "names": [
       {
@@ -127,15 +127,15 @@
      "id": "EF002336",
      "unit": "EU570459",
      "value": [
-      "0",
-      "100"
+      "1",
+      "301"
      ],
      "names": [
       {
        "lang": "eng",
        "name": "Overload release current setting",
        "unitName": "Ampere",
-       "valueName": "0…100 Ampere"
+       "valueName": "1 301"
       }
      ]
     },
@@ -143,7 +143,7 @@
      "id": "EF003977",
      "unit": "EU570079",
      "value": [
-      "440"
+      "400"
      ],
      "names": [
       {
@@ -158,7 +158,7 @@
      "id": "EF001389",
      "unit": "EU570459",
      "value": [
-      "100"
+      "160"
      ],
      "names": [
       {
@@ -172,7 +172,7 @@
      "id": "EF007048",
      "unit": "EU570170",
      "value": [
-      "25"
+      "36"
      ],
      "names": [
       {
@@ -210,7 +210,7 @@
      "id": "EF000040",
      "unit": "EU570448",
      "value": [
-      "121"
+      "364"
      ],
      "names": [
       {
@@ -224,7 +224,7 @@
      "id": "EF000008",
      "unit": "EU570448",
      "value": [
-      "45"
+      "136"
      ],
      "names": [
       {
@@ -238,7 +238,7 @@
      "id": "EF000049",
      "unit": "EU570448",
      "value": [
-      "115"
+      "346"
      ],
      "names": [
       {
@@ -264,15 +264,15 @@
      "id": "EF000416",
      "unit": "EU570028",
      "value": [
-      "50",
-      "60"
+      "151",
+      "181"
      ],
      "names": [
       {
        "lang": "eng",
        "name": "Frequency",
        "unitName": "Hertz",
-       "valueName": "50…60 Hertz"
+       "valueName": "151 181"
       }
      ]
     },
@@ -280,7 +280,7 @@
      "id": "EF000218",
      "unit": "EU570448",
      "value": [
-      "44.5"
+      "134.5"
      ],
      "names": [
       {
@@ -294,7 +294,7 @@
      "id": "EF001366",
      "unit": "EU570079",
      "value": [
-      "500"
+      "1501"
      ],
      "names": [
       {
@@ -332,7 +332,7 @@
      "id": "EF009557",
      "unit": "EU570170",
      "value": [
-      "10"
+      "31"
      ],
      "names": [
       {
@@ -346,7 +346,7 @@
      "id": "EF009556",
      "unit": "EU570170",
      "value": [
-      "6"
+      "19"
      ],
      "names": [
       {
@@ -360,7 +360,7 @@
      "id": "EF011980",
      "unit": "EU570193",
      "value": [
-      "6"
+      "19"
      ],
      "names": [
       {
@@ -374,7 +374,7 @@
      "id": "EF000227",
      "unit": "EU570459",
      "value": [
-      "63"
+      "40"
      ],
      "names": [
       {
@@ -410,6 +410,18 @@
        "valueName": "AC/DC"
       }
      ]
+    },
+    {
+     "id": "EF002950",
+     "value": [
+      "1"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Width in number of modular spacings"
+      }
+     ]
     }
    ]
   },
@@ -427,7 +439,7 @@
      "id": "EF000877",
      "unit": "EU570459",
      "value": [
-      "12"
+      "37"
      ],
      "names": [
       {
@@ -441,7 +453,7 @@
      "id": "EF000040",
      "unit": "EU570448",
      "value": [
-      "96"
+      "289"
      ],
      "names": [
       {
@@ -455,7 +467,7 @@
      "id": "EF000008",
      "unit": "EU570448",
      "value": [
-      "96"
+      "289"
      ],
      "names": [
       {
@@ -469,7 +481,7 @@
      "id": "EF000049",
      "unit": "EU570448",
      "value": [
-      "65.43"
+      "197.3"
      ],
      "names": [
       {
@@ -483,7 +495,7 @@
      "id": "EF008873",
      "unit": "EU570459",
      "value": [
-      "5"
+      "16"
      ],
      "names": [
       {
@@ -509,7 +521,7 @@
      "id": "EF000008",
      "unit": "EU570448",
      "value": [
-      "120"
+      "105"
      ],
      "names": [
       {
@@ -523,14 +535,14 @@
      "id": "EF003978",
      "unit": "EU570079",
      "value": [
-      "240"
+      "721"
      ],
      "names": [
       {
        "lang": "eng",
        "name": "Rated control supply voltage AC 50 Hz",
        "unitName": "Volt",
-       "valueName": "240 Volt"
+       "valueName": "721"
       }
      ]
     },
@@ -538,14 +550,14 @@
      "id": "EF008206",
      "unit": "EU570079",
      "value": [
-      "440"
+      "1321"
      ],
      "names": [
       {
        "lang": "eng",
        "name": "Operating voltage AC 50 Hz",
        "unitName": "Volt",
-       "valueName": "440 Volt"
+       "valueName": "1321"
       }
      ]
     },
@@ -553,7 +565,7 @@
      "id": "EF000049",
      "unit": "EU570448",
      "value": [
-      "136"
+      "110"
      ],
      "names": [
       {
@@ -567,7 +579,7 @@
      "id": "EF001393",
      "unit": "EU570459",
      "value": [
-      "200"
+      "601"
      ],
      "names": [
       {
@@ -581,7 +593,7 @@
      "id": "EF000040",
      "unit": "EU570448",
      "value": [
-      "158"
+      "140"
      ],
      "names": [
       {
@@ -595,7 +607,7 @@
      "id": "EF001392",
      "unit": "EU570459",
      "value": [
-      "115"
+      "95"
      ],
      "names": [
       {
@@ -621,7 +633,7 @@
      "id": "EF000218",
      "unit": "EU570448",
      "value": [
-      "45"
+      "136"
      ],
      "names": [
       {
@@ -635,7 +647,7 @@
      "id": "EF001366",
      "unit": "EU570079",
      "value": [
-      "400"
+      "1201"
      ],
      "names": [
       {
@@ -660,7 +672,7 @@
     {
      "id": "EF005548",
      "value": [
-      "1"
+      "2"
      ],
      "names": [
       {
@@ -673,7 +685,7 @@
      "id": "EF011981",
      "unit": "EU570170",
      "value": [
-      "10"
+      "6"
      ],
      "names": [
       {
@@ -687,7 +699,7 @@
      "id": "EF011980",
      "unit": "EU570193",
      "value": [
-      "4"
+      "13"
      ],
      "names": [
       {
@@ -701,7 +713,7 @@
      "id": "EF000227",
      "unit": "EU570459",
      "value": [
-      "45"
+      "25"
      ],
      "names": [
       {
@@ -715,7 +727,7 @@
      "id": "EF000228",
      "unit": "EU570079",
      "value": [
-      "240"
+      "230"
      ],
      "names": [
       {
@@ -742,13 +754,25 @@
      "id": "EF002564",
      "unit": "EU570170",
      "value": [
-      "0.25"
+      "1.8"
      ],
      "names": [
       {
        "lang": "eng",
        "name": "Surge current capacity",
        "unitName": "kiloampere"
+      }
+     ]
+    },
+    {
+     "id": "EF002950",
+     "value": [
+      "2"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Width in number of modular spacings"
       }
      ]
     }
@@ -768,15 +792,15 @@
      "id": "EF002336",
      "unit": "EU570459",
      "value": [
-      "70",
-      "100"
+      "211",
+      "301"
      ],
      "names": [
       {
        "lang": "eng",
        "name": "Overload release current setting",
        "unitName": "Ampere",
-       "valueName": "70…100 Ampere"
+       "valueName": "211 301"
       }
      ]
     },
@@ -799,7 +823,7 @@
      "id": "EF001389",
      "unit": "EU570459",
      "value": [
-      "100"
+      "160"
      ],
      "names": [
       {
@@ -813,7 +837,7 @@
      "id": "EF007048",
      "unit": "EU570170",
      "value": [
-      "25"
+      "36"
      ],
      "names": [
       {
@@ -851,7 +875,7 @@
      "id": "EF000040",
      "unit": "EU570448",
      "value": [
-      "1200"
+      "1800"
      ],
      "names": [
       {
@@ -865,7 +889,7 @@
      "id": "EF000008",
      "unit": "EU570448",
      "value": [
-      "1000"
+      "800"
      ],
      "names": [
       {
@@ -879,7 +903,7 @@
      "id": "EF000049",
      "unit": "EU570448",
      "value": [
-      "300"
+      "400"
      ],
      "names": [
       {
@@ -931,7 +955,7 @@
      "id": "EF000040",
      "unit": "EU570448",
      "value": [
-      "85"
+      "256"
      ],
      "names": [
       {
@@ -945,7 +969,7 @@
      "id": "EF007050",
      "unit": "EU570170",
      "value": [
-      "5.5"
+      "17.5"
      ],
      "names": [
       {
@@ -959,7 +983,7 @@
      "id": "EF000008",
      "unit": "EU570448",
      "value": [
-      "90"
+      "271"
      ],
      "names": [
       {
@@ -973,7 +997,7 @@
      "id": "EF000049",
      "unit": "EU570448",
      "value": [
-      "62.5"
+      "188.5"
      ],
      "names": [
       {
@@ -987,14 +1011,26 @@
      "id": "EF001435",
      "unit": "EU570079",
      "value": [
-      "690"
+      "2071"
      ],
      "names": [
       {
        "lang": "eng",
        "name": "Rated operating voltage",
        "unitName": "Volt",
-       "valueName": "690 Volt"
+       "valueName": "2071"
+      }
+     ]
+    },
+    {
+     "id": "EF002950",
+     "value": [
+      "5"
+     ],
+     "names": [
+      {
+       "lang": "eng",
+       "name": "Width in number of modular spacings"
       }
      ]
     }

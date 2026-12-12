@@ -23,6 +23,7 @@ import { Separator } from '@/components/ui/separator';
 import type { Board } from '@/context/QuoteContext';
 import type { VisualBoardModel, VisualBoardDevice } from '@/lib/visual-board-model';
 import {
+  buildDimensionBasisLines,
   buildDrawingTitleBlockMeta,
   generateTechnicalDrawingPdfBytes,
   renderBoardDrawingSvgString,
@@ -300,6 +301,8 @@ export default function BoardDrawingsView({
     setPaperSize(selectRecommendedPaperSize(model, drawingType));
   }, [board.id, drawingType, model.placement.tiers.length, model.topology.connections.length]);
 
+  const basisLines = useMemo(() => buildDimensionBasisLines(model), [model]);
+
   const handleDownloadSvg = () => {
     const svgString = renderBoardDrawingSvgString({
       board,
@@ -324,6 +327,7 @@ export default function BoardDrawingsView({
       model,
       drawingType,
       meta: titleBlockMeta,
+      includeBasis: false,
     });
     const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
@@ -422,7 +426,7 @@ export default function BoardDrawingsView({
         <line x1={padX} y1="19" x2={padX} y2="33" stroke="#334155" strokeWidth="1" />
         <line x1={padX + totalCabinetW} y1="19" x2={padX + totalCabinetW} y2="33" stroke="#334155" strokeWidth="1" />
         <text x={padX + totalCabinetW / 2} y="20" textAnchor="middle" fontSize="11" fontWeight="600" fill="#0f172a">
-          {model.spec.boardWidth ? `${model.spec.boardWidth} mm Verified Width` : 'Overall Width: Unknown (TBC)'} · {model.spec.enclosureDepth ? `Depth: ${model.spec.enclosureDepth}` : 'Depth: Unknown'} · {isCubic ? 'Cubic Modular' : model.spec.enclosureType}
+          {model.spec.boardWidth ? `${model.spec.boardWidth} mm Configured Width` : 'Overall Width: Unknown (TBC)'} · {model.spec.enclosureDepth ? `Depth: ${model.spec.enclosureDepth}` : 'Depth: Unknown'} · {isCubic ? 'Cubic Modular' : model.spec.enclosureType}
         </text>
 
         {/* Height Dimension Line (Left) */}
@@ -594,7 +598,7 @@ export default function BoardDrawingsView({
               strokeWidth="1.2"
             />
             <text x="32" y={unallocStartY + 18} fontSize="10" fontWeight="700" fill="#92400e">
-              UNALLOCATED COMPONENTS ({unallocItems.length}) — EXCEEDS CONFIGURED {tiers.length}-TIER CAPACITY
+              UNALLOCATED COMPONENTS ({unallocItems.length}) — {unallocItems.some(u => u.cause === 'depth') ? 'SEE DIMENSION BASIS BELOW' : `EXCEEDS CONFIGURED ${tiers.length}-TIER CAPACITY`}
             </text>
             {unallocItems.map((u, idx) => {
               const col = idx % 3;
@@ -609,7 +613,7 @@ export default function BoardDrawingsView({
                     {u.device.partCode.slice(0, 20)} (Qty {Number(u.device.item.quantity)})
                   </text>
                   <text x={cx + 8} y={cy + 27} fontSize="8.5" fill="#92400e">
-                    Needs {u.requiredSlots} slots · Click to inspect
+                    {u.cause === 'depth' ? 'Deeper than enclosure' : `Needs ${u.requiredSlots} slots`} · Click to inspect
                   </text>
                 </g>
               );
@@ -1144,6 +1148,16 @@ export default function BoardDrawingsView({
           </div>
         </div>
       </div>
+      {drawingType === 'elevation' && basisLines.length > 0 && (
+        <details className="border-t border-slate-200 bg-white px-4 py-2 text-xs text-slate-700">
+          <summary className="cursor-pointer font-medium text-slate-900">
+            Dimension basis and unresolved constraints
+          </summary>
+          <ul className="mt-1.5 max-h-48 space-y-0.5 overflow-y-auto tabular-nums">
+            {basisLines.map((line, index) => <li key={index}>{line}</li>)}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

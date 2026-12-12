@@ -226,7 +226,7 @@ export function isReferenceOnlyQuery(query: string, references: readonly string[
 /** 'rating A 100 verified' style summaries for the specifications the manufacturer's reviewed data speaks to. */
 export function specSummary(evidence: ProductEvidence | undefined): string[] {
   return (evidence?.specs ?? []).filter(spec => spec.status === 'verified' || spec.status === 'conflicting')
-    .map(spec => `${specLabel[spec.key]} ${spec.requested} ${spec.status}`);
+    .map(spec => `${specLabel[spec.key]} ${spec.requested} ${statusText(spec.status)}`);
 }
 
 /** Plain-language lifecycle warning from manufacturer data, with manufacturer-confirmed replacement references only. */
@@ -244,14 +244,17 @@ export interface PromptEvidenceInput {
 }
 
 const specLabel: Record<SpecKey, string> = {
-  currentRatingAmps: 'rating A', poles: 'poles', breakingCapacityKa: 'breaking kA', ratedVoltageV: 'rated V', widthMm: 'width mm', heightMm: 'height mm', depthMm: 'depth mm',
+  currentRatingAmps: 'rating A', ac3OperationalCurrentAmps: 'AC-3 A', widthModules: 'modules', poles: 'poles', breakingCapacityKa: 'breaking kA', ratedVoltageV: 'rated V', widthMm: 'width mm', heightMm: 'height mm', depthMm: 'depth mm',
 };
+
+/** Every registry mapping is still pending Chadwick review, so a match is never worded as verified. */
+const statusText = (status: SpecStatus) => (status === 'verified' ? 'manufacturer data, mapping pending review' : status);
 
 /** One short line per product. It carries identity, verified or conflicting specs and lifecycle. Never a price. */
 export function promptLine(product: PromptEvidenceInput): string {
   const parts = [product.partNumber ?? 'no part number', product.brand ?? ''].filter(Boolean);
   const specs = (product.evidence?.specs ?? []).filter(spec => spec.status !== 'missing').map(spec =>
-    `${specLabel[spec.key]} ${spec.requested} ${spec.status}${spec.status === 'conflicting' ? ` (manufacturer ${spec.manufacturerValues.join('/')})` : ''}`);
+    `${specLabel[spec.key]} ${spec.requested} ${statusText(spec.status)}${spec.status === 'conflicting' ? ` (manufacturer ${spec.manufacturerValues.join('/')})` : ''}`);
   const lifecycle = product.lifecycleNotice
     ? `DISCONTINUED${product.lifecycleNotice.replacements.length ? `; manufacturer replacement ${product.lifecycleNotice.replacements.join(', ')}` : '; no replacement confirmed'}` : '';
   return [parts.join(' '), product.description.slice(0, 80), ...specs, lifecycle].filter(Boolean).join(' | ');

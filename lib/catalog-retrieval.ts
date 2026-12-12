@@ -390,7 +390,7 @@ export function scoreAndRankCatalogCandidates(
     if (intent.currentRatingAmps !== null && verified?.currentRatingAmps?.length) {
       if (verified.currentRatingAmps.includes(intent.currentRatingAmps)) {
         score += 160;
-        matchReasons.push(`${intent.currentRatingAmps}A rating (manufacturer data)`);
+        matchReasons.push(`${intent.currentRatingAmps}A rating (manufacturer data, pending review)`);
       } else contradicted = true;
     } else if (intent.currentRatingAmps !== null) {
       const ampRegex = new RegExp(`\\b${intent.currentRatingAmps}\\s*A\\b`, 'i');
@@ -407,7 +407,7 @@ export function scoreAndRankCatalogCandidates(
     if (intent.poles && verified?.poles?.length) {
       if (verified.poles.includes(Number(intent.poles[0]))) {
         score += 130;
-        matchReasons.push(`${intent.poles} poles (manufacturer data)`);
+        matchReasons.push(`${intent.poles} poles (manufacturer data, pending review)`);
       } else contradicted = true;
     } else if (intent.poles) {
       const poleDigit = intent.poles[0];
@@ -424,7 +424,7 @@ export function scoreAndRankCatalogCandidates(
     if (intent.breakingCapacityKa !== null && verified?.breakingCapacityKa?.length) {
       if (verified.breakingCapacityKa.includes(intent.breakingCapacityKa)) {
         score += 140;
-        matchReasons.push(`${intent.breakingCapacityKa}kA breaking capacity (manufacturer data)`);
+        matchReasons.push(`${intent.breakingCapacityKa}kA breaking capacity (manufacturer data, pending review)`);
       } else contradicted = true;
     } else if (intent.breakingCapacityKa !== null) {
       const { kA } = parseMccbTokens(sub);

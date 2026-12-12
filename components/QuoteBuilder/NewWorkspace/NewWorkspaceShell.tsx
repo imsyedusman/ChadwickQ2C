@@ -89,6 +89,8 @@ import {
 import BoardDrawingsView from './BoardDrawingsView';
 import BoardToolsView from './BoardToolsView';
 import SelectedElementInspector from './SelectedElementInspector';
+import { useDrawingMetadata } from './useDrawingMetadata';
+import { placementFor } from '@/lib/drawing-placement';
 import ReviewExportView from './ReviewExportView';
 import AiAssistantDrawer from './AiAssistantDrawer';
 import ProactiveChecksDrawer from './ProactiveChecksDrawer';
@@ -217,10 +219,11 @@ export default function NewWorkspaceShell({
 
   const activeBoardTotals = activeBoard ? allBoardTotals[activeBoard.id] || totals : totals;
 
+  const drawingMetadata = useDrawingMetadata(activeBoard?.items);
   const visualModel = useMemo(
     () =>
-      activeBoard ? buildVisualBoardModel(activeBoard, activeBoardTotals, effectiveSettings) : null,
-    [activeBoard, activeBoardTotals, effectiveSettings]
+      activeBoard ? buildVisualBoardModel(activeBoard, activeBoardTotals, effectiveSettings, drawingMetadata) : null,
+    [activeBoard, activeBoardTotals, effectiveSettings, drawingMetadata]
   );
 
   const availableBoardTools = useMemo(
@@ -1527,6 +1530,8 @@ export default function NewWorkspaceShell({
             </div>
             <div className="flex-1 overflow-y-auto">
               <SelectedElementInspector
+                manufacturer={selectedItem?.partNumber ? visualModel?.manufacturerData[selectedItem.partNumber] ?? null : null}
+                placement={selectedItem ? placementFor(visualModel, selectedItem.id) : null}
                 board={activeBoard}
                 boardTotals={activeBoardTotals}
                 selectedItem={selectedItem}

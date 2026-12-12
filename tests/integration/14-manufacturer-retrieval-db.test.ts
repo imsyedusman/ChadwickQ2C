@@ -13,7 +13,7 @@ if (url.hostname !== '127.0.0.1' || url.pathname !== '/q2c_test') throw new Erro
 const db = new PrismaClient({ datasourceUrl: url.href });
 test.after(() => db.$disconnect());
 
-const registry: ReviewedAttribute[] = [{ system: 'ETIM', version: '9', code: 'FIXTURE-AMPS', name: 'fixture', classes: ['EC1'], key: 'currentRatingAmps', unit: 'A', reviewedBy: 'fixture', reviewedOn: '2026-12-12' }];
+const registry: ReviewedAttribute[] = [{ system: 'ETIM', version: '9', code: 'FIXTURE-AMPS', name: 'fixture', classes: ['EC1'], reviewStatus: 'pending', checkedAgainst: [], key: 'currentRatingAmps', unit: 'A', reviewedBy: 'fixture', reviewedOn: '2026-12-12' }];
 const intent = (over: Partial<CatalogSearchIntent>): CatalogSearchIntent => ({ ...parseCatalogQueryDeterministically(''), ...over });
 
 async function manufacturer() {

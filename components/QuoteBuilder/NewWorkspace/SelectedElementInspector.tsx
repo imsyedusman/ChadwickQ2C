@@ -9,6 +9,9 @@ import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import type { DrawingMetadata } from '@/lib/drawing-metadata';
+import type { ResolvedComponentDimensions, UnresolvedConstraint } from '@/lib/drawing-placement';
+import { ManufacturerDataPanel } from './ManufacturerDataPanel';
 
 interface SelectedElementInspectorProps {
   board: Board;
@@ -17,6 +20,9 @@ interface SelectedElementInspectorProps {
   copperPricePerKg: number;
   onNavigateToEstimatingItem: (item: Item) => void;
   onOpenSettings: () => void;
+  /** Manufacturer data and placement basis for the selected device, from the shared drawing model. */
+  manufacturer?: DrawingMetadata | null;
+  placement?: { dimensions: ResolvedComponentDimensions; unresolved: UnresolvedConstraint[] } | null;
 }
 
 export default function SelectedElementInspector({
@@ -26,6 +32,8 @@ export default function SelectedElementInspector({
   copperPricePerKg,
   onNavigateToEstimatingItem,
   onOpenSettings,
+  manufacturer = null,
+  placement = null,
 }: SelectedElementInspectorProps) {
   const explanation = selectedItem ? getSystemItemExplanation(selectedItem, board.items) : null;
 
@@ -124,6 +132,8 @@ export default function SelectedElementInspector({
               </div>
             </dl>
           </div>
+
+          <ManufacturerDataPanel data={manufacturer} dimensions={placement?.dimensions ?? null} constraints={placement?.unresolved ?? []} />
 
           <Button
             type="button"

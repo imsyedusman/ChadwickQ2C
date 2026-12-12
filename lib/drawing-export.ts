@@ -62,6 +62,37 @@ export function buildDrawingTitleBlockMeta(params: {
   };
 }
 
+const basisTitle = 'DIMENSION BASIS AND UNRESOLVED PLACEMENT CONSTRAINTS';
+
+/**
+ * One line per drawn or unallocated device saying where its size comes from, followed by everything the placement could
+ * not resolve. Exports carry it so a printed drawing cannot read as more certain than the data behind it. No links.
+ */
+export function buildDimensionBasisLines(model: VisualBoardModel): string[] {
+  const { tiers, unallocatedDevices, unresolvedConstraints } = model.placement;
+  const size = (value: number | null) => (value === null ? '–' : String(value));
+  const devices = [...tiers.flatMap(tier => tier.slots.map(slot => ({ device: slot.device, dimensions: slot.dimensions }))), ...unallocatedDevices];
+  const lines = devices.map(({ device, dimensions }) => {
+    const reference = model.refByItemId[device.item.id] ?? 'DEV';
+    const stated = `${size(dimensions.widthMm)} × ${size(dimensions.heightMm)} × ${size(dimensions.depthMm)} mm`;
+    const basis = dimensions.provenance === 'manufacturer-etim'
+      ? `${stated}, manufacturer ETIM 9, mapping ${dimensions.reviewStatus === 'approved' ? 'reviewed by Chadwick' : 'pending Chadwick review'}`
+      : dimensions.provenance === 'description-text' ? `${stated}, from the description, indicative (orientation assumed)`
+      : dimensions.provenance === 'caller-supplied' ? `${stated}, supplied, source not recorded`
+      : 'dimensions not stated, indicative slot sizing';
+    const modules = dimensions.mountingModules === null ? '' : `, ${dimensions.mountingModules} module(s) wide`;
+    return `${reference} · ${device.partCode.slice(0, 24)} · ${basis}${modules}`;
+  });
+  const general = unresolvedConstraints.filter(entry => !entry.itemId).map(entry => `Unresolved: ${entry.message}`);
+  const unfooted = unresolvedConstraints.filter(entry => entry.code === 'MOUNTING_FOOTPRINT_NOT_STATED').length;
+  if (unfooted) general.push(`Unresolved: mounting footprint not stated for ${unfooted} device line(s).`);
+  const overflow = unallocatedDevices.map(entry => `Unallocated: ${model.refByItemId[entry.device.item.id] ?? 'DEV'} · ${entry.reason}`);
+  const occupancy = tiers.filter(tier => tier.slots.length).map(tier => `Tier ${tier.tierNumber}: ${tier.usedSlots}/${tier.capacitySlots} slots; ${tier.usedHeightMm === null
+    ? 'no heights stated'
+    : `heights stated by manufacturer or description total ${tier.usedHeightMm} mm${tier.occupancyComplete ? '' : ' (minimum: some heights not stated)'}; usable tier height not stated`}`);
+  return [...lines, ...occupancy, ...overflow, ...general];
+}
+
 export function selectRecommendedPaperSize(
   model: VisualBoardModel,
   drawingType: DrawingSheetType
@@ -70,7 +101,8 @@ export function selectRecommendedPaperSize(
     if (
       model.placement.tiers.length >= 5 ||
       (model.spec.boardWidth !== null && model.spec.boardWidth >= 3600) ||
-      model.placement.unallocatedDevices.length >= 4
+      model.placement.unallocatedDevices.length >= 4 ||
+      buildDimensionBasisLines(model).length > 16
     ) {
       return 'a3';
     }
@@ -101,8 +133,10 @@ export function renderBoardDrawingSvgString(params: {
   model: VisualBoardModel;
   drawingType: DrawingSheetType;
   meta: DrawingTitleBlockMeta;
+  /** The PDF places this drawing as a raster and lists the basis on its own pages, so it leaves the panel out. */
+  includeBasis?: boolean;
 }): string {
-  const { model, drawingType, meta } = params;
+  const { model, drawingType, meta, includeBasis = true } = params;
   const fontStack = 'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
 
   if (drawingType === 'elevation') {
@@ -128,11 +162,14 @@ export function renderBoardDrawingSvgString(params: {
     const unallocBoxH =
       unallocItems.length > 0 ? 36 + Math.ceil(unallocItems.length / 3) * 44 : 0;
     const legendY = unallocStartY + (unallocBoxH > 0 ? unallocBoxH + 12 : 0);
-    const titleBlockY = legendY + 34;
+    const basisLines = includeBasis ? buildDimensionBasisLines(model) : [];
+    const basisY = legendY + 34;
+    const basisH = basisLines.length ? 28 + basisLines.length * 12 : 0;
+    const titleBlockY = basisY + (basisH ? basisH + 10 : 0);
     const svgH = titleBlockY + 90;
 
     const widthLabel = model.spec.boardWidth
-      ? `${model.spec.boardWidth} mm Verified Width`
+      ? `${model.spec.boardWidth} mm Configured Width`
       : 'Overall Width: Unknown (TBC)';
     const depthLabel = model.spec.enclosureDepth
       ? `Depth: ${model.spec.enclosureDepth}`
@@ -218,7 +255,7 @@ export function renderBoardDrawingSvgString(params: {
     // Unallocated Components Panel
     if (unallocItems.length > 0) {
       parts.push(`<rect x="20" y="${unallocStartY}" width="${svgW - 40}" height="${unallocBoxH}" rx="5" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>`);
-      parts.push(`<text x="32" y="${unallocStartY + 18}" font-size="10" font-weight="700" fill="#92400e">UNALLOCATED COMPONENTS (${unallocItems.length}) — EXCEEDS CONFIGURED ${tiers.length}-TIER CAPACITY</text>`);
+      parts.push(`<text x="32" y="${unallocStartY + 18}" font-size="10" font-weight="700" fill="#92400e">UNALLOCATED COMPONENTS (${unallocItems.length}) — ${unallocItems.some(u => u.cause === 'depth') ? 'SEE REASONS IN THE BASIS PANEL' : `EXCEEDS CONFIGURED ${tiers.length}-TIER CAPACITY`}</text>`);
       const cardW = (svgW - 84) / 3;
       unallocItems.forEach((u, idx) => {
         const col = idx % 3;
@@ -228,13 +265,21 @@ export function renderBoardDrawingSvgString(params: {
         const ref = model.refByItemId[u.device.item.id] || '';
         parts.push(`<rect x="${cx}" y="${cy}" width="${cardW}" height="34" rx="4" fill="#ffffff" stroke="#f59e0b" stroke-width="1"/>`);
         parts.push(`<text x="${cx + 8}" y="${cy + 14}" font-size="9.5" font-weight="700" fill="#0f172a">${esc(ref ? `${ref} · ` : '')}${esc(u.device.partCode.slice(0, 18))} (Qty ${Number(u.device.item.quantity)})</text>`);
-        parts.push(`<text x="${cx + 8}" y="${cy + 27}" font-size="8.5" fill="#92400e">Needs ${u.requiredSlots} indicative slots</text>`);
+        parts.push(`<text x="${cx + 8}" y="${cy + 27}" font-size="8.5" fill="#92400e">${u.cause === 'depth' ? 'Deeper than the configured enclosure' : `Needs ${u.requiredSlots} indicative slots`}</text>`);
       });
     }
 
     // Legend Strip
     parts.push(`<rect x="20" y="${legendY}" width="${svgW - 40}" height="24" rx="3" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>`);
-    parts.push(`<text x="32" y="${legendY + 15}" font-size="9" font-weight="600" fill="#475569">LEGEND:  CONF = Confirmed SLD + Verified Dimensions  ·  IND = Indicative BOM Placement  ·  L1/L2/L3/N = 3Ph+N Copper Busbars  ·  +acc = Associated Accessories</text>`);
+    parts.push(`<text x="32" y="${legendY + 15}" font-size="9" font-weight="600" fill="#475569">LEGEND:  CONF = SLD confirmed + manufacturer-stated size  ·  IND = Indicative BOM Placement  ·  L1/L2/L3/N = 3Ph+N Copper Busbars  ·  +acc = Associated Accessories</text>`);
+
+    if (basisLines.length) {
+      parts.push(`<rect x="20" y="${basisY}" width="${svgW - 40}" height="${basisH}" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>`);
+      parts.push(`<text x="32" y="${basisY + 16}" font-size="10" font-weight="700" fill="#334155">${basisTitle}</text>`);
+      basisLines.forEach((line, index) => {
+        parts.push(`<text x="32" y="${basisY + 30 + index * 12}" font-size="9" fill="#334155">${esc(line)}</text>`);
+      });
+    }
 
     // Professional Chadwick Title Block
     parts.push(renderSvgTitleBlock(svgW, titleBlockY, meta, model.spec.summaryChips.join(' · ') || 'Spec TBC'));
@@ -474,6 +519,35 @@ export function generateTechnicalDrawingPdfBytes(params: {
   );
   doc.text('Refs match Elevation, SLD & BOM.', col2X + 4, titleBlockY + 18);
 
+  if (drawingType === 'elevation') appendDimensionBasisPages(doc, model, meta);
+
   const ab = doc.output('arraybuffer');
   return new Uint8Array(ab);
+}
+
+/** Vector pages listing dimension provenance and unresolved constraints, legible even when the drawing is a raster. */
+function appendDimensionBasisPages(doc: jsPDF, model: VisualBoardModel, meta: DrawingTitleBlockMeta) {
+  const lines = buildDimensionBasisLines(model);
+  if (!lines.length) return;
+  let y = 0;
+  const startPage = () => {
+    doc.addPage();
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text(basisTitle, 14, 16);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.text(`${meta.boardName} · ${meta.drawingRef} · ${meta.revisionLabel} · Estimate drawing. Not for fabrication.`, 14, 22);
+    y = 30;
+  };
+  startPage();
+  const width = doc.internal.pageSize.getWidth() - 28;
+  for (const line of lines) {
+    // The built-in PDF fonts have no en dash or multiplication sign in every viewer.
+    const wrapped = doc.splitTextToSize(line.replace(/×/g, 'x').replace(/–/g, '-'), width) as string[];
+    if (y + wrapped.length * 4 > doc.internal.pageSize.getHeight() - 12) startPage();
+    doc.text(wrapped, 14, y);
+    y += wrapped.length * 4 + 1;
+  }
 }

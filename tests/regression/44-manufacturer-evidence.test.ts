@@ -15,9 +15,9 @@ const root = path.join(__dirname, '../..');
 
 // Fixture-only registry. Real entries need review against the supplier's feature catalogue.
 const fixtureRegistry: ReviewedAttribute[] = [
-  { system: 'ETIM', version: '9', code: 'FIXTURE-AMPS', name: 'fixture', classes: ['EC1'], key: 'currentRatingAmps', unit: 'A', reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
-  { system: 'ETIM', version: '9', code: 'FIXTURE-POLES', name: 'fixture', classes: ['EC1'], key: 'poles', unit: null, reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
-  { system: 'ETIM', version: '9', code: 'FIXTURE-KA', name: 'fixture', classes: ['EC1'], key: 'breakingCapacityKa', unit: 'kA', reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
+  { system: 'ETIM', version: '9', code: 'FIXTURE-AMPS', name: 'fixture', classes: ['EC1'], reviewStatus: 'pending', checkedAgainst: [], key: 'currentRatingAmps', unit: 'A', reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
+  { system: 'ETIM', version: '9', code: 'FIXTURE-POLES', name: 'fixture', classes: ['EC1'], reviewStatus: 'pending', checkedAgainst: [], key: 'poles', unit: null, reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
+  { system: 'ETIM', version: '9', code: 'FIXTURE-KA', name: 'fixture', classes: ['EC1'], reviewStatus: 'pending', checkedAgainst: [], key: 'breakingCapacityKa', unit: 'kA', reviewedBy: 'fixture', reviewedOn: '2026-12-12' },
 ];
 const attr = (code: string, values: (string | number | boolean)[], unit: string | null, version: string | null = '9'): SupplierAttribute =>
   ({ system: 'ETIM', version, classCode: 'EC1', code, name: code, unit, values, source: 'supplier-metadata' });
@@ -178,7 +178,7 @@ test('prompt context is compact, flags conflicts and lifecycle, and never contai
     ] },
     lifecycleNotice: { reference: 'NSX100F', replacements: ['NSX100H'] },
   });
-  assert.match(line, /rating A 100 verified/);
+  assert.match(line, /rating A 100 manufacturer data, mapping pending review/);
   assert.match(line, /poles 4 conflicting \(manufacturer 3\)/);
   assert.match(line, /DISCONTINUED; manufacturer replacement NSX100H/);
   assert.doesNotMatch(line, /\$|price|cost|unitPrice/i);
@@ -202,4 +202,11 @@ test('technical comparison and the cross-check route require a session or an adm
   assert.equal((await POST(new Request('http://local/x', { method: 'POST', body: '{"ids":["a"]}' }))).status, 400);
   const cross = await import('../../app/api/admin/catalogue/automation-crosscheck/route');
   assert.equal((await cross.GET(new Request('http://local/x'))).status, 403);
+});
+
+test('values from a mapping still awaiting review are not presented as verified', () => {
+  const line = promptLine({ partNumber: 'X1', brand: 'Schneider Electric', description: 'MCCB', evidence: { source: 'manufacturer-metadata', mapped: { currentRatingAmps: [100] },
+    specs: evaluateSpecs({ currentRatingAmps: 100 }, { currentRatingAmps: [100] }, {}) } });
+  assert.match(line, /rating A 100 manufacturer data, mapping pending review/);
+  assert.doesNotMatch(line, /verified/);
 });

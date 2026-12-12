@@ -7,6 +7,7 @@ import {
   type ElectricalTopologyModel,
   type PhysicalEnclosureLayout,
 } from './drawing-placement';
+import type { DrawingMetadata } from './drawing-metadata';
 import { getApprovedSldRequirements } from './approved-sld-store';
 
 export type VisualDeviceRole =
@@ -55,6 +56,8 @@ export interface VisualBoardModel {
   elevationTiers: Array<{ tierNumber: number; devices: VisualBoardDevice[] }>;
   placement: PhysicalEnclosureLayout;
   topology: ElectricalTopologyModel;
+  /** Manufacturer identity, specifications and document links by part number. Empty when none were loaded. */
+  manufacturerData: Record<string, DrawingMetadata>;
   /** Consistent component reference designator (Q0, BB1, Q1.., M1.., SPD1.., ATS1..) shared across Elevation, SLD & BOM */
   refByItemId: Record<string, string>;
   hasApprovedSld: boolean;
@@ -314,6 +317,7 @@ export function buildVisualBoardModel(
     elevationTiers,
     placement,
     topology,
+    manufacturerData: resolvedPlacementOptions.manufacturerData ?? {},
     refByItemId,
     hasApprovedSld: Boolean(resolvedPlacementOptions.confirmedSld),
     isIndicative: true,
