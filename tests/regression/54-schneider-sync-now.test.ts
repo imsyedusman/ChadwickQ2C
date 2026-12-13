@@ -119,3 +119,23 @@ test('sync and history views use shadcn dialogs instead of native window.confirm
     assert.doesNotMatch(content, /Rolling back\?|Applying\?/, `${file} must not contain mojibake`);
   }
 });
+
+test('cooldown helpers convert accurately between milliseconds and seconds', async () => {
+  const { msToSeconds, secondsToMs } = await import('../../lib/suppliers/sync-summary');
+  assert.equal(msToSeconds(250), 0.25);
+  assert.equal(msToSeconds(0), 0);
+  assert.equal(msToSeconds(30_000), 30);
+  assert.equal(secondsToMs(0.25), 250);
+  assert.equal(secondsToMs(1.5), 1500);
+  assert.equal(secondsToMs(30), 30_000);
+});
+
+test('normal sync UI hides environment variable names, avoids duplicate history and defaults advanced collapsed', () => {
+  const syncNow = fs.readFileSync('components/Catalogue/SyncNowView.tsx', 'utf8');
+  const targeted = fs.readFileSync('components/Catalogue/SupplierSyncView.tsx', 'utf8');
+  assert.doesNotMatch(syncNow, /SCHNEIDER_[A-Z_]+/, 'SyncNowView must not expose env var names');
+  assert.doesNotMatch(syncNow, /\.missing\.join\(/, 'SyncNowView must not list raw missing env var names');
+  assert.doesNotMatch(targeted, /\.missing\.join\(/, 'SupplierSyncView must not list raw missing env var names');
+  assert.doesNotMatch(syncNow, /<SyncJobHistory\b/, 'SyncNowView must not duplicate SyncJobHistory from History tab');
+  assert.match(syncNow, /useState\(false\)/, 'Advanced settings default to collapsed');
+});

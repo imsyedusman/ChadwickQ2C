@@ -52,10 +52,12 @@ export function CatalogueWorkspace({ initialView, initialQuery }: { initialView:
           request={check}
           onReview={reference => setCheck({ reference })}
           onPrice={reference => { setCheck({ reference }); show('pricing'); }}
+          onShowHistory={() => show('history')}
         >
           <SupplierSyncView
             request={check}
             active={view === 'sync'}
+            embedded
             onShowProduct={reference => {
               const next = { ...parseCatalogueQuery(new URLSearchParams()), search: reference };
               setQuery(next);

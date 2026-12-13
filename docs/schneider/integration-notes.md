@@ -152,6 +152,17 @@ All are off unless the variable is exactly `true`. Turn one on only when the mat
 - The checkpoint moves only when a run completes with a readable list and retention approved. Rolling a run back clears its checkpoint.
 - A detail request never carries a date, and a date query never carries a product reference (Schneider ignores references when a date is present).
 
+### Operation verification matrix
+
+| Operation | Documented by Schneider | Tested synthetically | Verified against live API |
+| --- | --- | --- | --- |
+| `POST /token` (OAuth client credentials) | Yes (Postman + auth PDF) | Yes (`27-supplier-foundation`, `54-schneider-sync-now`) | **Yes** (11 Dec 2026: HTTP 200, bearer token, 3,599 s TTL) |
+| `GET /products` detail (`product-reference`, `etim-version=ETIM-9.0`, `data-filtering=all`) | Yes (`Product-Catalog-V2-2.8.yaml` Set 2 + Postman) | Yes (`27-supplier-foundation`, `28-supplier-reconciliation`, `08`–`15`, `22`–`23` DB tests) | **Yes** (11 Dec 2026: HTTP 200 for `LC1D09M7` and `TPRST025`, single and 2-reference batch; 401 buyer-auth control verified) |
+| `GET /products` full buyer scope (identity params only, no `product-reference`) | Yes (`Product-Catalog-V2-2.8.yaml` info + Postman `Get Products` with date disabled) | Yes (`55-schneider-listing`, `22` & `23` DB tests: full discovery, removals, incomplete-list plausibility guard, 64 MiB cap) | **No** (gated behind `SCHNEIDER_BULK_SYNC_APPROVED`; not sent to production pending written approval) |
+| `GET /products` date-based delta (`date-of-reference`, `change-type=all`, no `product-reference`) | Yes (`Product-Catalog-V2-2.8.yaml` Set 1 + Postman `Get ProductsDelta`) | Yes (`55-schneider-listing`, `23-schneider-sync-scope-db`: 1-day overlap, NEW/UPDATE/DELETE handling, checkpoint advancement, retry of prior failures) | **No** (gated behind `SCHNEIDER_BULK_SYNC_APPROVED`; not sent to production pending written approval) |
+| Paged listing (`nextPage`, `cursor`, `offset`, `total`, `limit`) | **No** (not documented in `Product-Catalog-V2-2.8.yaml`) | Yes (`55-schneider-listing`: refused as `INVALID_RESPONSE` rather than partially read) | **No** (undocumented; refused safely) |
+| `GET /product-netprice/product-reference` (single-SKU NetPrice) | Yes (`Product-NetPrice_1_1.yaml` + Postman) | Yes (`27-supplier-foundation`, `39`–`41`, `12`, `21`–`23` DB tests) | **Yes** (11 Dec 2026: HTTP 200 AUD for `LC1D09M7` qty 1 & 20 and `TPRST025` qty 1 + explicit `price-date`) |
+
 ### Unconfirmed with Schneider
 
 Implemented from `Product-Catalog-V2-2.8.yaml` only. Neither the scope nor the delta query has been sent to production.

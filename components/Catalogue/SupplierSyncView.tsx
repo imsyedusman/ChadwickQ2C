@@ -58,10 +58,12 @@ interface Props {
   /** A new object each time a product asks to be checked. */
   request: { reference: string } | null;
   active: boolean;
+  /** When embedded inside SyncNowView, the connection card is consolidated above. */
+  embedded?: boolean;
   onShowProduct: (reference: string) => void;
 }
 
-export function SupplierSyncView({ request, active, onShowProduct }: Props) {
+export function SupplierSyncView({ request, active, embedded = false, onShowProduct }: Props) {
   const [lifecycleRevision, setLifecycleRevision] = useState(0);
   const [status, setStatus] = useState<Status | 'failed' | null>(null);
   const [connection, setConnection] = useState<'testing' | { ok: boolean; text: string } | null>(null);
@@ -210,31 +212,36 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
 
   return (
     <div className="space-y-5">
-      <section aria-labelledby="connection-heading" className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="connection-heading" className="flex items-center gap-2 font-semibold text-slate-950">
-            <BrandLogo brand="Schneider Electric" />
-          </h2>
-          <Button variant="outline" size="sm" disabled={!ready || connection === 'testing' || running} onClick={testConnection}>
-            {connection === 'testing' ? 'Testing…' : 'Test connection'}
-          </Button>
-        </div>
-        {status === null && <p role="status" className="mt-2 text-slate-600">Checking settings…</p>}
-        {status === 'failed' && <p role="alert" className="mt-2 text-red-700">Settings couldn’t be checked. <button type="button" className={textLink} onClick={loadStatus}>Try again</button></p>}
-        {status && status !== 'failed' && (
-          <div className="mt-2 space-y-1 text-slate-600">
-            <p>
-              {status.configured
-                ? <>All {status.settings} server settings are present. Environment: <span className="font-semibold text-slate-900">{status.environment}</span>.</>
-                : <span className="text-red-700">Not configured. Missing on the server: <span className="font-mono text-xs break-all">{status.missing.join(', ')}</span></span>}
-            </p>
-            {status.foundation === false && <p>Supplier tables aren’t installed in this database, so previews have no saved links or overrides to compare against.</p>}
+      {!embedded && (
+        <section aria-labelledby="connection-heading" className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="connection-heading" className="flex items-center gap-2 font-semibold text-slate-950">
+              <BrandLogo brand="Schneider Electric" />
+            </h2>
+            <Button variant="outline" size="sm" disabled={!ready || connection === 'testing' || running} onClick={testConnection}>
+              {connection === 'testing' ? 'Testing…' : 'Test connection'}
+            </Button>
           </div>
-        )}
-        {connection && connection !== 'testing' && (
-          <p role="status" className={cn('mt-2', connection.ok ? 'text-green-800' : 'text-red-700')}>{connection.text}</p>
-        )}
-      </section>
+          {status === null && <p role="status" className="mt-2 text-slate-600">Checking settings…</p>}
+          {status === 'failed' && <p role="alert" className="mt-2 text-red-700">Settings couldn’t be checked. <button type="button" className={textLink} onClick={loadStatus}>Try again</button></p>}
+          {status && status !== 'failed' && (
+            <div className="mt-2 space-y-1 text-slate-600">
+              <p>
+                {status.configured
+                  ? <>Credentials configured ({status.environment}). Connection not yet verified.</>
+                  : <span className="text-red-700">Not configured. {plural(status.missing.length, 'required server setting')} missing.</span>}
+              </p>
+              {status.foundation === false && <p>Supplier tables aren’t installed in this database, so previews have no saved links or overrides to compare against.</p>}
+            </div>
+          )}
+          {connection && connection !== 'testing' && (
+            <p role="status" className={cn('mt-2', connection.ok ? 'text-green-800' : 'text-red-700')}>{connection.text}</p>
+          )}
+        </section>
+      )}
+      {embedded && status && status !== 'failed' && status.foundation === false && (
+        <p className="text-sm text-slate-600">Supplier tables aren’t installed in this database, so previews have no saved links or overrides to compare against.</p>
+      )}
 
       <form onSubmit={start} className="space-y-2">
         <label className="grid gap-1 text-sm font-medium text-slate-700">

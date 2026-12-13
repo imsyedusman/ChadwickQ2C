@@ -41,6 +41,7 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
+        suppressHydrationWarning
         className={`${inter.variable} ${geistMono.variable} antialiased min-h-screen bg-gray-50`}
       >
         <NextAuthProvider>

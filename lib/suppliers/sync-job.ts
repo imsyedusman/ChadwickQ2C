@@ -496,7 +496,7 @@ export async function syncStatus(db: PrismaClient, { kind }: { kind?: (typeof qu
   const active = await db.supplierSyncJob.findFirst({ where: { supplier: { key: supplierKey }, status: 'RUNNING', leaseExpiresAt: { gt: new Date() } }, select: { id: true } });
   if (!active) await reconcileReviews(db);
   const where = { supplier: { key: supplierKey } };
-  const [jobs, last, checkpoint, reviews, counts, settings, used] = await Promise.all([
+  const [jobs, last, checkpoint, reviews, counts, settings, used, coverageRows, reviewProducts] = await Promise.all([
     db.supplierSyncJob.findMany({ where, orderBy: { createdAt: 'desc' }, take: 10 }),
     db.supplierSyncJob.findFirst({ where: { ...where, status: 'COMPLETED' }, orderBy: { finishedAt: 'desc' }, select: { finishedAt: true } }),
     lastCheckpoint(db),
@@ -512,7 +512,26 @@ export async function syncStatus(db: PrismaClient, { kind }: { kind?: (typeof qu
     db.supplierSyncReview.groupBy({ by: ['kind'], where: { ...where, status: 'OPEN' }, _count: { _all: true } }),
     readSyncSettings(db),
     requestsToday(db),
+    db.$queryRaw<{ existing: number; synchronised: number }[]>`
+      SELECT COUNT(*)::int AS "existing",
+        COUNT(CASE WHEN mp."metadataSourceId" IS NOT NULL THEN 1 END)::int AS "synchronised"
+      FROM "CatalogItem" c
+      LEFT JOIN "ManufacturerProduct" mp ON mp."catalogueId" = c."id"
+      WHERE ${eligible}`,
+    db.$queryRaw<{ count: number }[]>`
+      SELECT COUNT(DISTINCT r."reference")::int AS "count"
+      FROM "SupplierSyncReview" r
+      JOIN "Supplier" s ON s."id" = r."supplierId"
+      WHERE s."key" = ${supplierKey} AND r."status" = 'OPEN' AND r."kind" <> 'NEW_PRODUCT'`,
   ]);
+  const existing = coverageRows[0]?.existing ?? 0;
+  const synchronised = coverageRows[0]?.synchronised ?? 0;
+  const coverage = {
+    existing,
+    synchronised,
+    pending: Math.max(existing - synchronised, 0),
+    requiringReview: reviewProducts[0]?.count ?? 0,
+  };
   const applied = { jobId: { in: jobs.map(job => job.id) }, status: 'APPLIED' as const, revertsRunId: null };
   const [saved, standing] = await Promise.all([
     db.supplierSyncRun.groupBy({ by: ['jobId'], where: applied, _count: { _all: true } }),
@@ -528,6 +547,7 @@ export async function syncStatus(db: PrismaClient, { kind }: { kind?: (typeof qu
   return {
     job: history[0] ?? null,
     history,
+    coverage,
     lastSuccessAt: last?.finishedAt ?? null,
     nextIsFull: !checkpoint,
     requestsToday: used,

@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   AlertTriangle,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
+  History,
   Info,
   Pause,
   Play,
+  Plug,
   RefreshCw,
   SlidersHorizontal,
   X,
@@ -18,17 +21,15 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDateTime, formatNumber, plural } from '@/lib/format';
 import type { schneiderStatus } from '@/lib/suppliers/preview-service';
 import type { syncStatus, SyncSettings } from '@/lib/suppliers/sync-job';
-import { syncJobStatusLabel, syncProgress } from '@/lib/suppliers/sync-summary';
+import { msToSeconds, secondsToMs, syncJobStatusLabel, syncProgress } from '@/lib/suppliers/sync-summary';
 import { cn } from '@/lib/utils';
 import { BrandLogo } from './BrandLogo';
 import { ConfirmDialog } from './ConfirmDialog';
 import { cell, head, panel, textLink } from './styles';
-import { SyncJobHistory } from './SyncJobHistory';
 
 type Loaded = Awaited<ReturnType<typeof syncStatus>> & { connection: ReturnType<typeof schneiderStatus> };
 type Kind = Loaded['reviews'][number]['kind'];
@@ -41,7 +42,7 @@ const kinds: Record<Kind, string> = {
 const reasons: Record<string, string> = {
   BY_ADMINISTRATOR: 'Paused by an administrator.',
   BUDGET: 'Today’s Schneider request allowance is used up. Resume tomorrow, or raise the daily allowance in advanced settings.',
-  CHANGES_UNAVAILABLE: 'Schneider’s change list could not be read. Run a full sync from advanced settings instead.',
+  CHANGES_UNAVAILABLE: 'Schneider’s change list could not be read. Select Full sync instead.',
   RATE_LIMITED: 'Schneider is limiting requests.',
   RETRYING: 'A request failed and will be retried.',
   TRANSIENT_FAILURES: 'Schneider kept failing. Resume when it is available again.',
@@ -55,20 +56,30 @@ const listIssues: Record<string, string> = {
   INCOMPLETE: 'Schneider’s product list was missing more than a fifth of the catalogue, so it was treated as incomplete. New and removed products were not checked.',
 };
 const errors: Record<string, string> = {
-  BULK_NOT_APPROVED: 'Full synchronisation has not been approved on this server.',
+  BULK_NOT_APPROVED: 'Bulk synchronisation has not been approved on this server.',
   SYNC_ALREADY_RUNNING: 'Another synchronisation is running or paused.',
   SYNC_STOPPING: 'The current batch is still finishing. Try again in a moment.',
   INVALID_STATE: 'The synchronisation has already moved on. The latest status is shown.',
   INVALID_SETTINGS: 'A limit is outside its allowed range.',
   INVALID_CONFIG: 'Schneider settings are missing or invalid on the server.',
 };
-const settingLabels: Record<keyof SyncSettings, [string, number, number]> = {
-  batchSize: ['References per request', 1, 10],
-  concurrency: ['Requests at once', 1, 4],
-  intervalMs: ['Ms between detail requests', 0, 30_000],
-  priceIntervalMs: ['Ms between price requests', 0, 30_000],
-  requestBudget: ['Requests per day', 50, 200_000],
-};
+
+interface LimitField {
+  key: keyof SyncSettings;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  seconds?: boolean;
+}
+
+const limitFields: LimitField[] = [
+  { key: 'batchSize', label: 'References per request', min: 1, max: 10, step: 1 },
+  { key: 'concurrency', label: 'Requests at once', min: 1, max: 4, step: 1 },
+  { key: 'intervalMs', label: 'Detail cooldown (s)', min: 0, max: 30, step: 0.05, seconds: true },
+  { key: 'priceIntervalMs', label: 'Price cooldown (s)', min: 0, max: 30, step: 0.05, seconds: true },
+  { key: 'requestBudget', label: 'Requests per day', min: 50, max: 200_000, step: 50 },
+];
 
 interface Props {
   active: boolean;
@@ -76,20 +87,22 @@ interface Props {
   request: { reference: string } | null;
   onReview: (reference: string) => void;
   onPrice: (reference: string) => void;
+  onShowHistory?: () => void;
   /** The targeted product check. */
   children: ReactNode;
 }
 
-export function SyncNowView({ active, request, onReview, onPrice, children }: Props) {
+export function SyncNowView({ active, request, onReview, onPrice, onShowHistory, children }: Props) {
   const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [advanced, setAdvanced] = useState(false);
-  const [full, setFull] = useState(false);
+  const [mode, setMode] = useState<'changes' | 'full'>('changes');
   const [kind, setKind] = useState<Kind | ''>('');
   const [draft, setDraft] = useState<SyncSettings | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [connectionCheck, setConnectionCheck] = useState<'testing' | { ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -129,6 +142,20 @@ export function SyncNowView({ active, request, onReview, onPrice, children }: Pr
     }
   }
 
+  async function testConnection() {
+    setConnectionCheck('testing');
+    try {
+      const response = await fetch('/api/admin/catalogue/supplier-sync/test', { method: 'POST' });
+      if (!response.ok) throw new Error();
+      const body = await response.json();
+      setConnectionCheck(body.ok
+        ? { ok: true, text: `Credentials accepted in ${formatNumber(body.milliseconds)} ms. Buyer catalogue access is confirmed by a preview or sync.` }
+        : { ok: false, text: body.message || 'Connection check failed.' });
+    } catch {
+      setConnectionCheck({ ok: false, text: 'The connection test could not run.' });
+    }
+  }
+
   const saveSettings = async (event: FormEvent) => {
     event.preventDefault();
     if (!draft) return;
@@ -140,10 +167,13 @@ export function SyncNowView({ active, request, onReview, onPrice, children }: Pr
   const holdsSlot = job?.status === 'RUNNING' || job?.status === 'PAUSED';
   const approvals = data?.approvals;
   const reviews = data?.reviews ?? [];
-  // Why Sync now cannot be used, in the order an administrator would have to fix it.
+  const changesOnlyAvailable = Boolean(data && !data.nextIsFull && data.approvals.metadataRetention);
+  const effectiveMode: 'changes' | 'full' = changesOnlyAvailable ? mode : 'full';
+
+  // Why Sync now cannot be used, in plain language without exposing server variable names.
   const blockers = data ? [
-    data.approvals.bulk ? null : 'Bulk synchronisation is gated until Schneider approves bulk requests in writing (SCHNEIDER_BULK_SYNC_APPROVED=true).',
-    data.connection.configured ? null : `Server settings are missing: ${data.connection.missing.join(', ')}.`,
+    data.approvals.bulk ? null : 'Bulk synchronisation requires written approval from Schneider and must be enabled by a server administrator.',
+    data.connection.configured ? null : `${plural(data.connection.missing.length, 'required Schneider server setting')} ${data.connection.missing.length === 1 ? 'is' : 'are'} missing. Ask a server administrator to complete the API configuration.`,
   ].filter((item): item is string => item !== null) : [];
 
   const gateNotes = approvals && blockers.length === 0 ? [
@@ -181,27 +211,138 @@ export function SyncNowView({ active, request, onReview, onPrice, children }: Pr
               <BrandLogo brand="Schneider Electric" />
             </h2>
             {data ? (
-              <p className="text-slate-600">
-                {data.connection.configured
-                  ? `Connected (${data.connection.environment})`
-                  : <span className="font-medium text-red-700">Not configured ({plural(data.connection.missing.length, 'server setting')} missing)</span>}
-                <span className="mx-1.5 text-slate-300">·</span>
-                Last successful sync: <span className="font-medium text-slate-800">{data.lastSuccessAt ? formatDateTime(data.lastSuccessAt) : 'never'}</span>
-              </p>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-600">
+                {!data.connection.configured ? (
+                  <span className="font-medium text-red-700">
+                    Not configured ({plural(data.connection.missing.length, 'server setting')} missing)
+                  </span>
+                ) : connectionCheck && connectionCheck !== 'testing' && connectionCheck.ok ? (
+                  <span className="inline-flex items-center gap-1 font-medium text-emerald-800">
+                    <CheckCircle2 className="size-3.5" />
+                    Connection verified ({data.connection.environment})
+                  </span>
+                ) : connectionCheck && connectionCheck !== 'testing' && !connectionCheck.ok ? (
+                  <span className="font-medium text-red-700">
+                    Connection check failed ({data.connection.environment})
+                  </span>
+                ) : (
+                  <span>
+                    Credentials configured ({data.connection.environment}) · Connection not yet verified
+                  </span>
+                )}
+                <span className="text-slate-300">·</span>
+                <span>
+                  Last successful sync:{' '}
+                  <span className="font-medium text-slate-800">
+                    {data.lastSuccessAt ? formatDateTime(data.lastSuccessAt) : 'never'}
+                  </span>
+                </span>
+              </div>
             ) : !failed && <p role="status" className="text-slate-600">Loading synchronisation status…</p>}
           </div>
-          <Button
-            className="bg-blue-700 hover:bg-blue-800"
-            disabled={!data || busy || holdsSlot || blockers.length > 0}
-            aria-describedby="sync-explanation"
-            onClick={() => void act({ action: 'start', full })}
-          >
-            <RefreshCw className={cn('size-4', working && 'animate-spin')} />
-            Sync now
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!data?.connection.configured || connectionCheck === 'testing' || working}
+              onClick={() => void testConnection()}
+            >
+              <Plug className="size-3.5" />
+              {connectionCheck === 'testing' ? 'Testing…' : 'Test connection'}
+            </Button>
+            <Button
+              className="bg-blue-700 hover:bg-blue-800"
+              disabled={!data || busy || holdsSlot || blockers.length > 0}
+              aria-describedby="sync-explanation"
+              onClick={() => void act({ action: 'start', full: effectiveMode === 'full' })}
+            >
+              <RefreshCw className={cn('size-4', working && 'animate-spin')} />
+              Sync now
+            </Button>
+          </div>
         </div>
 
-        <div id="sync-explanation" className="space-y-3">
+        {connectionCheck && connectionCheck !== 'testing' && (
+          <p role="status" className={cn('text-xs', connectionCheck.ok ? 'text-emerald-800' : 'text-red-700')}>
+            {connectionCheck.text}
+          </p>
+        )}
+
+        {data?.coverage && (
+          <dl className="grid grid-cols-2 gap-3 rounded-lg border border-slate-100 bg-slate-50/70 px-4 py-3 sm:grid-cols-4 tabular-nums">
+            <div>
+              <dt className="text-xs text-slate-600">Schneider products</dt>
+              <dd className="text-base font-semibold text-slate-950">{formatNumber(data.coverage.existing)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-600">Synchronised</dt>
+              <dd className="text-base font-semibold text-slate-950">{formatNumber(data.coverage.synchronised)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-600">Pending</dt>
+              <dd className="text-base font-semibold text-slate-950">{formatNumber(data.coverage.pending)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-600">Requiring review</dt>
+              <dd className={cn('text-base font-semibold', data.coverage.requiringReview > 0 ? 'text-amber-800' : 'text-slate-950')}>
+                {formatNumber(data.coverage.requiringReview)}
+              </dd>
+            </div>
+          </dl>
+        )}
+
+        {data && blockers.length === 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+            <div className="space-y-1">
+              <div role="radiogroup" aria-label="Synchronisation mode" className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={effectiveMode === 'changes'}
+                  disabled={!changesOnlyAvailable || holdsSlot}
+                  onClick={() => setMode('changes')}
+                  className={cn(
+                    'rounded-md px-3 py-1 text-xs font-medium transition-colors',
+                    effectiveMode === 'changes' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-600 hover:text-slate-900',
+                    (!changesOnlyAvailable || holdsSlot) && 'cursor-not-allowed opacity-50',
+                  )}
+                >
+                  Changes only
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={effectiveMode === 'full'}
+                  disabled={holdsSlot}
+                  onClick={() => setMode('full')}
+                  className={cn(
+                    'rounded-md px-3 py-1 text-xs font-medium transition-colors',
+                    effectiveMode === 'full' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-600 hover:text-slate-900',
+                    holdsSlot && 'cursor-not-allowed opacity-50',
+                  )}
+                >
+                  Full sync
+                </button>
+              </div>
+              <p id="sync-explanation" className="max-w-prose text-xs text-slate-600">
+                {effectiveMode === 'full'
+                  ? (data.nextIsFull
+                    ? 'Full sync is required until a completed sync with metadata retention establishes a checkpoint.'
+                    : 'Lists every product Schneider offers Chadwick and refreshes all matching catalogue products and prices.')
+                  : 'Checks products Schneider reports as changed since the last completed sync, plus any failed or recently edited items.'}
+              </p>
+            </div>
+            {onShowHistory && (
+              <Button type="button" variant="ghost" size="sm" className="text-slate-600" onClick={onShowHistory}>
+                <History className="size-3.5" />
+                View history &amp; rollback
+              </Button>
+            )}
+          </div>
+        )}
+
+        <div id={blockers.length > 0 ? 'sync-explanation' : undefined} className="space-y-2">
           {blockers.length > 0 ? (
             <Alert className="border-amber-200 bg-amber-50/70 text-amber-950 [&>svg]:text-amber-700">
               <AlertTriangle className="size-4" />
@@ -217,24 +358,23 @@ export function SyncNowView({ active, request, onReview, onPrice, children }: Pr
                 )}
               </AlertDescription>
             </Alert>
-          ) : data && (
-            <div className="space-y-2">
-              <p className="max-w-prose text-slate-600">
-                {data.nextIsFull || full
-                  ? 'Next run: full sync. Lists every product Schneider offers Chadwick and refreshes all matching catalogue products.'
-                  : 'Next run: incremental sync. Checks products Schneider reports as changed since the last completed sync, plus any failed or recently edited items. Choose a full sync in advanced settings to refresh every product and price.'}
-              </p>
-              {gateNotes.length > 0 && (
-                <Alert className="border-slate-200 bg-slate-50/80 text-slate-800 [&>svg]:text-slate-500">
-                  <Info className="size-4" />
-                  <AlertTitle className="text-xs font-medium uppercase tracking-wide text-slate-700">Approval gates active</AlertTitle>
-                  <AlertDescription className="text-slate-600">
-                    <ul className="list-disc space-y-0.5 pl-4">
-                      {gateNotes.map(note => <li key={note}>{note}</li>)}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              )}
+          ) : gateNotes.length > 0 && (
+            <Alert className="border-slate-200 bg-slate-50/80 text-slate-800 [&>svg]:text-slate-500">
+              <Info className="size-4" />
+              <AlertTitle className="text-xs font-medium uppercase tracking-wide text-slate-700">Approval gates active</AlertTitle>
+              <AlertDescription className="text-slate-600">
+                <ul className="list-disc space-y-0.5 pl-4">
+                  {gateNotes.map(note => <li key={note}>{note}</li>)}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          )}
+          {blockers.length > 0 && onShowHistory && data && data.history.length > 0 && (
+            <div>
+              <Button type="button" variant="ghost" size="sm" className="text-slate-600" onClick={onShowHistory}>
+                <History className="size-3.5" />
+                View synchronisation history &amp; rollback
+              </Button>
             </div>
           )}
         </div>
@@ -255,8 +395,8 @@ export function SyncNowView({ active, request, onReview, onPrice, children }: Pr
               <p role="status" className="flex flex-wrap items-center gap-2 font-medium text-slate-900">
                 <span>
                   {job.interrupted
-                    ? `${job.full ? 'Full' : 'Incremental'} sync interrupted by a server restart`
-                    : `${job.full ? 'Full' : 'Incremental'} sync ${syncJobStatusLabel(job).toLowerCase()}`}
+                    ? `${job.full ? 'Full' : 'Changes only'} sync interrupted by a server restart`
+                    : `${job.full ? 'Full' : 'Changes only'} sync ${syncJobStatusLabel(job).toLowerCase()}`}
                 </span>
                 {job.phase === 'PRODUCTS' && progress && (
                   <Badge variant="secondary" className="tabular-nums font-medium">
@@ -396,11 +536,6 @@ export function SyncNowView({ active, request, onReview, onPrice, children }: Pr
         )}
       </section>
 
-      <section aria-labelledby="jobs-heading" className="space-y-2">
-        <h2 id="jobs-heading" className="text-sm font-semibold text-slate-950">Synchronisation history</h2>
-        <SyncJobHistory jobs={data?.history ?? []} onChanged={() => void load()} />
-      </section>
-
       <Collapsible open={advanced} onOpenChange={setAdvanced} className="space-y-4">
         <CollapsibleTrigger asChild>
           <Button variant="ghost" size="sm" aria-expanded={advanced} className="text-slate-700">
@@ -414,7 +549,7 @@ export function SyncNowView({ active, request, onReview, onPrice, children }: Pr
           {settings && (
             <form onSubmit={saveSettings} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-semibold text-slate-950">Sync options &amp; API limits</h2>
+                <h2 className="font-semibold text-slate-950">API limits</h2>
                 <p className="text-xs text-slate-600 tabular-nums">
                   Requests used today: <span className="font-semibold text-slate-900">{formatNumber(data!.requestsToday)}</span> / {formatNumber(settings.requestBudget)}
                 </p>
@@ -423,29 +558,33 @@ export function SyncNowView({ active, request, onReview, onPrice, children }: Pr
                 These are Q2C’s own local limits, not Schneider quotas. They apply across bulk syncs, targeted checks and price checks; a bulk sync reserves a tenth of the daily allowance for administrator checks.
               </p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                {(Object.keys(settingLabels) as (keyof SyncSettings)[]).map(key => {
-                  const [label, min, max] = settingLabels[key];
+                {limitFields.map(field => {
+                  const raw = settings[field.key];
+                  const displayValue = Number.isNaN(raw) ? '' : (field.seconds ? msToSeconds(raw) : raw);
                   return (
-                    <label key={key} className="grid content-between gap-1.5 text-xs font-medium text-slate-700">
-                      {label}
+                    <label key={field.key} className="grid content-between gap-1.5 text-xs font-medium text-slate-700">
+                      {field.label}
                       <Input
                         type="number"
                         required
-                        min={min}
-                        max={max}
-                        value={Number.isNaN(settings[key]) ? '' : settings[key]}
-                        onChange={event => setDraft({ ...settings, [key]: event.target.valueAsNumber })}
+                        min={field.min}
+                        max={field.max}
+                        step={field.step}
+                        value={displayValue}
+                        onChange={event => {
+                          const parsed = event.target.valueAsNumber;
+                          setDraft({
+                            ...settings,
+                            [field.key]: Number.isNaN(parsed) ? Number.NaN : (field.seconds ? secondsToMs(parsed) : parsed),
+                          });
+                        }}
                         className="bg-white tabular-nums"
                       />
                     </label>
                   );
                 })}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                <label className="flex cursor-pointer items-center gap-2.5 text-slate-700">
-                  <Switch checked={full} onCheckedChange={setFull} />
-                  <span>Make the next Sync now a full sync</span>
-                </label>
+              <div className="flex justify-end border-t border-slate-100 pt-3">
                 <Button type="submit" variant="outline" size="sm" disabled={!draft || busy}>
                   Save limits
                 </Button>
@@ -460,7 +599,7 @@ export function SyncNowView({ active, request, onReview, onPrice, children }: Pr
         open={confirmCancel}
         onOpenChange={setConfirmCancel}
         title="Cancel this synchronisation?"
-        description="Stops the running job. Batches already saved are kept and can still be rolled back from history."
+        description="Stops the running job. Batches already saved are kept and can still be rolled back from the History tab."
         confirmLabel="Cancel sync"
         destructive
         busy={busy}

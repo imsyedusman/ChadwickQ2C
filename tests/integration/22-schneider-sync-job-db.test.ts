@@ -25,6 +25,7 @@ test('a full synchronisation applies routine metadata, queues only exceptions an
   const protectedColumns = async () => (await db.catalogItem.findMany({ orderBy: { id: 'asc' } }))
     .map(({ updatedAt, ...row }) => row);
   const before = await protectedColumns();
+  assert.deepEqual((await syncStatus(db)).coverage, { existing: 8, synchronised: 0, pending: 8, requiringReview: 0 });
 
   const fake = supplier({
     'SY-02': { sourceStatus: { code: null, validFrom: null, expirationDate: null, commercialStatuses: [] },
@@ -46,7 +47,10 @@ test('a full synchronisation applies routine metadata, queues only exceptions an
   assert.deepEqual(await db.item.findUnique({ where: { id: line.id } }), line);
   assert.equal(await db.pairingRule.count(), 1);
   assert.equal(await db.supplierPriceObservation.count(), 8);
-  assert.ok((await syncStatus(db)).lastSuccessAt);
+  const statusAfter = await syncStatus(db);
+  assert.ok(statusAfter.lastSuccessAt);
+  // 3 existing products have open exceptions (TEXT:SY-01, LIFECYCLE:SY-02, PRICE:SY-03); NEW_PRODUCT:SY-NEW is not in the catalogue yet.
+  assert.deepEqual(statusAfter.coverage, { existing: 8, synchronised: 8, pending: 0, requiringReview: 3 });
 
   // An incremental run skips what was just synchronised; a full run repeats it without new history or duplicate reviews.
   await dismissReviews(db, 'admin', [reviews[1].id]);

@@ -40,6 +40,14 @@ export function syncProgress(job: Pick<SyncJobSummaryData, 'total' | 'processed'
   return { value: done ? 1 : 0, max: 1, percent: done ? 100 : 0 };
 }
 
+export function msToSeconds(ms: number): number {
+  return Math.round(ms) / 1000;
+}
+
+export function secondsToMs(seconds: number): number {
+  return Math.round(seconds * 1000);
+}
+
 /** One sentence that claims only what the run actually did. */
 export function summariseSyncJob(job: SyncJobSummaryData): string {
   const scope = job.full ? 'Full' : 'Incremental';
