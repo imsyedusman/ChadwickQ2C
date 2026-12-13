@@ -11,7 +11,8 @@ export async function GET() {
     const [table] = await prisma.$queryRaw<{ present: boolean }[]>`SELECT to_regclass('"SupplierSyncRun"') IS NOT NULL AS present`;
     const sync = table.present ? await prisma.supplierSyncRun.findMany({
       take: 30, orderBy: { createdAt: 'desc' },
-      where: { supplier: { key: 'schneider-electric' } },
+      // Batches of a synchronisation are listed under their run.
+      where: { supplier: { key: 'schneider-electric' }, jobId: null },
       select: { id: true, createdAt: true, status: true, actorId: true, revertsRunId: true,
         reversals: { select: { id: true } },
         changes: { orderBy: { sequence: 'asc' }, select: { entityType: true, entityId: true, before: true, after: true } } },

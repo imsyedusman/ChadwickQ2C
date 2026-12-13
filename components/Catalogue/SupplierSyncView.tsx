@@ -48,6 +48,7 @@ const fieldLabels: Record<FieldName, string> = { NAME: 'Manufacturer name', DESC
 const stopReasons = {
   cancelled: 'It was cancelled part way.',
   'rate-limited': 'Schneider rate limited the requests.',
+  'allowance-spent': 'Q2C’s daily Schneider request allowance is used up.',
   'access-denied': 'Schneider refused access.',
 };
 
@@ -243,7 +244,7 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
         <p id="references-help" className="text-sm text-slate-600">Up to {maxPreviewReferences}, separated by spaces, commas or new lines. A preview only reads: no products or prices are changed.</p>
         {invalid && <p role="alert" className="text-sm text-red-700">{invalid}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={!ready || running || applying} className="bg-blue-700 hover:bg-blue-800">Preview changes</Button>
+          <Button type="submit" variant="outline" disabled={!ready || running || applying}>Preview changes</Button>
           {running && <Button type="button" variant="outline" onClick={() => controller.current?.abort()}>Cancel</Button>}
         </div>
       </form>

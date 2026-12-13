@@ -654,6 +654,9 @@ model Supplier {
   sourcedProducts ManufacturerProduct[]
   accounts        SupplierAccount[]
   syncRuns        SupplierSyncRun[]
+  syncJobs        SupplierSyncJob[]
+  syncReviews     SupplierSyncReview[]
+  syncSettings    SupplierSyncSettings?
 }
 
 model SupplierProduct {
@@ -727,13 +730,16 @@ model SupplierSyncRun {
   approvedAt     DateTime?
   appliedAt      DateTime?
   revertsRunId   String?
+  jobId          String?
   createdAt      DateTime             @default(now())
   supplier       Supplier             @relation(fields: [supplierId], references: [id], onDelete: Restrict)
   revertsRun     SupplierSyncRun?     @relation("SupplierSyncRollback", fields: [supplierId, revertsRunId], references: [supplierId, id], onDelete: Restrict)
   reversals      SupplierSyncRun[]    @relation("SupplierSyncRollback")
   changes        SupplierSyncChange[]
   costApprovals  CatalogueCostApproval[]
+  job            SupplierSyncJob?     @relation(fields: [jobId], references: [id], onDelete: SetNull)
 
+  @@index([jobId])
   @@unique([supplierId, idempotencyKey])
   @@unique([supplierId, id])
   @@index([supplierId, status, createdAt])
@@ -753,6 +759,118 @@ model SupplierSyncChange {
 
   @@id([runId, sequence])
   @@index([entityType, entityId])
+}
+
+enum SupplierSyncJobStatus {
+  RUNNING
+  PAUSED
+  FAILED
+  CANCELLED
+  COMPLETED
+}
+
+enum SupplierSyncReviewKind {
+  NEW_PRODUCT
+  REMOVED
+  METADATA
+  TEXT
+  LIFECYCLE
+  IDENTITY
+  PRICE
+}
+
+enum SupplierSyncReviewStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+/// One manually started synchronisation. It holds Q2C ids, counts and error codes, never supplier content.
+/// A partial unique index in the migration allows one running or paused job per supplier.
+model SupplierSyncJob {
+  id             String                @id @default(uuid())
+  supplierId     String
+  status         SupplierSyncJobStatus @default(RUNNING)
+  full           Boolean               @default(false)
+  phase          String                @default("LISTING")
+  /// False when Schneider's product list could not be read, so new and removed products were not checked.
+  listed         Boolean               @default(true)
+  /// Why `listed` is false: UNREADABLE or INCOMPLETE.
+  listIssue      String?
+  discovered     Int                   @default(0)
+  removed        Int                   @default(0)
+  priced         Int                   @default(0)
+  costsApplied   Int                   @default(0)
+  /// Set when a completed job can be the starting point of the next incremental sync.
+  checkpointAt   DateTime?             @db.Timestamptz(3)
+  actorId        String
+  cursor         String?
+  total          Int                   @default(0)
+  processed      Int                   @default(0)
+  updated        Int                   @default(0)
+  failed         Int                   @default(0)
+  review         Int                   @default(0)
+  skipped        Int                   @default(0)
+  requestsUsed   Int                   @default(0)
+  reasonCode     String?
+  waitUntil      DateTime?             @db.Timestamptz(3)
+  leaseOwner     String?
+  leaseExpiresAt DateTime?             @db.Timestamptz(3)
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+  finishedAt     DateTime?             @db.Timestamptz(3)
+  supplier       Supplier              @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  runs           SupplierSyncRun[]
+  items          SupplierSyncItem[]
+
+  @@index([supplierId, createdAt])
+}
+
+model SupplierSyncReview {
+  id         String                   @id @default(uuid())
+  supplierId String
+  kind       SupplierSyncReviewKind
+  reference  String
+  detail     String
+  digest     String
+  status     SupplierSyncReviewStatus @default(OPEN)
+  jobId      String?
+  actorId    String?
+  updatedAt  DateTime                 @updatedAt @db.Timestamptz(3)
+  supplier   Supplier                 @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+
+  @@unique([supplierId, kind, reference])
+  @@index([supplierId, status, kind])
+}
+
+/// Administrator limits for a synchronisation. These are Q2C's own, not Schneider quotas.
+model SupplierSyncSettings {
+  supplierId    String   @id
+  batchSize     Int      @default(5)
+  concurrency   Int      @default(1)
+  intervalMs    Int      @default(250)
+  requestBudget Int      @default(40000)
+  priceIntervalMs Int    @default(250)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  supplier      Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+}
+
+/// The work list of one job: Q2C catalogue ids only. `outcome` records a failure, so a later sync retries it.
+model SupplierSyncItem {
+  jobId       String
+  catalogueId String
+  failed      Boolean         @default(false)
+  job         SupplierSyncJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@id([jobId, catalogueId])
+}
+
+/// Requests sent to a supplier per UTC day and endpoint: the allowance shared by every part of Q2C.
+model SupplierRequestUsage {
+  day      DateTime @db.Date
+  endpoint String
+  count    Int      @default(0)
+
+  @@id([day, endpoint])
 }
 
 enum SupplierPricePolicyMode {

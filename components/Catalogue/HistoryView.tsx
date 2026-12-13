@@ -8,6 +8,7 @@ import { brandName } from '@/lib/catalogue-brands';
 import { formatDateTime, formatNumber, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { cell, head, panel } from './styles';
+import { SyncJobHistory, type SyncJobSummary } from './SyncJobHistory';
 
 interface History {
   sync: {
@@ -32,11 +33,19 @@ const actions: Record<string, string> = {
   CATALOGUE_STANDARDISE: 'Categories standardised',
   CATALOGUE_RECLASSIFY: 'Catalogue re-classified',
   SUPPLIER_PREVIEW: 'Supplier preview run',
+  SUPPLIER_SYNC_START: 'Supplier sync started',
+  SUPPLIER_SYNC_PAUSE: 'Supplier sync paused',
+  SUPPLIER_SYNC_RESUME: 'Supplier sync resumed',
+  SUPPLIER_SYNC_CANCEL: 'Supplier sync cancelled',
+  SUPPLIER_SYNC_SETTINGS: 'Supplier sync limits changed',
+  SUPPLIER_SYNC_DISMISS: 'Supplier review items dismissed',
+  SUPPLIER_SYNC_ROLLBACK_JOB: 'Supplier sync rolled back',
 };
 
 function describe(metadata: History['activity'][number]['metadata']): string {
   if (!metadata || typeof metadata === 'string') return metadata ?? '';
-  const { partNumber, fields, brand, deleted, updated, supplier, requested, matched } = metadata as Record<string, never>;
+  const { partNumber, fields, brand, deleted, updated, supplier, requested, matched, total } = metadata as Record<string, never>;
+  if (total !== undefined) return plural(total, 'product');
   if (supplier) return `${supplier}: ${plural(requested, 'reference')} checked, ${formatNumber(matched)} matched`;
   if (deleted !== undefined) return `${brand ?? 'No brand'}: ${plural(deleted, 'product')}`;
   if (updated !== undefined) return `${plural(updated, 'product')} updated`;
@@ -47,6 +56,7 @@ const person = (user: { name: string | null; email: string | null } | null) => u
 
 export function HistoryView() {
   const [data, setData] = useState<History | null>(null);
+  const [jobs, setJobs] = useState<SyncJobSummary[]>([]);
   const [failed, setFailed] = useState(false);
   const [rollback, setRollback] = useState<{ id: string; message: string } | null>(null);
   const [version, setVersion] = useState(0);
@@ -60,6 +70,13 @@ export function HistoryView() {
         setFailed(false);
       })
       .catch(error => { if (error.name !== 'AbortError') setFailed(true); });
+    return () => controller.abort();
+  }, [version]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/admin/catalogue/schneider-sync', { signal: controller.signal })
+      .then(async response => { if (response.ok) setJobs((await response.json()).history); })
+      .catch(() => {});
     return () => controller.abort();
   }, [version]);
 
@@ -88,7 +105,8 @@ export function HistoryView() {
     <div className="space-y-6">
       <section aria-labelledby="sync-history-heading" className="space-y-2">
         <h2 id="sync-history-heading" className="text-sm font-semibold">Supplier synchronisation</h2>
-        {!data.sync.length && <p className="text-sm text-slate-600">No synchronisation runs yet.</p>}
+        <SyncJobHistory jobs={jobs} onChanged={() => setVersion(value => value + 1)} />
+        {data.sync.length > 0 && <h3 className="pt-2 text-sm font-medium text-slate-900">Targeted changes and price approvals</h3>}
         {data.sync.map(run => (
           <details key={run.id} className={cn(panel, 'p-3 text-sm')}>
             <summary>{formatDateTime(run.createdAt)} ? {run.reversals.length || run.revertsRunId ? 'Rolled back' : run.status.toLowerCase()}</summary>

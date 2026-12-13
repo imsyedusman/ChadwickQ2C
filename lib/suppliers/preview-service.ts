@@ -33,6 +33,7 @@ export function describeSupplierError(error: unknown): { code: string; status?: 
     TIMEOUT: 'Schneider did not respond in time.',
     NETWORK_ERROR: 'Q2C could not reach Schneider.',
     CANCELLED: 'The request was cancelled.',
+    BUDGET_EXHAUSTED: 'Q2C’s daily Schneider request allowance is used up.',
   }[error.code];
   return { code: error.code, status: error.status, message };
 }

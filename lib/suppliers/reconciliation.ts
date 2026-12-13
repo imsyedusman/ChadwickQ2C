@@ -9,7 +9,7 @@ type Lifecycle = 'UNVERIFIED' | 'CURRENT' | 'DISCONTINUED';
 type EntryStatus = 'matched' | 'new-candidate' | 'duplicate' | 'ambiguous' | 'composite'
   | 'unverified-manufacturer' | 'unreturned' | 'unavailable' | 'not-attempted';
 type Approval = 'identity-review' | 'adopt-field' | 'legacy-review' | 'text-update' | 'activation' | 'retirement' | 'replacement-review';
-type StopReason = 'cancelled' | 'rate-limited' | 'access-denied';
+type StopReason = 'cancelled' | 'rate-limited' | 'access-denied' | 'allowance-spent';
 type Failure = 'request-failed' | 'duplicate-response' | StopReason;
 type Policy = { field: Field; mode: 'MANUFACTURER' | 'OVERRIDE'; overrideValue: string | null };
 
@@ -295,6 +295,7 @@ export async function runPreview(
     } catch (error) {
       const status = error instanceof SupplierApiError ? error.status : undefined;
       if (options.signal?.aborted) stats.stopReason = 'cancelled';
+      else if (error instanceof SupplierApiError && error.code === 'BUDGET_EXHAUSTED') stats.stopReason = 'allowance-spent';
       else if (status === 429) stats.stopReason = 'rate-limited';
       else if (status === 401 || status === 403) stats.stopReason = 'access-denied';
       const duplicate = error instanceof SupplierApiError && error.reason === 'DUPLICATE_REFERENCE';

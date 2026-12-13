@@ -8,6 +8,7 @@ import { parseActivation } from './lifecycle-evidence';
 import { assertFreshPreview } from './reconciliation';
 import { readSnapshotInTransaction } from './reconciliation-store';
 import { lockCatalogue, requirePreviewTicket, retentionEnabled } from './sync-store';
+import { ensureManufacturer, ensureSupplier } from './shared-records';
 
 const key = schneiderManufacturer.manufacturerKey;
 const include = { catalogue: true, textPolicies: { orderBy: { field: 'asc' } } } satisfies Prisma.ManufacturerProductInclude;
@@ -57,8 +58,8 @@ export async function applyLifecycle(db: PrismaClient, actor: string, ticketId: 
     const current = await readSnapshotInTransaction(tx, preview.references, schneiderManufacturer);
     if (current.manufacturerId !== preview.manufacturerId) throw new Error('STALE_PREVIEW');
     assertFreshPreview(preview, current.snapshot);
-    const supplier = await tx.supplier.upsert({ where: { key }, update: {}, create: { key, name: 'Schneider Electric' } });
-    const manufacturer = await tx.manufacturer.upsert({ where: { key }, update: {}, create: { key, name: 'Schneider Electric' } });
+    const supplier = await ensureSupplier(tx);
+    const manufacturer = await ensureManufacturer(tx);
     const run = await tx.supplierSyncRun.create({ data: {
       supplierId: supplier.id, actorId: actor, idempotencyKey, requestDigest, approvedById: actor,
       approvedAt: new Date(), appliedAt: new Date(), status: 'APPLIED',

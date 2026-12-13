@@ -1,16 +1,20 @@
 import { Buffer } from 'node:buffer';
-import { object, parseCatalogue, parsePrice, SupplierApiError, validDate } from './schneider-response';
-import type { SupplierApiErrorCode, SupplierPriceQuote, SupplierProductDetail } from './schneider-response';
+import { object, parseCatalogue, parseListing, parsePrice, SupplierApiError, validDate } from './schneider-response';
+import type { ScopeChange, SupplierApiErrorCode, SupplierPriceQuote, SupplierProductDetail } from './schneider-response';
+import type { Limiter } from './schneider-limiter';
 
 const cataloguePath = '/v2/reference-data/product/product-catalog/products';
 const pricePath = '/v1/customer-journey/distributor/product-netprice/product-reference';
 const allowedOrigins = new Set(['https://api.se.com', 'https://api.qa.se.com']);
 const retryableStatus = new Set([408, 429, 500, 502, 503, 504]);
 const maxResponseBytes = 2 * 1024 * 1024;
+// The scope list names every product in one response: tens of thousands of identifiers.
+const maxListingBytes = 64 * 1024 * 1024;
+const listingTimeoutMs = 60_000;
 const maxRetryDelayMs = 30_000;
 
 type IdType = 'specific' | 'duns';
-type Operation = 'token' | 'catalogue' | 'net-price';
+type Operation = 'token' | 'catalogue' | 'listing' | 'net-price';
 
 export interface SchneiderConfig {
   baseUrl: string;
@@ -39,6 +43,10 @@ interface ClientDependencies {
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   log?: (event: LogEvent) => void;
+  /** Every transport attempt, including token requests and retries, so callers can keep a request budget. */
+  onRequest?: (operation: Operation) => void;
+  /** The pacing and allowance shared by every caller in Q2C. Replaces this client's own interval. */
+  limiter?: Limiter;
 }
 
 interface CachedToken {
@@ -87,7 +95,7 @@ function retryAfterMs(value: string | null, now: number): number {
   return Number.isFinite(date) ? Math.max(0, date - now) : 0;
 }
 
-async function readJson(response: Response): Promise<unknown> {
+async function readJson(response: Response, limit = maxResponseBytes): Promise<unknown> {
   const reader = response.body?.getReader();
   if (!reader) throw new SupplierApiError('INVALID_RESPONSE');
   let bytes = 0;
@@ -98,7 +106,7 @@ async function readJson(response: Response): Promise<unknown> {
       const { done, value } = await reader.read();
       if (done) break;
       bytes += value.byteLength;
-      if (bytes > maxResponseBytes) throw new SupplierApiError('INVALID_RESPONSE');
+      if (bytes > limit) throw new SupplierApiError('INVALID_RESPONSE');
       chunks.push(decoder.decode(value, { stream: true }));
     }
     chunks.push(decoder.decode());
@@ -131,6 +139,8 @@ export class SchneiderClient {
   readonly #now: () => number;
   readonly #sleep: (ms: number) => Promise<void>;
   readonly #log?: (event: LogEvent) => void;
+  readonly #onRequest?: (operation: Operation) => void;
+  readonly #limiter?: Limiter;
   readonly #timeoutMs: number;
   readonly #minimumIntervalMs: number;
   readonly #maxRetries: number;
@@ -159,8 +169,10 @@ export class SchneiderClient {
     this.#now = deps.now ?? Date.now;
     this.#sleep = deps.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)));
     this.#log = deps.log;
+    this.#onRequest = deps.onRequest;
+    this.#limiter = deps.limiter;
     this.#timeoutMs = integerSetting(config.timeoutMs, 12_000, 1, 60_000);
-    this.#minimumIntervalMs = integerSetting(config.minimumIntervalMs, 250, 0, 30_000);
+    this.#minimumIntervalMs = integerSetting(deps.limiter ? 0 : config.minimumIntervalMs, 250, 0, 30_000);
     this.#maxRetries = integerSetting(config.maxRetries, 2, 0, 4);
     this.#maxCatalogueReferences = integerSetting(config.maxCatalogueReferences, 10, 1, 100);
   }
@@ -177,17 +189,34 @@ export class SchneiderClient {
     if (!unique.length || unique.length > this.#maxCatalogueReferences || unique.some(reference => !isReference(reference))) {
       throw new SupplierApiError('INVALID_REQUEST');
     }
+    const url = this.#catalogueUrl({ 'etim-version': 'ETIM-9.0', 'data-filtering': 'all' });
+    for (const reference of unique) url.searchParams.append('product-reference', reference);
+    return parseCatalogue(await this.#get('catalogue', url, signal), unique);
+  }
+
+  #catalogueUrl(query: Record<string, string> = {}): URL {
     const url = new URL(cataloguePath, this.#origin);
     url.search = new URLSearchParams({
       supplierid: this.#config.supplierId,
       'supplierid-type': this.#config.supplierIdType,
       customerid: this.#config.buyerId,
       'customerid-type': this.#config.buyerIdType,
-      'etim-version': 'ETIM-9.0',
-      'data-filtering': 'all',
+      ...query,
     }).toString();
-    for (const reference of unique) url.searchParams.append('product-reference', reference);
-    return parseCatalogue(await this.#get('catalogue', url, signal), unique);
+    return url;
+  }
+
+  /** Every reference in the buyer's scope. A bulk request. */
+  async getScope(signal?: AbortSignal): Promise<string[]> {
+    const listed = parseListing(await this.#get('listing', this.#catalogueUrl(), signal));
+    if (!listed.length) throw new SupplierApiError('INVALID_RESPONSE');
+    return listed.map(item => item.reference);
+  }
+
+  /** Changes since a date (YYYY-MM-DD). A date query ignores product references, so none are ever sent with it. */
+  async getChanges(since: string, signal?: AbortSignal): Promise<ScopeChange[]> {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(since) || !validDate(since)) throw new SupplierApiError('INVALID_REQUEST');
+    return parseListing(await this.#get('listing', this.#catalogueUrl({ 'date-of-reference': since, 'change-type': 'all' }), signal));
   }
 
   async getNetPrice(
@@ -264,7 +293,10 @@ export class SchneiderClient {
     for (let attempt = 1; ; attempt++) {
       if (init.signal?.aborted) throw new SupplierApiError('CANCELLED');
       await abortable(this.#waitForStart(), init.signal);
+      // Outside the try: a spent allowance is final, not a failed attempt to retry.
+      if (this.#limiter) await abortable(this.#limiter.acquire(operation, init.signal ?? undefined), init.signal);
       try {
+        this.#onRequest?.(operation);
         return await this.#send(operation, url, init);
       } catch (error) {
         if (!(error instanceof SupplierApiError)) throw error;
@@ -274,10 +306,13 @@ export class SchneiderClient {
           // A diagnostic sink cannot change an API result or expose its own error.
         }
         const retryable = error instanceof RetryableHttpError || error.code === 'TIMEOUT' || error.code === 'NETWORK_ERROR';
-        if (attempt > this.#maxRetries || !retryable) throw new SupplierApiError(error.code, error.status);
+        const asked = error instanceof RetryableHttpError && error.retryAfter > 0 ? error.retryAfter : undefined;
+        const giveUp = () => new SupplierApiError(error.code, error.status, undefined, asked);
+        if (error.status === 429) this.#limiter?.penalise(operation, asked ?? 1000);
+        if (attempt > this.#maxRetries || !retryable) throw giveUp();
         const backoff = 250 * 2 ** (attempt - 1);
         const delay = error instanceof RetryableHttpError ? Math.max(backoff, error.retryAfter) : backoff;
-        if (delay > maxRetryDelayMs) throw new SupplierApiError(error.code, error.status);
+        if (delay > maxRetryDelayMs) throw giveUp();
         await abortable(this.#sleep(delay), init.signal);
       }
     }
@@ -291,7 +326,7 @@ export class SchneiderClient {
       timer = setTimeout(() => {
         reject(new SupplierApiError('TIMEOUT'));
         controller.abort();
-      }, this.#timeoutMs);
+      }, operation === 'listing' ? Math.max(this.#timeoutMs, listingTimeoutMs) : this.#timeoutMs);
     });
     const exchange = async () => {
       const response = await this.#fetch(url, { ...init, signal, cache: 'no-store', redirect: 'error' });
@@ -308,7 +343,7 @@ export class SchneiderClient {
         throw new SupplierApiError('HTTP_ERROR', response.status);
       }
       try {
-        return await readJson(response);
+        return await readJson(response, operation === 'listing' ? maxListingBytes : maxResponseBytes);
       } catch {
         throw new SupplierApiError('INVALID_RESPONSE', response.status);
       }

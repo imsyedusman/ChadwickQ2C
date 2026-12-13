@@ -11,6 +11,7 @@ import { accountScope, automaticPriceApplyEnabled, priceRetentionEnabled } from 
 import { maxPreviewReferences } from './references';
 import { SupplierApiError, type SupplierPriceQuote } from './schneider-response';
 import { lockCatalogue } from './sync-store';
+import { ensureManufacturer, ensureSupplier } from './shared-records';
 
 const supplierKey = 'schneider-electric';
 type Env = Readonly<Record<string, string | undefined>>;
@@ -53,18 +54,18 @@ const matchCatalogue = async (db: Pick<PrismaClient, 'catalogItem'>, reference: 
 
 async function persistObservation(db: Db, actor: string, row: { id: string; partNumber: string | null }, quote: SupplierPriceQuote, facts: ObservationFacts, scopeKey: string) {
   return db.$transaction(async tx => {
-    const supplier = await tx.supplier.upsert({ where: { key: supplierKey }, create: { key: supplierKey, name: 'Schneider Electric' }, update: {} });
-    const manufacturer = await tx.manufacturer.upsert({ where: { key: schneiderManufacturer.manufacturerKey }, create: { key: schneiderManufacturer.manufacturerKey, name: 'Schneider Electric' }, update: {} });
+    const supplier = await ensureSupplier(tx);
+    const manufacturer = await ensureManufacturer(tx);
     const identity = { manufacturerId: manufacturer.id, partNumber: row.partNumber! };
-    const existing = await tx.manufacturerProduct.findUnique({ where: { manufacturerId_partNumber: identity } });
-    if (existing && existing.catalogueId !== row.id) throw new PricingError('IDENTITY_CONFLICT');
-    const product = existing ?? await tx.manufacturerProduct.create({ data: { ...identity, catalogueId: row.id } });
-    const supplierProduct = await tx.supplierProduct.upsert({
-      where: { supplierId_externalReference: { supplierId: supplier.id, externalReference: row.partNumber! } },
-      create: { supplierId: supplier.id, productId: product.id, externalReference: row.partNumber! }, update: {},
-    });
+    await tx.manufacturerProduct.createMany({ data: [{ ...identity, catalogueId: row.id }], skipDuplicates: true });
+    const product = await tx.manufacturerProduct.findUnique({ where: { manufacturerId_partNumber: identity } });
+    if (product?.catalogueId !== row.id) throw new PricingError('IDENTITY_CONFLICT');
+    await tx.supplierProduct.createMany({ data: [{ supplierId: supplier.id, productId: product.id, externalReference: row.partNumber! }], skipDuplicates: true });
+    const supplierProduct = await tx.supplierProduct.findUniqueOrThrow({
+      where: { supplierId_externalReference: { supplierId: supplier.id, externalReference: row.partNumber! } } });
     if (supplierProduct.productId !== product.id) throw new PricingError('IDENTITY_CONFLICT');
-    const account = await tx.supplierAccount.upsert({ where: { supplierId_scopeKey: { supplierId: supplier.id, scopeKey } }, create: { supplierId: supplier.id, scopeKey }, update: {} });
+    await tx.supplierAccount.createMany({ data: [{ supplierId: supplier.id, scopeKey }], skipDuplicates: true });
+    const account = await tx.supplierAccount.findUniqueOrThrow({ where: { supplierId_scopeKey: { supplierId: supplier.id, scopeKey } } });
     const observation = await tx.supplierPriceObservation.create({ data: {
       supplierId: supplier.id, supplierProductId: supplierProduct.id, accountId: account.id, currency: quote.currency,
       requestedQuantity: quote.requestedQuantity, netAmount: quote.netAmount, totalNetAmount: quote.totalNetAmount, listAmount: quote.listAmount,
@@ -148,7 +149,7 @@ export async function approvePrices(
   return db.$transaction(async tx => {
     await lockCatalogue(tx);
     await tx.$executeRaw`LOCK TABLE "SupplierPriceObservation", "SupplierPricePolicy", "CatalogueCostApproval" IN SHARE ROW EXCLUSIVE MODE`;
-    const supplier = await tx.supplier.upsert({ where: { key: supplierKey }, create: { key: supplierKey, name: 'Schneider Electric' }, update: {} });
+    const supplier = await ensureSupplier(tx);
     const prior = await tx.supplierSyncRun.findUnique({ where: { supplierId_idempotencyKey: { supplierId: supplier.id, idempotencyKey } } });
     if (prior) { replay(prior); return prior; }
     const run = await tx.supplierSyncRun.create({ data: {
@@ -227,11 +228,11 @@ export async function setPricePolicy(db: Db, actor: string, catalogueId: string,
   return db.$transaction(async tx => {
     const catalogue = await tx.catalogItem.findUnique({ where: { id: catalogueId } });
     if (!catalogue?.partNumber) throw new PricingError('INVALID_SELECTION');
-    const manufacturer = await tx.manufacturer.upsert({ where: { key: schneiderManufacturer.manufacturerKey }, create: { key: schneiderManufacturer.manufacturerKey, name: 'Schneider Electric' }, update: {} });
+    const manufacturer = await ensureManufacturer(tx);
     const identity = { manufacturerId: manufacturer.id, partNumber: catalogue.partNumber };
-    const existing = await tx.manufacturerProduct.findUnique({ where: { manufacturerId_partNumber: identity }, include: { pricePolicy: true } });
-    if (existing && existing.catalogueId !== catalogue.id) throw new PricingError('IDENTITY_CONFLICT');
-    const product = existing ?? await tx.manufacturerProduct.create({ data: { ...identity, catalogueId: catalogue.id }, include: { pricePolicy: true } });
+    await tx.manufacturerProduct.createMany({ data: [{ ...identity, catalogueId: catalogue.id }], skipDuplicates: true });
+    const product = await tx.manufacturerProduct.findUnique({ where: { manufacturerId_partNumber: identity }, include: { pricePolicy: true } });
+    if (product?.catalogueId !== catalogue.id) throw new PricingError('IDENTITY_CONFLICT');
     const data = { mode: input.mode, manualException: input.manualException, maxPercent: input.maxPercent, maxAbsolute: input.maxAbsolute, actorId: actor, reason };
     if (!product.pricePolicy) {
       if (input.expectedRevision !== null) throw new PricingError('STALE_POLICY');

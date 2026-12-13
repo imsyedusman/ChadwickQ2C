@@ -128,3 +128,62 @@ Apply the `20261214_supplier_pricing` migration first. The External catalogues *
 - **Decision:** history is deliberately not rewritten and nothing is force-pushed.
 - **Revisit:** when Schneider answers the retention question. If storage or redistribution is refused, purge the file from history (coordinated rewrite of `main`, every clone re-fetched) or restrict repository access as Schneider requires.
 - **Rule:** fixtures use synthetic values. Raw supplier responses stay outside tracked files and are deleted after use. The five temporary `q2c-etim-sample-*` folders were deleted on 2026-12-12.
+
+## Manual synchronisation (Sync now)
+
+One administrator-started job per supplier. Nothing is scheduled. Code: `lib/suppliers/sync-job.ts`; endpoint: `/api/admin/catalogue/schneider-sync`.
+
+### Approval gates
+
+All are off unless the variable is exactly `true`. Turn one on only when the matching permission or commercial meaning is confirmed in writing.
+
+| Variable | Off means |
+| --- | --- |
+| `SCHNEIDER_BULK_SYNC_APPROVED` | Sync now is unavailable, so no scope or delta query is ever sent. Targeted checks of up to 20 references still work. |
+| `SCHNEIDER_METADATA_RETENTION_APPROVED` | A run reads and counts. No Schneider content or review item is saved, and no checkpoint is set, so every run is full. |
+| `SCHNEIDER_METADATA_AUTO_APPLY_APPROVED` | Routine supplier details wait in the review queue. |
+| `SCHNEIDER_PRICE_RETENTION_APPROVED` | No price requests are made by a sync. |
+| `SCHNEIDER_AUTO_PRICE_APPLY_APPROVED` | Every price change needs approval. |
+
+### Full and incremental runs
+
+- **Full** (no checkpoint, or asked for): one scope query without product references, then details and price for every catalogue Schneider product that is in the list. Catalogue products missing from the list are queued as "no longer listed"; listed references the catalogue lacks are queued as new products. Nothing is created, retired or deleted.
+- **Incremental:** one query with `date-of-reference` (the previous completed run's start, less one day) and `change-type=all`. It processes catalogue products reported new or updated, products that failed since that checkpoint, and products added or edited in Q2C since. `DELETE` is queued for review. Prices are refreshed only for those products; run a full sync to refresh all prices.
+- The checkpoint moves only when a run completes with a readable list and retention approved. Rolling a run back clears its checkpoint.
+- A detail request never carries a date, and a date query never carries a product reference (Schneider ignores references when a date is present).
+
+### Unconfirmed with Schneider
+
+Implemented from `Product-Catalog-V2-2.8.yaml` only. Neither the scope nor the delta query has been sent to production.
+
+- **Paging.** None is documented. The list is read as one response (64 MiB cap, 60 s). A response carrying paging-like fields is refused rather than partly read.
+- **Truncation.** As a plausibility check of Q2C's own, a list missing at least 10 and more than 20% of the catalogue's Schneider products is treated as incomplete: every product is refreshed, nothing is queued as removed and no checkpoint is set. A smaller silent truncation would not be detected.
+- **List size.** `data-filtering` defaults to all data. The examples show identifiers only; a full-data list would exceed the size cap and be reported as unreadable.
+- **Delta meaning.** The description says it returns products *created* after the date, while `change-type` includes update and delete. Do not assume an incremental run sees every update.
+- **Date boundaries and timezone**, delta retention, and whether scope is limited to the buyer.
+- **Field names.** The examples use `commercialReference` in the scope list and `productReference` in the change list; both are accepted.
+- There is no confirmed request-rate or daily quota, or maximum references per detail request.
+
+### Behaviour
+
+- Routine means a matched product's specifications, dimensions, ETIM, documents and relationships, and name or description text already following the manufacturer. Differing text, lifecycle changes, identity problems and price differences go to the review queue. Chadwick cost, labour, category, composites, automation rules and quotation lines are not written by a sync.
+- Review items close when the catalogue shows they are settled (import, targeted preview, lifecycle review, text decision, cost approval or edit). They are checked when a sync starts and finishes and when the queue is read. An item settled this way, or dismissed, returns only if Schneider's evidence changes; rolling the settling change back does not reopen it.
+- Job rows and work lists hold Q2C ids, counts and error codes.
+- One job may be running or paused (database index). Progress is checkpointed after each batch. A server restart does not resume a job: it shows as interrupted and an administrator resumes it. A crash between a batch's writes and its checkpoint repeats that batch: metadata is not applied twice, and prices already recorded by that run are not requested again.
+- HTTP 429 waits for `Retry-After`; other transient failures back off. Repeated failures pause the job. Buyer or access refusal stops it.
+- History groups a run's batches. Rolling back a batch or run refuses anything edited since. Approved costs are rolled back separately.
+
+### Limits
+
+`lib/suppliers/schneider-limiter.ts` paces every Schneider request in the server process (sync, targeted checks, prices), separately per endpoint, and counts them in a shared daily allowance (UTC day, stored in the database). A sync may use 90% of it, leaving the rest for administrators. Scripts in `scripts/` do not use it. All values are Q2C's own local defaults. **None is a Schneider quota.**
+
+| Setting | Default | Range |
+| --- | --- | --- |
+| References per detail request | 5 | 1–10 |
+| Detail requests at once | 1 | 1–4 |
+| Ms between detail requests | 250 | 0–30000 |
+| Ms between price requests | 250 | 0–30000 |
+| Ms between scope or delta queries (fixed) | 5000 | |
+| Requests per day | 40000 | 50–200000 |
+
+A first full run of about 28,000 products needs roughly 34,000 requests with prices.

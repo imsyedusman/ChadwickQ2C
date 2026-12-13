@@ -1,9 +1,12 @@
+import { basePrisma } from '@/lib/prisma';
 import { SchneiderClient, schneiderConfig } from './schneider-client';
+import { createLimiter } from './schneider-limiter';
 
-let client: SchneiderClient | undefined;
+// Held on globalThis so that reloaded modules do not start a second pace or token.
+const shared = globalThis as typeof globalThis & { schneiderClient?: SchneiderClient };
 
-/** One client per process, so the token and request throttle are shared. */
+/** One client per process for targeted checks, pricing and synchronisation alike. */
 export function getSchneiderClient(): SchneiderClient {
-  client ??= new SchneiderClient({ ...schneiderConfig(), maxRetries: 1 });
-  return client;
+  shared.schneiderClient ??= new SchneiderClient({ ...schneiderConfig(), maxRetries: 1 }, { limiter: createLimiter({ db: basePrisma }) });
+  return shared.schneiderClient;
 }

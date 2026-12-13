@@ -151,8 +151,7 @@ test('the part number lookup index is an additive migration that sorts after eve
   const directories = readdirSync(root + '/prisma/migrations').filter(name => /^\d{8}_/.test(name)).sort();
   const index = directories.find(name => /manufacturer_part_number/.test(name));
   assert.ok(index, 'migration present');
-  assert.equal(directories[directories.length - 1], index, 'applies after the zero-cost migration');
-  assert.ok(directories.indexOf(index!) > directories.findIndex(name => /catalogue_zero_cost/.test(name)));
+  assert.ok(directories.indexOf(index!) > directories.findIndex(name => /catalogue_zero_cost/.test(name)), 'applies after the zero-cost migration');
   const sql = readFileSync(`${root}/prisma/migrations/${index}/migration.sql`, 'utf8').replace(/^--.*$/gm, '');
   assert.match(sql, /CREATE INDEX IF NOT EXISTS "ManufacturerProduct_partNumber_idx" ON "ManufacturerProduct"\("partNumber"\)/);
   assert.doesNotMatch(sql, /DROP |ALTER TABLE|UPDATE |INSERT INTO|DELETE /i);

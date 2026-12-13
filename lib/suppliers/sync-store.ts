@@ -6,6 +6,7 @@ import { assertFreshPreview, type makePreview } from './reconciliation';
 import { readSnapshotInTransaction } from './reconciliation-store';
 import { metadataEvidence, metadataGroups, selectedMetadata, type MetadataGroup } from './sync-metadata';
 import type { SupplierProductDetail } from './schneider-response';
+import { ensureManufacturer, ensureSupplier } from './shared-records';
 
 type Preview = ReturnType<typeof makePreview>;
 type Policy = Prisma.CatalogueProductTextPolicyCreateManyInput;
@@ -13,19 +14,24 @@ const supplierKey = 'schneider-electric';
 const ttl = 10 * 60_000;
 const tickets = new Map<string, {
   actor: string; expires: number; preview: Preview; products: readonly SupplierProductDetail[]; cancellation: AbortController;
+  knownTargets?: ReadonlySet<string>;
 }>();
 
 export const retentionEnabled = () => process.env.SCHNEIDER_METADATA_RETENTION_APPROVED === 'true';
 
-export function issueTicket(actor: string, preview: Preview, products: readonly SupplierProductDetail[]) {
+/** `knownTargets` are catalogue references a relationship may point at, beyond those in the same preview. */
+export function issueTicket(actor: string, preview: Preview, products: readonly SupplierProductDetail[], knownTargets?: ReadonlySet<string>) {
   if (!preview.summary.complete || !retentionEnabled() || !preview.entries.some(entry => (entry.status === 'matched' || entry.status === 'new-candidate'))) return;
   const now = Date.now();
   for (const [id, ticket] of tickets) if (ticket.expires <= now) tickets.delete(id);
   if (tickets.size >= 64) tickets.delete(tickets.keys().next().value!);
   const id = randomUUID();
-  tickets.set(id, { actor, preview, products, expires: now + ttl, cancellation: new AbortController() });
+  tickets.set(id, { actor, preview, products, knownTargets, expires: now + ttl, cancellation: new AbortController() });
   return id;
 }
+
+/** For a caller that has finished with its ticket, so it does not crowd out an administrator's open preview. */
+export const discardTicket = (id: string) => void tickets.delete(id);
 
 export function requirePreviewTicket(actor: string, id: string) {
   const ticket = tickets.get(id);
@@ -39,10 +45,11 @@ export function cancelTicket(actor: string, id: string) {
   ticket.cancellation.abort();
 }
 
-export function previewMetadata(preview: Preview, products: readonly SupplierProductDetail[]) {
+export function previewMetadata(preview: Preview, products: readonly SupplierProductDetail[], knownTargets?: ReadonlySet<string>) {
   const matched = new Set(preview.entries.filter(entry => entry.status === 'matched').map(entry => entry.reference));
+  const targets = knownTargets ? new Set([...knownTargets, ...matched]) : matched;
   return products.filter(product => matched.has(product.manufacturerPartNumber)).map(product => ({
-    reference: product.manufacturerPartNumber, groups: metadataEvidence(product, matched),
+    reference: product.manufacturerPartNumber, groups: metadataEvidence(product, targets),
   }));
 }
 
@@ -120,15 +127,13 @@ export async function applySync(db: Pick<PrismaClient, '$transaction' | 'supplie
   if (!ticket || ticket.actor !== actor || ticket.expires <= Date.now()) throw new Error('INVALID_PREVIEW');
   const cancellation = signal ? AbortSignal.any([signal, ticket.cancellation.signal]) : ticket.cancellation.signal;
   const { preview, products } = ticket;
-  const evidence = new Map(previewMetadata(preview, products).map(item => [item.reference, item.groups]));
+  const evidence = new Map(previewMetadata(preview, products, ticket.knownTargets).map(item => [item.reference, item.groups]));
   if (choices.some(choice => !evidence.has(choice.reference))) throw new Error('INVALID_SELECTION');
 
   try {
     return await db.$transaction(async tx => {
       await lockCatalogue(tx);
-      const supplier = await tx.supplier.upsert({
-        where: { key: supplierKey }, create: { key: supplierKey, name: 'Schneider Electric' }, update: {},
-      });
+      const supplier = await ensureSupplier(tx);
       const duplicate = await tx.supplierSyncRun.findUnique({ where: { supplierId_idempotencyKey: { supplierId: supplier.id, idempotencyKey: key } } });
       if (duplicate) {
         ensureReplay(duplicate);
@@ -139,10 +144,7 @@ export async function applySync(db: Pick<PrismaClient, '$transaction' | 'supplie
       const current = await readSnapshotInTransaction(tx, preview.references, schneiderManufacturer);
       if (current.manufacturerId !== preview.manufacturerId) throw new Error('STALE_PREVIEW');
       assertFreshPreview(preview, current.snapshot);
-      const manufacturer = await tx.manufacturer.upsert({
-        where: { key: schneiderManufacturer.manufacturerKey },
-        create: { key: schneiderManufacturer.manufacturerKey, name: 'Schneider Electric' }, update: {},
-      });
+      const manufacturer = await ensureManufacturer(tx);
       const run = await tx.supplierSyncRun.create({ data: {
         supplierId: supplier.id, idempotencyKey: key, requestDigest, actorId: actor, approvedById: actor, approvedAt: new Date(),
       } });
@@ -204,7 +206,7 @@ export async function applySync(db: Pick<PrismaClient, '$transaction' | 'supplie
     if (code === 'REPLAY_CONFLICT') throw error;
     const failureCode = ['CANCELLED', 'INVALID_PREVIEW', 'STALE_PREVIEW', 'INCOMPLETE_PREVIEW', 'INVALID_SELECTION'].includes(code) ? code : 'SYNC_FAILED';
     const status = failureCode === 'CANCELLED' ? 'CANCELLED' : 'FAILED';
-    const supplier = await db.supplier.upsert({ where: { key: supplierKey }, create: { key: supplierKey, name: 'Schneider Electric' }, update: {} });
+    const supplier = await ensureSupplier(db);
     const recorded = await db.supplierSyncRun.upsert({
       where: { supplierId_idempotencyKey: { supplierId: supplier.id, idempotencyKey: key } }, update: {},
       create: { supplierId: supplier.id, idempotencyKey: key, requestDigest, failureCode, actorId: actor, status,
@@ -225,8 +227,10 @@ export async function rollbackSync(db: Pick<PrismaClient, '$transaction' | 'supp
     if (run.reversals.length) return run.reversals[0];
     const reversal = await tx.supplierSyncRun.create({ data: {
       supplierId: run.supplierId, idempotencyKey: 'rollback:' + runId, actorId: actor, revertsRunId: runId,
-      status: 'APPLIED', appliedAt: new Date(),
+      status: 'APPLIED', appliedAt: new Date(), jobId: run.jobId,
     } });
+    // What was rolled back has to be fetched again, so the run it came from no longer serves as a checkpoint.
+    if (run.jobId) await tx.supplierSyncJob.updateMany({ where: { id: run.jobId }, data: { checkpointAt: null } });
     for (const change of run.changes.filter(item => item.entityType === 'PRODUCT_METADATA')) {
       if (signal?.aborted) throw new Error('CANCELLED');
       const product = await tx.manufacturerProduct.findUnique({ where: { id: change.entityId }, include });

@@ -9,6 +9,7 @@ import { HistoryView } from './HistoryView';
 import { PricingView } from './PricingView';
 import { ProductsView } from './ProductsView';
 import { SupplierSyncView } from './SupplierSyncView';
+import { SyncNowView } from './SyncNowView';
 
 const labels: Record<CatalogueView, string> = { products: 'Products', sync: 'Supplier sync', pricing: 'Pricing', imports: 'Excel imports', history: 'History' };
 
@@ -46,16 +47,23 @@ export function CatalogueWorkspace({ initialView, initialQuery }: { initialView:
       </TabsContent>
       {/* Kept mounted so a mapping or a review in progress survives switching tabs. */}
       <TabsContent value="sync" forceMount className="data-[state=inactive]:hidden">
-        <SupplierSyncView
-          request={check}
+        <SyncNowView
           active={view === 'sync'}
-          onShowProduct={reference => {
-            const next = { ...parseCatalogueQuery(new URLSearchParams()), search: reference };
-            setQuery(next);
-            setView('products');
-            address('products', next);
-          }}
-        />
+          request={check}
+          onReview={reference => setCheck({ reference })}
+          onPrice={reference => { setCheck({ reference }); show('pricing'); }}
+        >
+          <SupplierSyncView
+            request={check}
+            active={view === 'sync'}
+            onShowProduct={reference => {
+              const next = { ...parseCatalogueQuery(new URLSearchParams()), search: reference };
+              setQuery(next);
+              setView('products');
+              address('products', next);
+            }}
+          />
+        </SyncNowView>
       </TabsContent>
       <TabsContent value="pricing" forceMount className="data-[state=inactive]:hidden">
         <PricingView request={check} />

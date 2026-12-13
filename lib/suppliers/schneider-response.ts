@@ -6,13 +6,17 @@ export type SupplierApiErrorCode =
   | 'BUYER_UNAUTHORIZED'
   | 'TIMEOUT'
   | 'NETWORK_ERROR'
-  | 'CANCELLED';
+  | 'CANCELLED'
+  /** Q2C's own daily allowance, not an answer from Schneider. */
+  | 'BUDGET_EXHAUSTED';
 
 export class SupplierApiError extends Error {
   constructor(
     readonly code: SupplierApiErrorCode,
     readonly status?: number,
     readonly reason?: 'DUPLICATE_REFERENCE',
+    /** How long Schneider asked callers to wait, when it did. */
+    readonly retryAfterMs?: number,
   ) {
     super(status === undefined ? code : `${code} (HTTP ${status})`);
     this.name = 'SupplierApiError';
@@ -272,4 +276,30 @@ export function parseCatalogue(payload: unknown, references: readonly string[]):
       specifications,
     };
   });
+}
+
+export type ScopeChange = { reference: string; change: 'NEW' | 'UPDATE' | 'DELETE' };
+
+/**
+ * The identifier list answered by the scope and date-based queries. Neither documents paging, so a response that
+ * carries paging fields is refused: reading only its first page would look like products had left the scope.
+ */
+export function parseListing(payload: unknown): ScopeChange[] {
+  const body = object(payload);
+  if (Object.keys(body).some(key => /page|next|cursor|offset|total|limit|link|more/i.test(key))) throw new SupplierApiError('INVALID_RESPONSE');
+  // `products` is not required by the specification.
+  const products = body.products ?? [];
+  if (!Array.isArray(products)) throw new SupplierApiError('INVALID_RESPONSE');
+  const found = new Map<string, ScopeChange>();
+  for (const item of products) {
+    const entry = object(item);
+    const identifiers = object(entry.identifiers ?? {});
+    // The scope example names it commercialReference and the change example productReference.
+    const reference = identifiers.commercialReference ?? identifiers.productReference;
+    if (typeof reference !== 'string' || !reference.trim() || reference.length > 128) continue;
+    const change = String(entry.delta ?? '').toUpperCase();
+    found.set(reference, { reference, change: change === 'NEW' || change === 'DELETE' ? change : 'UPDATE' });
+  }
+  if (products.length && !found.size) throw new SupplierApiError('INVALID_RESPONSE');
+  return [...found.values()];
 }
