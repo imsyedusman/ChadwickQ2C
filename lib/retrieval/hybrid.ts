@@ -1,7 +1,7 @@
 import { fuseRankings } from './fusion';
 import { requestedDevice, specVerdict, type RequestedSpecs, type ReviewedValues, type SpecCandidate } from './spec-filter';
 
-export type HybridCandidate = SpecCandidate & { id: string; evidence?: { mapped?: ReviewedValues } };
+export type HybridCandidate = SpecCandidate & { id: string; evidence?: { mapped?: ReviewedValues }; matchStatus?: 'confirmed' | 'review' };
 
 export interface SemanticSource<T extends HybridCandidate> {
   /** Extension, schema, stored vectors for this model, and provider configuration are all present. */
@@ -61,7 +61,8 @@ export async function hybridSearch<T extends HybridCandidate, S extends HybridCa
   // A row found both ways keeps its richer lexical form.
   const byId = new Map<string, T | S>([...admitted, ...kept].map(item => [item.id, item]));
   const fused = fuseRankings(kept.map(item => item.id), admitted.map(item => item.id), { limit: kept.length + admitted.length });
-  // Products that settle every requirement come before those silent about one, whatever their similarity.
-  const results = fused.map(id => byId.get(id)!).sort((a, b) => Number(verdict(a) !== 'match') - Number(verdict(b) !== 'match'));
+  // Products that settle every requirement come before those silent about one or awaiting review, whatever their similarity.
+  const unsettled = (item: HybridCandidate) => Number(verdict(item) !== 'match' || item.matchStatus === 'review');
+  const results = fused.map(id => byId.get(id)!).sort((a, b) => unsettled(a) - unsettled(b));
   return { results: results.slice(0, limit), semantic: 'used' };
 }

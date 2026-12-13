@@ -49,7 +49,7 @@ None of these has been signed off.
 
 ## Ordering
 
-Products silent about a requirement, or matched on a request with no recognised device type, are listed after full matches. A product awaiting approval of a manufacturer value is labelled for review but keeps its evidence rank, so it can appear above a confirmed one.
+Exact part numbers come first, with any mismatch listed. Confirmed matches come next. Everything that needs review follows, including products backed only by an unapproved manufacturer value.
 
 ## Not covered
 

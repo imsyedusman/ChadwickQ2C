@@ -86,10 +86,18 @@ const evidenceFor = (amps: number[]) => ({ source: 'manufacturer-metadata' as co
 test('a verified manufacturer rating outranks a description that merely says the same', () => {
   const candidates = [row('d', 'DESC-1', 'MCCB 100A 3P'), row('v', 'VERIFIED-1', 'MCCB compact breaker')];
   const search = intent({ currentRatingAmps: 100, keywords: ['MCCB'] });
-  const ranked = scoreAndRankCatalogCandidates(candidates, search, { evidence: new Map([['v', evidenceFor([100])]]) });
+  const approved = { ...evidenceFor([100]), approvedKeys: ['currentRatingAmps' as const] };
+  const ranked = scoreAndRankCatalogCandidates(candidates, search, { evidence: new Map([['v', approved]]) });
   assert.equal(ranked[0].id, 'v');
   assert.ok(ranked[0].matchReasons.some(reason => /manufacturer/i.test(reason)));
   assert.ok(ranked.find(item => item.id === 'd'));
+});
+
+test('an unapproved manufacturer rating ranks below a description that states it', () => {
+  const candidates = [row('d', 'DESC-1', 'MCCB 100A 3P'), row('v', 'PENDING-1', 'MCCB compact breaker')];
+  const ranked = scoreAndRankCatalogCandidates(candidates, intent({ currentRatingAmps: 100, keywords: ['MCCB'] }),
+    { evidence: new Map([['v', evidenceFor([100])]]) });
+  assert.deepEqual(ranked.map(item => [item.id, item.matchStatus]), [['d', 'confirmed'], ['v', 'review']]);
 });
 
 test('a description can never outrank or rescue a product the manufacturer contradicts', () => {

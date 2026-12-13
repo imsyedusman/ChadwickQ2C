@@ -456,8 +456,6 @@ export function scoreAndRankCatalogCandidates(
   const pairingMap = options?.mccbPairingMap || {};
   const limit = options?.limit ?? 30;
   const scored: RetrievedCatalogProduct[] = [];
-  /** Products that only share a rating with a request whose device type was not understood. */
-  const unidentified = new Set<string>();
 
   const exactSet = new Set(intent.exactPartNumbers.map((s) => s.toUpperCase()));
 
@@ -678,7 +676,6 @@ export function scoreAndRankCatalogCandidates(
       || (intent.keywords.length > 0 && intent.keywords.every((kw) => combined.includes(kw.toUpperCase())));
     if (!understood && !isExactSku && constraints.length) {
       warnings.push('Review: device type not identified from the request');
-      unidentified.add(item.id);
     }
     matchReasons.splice(1, 0, ...warnings);
     const settled = !hasConflict(constraints) && !isUnsettled(constraints) && !constraints.some((check) => check.status === 'pending-review')
@@ -709,12 +706,11 @@ export function scoreAndRankCatalogCandidates(
     });
   }
 
-  // Exact part numbers first, then products that settle every requirement, then those silent or contradictory on one.
+  // Exact part numbers first, then confirmed matches, then everything that needs review.
   // Conflicting products only reach this point in the preselection pass, and go behind everything else.
-  // A row awaiting approval of a manufacturer value is labelled for review but keeps its evidence-based rank.
   const tier = (item: RetrievedCatalogProduct) =>
     exactSet.has((item.partNumber || '').trim().toUpperCase()) ? 0
-      : hasConflict(item.constraints ?? []) ? 3 : isUnsettled(item.constraints ?? []) || unidentified.has(item.id) ? 2 : 1;
+      : hasConflict(item.constraints ?? []) ? 3 : item.matchStatus === 'review' ? 2 : 1;
 
   scored.sort((a, b) => {
     if (tier(a) !== tier(b)) return tier(a) - tier(b);

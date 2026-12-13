@@ -44,7 +44,8 @@ test('verified manufacturer ratings outrank descriptions, and a contradicted des
   const verified = await product(token, 'compact breaker', { amps: 100 });
   const described = await product(token, 'compact breaker 100A');
   const contradicted = await product(token, 'compact breaker 100A', { amps: 63 });
-  const results = await search(token, 100);
+  const approved: ReviewedAttribute[] = registry.map(entry => ({ ...entry, reviewStatus: 'approved' }));
+  const results = await search(token, 100, approved);
   const ids = results.map(item => item.id);
   assert.equal(ids[0], verified.row.id);
   assert.ok(ids.includes(described.row.id));
@@ -52,6 +53,11 @@ test('verified manufacturer ratings outrank descriptions, and a contradicted des
   assert.equal(results[0].evidence?.source, 'manufacturer-metadata');
   assert.equal(results[0].evidence?.specs[0].status, 'verified');
   assert.equal(results.find(item => item.id === described.row.id)?.evidence, undefined);
+  // Until the mapping is approved, the product that states the value in its description comes first.
+  const pending = await search(token, 100);
+  // Rows left by other tests may also match the rating, so only this test's products are compared.
+  const own = pending.filter(item => [verified, described, contradicted].some(entry => entry.row.id === item.id));
+  assert.deepEqual(own.map(item => [item.id, item.matchStatus]), [[described.row.id, 'confirmed'], [verified.row.id, 'review']]);
 });
 
 test('without reviewed attribute meanings, retrieval matches the description-only behaviour', async () => {

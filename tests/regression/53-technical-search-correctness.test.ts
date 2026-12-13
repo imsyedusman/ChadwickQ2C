@@ -1,3 +1,4 @@
+import { hybridSearch } from '../../lib/retrieval/hybrid';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -281,8 +282,7 @@ test('an unapproved manufacturer mapping never lowers the status of wording that
   assert.deepEqual(Object.fromEntries(results.map(item => [item.id, item.matchStatus])), { plain: 'confirmed', linked: 'confirmed', silent: 'review' });
 });
 
-// Rows awaiting approval of a manufacturer value keep their evidence rank (tests 44 and 52), so they are not ordered here.
-test('silent and unidentified candidates follow the confirmed matches, and every review says why', () => {
+test('every review candidate, unapproved ones included, follows the confirmed matches and says why', () => {
   const evidence = new Map([['pending', { source: 'manufacturer-metadata' as const, specs: [], mapped: { currentRatingAmps: [250], poles: [3], breakingCapacityKa: [36] } }]]);
   const rows = [
     row('pending', 'Fict MCCB'), row('confirmed', 'Fict MCCB 250A 3P 36kA'), row('unit', 'Fict TRIP UNIT NSX250 250A 3P 36kA'),
@@ -291,7 +291,7 @@ test('silent and unidentified candidates follow the confirmed matches, and every
   const results = rank(rows, parse('SYN-exact 250A 3P 36kA MCCB'), { evidence });
   const listed = rank(rows.slice(0, 4), parse('250A 3P 36kA MCCB'), { evidence });
   for (const list of [results.slice(1), listed]) {
-    const order = list.filter(item => item.id !== 'pending').map(item => item.matchStatus);
+    const order = list.map(item => item.matchStatus);
     assert.deepEqual(order, [...order].sort((a, b) => Number(a === 'review') - Number(b === 'review')), list.map(item => item.id).join());
   }
   for (const item of [...results, ...listed].filter(entry => entry.matchStatus === 'review')) {
@@ -309,4 +309,13 @@ test('a paired trip unit names the base the pairing rule adds instead of asking 
   const reasons = unit.matchReasons.join(' | ');
   assert.match(reasons, /trip unit only, its base SYN-BASE is added by the pairing rule/);
   assert.doesNotMatch(reasons, /needs a breaker frame/);
+});
+
+test('the hybrid layer also lists confirmed matches before unapproved ones', async () => {
+  const evidence = new Map([['pending', { source: 'manufacturer-metadata' as const, specs: [], mapped: { currentRatingAmps: [250] } }]]);
+  const intent = parse('250A MCCB');
+  const lexical = rank([row('pending', 'Fict MCCB')], intent, { evidence });
+  const semantic = { available: async () => true, nearest: async () => [row('stated', 'Fict MCCB 250A')] };
+  const outcome = await hybridSearch({ query: '250A MCCB', intent, lexical, limit: 5, semantic });
+  assert.deepEqual(outcome.results.map(item => item.id), ['stated', 'pending']);
 });

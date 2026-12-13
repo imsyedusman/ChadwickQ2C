@@ -62,7 +62,7 @@ test('missing, inferred, pending-review and contradictory specifications are tol
   ]) });
   const status = Object.fromEntries(results.map(item => [item.id, item.constraints?.find(check => check.key === 'currentRatingAmps')?.status]));
   assert.deepEqual(status, { inf: 'inferred', pend: 'pending-review', appr: 'verified', contra: 'contradictory', miss: 'missing' });
-  assert.deepEqual(results.slice(-2).map(item => item.id).sort(), ['contra', 'miss'], 'unsettled products rank last');
+  assert.deepEqual(results.slice(-3).map(item => item.id).sort(), ['contra', 'miss', 'pend'], 'unsettled and unapproved products rank last');
 });
 
 test('hybrid search ranks full matches first and similarity cannot admit a different device or sensitivity', async () => {

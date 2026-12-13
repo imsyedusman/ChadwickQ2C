@@ -48,6 +48,7 @@ next-env.d.ts
 *.log
 *.sql
 !prisma/migrations/**/*.sql
+!scripts/retrieval/vector-schema.sql
 *.diff
 *.xlsx
 *.xls
