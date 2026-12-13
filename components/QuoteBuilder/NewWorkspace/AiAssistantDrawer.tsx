@@ -429,7 +429,7 @@ export default function AiAssistantDrawer({
                         t ? `${t.totalTokens} tokens (${t.inputTokens} in / ${t.outputTokens} out)` : null,
                         t?.latencyMs ? `${t.latencyMs}ms` : null,
                         t?.estimatedCostUsd ? `est. $${t.estimatedCostUsd.toFixed(4)}` : null,
-                        `${data.groundedCatalogSuggestions.length} verified catalogue match${
+                        `${data.groundedCatalogSuggestions.length} catalogue match${
                           data.groundedCatalogSuggestions.length === 1 ? '' : 'es'
                         }`,
                       ]
@@ -633,7 +633,7 @@ export default function AiAssistantDrawer({
                     data.extraction?.boards?.length
                       ? `${data.extraction.boards.length} board${data.extraction.boards.length === 1 ? '' : 's'} extracted · `
                       : ''
-                  }${normalized.groundedCatalogSuggestions.length} verified catalogue match${
+                  }${normalized.groundedCatalogSuggestions.length} catalogue match${
                     normalized.groundedCatalogSuggestions.length === 1 ? '' : 'es'
                   }${data.cached ? ' · cached' : ''}.`,
                 },
@@ -1043,6 +1043,9 @@ export default function AiAssistantDrawer({
                                 <div className="text-[11px] text-slate-500 mt-0.5 truncate" title={catItem.reason}>
                                   {catItem.reason}
                                 </div>
+                              )}
+                              {catItem.matchStatus === 'review' && (
+                                <div role="note" className="text-[11px] font-medium text-amber-800 mt-0.5">Needs review before use</div>
                               )}
                               {catItem.lifecycleWarning && (
                                 <div role="note" className="text-[11px] font-medium text-amber-800 mt-0.5">{catItem.lifecycleWarning}</div>

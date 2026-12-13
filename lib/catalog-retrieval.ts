@@ -27,9 +27,16 @@ import {
   DEVICE_SEARCH_TERMS,
   hasConflict,
   isUnsettled,
+  unattributedBrands,
   requestedDevice,
+  enforcesRatings,
   type ConstraintCheck,
+  type ConstraintKey,
 } from '@/lib/product-constraints';
+import {
+  accessoryKinds, RELEASE_KINDS, BARE_CURVE, readCurrentKinds, readCurrents, readCurves, readForm, readVoltages, unique,
+  type AmpRange, type CurrentKind, type DeviceForm, type TripCurve, type Utilisation,
+} from '@/lib/product-wording';
 
 if (typeof window !== 'undefined') {
   throw new Error('lib/catalog-retrieval.ts is server-only and cannot be imported in client components.');
@@ -52,6 +59,16 @@ export interface CatalogSearchIntent {
   compositeOnly: boolean;
   keywords: string[];
   missingOrAmbiguous: string[];
+  tripCurve?: TripCurve | null;
+  ratedVoltage?: number | null;
+  coilVoltage?: number | null;
+  currentKind?: CurrentKind | null;
+  frameCurrentAmps?: number | null;
+  currentRange?: AmpRange | null;
+  utilisation?: Utilisation | null;
+  form?: DeviceForm | null;
+  accessoryKinds?: string[];
+  ambiguous?: ConstraintKey[];
 }
 
 export interface CatalogCandidateRecord extends CatalogProduct {
@@ -70,6 +87,8 @@ export interface RetrievedCatalogProduct extends CatalogCandidateRecord {
   evidence?: ProductEvidence;
   /** How each explicit requirement in the query is met. A 'conflicting' entry only occurs on an exact part number. */
   constraints?: ConstraintCheck[];
+  /** 'confirmed' when every stated requirement is met, 'review' when an estimator has to settle one. */
+  matchStatus?: 'confirmed' | 'review';
   /** Present when the manufacturer has discontinued the product. Replacements are manufacturer-confirmed references only. */
   lifecycleNotice?: CatalogueLifecycleNotice;
 }
@@ -89,6 +108,7 @@ const STOP_WORDS = new Set([
   'find', 'show', 'me', 'need', 'want', 'give', 'get', 'search', 'looking', 'please',
   'make', 'it', 'only', 'instead', 'change', 'switch', 'actually', 'rated', 'rated-to',
   'amp', 'amps', 'pole', 'poles', 'breaker', 'breakers', 'device', 'product', 'item',
+  'curve', 'type', 'ac', 'dc', 'ac1', 'ac3', 'ac-1', 'ac-3', 'ac-dc', 'accessory', 'accessories', 'or',
 ]);
 
 const KNOWN_BRAND_PATTERNS: Array<{ pattern: RegExp; canonical: string }> = [
@@ -146,7 +166,8 @@ export function parseCatalogQueryDeterministically(query: string): CatalogSearch
     const skuMatches = raw.match(SKU_TOKEN_REGEX) || [];
     for (const m of skuMatches) {
       const up = m.toUpperCase();
-      if (!exactPartNumbers.includes(up)) exactPartNumbers.push(up);
+      // Hyphenated electrical wording has the shape of a part number.
+      if (!/^(?:AC-DC|EARTH-LEAKAGE|MAIN-SWITCH)$/.test(up) && !exactPartNumbers.includes(up)) exactPartNumbers.push(up);
     }
   }
 
@@ -172,17 +193,55 @@ export function parseCatalogQueryDeterministically(query: string): CatalogSearch
     }
   }
 
-  const ampMatch = raw.match(/\b(\d{1,5})\s*(?:A|AMP|AMPS)\b/i);
-  const currentRatingAmps = ampMatch ? parseInt(ampMatch[1], 10) : null;
+  const currents = readCurrents(raw);
+  const ambiguous: ConstraintKey[] = [];
+  const notes: string[] = [];
+  /** One stated value is a requirement. Two different ones are not guessed between. */
+  const one = <T>(values: T[], key: ConstraintKey, name: string): T | null => {
+    const found = unique(values);
+    if (found.length > 1 && enforcesRatings(productType)) {
+      ambiguous.push(key);
+      notes.push(`More than one ${name} is stated, so none is applied.`);
+      return null;
+    }
+    return found[0] ?? null;
+  };
 
-  const poleMatch =
-    raw.match(/\b([1-4])\s*(?:P|POLE|POLES)\b/i) ||
-    raw.match(/\b(one|two|three|four)\s*pole\b/i);
-  let poles: string | null = null;
-  if (poleMatch) {
-    const wordMap: Record<string, string> = { one: '1', two: '2', three: '3', four: '4' };
-    const digit = wordMap[poleMatch[1].toLowerCase()] || poleMatch[1];
-    poles = `${digit}P`;
+  const accessories = accessoryKinds(raw);
+  const form: DeviceForm | null = accessories.length || /\baccessor(?:y|ies)\b/i.test(raw) ? 'accessory'
+    : readForm(raw) === 'frame' ? 'frame' : null;
+
+  const breaker = productType === 'MCB' || productType === 'RCBO';
+  const bare = breaker ? raw.match(BARE_CURVE) : null;
+  const tripCurve = readCurves(raw)[0] ?? (bare?.[1].toUpperCase() as TripCurve | undefined) ?? null;
+  // A frame written as a product family name ("NSX250") is as much a requirement as "250AF".
+  const family = [...raw.matchAll(/\bNSXm?\s?(\d{2,4})/gi)].map((match) => Number(match[1]));
+  const frameCurrentAmps = one(currents.frames.length ? currents.frames : family, 'frameCurrentAmps', 'frame size');
+  const currentRange = currents.ranges[0] ?? null;
+  const currentRatingAmps = one(currents.rated.map(Math.trunc), 'currentRatingAmps', 'current rating')
+    ?? (bare && !currents.rated.length ? Number(bare[2]) : null);
+  const duty = raw.match(/\bAC-?([13])(?!\d)/i);
+  const utilisation: Utilisation | null = duty ? (duty[1] === '1' ? 'AC1' : 'AC3') : null;
+
+  const poleWords: Record<string, string> = { one: '1', two: '2', three: '3', four: '4' };
+  const poleValues = [...raw.matchAll(/\b([1-4])\s*(?:P|POLE|POLES)\b|\b(one|two|three|four)\s*pole\b/gi)]
+    .map((match) => `${match[1] ?? poleWords[match[2].toLowerCase()]}P`);
+  const poles = one(poleValues, 'poles', 'pole count');
+
+  const voltage = one(readVoltages(raw).map((v) => v.high), 'ratedVoltage', 'voltage');
+  const kinds = readCurrentKinds(raw);
+  let currentKind: CurrentKind | null = kinds.length === 1 ? kinds[0] : null;
+  let coilVoltage: number | null = null;
+  let ratedVoltage: number | null = null;
+  const coilDevice = productType === 'Contactor' || accessories.some((kind) => kind === 'coil' || RELEASE_KINDS.includes(kind));
+  if (voltage !== null) {
+    // On a contactor an AC or unmarked voltage may be the coil or the circuit it switches.
+    if (/\bcoil\b/i.test(raw) || (coilDevice && (currentKind === 'DC' || accessories.length > 0))) coilVoltage = voltage;
+    else if (coilDevice) {
+      ambiguous.push('ratedVoltage');
+      notes.push(`State whether ${voltage}V is the coil voltage or the operating voltage.`);
+      currentKind = null;
+    } else ratedVoltage = voltage;
   }
 
   const kaMatch = raw.match(/\b(\d{2,3})\s*kA\b/i);
@@ -212,7 +271,12 @@ export function parseCatalogQueryDeterministically(query: string): CatalogSearch
   // Extract remaining meaningful technical keywords
   const stripped = raw
     .replace(SKU_TOKEN_REGEX, ' ')
-    .replace(/\b\d{1,5}\s*(?:A|AMP|AMPS)\b/gi, ' ')
+    .replace(/\b\d+(?:[.,]\d+)?\s*(?:-|to)\s*\d+(?:[.,]\d+)?\s*A\b/gi, ' ')
+      .replace(/\b\d{1,5}\s*(?:A|AMP|AMPS|AF|AT)\b/gi, ' ')
+      .replace(/\b\d{2,4}(?:\s*[-/]\s*\d{2,4})?\s*V(?:AC|DC)?\b/gi, ' ')
+      .replace(form === 'accessory' ? /(?!)/ : /\bcoil\b/gi, ' ')
+      .replace(breaker ? new RegExp(BARE_CURVE.source, 'gi') : /(?!)/, ' ')
+      .replace(tripCurve ? /\b[BCDKZ][\s-]+curve\b|\bcurve[\s-]+[BCDKZ]\b|\b[BCDKZ]\d{1,3}A\b/gi : /(?!)/, ' ')
     .replace(/\b\d{2,3}\s*kA\b/gi, ' ')
     .replace(/\b\d{1,4}\s*mA\b/gi, ' ')
     .replace(/\b[1-4]\s*(?:P|POLE|POLES)\b/gi, ' ')
@@ -227,19 +291,7 @@ export function parseCatalogQueryDeterministically(query: string): CatalogSearch
     )
   ).slice(0, 8);
 
-  const missingOrAmbiguous: string[] = [];
-  if (productType === 'MCCB' && exactPartNumbers.length === 0) {
-    if (!breakingCapacityKa) {
-      missingOrAmbiguous.push('Breaking capacity (kA) not specified — showing multiple kA ratings.');
-    }
-    if (!poles) {
-      missingOrAmbiguous.push('Pole configuration (3P/4P) not specified.');
-    }
-  } else if (!productType && exactPartNumbers.length === 0 && keywords.length <= 1 && !currentRatingAmps) {
-    missingOrAmbiguous.push('Query is broad — add product type, current rating (A), or breaking capacity (kA) to narrow results.');
-  }
-
-  return {
+  const intent: CatalogSearchIntent = {
     exactPartNumbers,
     productType,
     brand,
@@ -251,8 +303,40 @@ export function parseCatalogQueryDeterministically(query: string): CatalogSearch
     meterType,
     compositeOnly,
     keywords,
-    missingOrAmbiguous,
+    missingOrAmbiguous: [],
+    tripCurve,
+    ratedVoltage,
+    coilVoltage,
+    currentKind,
+    frameCurrentAmps,
+    currentRange,
+    utilisation,
+    form,
+    accessoryKinds: accessories,
+    ambiguous,
   };
+  intent.missingOrAmbiguous = [...notes, ...missingSpecifications(intent, raw)];
+  return intent;
+}
+
+/** What the request leaves unsaid. Nothing is filled in for it. */
+function missingSpecifications(intent: CatalogSearchIntent, raw: string): string[] {
+  if (intent.exactPartNumbers.length > 0) return [];
+  const missing: string[] = [];
+  const device = !intent.form && !intent.ambiguous?.length;
+  if (intent.productType === 'MCCB') {
+    if (!intent.breakingCapacityKa) missing.push('Breaking capacity (kA) not specified — showing multiple kA ratings.');
+    if (!intent.poles) missing.push('Pole configuration (3P/4P) not specified.');
+  } else if ((intent.productType === 'MCB' || intent.productType === 'RCBO') && device && !intent.tripCurve) {
+    missing.push('Trip curve not specified — showing every curve.');
+  } else if (intent.productType === 'Contactor' && device && !intent.coilVoltage) {
+    missing.push('Coil voltage not specified.');
+  } else if (!intent.productType && /\b(?:circuit\s*)?breaker\b/i.test(raw)) {
+    missing.push('"Breaker" may mean MCB, MCCB or ACB — no device type is applied.');
+  } else if (!intent.productType && intent.keywords.length <= 1 && !intent.currentRatingAmps) {
+    missing.push('Query is broad — add product type, current rating (A), or breaking capacity (kA) to narrow results.');
+  }
+  return missing;
 }
 
 export function mergeCatalogSearchIntents(
@@ -273,14 +357,13 @@ export function mergeCatalogSearchIntents(
   const mergedProductType = next.productType || previous.productType;
   const mergedKa = next.breakingCapacityKa ?? previous.breakingCapacityKa;
   const mergedPoles = next.poles ?? previous.poles;
+  const stated = <K extends keyof CatalogSearchIntent>(key: K) => next[key] ?? previous[key];
+  // A requirement restated in the follow-up is no longer ambiguous.
+  const restated: Partial<Record<ConstraintKey, unknown>> = {
+    currentRatingAmps: next.currentRatingAmps, poles: next.poles, ratedVoltage: next.ratedVoltage ?? next.coilVoltage, frameCurrentAmps: next.frameCurrentAmps,
+  };
 
-  const missingOrAmbiguous: string[] = [];
-  if (mergedProductType === 'MCCB' && next.exactPartNumbers.length === 0) {
-    if (!mergedKa) missingOrAmbiguous.push('Breaking capacity (kA) not specified — showing multiple kA ratings.');
-    if (!mergedPoles) missingOrAmbiguous.push('Pole configuration (3P/4P) not specified.');
-  }
-
-  return {
+  const merged: CatalogSearchIntent = {
     exactPartNumbers:
       next.exactPartNumbers.length > 0 ? next.exactPartNumbers : previous.exactPartNumbers,
     productType: mergedProductType,
@@ -293,8 +376,20 @@ export function mergeCatalogSearchIntents(
     meterType: next.meterType ?? previous.meterType,
     compositeOnly: next.compositeOnly || previous.compositeOnly,
     keywords: Array.from(new Set([...previous.keywords, ...next.keywords])).slice(0, 8),
-    missingOrAmbiguous,
+    missingOrAmbiguous: [],
+    tripCurve: stated('tripCurve'),
+    ratedVoltage: stated('ratedVoltage'),
+    coilVoltage: stated('coilVoltage'),
+    currentKind: stated('currentKind'),
+    frameCurrentAmps: stated('frameCurrentAmps'),
+    currentRange: stated('currentRange'),
+    utilisation: stated('utilisation'),
+    form: stated('form'),
+    accessoryKinds: next.accessoryKinds?.length ? next.accessoryKinds : previous.accessoryKinds,
+    ambiguous: unique([...(previous.ambiguous ?? []), ...(next.ambiguous ?? [])]).filter((key) => !restated[key]),
   };
+  merged.missingOrAmbiguous = missingSpecifications(merged, rawQuery);
+  return merged;
 }
 
 function matchesProductType(item: CatalogCandidateRecord, productType: string): boolean {
@@ -339,7 +434,8 @@ function matchesProductType(item: CatalogCandidateRecord, productType: string): 
 
 const CONSTRAINT_NAMES: Record<ConstraintCheck['key'], string> = {
   productType: 'device type', currentRatingAmps: 'current rating', poles: 'poles', breakingCapacityKa: 'breaking capacity',
-  sensitivityMa: 'sensitivity', tripUnitType: 'trip technology',
+  sensitivityMa: 'sensitivity', tripUnitType: 'trip technology', brand: 'manufacturer', form: 'device form', tripCurve: 'trip curve',
+  ratedVoltage: 'rated voltage', coilVoltage: 'coil voltage', currentKind: 'AC/DC', frameCurrentAmps: 'frame size', currentRange: 'current range',
 };
 const CONSTRAINT_NOTES = [
   ['conflicting', 'Differs from request'], ['contradictory', 'Manufacturer and description disagree'], ['missing', 'Not stated'],
@@ -360,6 +456,8 @@ export function scoreAndRankCatalogCandidates(
   const pairingMap = options?.mccbPairingMap || {};
   const limit = options?.limit ?? 30;
   const scored: RetrievedCatalogProduct[] = [];
+  /** Products that only share a rating with a request whose device type was not understood. */
+  const unidentified = new Set<string>();
 
   const exactSet = new Set(intent.exactPartNumbers.map((s) => s.toUpperCase()));
 
@@ -374,6 +472,11 @@ export function scoreAndRankCatalogCandidates(
     const sub = item.subcategory || '';
     const subUp = sub.toUpperCase();
     const combined = `${partUp} ${descUp} ${subUp} ${(item.category || '').toUpperCase()} ${(item.brand || '').toUpperCase()} ${(item.notes || '').toUpperCase()}`;
+
+    const constraints = checkConstraints(item, intent, options?.evidence?.get(item.id));
+    const checked = new Map(constraints.map((check) => [check.key, check.status]));
+    /** The wording satisfies a requirement in a form the simple patterns below do not see ("CTR9A", "10000A"). */
+    const readAs = (key: ConstraintKey) => checked.get(key) === 'inferred' || checked.get(key) === 'unconfirmed';
 
     // 1. Exact / prefix SKU match (highest priority)
     let isExactSku = false;
@@ -397,7 +500,7 @@ export function scoreAndRankCatalogCandidates(
 
     // 2. Product type match
     if (intent.productType) {
-      if (matchesProductType(item, intent.productType)) {
+      if (matchesProductType(item, intent.productType) || checked.get('productType') === 'inferred') {
         score += 120;
         matchReasons.push(`Product type: ${intent.productType}`);
       } else if (!isExactSku) {
@@ -427,7 +530,7 @@ export function scoreAndRankCatalogCandidates(
     } else if (intent.currentRatingAmps !== null) {
       const ampRegex = new RegExp(`\\b${intent.currentRatingAmps}\\s*A\\b`, 'i');
       const nsxRegex = new RegExp(`NSX${intent.currentRatingAmps}\\b`, 'i');
-      if (ampRegex.test(combined) || nsxRegex.test(combined)) {
+      if (ampRegex.test(combined) || nsxRegex.test(combined) || readAs('currentRatingAmps')) {
         score += 110;
         matchReasons.push(`${intent.currentRatingAmps}A rating`);
       } else if (!isExactSku) {
@@ -444,7 +547,7 @@ export function scoreAndRankCatalogCandidates(
     } else if (intent.poles) {
       const poleDigit = intent.poles[0];
       const poleRegex = new RegExp(`\\b${poleDigit}\\s*(?:P|POLE)\\b`, 'i');
-      if (poleRegex.test(combined)) {
+      if (poleRegex.test(combined) || readAs('poles')) {
         score += 90;
         matchReasons.push(`${intent.poles} poles`);
       } else if (!isExactSku) {
@@ -461,7 +564,7 @@ export function scoreAndRankCatalogCandidates(
     } else if (intent.breakingCapacityKa !== null) {
       const { kA } = parseMccbTokens(sub);
       const kaRegex = new RegExp(`\\b${intent.breakingCapacityKa}\\s*KA\\b`, 'i');
-      if (kA === intent.breakingCapacityKa || kaRegex.test(combined)) {
+      if (kA === intent.breakingCapacityKa || kaRegex.test(combined) || readAs('breakingCapacityKa')) {
         score += 100;
         matchReasons.push(`${intent.breakingCapacityKa}kA breaking capacity`);
       } else if (!isExactSku) {
@@ -496,6 +599,13 @@ export function scoreAndRankCatalogCandidates(
       } else if (!isExactSku) {
         score -= 45;
       }
+    }
+
+    // Requirements with no wording pattern of their own above.
+    for (const key of ['frameCurrentAmps', 'currentRange', 'tripCurve', 'ratedVoltage', 'coilVoltage', 'currentKind'] as const) {
+      if (!readAs(key)) continue;
+      score += 70;
+      matchReasons.push(`${checked.get(key) === 'inferred' ? 'Matches' : 'Possible'} ${CONSTRAINT_NAMES[key]}`);
     }
 
     // 8. Meter type
@@ -539,7 +649,6 @@ export function scoreAndRankCatalogCandidates(
     if (contradicted && !isExactSku) continue;
 
     // A product that states a different value is not an answer, however well the rest of it matches.
-    const constraints = checkConstraints(item, intent, options?.evidence?.get(item.id));
     if (options?.enforce !== false && !isExactSku && hasConflict(constraints)) continue;
 
     // Reject false positives / nonexistent products (must have meaningful positive relevance)
@@ -548,20 +657,39 @@ export function scoreAndRankCatalogCandidates(
       continue;
     }
 
-    for (const [status, label] of CONSTRAINT_NOTES) {
+    // Said straight after the leading reason, so that screens which shorten the list still show them.
+    const pairedBasePartNumber =
+      (item.partNumber && pairingMap[item.partNumber]) ||
+      (partUp && pairingMap[partUp]) ||
+      null;
+    // The pairing automation adds the base, so the note must not send the estimator looking for a second one.
+    const checks = !pairedBasePartNumber ? constraints : constraints.map((check) => (check.key === 'form' && check.note?.startsWith('trip unit only')
+      ? { ...check, note: `trip unit only, its base ${pairedBasePartNumber} is added by the pairing rule (variant set by the board)` }
+      : check));
+
+    const warnings: string[] = CONSTRAINT_NOTES.flatMap(([status, label]) => {
       const keys = constraints.filter((check) => check.status === status).map((check) => CONSTRAINT_NAMES[check.key]);
-      if (keys.length) matchReasons.push(`${label}: ${keys.join(', ')}`);
+      return keys.length ? [`${label}: ${keys.join(', ')}`] : [];
+    });
+    const why = unique(checks.flatMap((check) => (check.note ? [check.note] : [])));
+    if (why.length) warnings.push(`Review: ${why.join('; ')}`);
+    // With no device type understood, matching a rating does not make a product the thing that was asked for.
+    const understood = intent.productType !== null || Boolean(intent.form)
+      || (intent.keywords.length > 0 && intent.keywords.every((kw) => combined.includes(kw.toUpperCase())));
+    if (!understood && !isExactSku && constraints.length) {
+      warnings.push('Review: device type not identified from the request');
+      unidentified.add(item.id);
     }
+    matchReasons.splice(1, 0, ...warnings);
+    const settled = !hasConflict(constraints) && !isUnsettled(constraints) && !constraints.some((check) => check.status === 'pending-review')
+      && (isExactSku || understood);
+    const matchStatus = isExactSku || constraints.length ? (settled ? ('confirmed' as const) : ('review' as const)) : undefined;
 
     // Build dependency & pairing metadata
     const dependencies: string[] = [];
     const depHint = getDependencyHint(item);
     if (depHint) dependencies.push(depHint);
 
-    const pairedBasePartNumber =
-      (item.partNumber && pairingMap[item.partNumber]) ||
-      (partUp && pairingMap[partUp]) ||
-      null;
     if (pairedBasePartNumber) {
       dependencies.push(`Auto-pairs with MCCB base ${pairedBasePartNumber}`);
     }
@@ -576,15 +704,17 @@ export function scoreAndRankCatalogCandidates(
       compositeComponents,
       pairedBasePartNumber,
       ...(options?.evidence?.has(item.id) ? { evidence: options.evidence.get(item.id) } : {}),
-      ...(constraints.length ? { constraints } : {}),
+      ...(checks.length ? { constraints: checks } : {}),
+      ...(matchStatus ? { matchStatus } : {}),
     });
   }
 
   // Exact part numbers first, then products that settle every requirement, then those silent or contradictory on one.
   // Conflicting products only reach this point in the preselection pass, and go behind everything else.
+  // A row awaiting approval of a manufacturer value is labelled for review but keeps its evidence-based rank.
   const tier = (item: RetrievedCatalogProduct) =>
     exactSet.has((item.partNumber || '').trim().toUpperCase()) ? 0
-      : hasConflict(item.constraints ?? []) ? 3 : isUnsettled(item.constraints ?? []) ? 2 : 1;
+      : hasConflict(item.constraints ?? []) ? 3 : isUnsettled(item.constraints ?? []) || unidentified.has(item.id) ? 2 : 1;
 
   scored.sort((a, b) => {
     if (tier(a) !== tier(b)) return tier(a) - tier(b);
@@ -707,16 +837,18 @@ export async function interpretCatalogSearchWithAi(params: {
 
     const parsed = JSON.parse(res.outputText);
     const aiIntent: CatalogSearchIntent = {
+      // Requirements the model is not asked about come from the wording itself.
+      ...deterministic,
       exactPartNumbers: Array.isArray(parsed.exactPartNumbers)
         ? parsed.exactPartNumbers.map((s: unknown) => String(s).trim().toUpperCase()).filter(Boolean)
         : deterministic.exactPartNumbers,
       productType: requestedDevice(params.query, parsed.productType ?? deterministic.productType),
       brand: parsed.brand ? normalizeBrandLabel(String(parsed.brand)) : deterministic.brand,
       currentRatingAmps:
-        typeof parsed.currentRatingAmps === 'number'
+        typeof parsed.currentRatingAmps === 'number' && !deterministic.frameCurrentAmps && !deterministic.currentRange && !deterministic.ambiguous?.includes('currentRatingAmps')
           ? parsed.currentRatingAmps
           : deterministic.currentRatingAmps,
-      poles: parsed.poles ?? deterministic.poles,
+      poles: deterministic.ambiguous?.includes('poles') ? null : parsed.poles ?? deterministic.poles,
       breakingCapacityKa:
         typeof parsed.breakingCapacityKa === 'number'
           ? parsed.breakingCapacityKa
@@ -729,7 +861,7 @@ export async function interpretCatalogSearchWithAi(params: {
         ? parsed.keywords.map((k: unknown) => String(k).trim().toLowerCase()).filter(Boolean).slice(0, 8)
         : deterministic.keywords,
       missingOrAmbiguous: Array.isArray(parsed.missingOrAmbiguous)
-        ? parsed.missingOrAmbiguous.map((m: unknown) => String(m)).slice(0, 3)
+        ? unique([...deterministic.missingOrAmbiguous, ...parsed.missingOrAmbiguous.map((m: unknown) => String(m)).slice(0, 3)])
         : deterministic.missingOrAmbiguous,
     };
 
@@ -831,44 +963,53 @@ export async function retrieveCatalogProductsFromDb(params: {
 
   // Rows that name the requested device and rating are read first, so that the general candidate limit below, which
   // any shared word or rating can fill, never crowds them out before filtering.
+  // A named maker is read first. Rows that may still be theirs (no brand, or a distributor's) are read separately, so
+  // that they reach review without crowding the maker's own rows out of the limit.
+  const makers = intent.brand
+    ? [
+        { brand: { contains: intent.brand, mode: 'insensitive' as const } },
+        { OR: [{ brand: null }, { brand: '' }, ...unattributedBrands(intent.brand).map((name) => ({ brand: { contains: name, mode: 'insensitive' as const } }))] },
+      ]
+    : [null];
   const deviceTerms = intent.productType ? DEVICE_SEARCH_TERMS[intent.productType] : undefined;
   if (deviceTerms) {
     const amps = intent.currentRatingAmps;
-    const deviceRows = await prisma.catalogItem.findMany({
-      where: {
-        AND: [
-          { OR: deviceTerms.map((word) => ({ description: { contains: word, mode: 'insensitive' as const } })) },
-          ...(amps !== null ? [{ OR: [`${amps}A`, `NSX${amps}`].map((word) => ({ description: { contains: word, mode: 'insensitive' as const } })) }] : []),
-          ...(intent.poles ? [{ OR: [`${intent.poles[0]}P`, `${intent.poles[0]} P`].map((word) => ({ description: { contains: word, mode: 'insensitive' as const } })) }] : []),
-          ...(intent.brand ? [{ brand: { contains: intent.brand, mode: 'insensitive' as const } }] : []),
-        ],
-      },
-      orderBy: { partNumber: 'asc' },
-      take: 300,
-    });
-    for (const r of deviceRows) {
-      candidateMap.set(r.id, r as unknown as CatalogCandidateRecord);
+    for (const maker of makers) {
+      const deviceRows = await prisma.catalogItem.findMany({
+        where: {
+          AND: [
+            { OR: deviceTerms.map((word) => ({ description: { contains: word, mode: 'insensitive' as const } })) },
+            ...(amps !== null ? [{ OR: [`${amps}A`, `NSX${amps}`].map((word) => ({ description: { contains: word, mode: 'insensitive' as const } })) }] : []),
+            ...(intent.poles ? [{ OR: [`${intent.poles[0]}P`, `${intent.poles[0]} P`].map((word) => ({ description: { contains: word, mode: 'insensitive' as const } })) }] : []),
+            ...(maker ? [maker] : []),
+          ],
+        },
+        orderBy: { partNumber: 'asc' },
+        take: 300,
+      });
+      for (const r of deviceRows) {
+        candidateMap.set(r.id, r as unknown as CatalogCandidateRecord);
+      }
     }
   }
 
   if (orConditions.length > 0 || intent.brand || intent.meterType) {
-    const andClauses: any[] = [];
-    if (intent.brand) {
-      andClauses.push({ brand: { contains: intent.brand, mode: 'insensitive' } });
-    }
-    if (intent.meterType) {
-      andClauses.push({ meterType: { equals: intent.meterType, mode: 'insensitive' } });
-    }
-    if (orConditions.length > 0) {
-      andClauses.push({ OR: orConditions });
-    }
+    for (const maker of makers) {
+      const andClauses: any[] = maker ? [maker] : [];
+      if (intent.meterType) {
+        andClauses.push({ meterType: { equals: intent.meterType, mode: 'insensitive' } });
+      }
+      if (orConditions.length > 0) {
+        andClauses.push({ OR: orConditions });
+      }
 
-    const dbRows = await prisma.catalogItem.findMany({
-      where: andClauses.length > 0 ? { AND: andClauses } : undefined,
-      take: 300,
-    });
-    for (const r of dbRows) {
-      candidateMap.set(r.id, r as unknown as CatalogCandidateRecord);
+      const dbRows = await prisma.catalogItem.findMany({
+        where: andClauses.length > 0 ? { AND: andClauses } : undefined,
+        take: 300,
+      });
+      for (const r of dbRows) {
+        candidateMap.set(r.id, r as unknown as CatalogCandidateRecord);
+      }
     }
   }
 
@@ -896,7 +1037,7 @@ export async function retrieveCatalogProductsFromDb(params: {
     }
   }
 
-  const wantsSpecs = intent.currentRatingAmps !== null || Boolean(intent.poles) || intent.breakingCapacityKa !== null;
+  const wantsSpecs = intent.currentRatingAmps !== null || Boolean(intent.poles) || intent.breakingCapacityKa !== null || Boolean(intent.ratedVoltage);
   // Manufacturer metadata is large, so it is fetched only for the best description-ranked slice, and only when
   // reviewed attribute meanings exist and the query asks for a specification they could verify.
   let evidence = new Map<string, ProductEvidence>();
@@ -1009,9 +1150,10 @@ export async function runIntelligentCatalogSearch(params: {
     });
   }
 
+  const review = results.filter((result) => result.matchStatus === 'review').length;
   const message =
     results.length > 0
-      ? `Found ${results.length} verified catalogue product${results.length === 1 ? '' : 's'}.`
+      ? `Found ${results.length} catalogue product${results.length === 1 ? '' : 's'}${review ? `: ${results.length - review} matched, ${review} to review` : ''}.`
       : 'No verified products in the Chadwick catalogue matched all requested specifications.';
 
   return {

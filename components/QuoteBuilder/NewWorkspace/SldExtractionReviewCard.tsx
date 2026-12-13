@@ -471,6 +471,11 @@ export default function SldExtractionReviewCard({
                                 · Pairs with {chosenProduct.pairedBasePartNumber}
                               </span>
                             )}
+                            {chosenProduct.matchStatus === 'review' && (
+                              <span role="note" title={chosenProduct.matchReasons.join(' · ')} className="text-amber-800 font-medium">
+                                · Needs review: {chosenProduct.matchReasons.filter((reason) => /^(Differs|Not stated|Review|Manufacturer and)/.test(reason)).join(' · ')}
+                              </span>
+                            )}
                             {chosenProduct.lifecycleWarning && (
                               <span role="note" className="text-amber-800 font-medium">· {chosenProduct.lifecycleWarning}</span>
                             )}

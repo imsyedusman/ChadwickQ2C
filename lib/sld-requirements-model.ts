@@ -26,6 +26,8 @@ export interface SldMatchedCatalogProduct {
   unitPrice: number;
   labourHours: number;
   matchReasons: string[];
+  /** 'review' when the product does not settle every specification of the device. */
+  matchStatus?: 'confirmed' | 'review';
   dependencies: string[];
   isComposite: boolean;
   pairedBasePartNumber: string | null;

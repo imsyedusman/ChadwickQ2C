@@ -77,6 +77,7 @@ interface ClientCatalogSearchIntent {
 
 interface IntelligentRowMeta {
   matchReasons: string[];
+  matchStatus?: 'confirmed' | 'review';
   dependencies: string[];
   pairedBasePartNumber?: string | null;
   isComposite?: boolean;
@@ -630,6 +631,7 @@ export default function SmartCatalogDrawer({
         });
         rowMetaById[entry.id] = {
           matchReasons: Array.isArray(entry.matchReasons) ? entry.matchReasons : [],
+          matchStatus: entry.matchStatus,
           dependencies: Array.isArray(entry.dependencies) ? entry.dependencies : [],
           pairedBasePartNumber: entry.pairedBasePartNumber ?? null,
           isComposite: Boolean(entry.isComposite),
@@ -655,7 +657,7 @@ export default function SmartCatalogDrawer({
 
       if (matchedItems.length > 0) {
         toast.success(
-          `Found ${matchedItems.length} verified catalogue match${matchedItems.length === 1 ? '' : 'es'}`
+          data.message || `Found ${matchedItems.length} catalogue match${matchedItems.length === 1 ? '' : 'es'}`
         );
       } else {
         toast.info('No verified catalogue products matched those specifications.');
@@ -847,8 +849,8 @@ export default function SmartCatalogDrawer({
             {(depHint || comps.length > 0 || (intelligentMeta?.matchReasons?.length ?? 0) > 0 || extraDependencies.length > 0) && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                 {intelligentMeta && intelligentMeta.matchReasons.length > 0 && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                    <span>Matches: {intelligentMeta.matchReasons.slice(0, 4).join(' · ')}</span>
+                  <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${intelligentMeta.matchStatus === 'review' ? 'text-amber-800' : 'text-emerald-700'}`}>
+                    <span>{intelligentMeta.matchStatus === 'review' ? 'Needs review' : 'Matches'}: {intelligentMeta.matchReasons.slice(0, 4).join(' · ')}</span>
                   </span>
                 )}
                 {depHint && (

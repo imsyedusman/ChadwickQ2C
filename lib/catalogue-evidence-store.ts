@@ -15,13 +15,14 @@ const attributesOf = (link: Pick<LinkRow, 'specifications'>): SupplierAttribute[
 export async function loadEvidence(
   db: Pick<PrismaClient, 'manufacturerProduct'>,
   candidates: readonly { id: string; description: string; partNumber?: string | null }[],
-  requested: { currentRatingAmps: number | null; poles: string | null; breakingCapacityKa: number | null },
+  requested: { currentRatingAmps: number | null; poles: string | null; breakingCapacityKa: number | null; ratedVoltage?: number | null },
   registry: readonly ReviewedAttribute[],
 ): Promise<Map<string, ProductEvidence>> {
   const evidence = new Map<string, ProductEvidence>();
   if (!candidates.length || !registry.length) return evidence;
   const wanted: Partial<Record<SpecKey, number | null>> = {
     currentRatingAmps: requested.currentRatingAmps, poles: requested.poles ? Number(requested.poles[0]) : null, breakingCapacityKa: requested.breakingCapacityKa,
+    ratedVoltageV: requested.ratedVoltage,
   };
   try {
     const links = await db.manufacturerProduct.findMany({

@@ -205,6 +205,7 @@ export async function POST(request: Request) {
             subcategory: m.subcategory || '',
             unitPrice: Number(m.unitPrice) || 0,
             labourHours: Number(m.labourHours) || 0,
+            ...(m.matchStatus ? { matchStatus: m.matchStatus } : {}),
             reason:
               reasonParts.length > 0
                 ? reasonParts.join(' · ')

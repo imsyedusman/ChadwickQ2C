@@ -75,7 +75,7 @@ test('hybrid search ranks full matches first and similarity cannot admit a diffe
 });
 
 test('a frame range covers every size it names, and neutral-pole wording counts both ways', () => {
-  assert.deepEqual(ids('250A MCCB', [row('range', 'Fict rotary handle for NSX100-250 MCCB'), row('small', 'Fict handle for NSX100/160 MCCB')]), ['range']);
+  assert.deepEqual(ids('250A MCCB rotary handle', [row('range', 'Fict rotary handle for NSX100-250 MCCB'), row('small', 'Fict handle for NSX100/160 MCCB')]), ['range']);
   for (const poles of ['1P', '2P']) assert.deepEqual(ids(`${poles} 10A RCBO`, [row('pn', 'Fict RCBO 1PPNS 10A C 30mA')]), ['pn']);
 });
 

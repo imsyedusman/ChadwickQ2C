@@ -334,12 +334,36 @@ async function defaultCatalogMatcher(
     unitPrice: Number(r.unitPrice) || 0,
     labourHours: Number(r.labourHours) || 0,
     matchReasons: r.matchReasons,
+    ...(r.matchStatus ? { matchStatus: r.matchStatus } : {}),
     dependencies: r.dependencies,
     isComposite: r.isComposite,
     pairedBasePartNumber: r.pairedBasePartNumber,
     ...(lifecycleWarning(r.lifecycleNotice) ? { lifecycleWarning: lifecycleWarning(r.lifecycleNotice) } : {}),
     ...(specSummary(r.evidence).length ? { verifiedSpecs: specSummary(r.evidence) } : {}),
   }));
+}
+
+/**
+ * The model's search wording may leave out values it extracted into the device fields. They are added here so that
+ * catalogue matching enforces them. Wording already in the query is kept.
+ */
+function withDeviceSpecifications(query: string, device: Record<string, unknown>): string {
+  const stated = parseCatalogQueryDeterministically(query);
+  const unclear = (key: 'currentRatingAmps' | 'poles') => Boolean(stated.ambiguous?.includes(key));
+  const number = (value: unknown) => (typeof value === 'number' && value > 0 ? value : null);
+  const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+  const additions: (string | null)[] = [];
+  if (!stated.currentRatingAmps && !stated.currentRange && !stated.frameCurrentAmps && !unclear('currentRatingAmps') && number(device.ratingAmps)) {
+    additions.push(`${device.ratingAmps}A`);
+  }
+  if (!stated.poles && !unclear('poles')) additions.push(text(device.poles));
+  if (!stated.breakingCapacityKa && number(device.breakingCapacityKa)) additions.push(`${device.breakingCapacityKa}kA`);
+  if (!stated.brand) additions.push(text(device.brand));
+  if (!stated.tripUnitType) additions.push(device.tripUnit === 'ELECT' ? 'electronic' : device.tripUnit === 'TM' ? 'thermal magnetic' : null);
+  const reference = text(device.specifiedPartNumber);
+  if (reference && !query.toUpperCase().includes(reference.toUpperCase())) additions.push(reference);
+  if (device.role === 'accessory' && !stated.form) additions.push('accessory');
+  return [query, ...additions].filter(Boolean).join(' ');
 }
 
 function buildDeterministicFallbackExtraction(params: {
@@ -601,7 +625,7 @@ export async function extractSldRequirements(params: {
 
     for (let dIdx = 0; dIdx < rawDevices.length; dIdx++) {
       const rd = rawDevices[dIdx] || {};
-      const searchQuery =
+      const wording =
         typeof rd.searchQuery === 'string' && rd.searchQuery.trim()
           ? rd.searchQuery.trim()
           : [
@@ -614,6 +638,7 @@ export async function extractSldRequirements(params: {
             ]
               .filter(Boolean)
               .join(' ');
+      const searchQuery = wording ? withDeviceSpecifications(wording, rd) : '';
 
       const matched = searchQuery
         ? await matcher(searchQuery, params.boardMccbVariant)
@@ -630,6 +655,7 @@ export async function extractSldRequirements(params: {
           subcategory: m.subcategory,
           unitPrice: m.unitPrice,
           labourHours: m.labourHours,
+          ...(m.matchStatus ? { matchStatus: m.matchStatus } : {}),
           reason:
             m.matchReasons.length > 0
               ? `${rd.label || rd.deviceType} (${boardName}): ${m.matchReasons.slice(0, 3).join(' · ')}`

@@ -85,6 +85,8 @@ export interface GroundedCatalogSuggestion {
   unitPrice: number;
   labourHours: number;
   reason: string;
+  /** 'review' when the product does not settle every requirement that was searched for. */
+  matchStatus?: 'confirmed' | 'review';
   /** Manufacturer discontinuation warning, with manufacturer-confirmed replacements only. */
   lifecycleWarning?: string;
   /** Specifications confirmed or contradicted by reviewed manufacturer data. */
