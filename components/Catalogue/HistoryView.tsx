@@ -8,6 +8,7 @@ import { brandName } from '@/lib/catalogue-brands';
 import { formatDateTime, formatNumber, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { cell, head, panel } from './styles';
+import { ConfirmDialog } from './ConfirmDialog';
 import { SyncJobHistory, type SyncJobSummary } from './SyncJobHistory';
 
 interface History {
@@ -59,6 +60,7 @@ export function HistoryView() {
   const [jobs, setJobs] = useState<SyncJobSummary[]>([]);
   const [failed, setFailed] = useState(false);
   const [rollback, setRollback] = useState<{ id: string; message: string } | null>(null);
+  const [confirmRollbackId, setConfirmRollbackId] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -81,7 +83,7 @@ export function HistoryView() {
   }, [version]);
 
   async function revert(id: string) {
-    setRollback({ id, message: 'Rolling back?' });
+    setRollback({ id, message: 'Rolling back…' });
     try {
       const response = await fetch('/api/admin/catalogue/supplier-sync', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'rollback', runId: id }),
@@ -109,20 +111,32 @@ export function HistoryView() {
         {data.sync.length > 0 && <h3 className="pt-2 text-sm font-medium text-slate-900">Targeted changes and price approvals</h3>}
         {data.sync.map(run => (
           <details key={run.id} className={cn(panel, 'p-3 text-sm')}>
-            <summary>{formatDateTime(run.createdAt)} ? {run.reversals.length || run.revertsRunId ? 'Rolled back' : run.status.toLowerCase()}</summary>
+            <summary>{formatDateTime(run.createdAt)} · {run.reversals.length || run.revertsRunId ? 'Rolled back' : run.status.toLowerCase()}</summary>
             <ul className="my-2 space-y-1">
               {run.changes.map((change, index) => (
-                <li key={index}>{change.after?.reference ?? change.entityId} ? {({ PRODUCT_METADATA: 'Metadata applied', PRODUCT_ACTIVATION: 'Product activated', PRODUCT_LIFECYCLE: 'Lifecycle reviewed', CATALOGUE_COST: 'Catalogue cost approved', ROLLED_BACK: 'Rolled back' }[change.entityType] ?? change.entityType.toLowerCase())}</li>
+                <li key={index}>{change.after?.reference ?? change.entityId} · {({ PRODUCT_METADATA: 'Metadata applied', PRODUCT_ACTIVATION: 'Product activated', PRODUCT_LIFECYCLE: 'Lifecycle reviewed', CATALOGUE_COST: 'Catalogue cost approved', ROLLED_BACK: 'Rolled back' }[change.entityType] ?? change.entityType.toLowerCase())}</li>
               ))}
             </ul>
             {run.status === 'APPLIED' && !run.reversals.length && !run.revertsRunId && (
-              <Button variant="outline" size="sm" disabled={rollback?.message === 'Rolling back?'} onClick={() => {
-                if (window.confirm('Roll back the changes in this synchronisation run?')) void revert(run.id);
-              }}>Roll back</Button>
+              <Button variant="outline" size="sm" disabled={rollback?.message === 'Rolling back…'} onClick={() => setConfirmRollbackId(run.id)}>
+                Roll back
+              </Button>
             )}
             {rollback?.id === run.id && <p role="status">{rollback.message}</p>}
           </details>
         ))}
+        <ConfirmDialog
+          open={confirmRollbackId !== null}
+          onOpenChange={isOpen => { if (!isOpen) setConfirmRollbackId(null); }}
+          title="Roll back synchronisation changes?"
+          description="Reverses the changes recorded in this run. If any product or cost has been edited since, the rollback will be cancelled."
+          confirmLabel="Roll back"
+          destructive
+          busy={rollback?.message === 'Rolling back…'}
+          onConfirm={() => {
+            if (confirmRollbackId) void revert(confirmRollbackId);
+          }}
+        />
       </section>
       <section aria-labelledby="imports-heading" className="space-y-2">
         <h2 id="imports-heading" className="text-sm font-semibold text-slate-950">Excel imports</h2>

@@ -39,6 +39,22 @@ test('a listing that is empty, unreadable or looks paged is refused rather than 
   }
 });
 
+test('a buyer authorization 401 on scope or delta listing fails fast as BUYER_UNAUTHORIZED', async () => {
+  let tokenCalls = 0;
+  const unauthorised = new SchneiderClient(config, {
+    fetch: async input => {
+      if (String(input).endsWith('/token')) {
+        tokenCalls++;
+        return token();
+      }
+      return Response.json({ message: 'Unauthorized access for the Supplier and Buyer.' }, { status: 401 });
+    },
+  });
+  await assert.rejects(unauthorised.getScope(), { code: 'BUYER_UNAUTHORIZED', status: 401 });
+  await assert.rejects(unauthorised.getChanges('2026-12-01'), { code: 'BUYER_UNAUTHORIZED', status: 401 });
+  assert.equal(tokenCalls, 1, 'buyer 401 does not trigger a pointless token renewal');
+});
+
 test('a listing may be far larger than a detail response, but is still bounded', async () => {
   const many = scope(...Array.from({ length: 60_000 }, (_, index) => 'SYNTHETIC-' + index));
   assert.equal((await client(many).getScope()).length, 60_000);

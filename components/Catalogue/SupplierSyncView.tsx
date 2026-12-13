@@ -385,7 +385,7 @@ export function SupplierSyncView({ request, active, onShowProduct }: Props) {
                 <input className={control} value={reason} maxLength={500} disabled={applying || applied} onChange={event => setReason(event.target.value)} />
               </label>
               <Button type="button" disabled={!reason.trim() || applying || applied} onClick={() => void apply()}>
-                {applying ? 'Applying?' : 'Apply selected changes'}
+                {applying ? 'Applying…' : 'Apply selected changes'}
               </Button>
               {applying && <Button type="button" variant="outline" onClick={() => cancelApply(run.ticket!)}>Cancel request</Button>}
               <p role="status" className="text-sm">{applyMessage}</p>

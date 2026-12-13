@@ -68,3 +68,54 @@ test('every synchronisation action is audited and reads as words in History', ()
   // A `supplier` key makes History describe an entry as a reference preview.
   assert.doesNotMatch(route, /logAction\([^;]*supplier:/);
 });
+
+test('sync summaries and progress accurately represent listing, interrupted, unchanged and completed runs', async () => {
+  const { summariseSyncJob, syncProgress, syncJobStatusLabel } = await import('../../lib/suppliers/sync-summary');
+  const base = {
+    full: false, status: 'COMPLETED' as const, phase: 'PRODUCTS', interrupted: false,
+    total: 0, processed: 0, updated: 0, priced: 0, costsApplied: 0, failed: 0, discovered: 0, removed: 0, skipped: 0, listed: true,
+  };
+
+  assert.equal(syncJobStatusLabel({ ...base, status: 'RUNNING', interrupted: true }), 'Interrupted');
+  assert.equal(
+    summariseSyncJob({ ...base, full: true, status: 'RUNNING', interrupted: true, total: 9, processed: 3, updated: 3 }),
+    'Full sync interrupted, 3 of 9 products checked, 3 with details saved.',
+  );
+  assert.equal(
+    summariseSyncJob({ ...base, status: 'FAILED', phase: 'LISTING', listed: false }),
+    'Incremental sync stopped before checking products.',
+  );
+  assert.equal(
+    summariseSyncJob({ ...base, full: true, status: 'RUNNING', phase: 'LISTING' }),
+    'Full sync running, retrieving Schneider’s product list.',
+  );
+  assert.equal(
+    summariseSyncJob({ ...base, status: 'COMPLETED', total: 0, processed: 0, skipped: 8 }),
+    'Incremental sync completed, 8 unchanged, none needed rechecking.',
+  );
+  assert.equal(
+    summariseSyncJob({ ...base, full: true, status: 'COMPLETED', total: 10, processed: 10, updated: 6, priced: 10, costsApplied: 2, failed: 1, discovered: 3, removed: 1, listed: true }),
+    'Full sync completed, 10 of 10 products checked, 6 with details saved, 10 prices recorded, 2 costs updated automatically, 1 failed, 3 new at Schneider, 1 no longer listed.',
+  );
+  assert.equal(
+    summariseSyncJob({ ...base, full: true, status: 'COMPLETED', total: 10, processed: 10, updated: 10, listed: false }),
+    'Full sync completed, 10 of 10 products checked, 10 with details saved, new and removed products not checked.',
+  );
+
+  assert.deepEqual(syncProgress({ total: 0, processed: 0, status: 'FAILED' }), { value: 0, max: 1, percent: 0 });
+  assert.deepEqual(syncProgress({ total: 0, processed: 0, status: 'COMPLETED' }), { value: 1, max: 1, percent: 100 });
+  assert.deepEqual(syncProgress({ total: 8, processed: 3, status: 'RUNNING' }), { value: 3, max: 8, percent: 38 });
+});
+
+test('sync and history views use shadcn dialogs instead of native window.confirm and have no mojibake', () => {
+  for (const file of [
+    'components/Catalogue/SyncNowView.tsx',
+    'components/Catalogue/SyncJobHistory.tsx',
+    'components/Catalogue/HistoryView.tsx',
+    'components/Catalogue/SupplierSyncView.tsx',
+  ]) {
+    const content = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(content, /window\.confirm\(/, `${file} must not use native window.confirm`);
+    assert.doesNotMatch(content, /Rolling back\?|Applying\?/, `${file} must not contain mojibake`);
+  }
+});

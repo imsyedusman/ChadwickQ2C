@@ -334,7 +334,7 @@ export class SchneiderClient {
         throw new RetryableHttpError(response.status, retryAfterMs(response.headers.get('Retry-After'), this.#now()));
       }
       if (!response.ok) {
-        if (operation === 'catalogue' && response.status === 401) {
+        if ((operation === 'catalogue' || operation === 'listing') && response.status === 401) {
           const body = await readJson(response).catch(() => null);
           if (JSON.stringify(body)?.includes('Unauthorized access for the Supplier and Buyer')) {
             throw new SupplierApiError('BUYER_UNAUTHORIZED', 401);
