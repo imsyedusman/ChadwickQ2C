@@ -63,7 +63,6 @@ test('shared layout supplies a skip target, one content landmark and an accessib
   // eslint-disable-next-line react/no-children-prop -- children is a required prop, so the typed createElement needs it here
   const html = renderToStaticMarkup(createElement(AdminShell, {
     initiallyCollapsed: true,
-    // eslint-disable-next-line react/no-children-prop
     children: createElement('h1', null, 'Module heading'),
   }));
   assert.equal(html.match(/<main\b/g)?.length, 1);

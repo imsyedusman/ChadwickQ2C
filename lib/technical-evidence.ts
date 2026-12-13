@@ -129,6 +129,8 @@ export interface ProductEvidence {
   source: 'manufacturer-metadata' | 'catalogue-only';
   specs: SpecCheck[];
   mapped: Partial<Record<SpecKey, number[]>>;
+  /** Specifications whose attribute mappings Chadwick has approved. Anything else is pending review. */
+  approvedKeys?: SpecKey[];
 }
 
 /* ---------- Technical comparison ---------- */

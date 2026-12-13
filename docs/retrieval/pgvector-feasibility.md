@@ -4,7 +4,7 @@
 
 Proceed to a pilot, not to production. Hybrid retrieval improved natural-language discovery on synthetic data while keeping exact part numbers and stated specifications strict. Two things block real use: there is no written permission to send Schneider content to an external embedding service (about 99% of the catalogue), and accuracy has only been measured on a synthetic set written by the same author as the code.
 
-Nothing is wired into any route. No existing search behaviour has changed.
+The semantic layer is not wired into any route. The existing keyword search was changed on 2026-12-13 to enforce explicit requirements (see below); the measurements in the Benchmark section predate that change.
 
 ## Environment found
 
@@ -24,11 +24,22 @@ Nothing is wired into any route. No existing search behaviour has changed.
 
 Deterministic query parsing (with optional LLM interpretation), then `ILIKE` retrieval of up to 300 rows and in-memory scoring. A wrong specification lowers a row's score but does not remove it, unless reviewed manufacturer data contradicts it. On the synthetic set the right product always ranked first, but 33 of the 45 rows returned for specification queries did not match the request.
 
-The parser also reads "RCD" as product type RCBO. The new module corrects this for its own filtering; existing behaviour is unchanged.
+### Changes on 2026-12-13
 
-### Existing schema drift (unrelated to this work)
+**Requirements in the existing search.** `lib/product-constraints.ts` is now used by both the production ranking and the hybrid layer. It separates RCD from RCBO, removes products that state a different device, rating, pole count, breaking capacity, sensitivity or trip technology (exact part numbers are still returned, flagged), ranks products that are silent after full matches, and labels each requirement `verified`, `pending-review`, `inferred`, `missing`, `contradictory` or `conflicting`.
 
-The migrations create `AiKnowledgeDoc`, `AiSettings` and `AiUsageLog`, which `schema.prisma` does not declare, and three `updatedAt` defaults differ. A future `prisma migrate dev` would propose dropping those tables. Review this before anyone runs it against data that matters.
+Synthetic benchmark, 69 products and 12 queries (`scripts/benchmark-constraints.ts`, no embeddings):
+
+| Ranking | Precision@10 | Recall@10 | MRR | Constraint violations | Exact part number first |
+|---|---|---|---|---|---|
+| Before | 19/118 | 19/23 | 0.89 | 188/211 | 69/69 |
+| Now | 23/28 | 23/23 | 1.00 | 5/28 | 69/69 |
+| Similarity stand-in alone | 22/120 | 22/23 | 0.73 | 337/360 | 1/69 |
+| Hybrid (now + stand-in) | 23/28 | 23/23 | 1.00 | 5/28 | 69/69 |
+
+The stand-in ranks by shared words and ignores requirements. The 5 remaining violations are products that do not state the value or device asked for; they are listed after full matches.
+
+**Schema drift, resolved.** `AiKnowledgeDoc`, `AiSettings` and `AiUsageLog` were created by hand-written migrations and only used through raw SQL, so `schema.prisma` never declared them. They are now declared, along with three `updatedAt` defaults. No migration was added or edited, so deploying changes nothing in the database. `tests/integration/18-schema-drift-db.test.ts` fails if drift returns.
 
 ## Installation
 
@@ -139,7 +150,7 @@ Filtered HNSW queries returned all 10 rows. HNSW recall@10 against exact search 
 
 - `text-embedding-3-small`: about 0.39 tokens per character; queries about 8 tokens.
 - The real catalogue has 2.86 million characters of embeddable text (aggregate count only), so about 1.1 million tokens: about US$0.02 for one full pass at US$0.02 per million. 1,000 queries: under US$0.001.
-- Local `nomic-embed-text` (274 MB): about 80 ms per row when warm, so roughly 40 minutes for a full pass on this machine. First call after loading took several seconds, which exceeds the 1.5 s timeout and falls back.
+- Local `nomic-embed-text` (274 MB, removed from this machine on 2026-12-13): about 80 ms per row when warm, so roughly 40 minutes for a full pass on this machine. First call after loading took several seconds, which exceeds the 1.5 s timeout and falls back.
 
 Cost is negligible. Permission is the constraint.
 
@@ -154,4 +165,4 @@ Cost is negligible. Permission is the constraint.
 1. Written Schneider answer on embedding their content, or commit to a local model. Embeddings are derived copies of the text.
 2. A held-out set of real estimator queries with agreed correct answers.
 3. The Coolify checks above, and a tested dump and restore.
-4. A decision on whether current search should also drop conflicting specifications.
+4. Review of the requirement rules against real estimator queries, in particular which unlabelled products should stay.

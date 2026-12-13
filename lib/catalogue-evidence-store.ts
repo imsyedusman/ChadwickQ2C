@@ -34,8 +34,9 @@ export async function loadEvidence(
       if (!candidate || !isVerifiedLink(link)) continue;
       const mapped = mapAttributes(attributesOf(link), registry);
       if (!Object.values(mapped).some(values => values.length)) continue;
+      const approvedKeys = (Object.keys(mapped) as SpecKey[]).filter(key => registry.every(entry => entry.key !== key || entry.reviewStatus === 'approved'));
       evidence.set(candidate.id, {
-        source: 'manufacturer-metadata', mapped,
+        source: 'manufacturer-metadata', mapped, ...(approvedKeys.length ? { approvedKeys } : {}),
         specs: evaluateSpecs(wanted, mapped, describedValues(`${candidate.description} ${candidate.partNumber ?? ''}`)),
       });
     }

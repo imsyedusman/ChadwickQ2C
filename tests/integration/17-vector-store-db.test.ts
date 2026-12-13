@@ -43,7 +43,7 @@ test('with pgvector, only new or changed rows are embedded and nearest neighbour
   // The migrations and schema.prisma already differ in a few places, so compare before with after.
   const schemaDiff = () => spawnSync('npx', ['prisma', 'migrate', 'diff', '--from-url', url.href, '--to-schema-datamodel', 'prisma/schema.prisma'], { shell: true, encoding: 'utf8', cwd: __dirname + '/../..' }).stdout;
   const driftBefore = schemaDiff();
-  assert.doesNotMatch(driftBefore, /retrieval|product_embedding/);
+  assert.match(driftBefore, /No difference detected/);
   t.after(() => db.$executeRawUnsafe('drop schema if exists retrieval cascade'));
   for (const sql of statements(schemaSql)) await db.$executeRawUnsafe(sql);
   const store = pgVectorStore(db, provider);

@@ -60,6 +60,8 @@ export async function hybridSearch<T extends HybridCandidate, S extends HybridCa
   const admitted = near.filter(item => verdict(item) === 'match');
   // A row found both ways keeps its richer lexical form.
   const byId = new Map<string, T | S>([...admitted, ...kept].map(item => [item.id, item]));
-  const ids = fuseRankings(kept.map(item => item.id), admitted.map(item => item.id), { limit });
-  return { results: ids.map(id => byId.get(id)!), semantic: 'used' };
+  const fused = fuseRankings(kept.map(item => item.id), admitted.map(item => item.id), { limit: kept.length + admitted.length });
+  // Products that settle every requirement come before those silent about one, whatever their similarity.
+  const results = fused.map(id => byId.get(id)!).sort((a, b) => Number(verdict(a) !== 'match') - Number(verdict(b) !== 'match'));
+  return { results: results.slice(0, limit), semantic: 'used' };
 }

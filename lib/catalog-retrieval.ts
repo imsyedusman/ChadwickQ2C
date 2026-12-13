@@ -22,6 +22,14 @@ import {
   callOpenAiResponses,
   type ResponsesTokenUsage,
 } from '@/lib/openai-responses';
+import {
+  checkConstraints,
+  DEVICE_SEARCH_TERMS,
+  hasConflict,
+  isUnsettled,
+  requestedDevice,
+  type ConstraintCheck,
+} from '@/lib/product-constraints';
 
 if (typeof window !== 'undefined') {
   throw new Error('lib/catalog-retrieval.ts is server-only and cannot be imported in client components.');
@@ -37,6 +45,8 @@ export interface CatalogSearchIntent {
   currentRatingAmps: number | null;
   poles: string | null;
   breakingCapacityKa: number | null;
+  /** Residual-current sensitivity in milliamps. */
+  sensitivityMa?: number | null;
   tripUnitType: CatalogTripUnitType | null;
   meterType: CatalogMeterType | null;
   compositeOnly: boolean;
@@ -58,6 +68,8 @@ export interface RetrievedCatalogProduct extends CatalogCandidateRecord {
   pairedBasePartNumber: string | null;
   /** Present only when reviewed manufacturer metadata backs at least one requested specification. */
   evidence?: ProductEvidence;
+  /** How each explicit requirement in the query is met. A 'conflicting' entry only occurs on an exact part number. */
+  constraints?: ConstraintCheck[];
   /** Present when the manufacturer has discontinued the product. Replacements are manufacturer-confirmed references only. */
   lifecycleNotice?: CatalogueLifecycleNotice;
 }
@@ -100,7 +112,7 @@ const PRODUCT_TYPE_PATTERNS: Array<{ pattern: RegExp; type: string }> = [
   { pattern: /\b(?:mccb|moulded\s*case|molded\s*case|nsx\d+)\b/i, type: 'MCCB' },
   { pattern: /\b(?:acb|air\s*circuit\s*breaker|mtz\d*|masterpact)\b/i, type: 'ACB' },
   { pattern: /\b(?:ats|automatic\s*transfer\s*switch)\b/i, type: 'ATS' },
-  { pattern: /\b(?:rcbo|rcd|earth\s*leakage)\b/i, type: 'RCBO' },
+  { pattern: /\b(?:rcbo|rccb|rcd|earth[\s-]*leakage|residual[\s-]*current)\b/i, type: 'RCBO' },
   { pattern: /\b(?:mcb|miniature\s*circuit\s*breaker|chassis)\b/i, type: 'MCB' },
   { pattern: /\b(?:changeover|mts|manual\s*transfer)\b/i, type: 'Changeover' },
   { pattern: /\b(?:isolator|main\s*switch|load\s*break)\b/i, type: 'Isolator' },
@@ -146,6 +158,8 @@ export function parseCatalogQueryDeterministically(query: string): CatalogSearch
     }
   }
 
+  productType = requestedDevice(raw, productType);
+
   let brand: string | null = null;
   for (const entry of KNOWN_BRAND_PATTERNS) {
     if (entry.pattern.test(raw)) {
@@ -174,6 +188,9 @@ export function parseCatalogQueryDeterministically(query: string): CatalogSearch
   const kaMatch = raw.match(/\b(\d{2,3})\s*kA\b/i);
   const breakingCapacityKa = kaMatch ? parseInt(kaMatch[1], 10) : null;
 
+  const maMatch = raw.match(/\b(\d{1,4})\s*mA\b/i);
+  const sensitivityMa = maMatch ? parseInt(maMatch[1], 10) : null;
+
   let tripUnitType: CatalogTripUnitType | null = null;
   if (/\btrip\s*unit\b/i.test(raw)) {
     tripUnitType = 'TRIP_UNIT';
@@ -197,6 +214,7 @@ export function parseCatalogQueryDeterministically(query: string): CatalogSearch
     .replace(SKU_TOKEN_REGEX, ' ')
     .replace(/\b\d{1,5}\s*(?:A|AMP|AMPS)\b/gi, ' ')
     .replace(/\b\d{2,3}\s*kA\b/gi, ' ')
+    .replace(/\b\d{1,4}\s*mA\b/gi, ' ')
     .replace(/\b[1-4]\s*(?:P|POLE|POLES)\b/gi, ' ')
     .replace(/[^a-zA-Z0-9\s-]/g, ' ');
 
@@ -228,6 +246,7 @@ export function parseCatalogQueryDeterministically(query: string): CatalogSearch
     currentRatingAmps,
     poles,
     breakingCapacityKa,
+    sensitivityMa,
     tripUnitType,
     meterType,
     compositeOnly,
@@ -269,6 +288,7 @@ export function mergeCatalogSearchIntents(
     currentRatingAmps: next.currentRatingAmps ?? previous.currentRatingAmps,
     poles: mergedPoles,
     breakingCapacityKa: mergedKa,
+    sensitivityMa: next.sensitivityMa ?? previous.sensitivityMa,
     tripUnitType: next.tripUnitType ?? previous.tripUnitType,
     meterType: next.meterType ?? previous.meterType,
     compositeOnly: next.compositeOnly || previous.compositeOnly,
@@ -291,7 +311,9 @@ function matchesProductType(item: CatalogCandidateRecord, productType: string): 
     case 'MCB':
       return /\bmcb\b/i.test(hay) || hay.includes('chassis');
     case 'RCBO':
-      return hay.includes('rcbo') || hay.includes('rcd');
+      return hay.includes('rcbo');
+    case 'RCD':
+      return /\brccb\b|\brcds?\b|\biid\b|residual|earth[\s-]*leakage/.test(hay);
     case 'Isolator':
       return hay.includes('isolator') || hay.includes('main switch') || hay.includes('switches > isolator');
     case 'Changeover':
@@ -315,6 +337,14 @@ function matchesProductType(item: CatalogCandidateRecord, productType: string): 
   }
 }
 
+const CONSTRAINT_NAMES: Record<ConstraintCheck['key'], string> = {
+  productType: 'device type', currentRatingAmps: 'current rating', poles: 'poles', breakingCapacityKa: 'breaking capacity',
+  sensitivityMa: 'sensitivity', tripUnitType: 'trip technology',
+};
+const CONSTRAINT_NOTES = [
+  ['conflicting', 'Differs from request'], ['contradictory', 'Manufacturer and description disagree'], ['missing', 'Not stated'],
+] as const;
+
 export function scoreAndRankCatalogCandidates(
   candidates: CatalogCandidateRecord[],
   intent: CatalogSearchIntent,
@@ -323,6 +353,8 @@ export function scoreAndRankCatalogCandidates(
     limit?: number;
     /** Verified manufacturer values by catalogue id. They replace description-derived specifications for those products. */
     evidence?: ReadonlyMap<string, ProductEvidence>;
+    /** False only for the preselection pass that runs before manufacturer data is loaded, which may overrule wording. */
+    enforce?: boolean;
   }
 ): RetrievedCatalogProduct[] {
   const pairingMap = options?.mccbPairingMap || {};
@@ -506,10 +538,19 @@ export function scoreAndRankCatalogCandidates(
     // The manufacturer's reviewed data contradicts a requested specification. A description cannot rescue it.
     if (contradicted && !isExactSku) continue;
 
+    // A product that states a different value is not an answer, however well the rest of it matches.
+    const constraints = checkConstraints(item, intent, options?.evidence?.get(item.id));
+    if (options?.enforce !== false && !isExactSku && hasConflict(constraints)) continue;
+
     // Reject false positives / nonexistent products (must have meaningful positive relevance)
     const minScoreThreshold = exactSet.size > 0 ? 150 : 60;
     if (score < minScoreThreshold || matchReasons.length === 0) {
       continue;
+    }
+
+    for (const [status, label] of CONSTRAINT_NOTES) {
+      const keys = constraints.filter((check) => check.status === status).map((check) => CONSTRAINT_NAMES[check.key]);
+      if (keys.length) matchReasons.push(`${label}: ${keys.join(', ')}`);
     }
 
     // Build dependency & pairing metadata
@@ -535,10 +576,18 @@ export function scoreAndRankCatalogCandidates(
       compositeComponents,
       pairedBasePartNumber,
       ...(options?.evidence?.has(item.id) ? { evidence: options.evidence.get(item.id) } : {}),
+      ...(constraints.length ? { constraints } : {}),
     });
   }
 
+  // Exact part numbers first, then products that settle every requirement, then those silent or contradictory on one.
+  // Conflicting products only reach this point in the preselection pass, and go behind everything else.
+  const tier = (item: RetrievedCatalogProduct) =>
+    exactSet.has((item.partNumber || '').trim().toUpperCase()) ? 0
+      : hasConflict(item.constraints ?? []) ? 3 : isUnsettled(item.constraints ?? []) ? 2 : 1;
+
   scored.sort((a, b) => {
+    if (tier(a) !== tier(b)) return tier(a) - tier(b);
     if (b.score !== a.score) return b.score - a.score;
     return (a.partNumber || a.description).localeCompare(b.partNumber || b.description);
   });
@@ -570,7 +619,7 @@ const CATALOG_INTENT_JSON_SCHEMA = {
       productType: {
         type: ['string', 'null'],
         enum: [
-          'MCCB', 'MCB', 'ACB', 'ATS', 'RCBO', 'Isolator', 'Changeover',
+          'MCCB', 'MCB', 'ACB', 'ATS', 'RCBO', 'RCD', 'Isolator', 'Changeover',
           'Power Meter', 'Contactor', 'Fuse', 'SPD', 'CT', 'Busbar',
           'Enclosure', 'Trip Unit', null,
         ],
@@ -661,7 +710,7 @@ export async function interpretCatalogSearchWithAi(params: {
       exactPartNumbers: Array.isArray(parsed.exactPartNumbers)
         ? parsed.exactPartNumbers.map((s: unknown) => String(s).trim().toUpperCase()).filter(Boolean)
         : deterministic.exactPartNumbers,
-      productType: parsed.productType ?? deterministic.productType,
+      productType: requestedDevice(params.query, parsed.productType ?? deterministic.productType),
       brand: parsed.brand ? normalizeBrandLabel(String(parsed.brand)) : deterministic.brand,
       currentRatingAmps:
         typeof parsed.currentRatingAmps === 'number'
@@ -672,6 +721,7 @@ export async function interpretCatalogSearchWithAi(params: {
         typeof parsed.breakingCapacityKa === 'number'
           ? parsed.breakingCapacityKa
           : deterministic.breakingCapacityKa,
+      sensitivityMa: deterministic.sensitivityMa,
       tripUnitType: parsed.tripUnitType ?? deterministic.tripUnitType,
       meterType: parsed.meterType ?? deterministic.meterType,
       compositeOnly: Boolean(parsed.compositeOnly),
@@ -779,6 +829,28 @@ export async function retrieveCatalogProductsFromDb(params: {
     );
   }
 
+  // Rows that name the requested device and rating are read first, so that the general candidate limit below, which
+  // any shared word or rating can fill, never crowds them out before filtering.
+  const deviceTerms = intent.productType ? DEVICE_SEARCH_TERMS[intent.productType] : undefined;
+  if (deviceTerms) {
+    const amps = intent.currentRatingAmps;
+    const deviceRows = await prisma.catalogItem.findMany({
+      where: {
+        AND: [
+          { OR: deviceTerms.map((word) => ({ description: { contains: word, mode: 'insensitive' as const } })) },
+          ...(amps !== null ? [{ OR: [`${amps}A`, `NSX${amps}`].map((word) => ({ description: { contains: word, mode: 'insensitive' as const } })) }] : []),
+          ...(intent.poles ? [{ OR: [`${intent.poles[0]}P`, `${intent.poles[0]} P`].map((word) => ({ description: { contains: word, mode: 'insensitive' as const } })) }] : []),
+          ...(intent.brand ? [{ brand: { contains: intent.brand, mode: 'insensitive' as const } }] : []),
+        ],
+      },
+      orderBy: { partNumber: 'asc' },
+      take: 300,
+    });
+    for (const r of deviceRows) {
+      candidateMap.set(r.id, r as unknown as CatalogCandidateRecord);
+    }
+  }
+
   if (orConditions.length > 0 || intent.brand || intent.meterType) {
     const andClauses: any[] = [];
     if (intent.brand) {
@@ -830,7 +902,7 @@ export async function retrieveCatalogProductsFromDb(params: {
   let evidence = new Map<string, ProductEvidence>();
   let pool = allCandidates;
   if (wantsSpecs && registry.length > 0) {
-    const slice = scoreAndRankCatalogCandidates(allCandidates, intent, { mccbPairingMap, limit: Math.max(limit * 3, 60) });
+    const slice = scoreAndRankCatalogCandidates(allCandidates, intent, { mccbPairingMap, limit: Math.max(limit * 3, 60), enforce: false });
     const ids = new Set(slice.map((item) => item.id));
     pool = allCandidates.filter((item) => ids.has(item.id) || allCandidates.length <= 60);
     evidence = await loadEvidence(basePrisma, pool, intent, registry);

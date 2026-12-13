@@ -423,7 +423,7 @@ model AiConversation {
   quoteId   String
   boardId   String
   createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  updatedAt DateTime    @default(now()) @updatedAt
   messages  AiMessage[]
 
   @@unique([userId, quoteId, boardId])
@@ -456,7 +456,7 @@ model UserCatalogPreference {
   userId     String   @id
   favourites Json     @default("[]")
   recents    Json     @default("[]")
-  updatedAt  DateTime @updatedAt
+  updatedAt  DateTime @default(now()) @updatedAt
 }
 
 model BoardTemplate {
@@ -471,7 +471,7 @@ model BoardTemplate {
   itemCount     Int      @default(0)
   createdBy     String?
   createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  updatedAt     DateTime @default(now()) @updatedAt
 
   @@index([createdAt])
 }
@@ -801,4 +801,52 @@ model CatalogueCostApproval {
   run           SupplierSyncRun          @relation(fields: [runId], references: [id], onDelete: Restrict)
 
   @@index([catalogueId, effectiveFrom(sort: Desc)])
+}
+
+// The three tables below are read and written with raw SQL. They are declared so that Prisma does not treat them as drift.
+model AiSettings {
+  id                         String   @id @default("global")
+  enabled                    Boolean  @default(true)
+  model                      String   @default("gpt-4o-mini")
+  enableExplanations         Boolean  @default(true)
+  enableMissingItems         Boolean  @default(true)
+  enableSldExtraction        Boolean  @default(true)
+  enablePreselectionAutofill Boolean  @default(true)
+  updatedAt                  DateTime @default(now())
+  routineModel               String   @default("gpt-6-luna")
+  reasoningModel             String   @default("gpt-6.2-sol")
+  dailyRequestLimitPerUser   Int      @default(60)
+  dailyTokenLimitPerUser     Int      @default(150000)
+  maxHistoryTurns            Int      @default(8)
+  requestTimeoutMs           Int      @default(30000)
+}
+
+model AiUsageLog {
+  id               String   @id
+  userId           String?
+  quoteId          String?
+  intent           String
+  model            String
+  mode             String
+  tokens           Int      @default(0)
+  createdAt        DateTime @default(now())
+  boardId          String?
+  inputTokens      Int      @default(0)
+  outputTokens     Int      @default(0)
+  estimatedCostUsd Float    @default(0)
+  latencyMs        Int      @default(0)
+  status           String   @default("completed")
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model AiKnowledgeDoc {
+  id            String   @id
+  title         String
+  category      String
+  referenceCode String
+  summary       String
+  active        Boolean  @default(true)
+  updatedAt     DateTime @default(now())
 }
