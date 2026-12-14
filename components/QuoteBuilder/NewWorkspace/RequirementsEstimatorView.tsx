@@ -22,7 +22,6 @@ import {
   Copy,
   Trash2,
   Star,
-  Clock,
   Keyboard,
   ArrowUpRight,
 } from 'lucide-react';
@@ -53,7 +52,6 @@ import {
 import {
   filterBoardSelectedItems,
   filterUndoStackForBoard,
-  getCatalogPriceFreshness,
   popUndoEntry,
   pushUndoEntry,
   resolveEstimatingKeyboardAction,
@@ -423,12 +421,6 @@ export default function RequirementsEstimatorView({
     return { activeCategoryMaterialTotal: mat, activeCategoryLabourTotal: lab };
   }, [allGroups, copperPricePerKg]);
 
-  const stalePriceCount = useMemo(
-    () => allGroups.flatMap((group) => group.rows).filter((row) =>
-      getCatalogPriceFreshness(row.catalogProduct?.updatedAt ?? null).status === 'stale'
-    ).length,
-    [allGroups]
-  );
 
   const isRowLocked = (row: EstimatingRowModel): boolean => {
     const manual = isPermanentManualCategory(row.category, row.subcategory);
@@ -737,21 +729,24 @@ export default function RequirementsEstimatorView({
   };
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl font-sans">
+    <section className="bg-white border border-slate-200 rounded-xl font-sans min-w-0 overflow-hidden">
       {/* Category Header, Explicit Review Controls & Catalogue Trigger */}
-      <div className="px-5 py-4 border-b border-slate-200 space-y-3">
+      <div className="px-5 py-4 border-b border-slate-200 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-base font-semibold text-slate-900">{activeCategoryDef.label}</h2>
+              <h2 className="text-xl tracking-tight font-semibold text-slate-900">{activeCategoryDef.label}</h2>
               <span className="text-xs text-slate-500 tabular-nums">
                 {activeCategorySelectedCount} selected
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">{activeCategoryDef.description}</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums" aria-label="Category totals">
+              <span>Material <strong className="font-semibold text-slate-900">{formatCurrency(activeCategoryMaterialTotal)}</strong></span>
+              <span>Labour <strong className="font-semibold text-slate-900">{formatHours(activeCategoryLabourTotal)}</strong></span>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 [&>button]:whitespace-nowrap">
             {/* Explicit Category Review State Controls */}
             {activeReviewStatus === 'needs_attention' ? (
               <button
@@ -834,7 +829,7 @@ export default function RequirementsEstimatorView({
                   activeCategoryDef.label
                 )
               }
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--q2c-action)] text-[var(--q2c-action-text)] text-xs font-semibold hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--q2c-action)] text-[var(--q2c-action-text)] text-xs font-semibold hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add from catalogue</span>
@@ -844,7 +839,7 @@ export default function RequirementsEstimatorView({
 
         {/* Search + 3-Way Scope Filter + Undo + Expand/Collapse + Shortcuts Help + Busbar Insulation */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-[200px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={searchInputRef}
@@ -856,7 +851,7 @@ export default function RequirementsEstimatorView({
                   ? 'Search all selected items across this board... (press /)'
                   : `Filter ${activeCategoryDef.label.toLowerCase()} by description or part number... (press /)`
               }
-              className="w-full h-8 pl-8 pr-7 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+              className="w-full h-9 pl-8 pr-7 rounded-md border border-slate-300 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-2 focus:outline-blue-700"
             />
             {search && (
               <button
@@ -1112,17 +1107,12 @@ export default function RequirementsEstimatorView({
       {/* Sticky Table Header with Dedicated Labour Column */}
       <div className="max-h-[calc(100vh-270px)] overflow-y-auto">
         <div className="sticky top-0 z-10 bg-white">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-2 bg-white border-b border-slate-200 text-xs tabular-nums" aria-label="Category totals">
-          <span className="font-semibold text-slate-900">Category material {formatCurrency(activeCategoryMaterialTotal)}</span>
-          <span className="text-slate-600">Labour {formatHours(activeCategoryLabourTotal)}</span>
-          {stalePriceCount > 0 && <span className="text-amber-800">{stalePriceCount} price{stalePriceCount === 1 ? '' : 's'} to review · marked below</span>}
-        </div>
-        <div className="hidden sm:grid sm:grid-cols-12 gap-3 px-5 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-          <div className="col-span-5">Component</div>
-          <div className="col-span-2 text-right">Labour</div>
-          <div className="col-span-1 text-right">Unit</div>
-          <div className="col-span-2 text-center">Qty</div>
-          <div className="col-span-2 text-right">Total</div>
+        <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_75px_80px_96px_90px] gap-2 px-5 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600">
+          <div>Component / part number</div>
+          <div className="text-right">Labour</div>
+          <div className="text-right">Unit cost</div>
+          <div className="text-center">Qty</div>
+          <div className="text-right">Total</div>
         </div>
         </div>
 
@@ -1168,8 +1158,8 @@ export default function RequirementsEstimatorView({
                     key={it.id}
                     className="px-5 py-2.5 bg-blue-50/30 hover:bg-blue-50/50 transition-colors"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
-                      <div className="sm:col-span-5 min-w-0 flex items-start gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_75px_80px_96px_90px] gap-2 items-center">
+                      <div className="min-w-0 flex items-start gap-2">
                         {!match.isAutoGenerated ? (
                           <input
                             type="checkbox"
@@ -1188,11 +1178,11 @@ export default function RequirementsEstimatorView({
                         )}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[13px] font-semibold text-slate-900 truncate">
+                            <span className="text-[13px] font-semibold text-slate-900 break-words min-w-0">
                               {it.description || it.name}
                             </span>
                             {match.isAutoGenerated && (
-                              <span className="text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200/70 px-1.5 py-0.5 rounded shrink-0">
+                              <span title="Automatically managed" className="text-[11px] text-slate-600 shrink-0">
                                 Auto
                               </span>
                             )}
@@ -1223,13 +1213,13 @@ export default function RequirementsEstimatorView({
                           </div>
                         </div>
                       </div>
-                      <div className="sm:col-span-2 text-right text-xs tabular-nums text-slate-700">
+                      <div className="text-right text-xs tabular-nums text-slate-700">
                         {unitLabour > 0 ? formatHours(unitLabour * qty) : '—'}
                       </div>
-                      <div className="sm:col-span-1 text-right text-xs tabular-nums text-slate-600">
+                      <div className="text-right text-xs tabular-nums text-slate-600">
                         {formatCurrency(unitPrice)}
                       </div>
-                      <div className="sm:col-span-2 flex justify-start sm:justify-center">
+                      <div className="flex justify-start sm:justify-center">
                         {match.isAutoGenerated ? (
                           <span className="text-xs font-semibold text-slate-700 tabular-nums">{qty}</span>
                         ) : (
@@ -1252,7 +1242,7 @@ export default function RequirementsEstimatorView({
                           />
                         )}
                       </div>
-                      <div className="sm:col-span-2 text-right text-xs font-semibold text-slate-900 tabular-nums">
+                      <div className="text-right text-xs font-semibold text-slate-900 tabular-nums">
                         {formatCurrency(unitPrice * qty)}
                       </div>
                     </div>
@@ -1330,12 +1320,6 @@ export default function RequirementsEstimatorView({
                         const autoNote = row.boardItem
                           ? getSystemItemExplanation(row.boardItem, board.items || [])?.reason || null
                           : null;
-                        const freshness = getCatalogPriceFreshness(
-                          row.catalogProduct?.updatedAt ?? null,
-                          undefined,
-                          row.boardItem && !row.isCopperPriced ? Number(row.boardItem.unitPrice) : null,
-                          row.catalogProduct && !row.isCopperPriced ? Number(row.catalogProduct.unitPrice) : null
-                        );
                         const starred = isFavourite(row.partNumber || row.description);
                         const isChecked = Boolean(row.boardItem && checkedItemIds[row.boardItem.id]);
 
@@ -1355,9 +1339,9 @@ export default function RequirementsEstimatorView({
                                 : 'bg-white hover:bg-slate-50/60'
                             }`}
                           >
-                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
+                            <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_75px_80px_96px_90px] gap-2 items-center">
                               {/* Stronger Product Name + Smaller Muted Part Number */}
-                              <div className="sm:col-span-5 min-w-0">
+                              <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   {isSelected && row.boardItem && !locked && (
                                     <input
@@ -1421,7 +1405,7 @@ export default function RequirementsEstimatorView({
                                         autoNote ||
                                         'Automatically added by Preselection or estimating rules'
                                       }
-                                      className="inline-flex items-center gap-0.5 text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200/70 px-1.5 py-0.5 rounded shrink-0"
+                                      className="inline-flex items-center gap-0.5 text-[11px] text-slate-600 shrink-0"
                                     >
                                       <Info className="w-2.5 h-2.5" />
                                       Auto
@@ -1444,34 +1428,18 @@ export default function RequirementsEstimatorView({
                                   )}
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-0.5 tabular-nums">
+                                <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 mt-0.5 tabular-nums">
                                   {displayPart && displayPart !== row.description && (
                                     <span>{displayPart}</span>
                                   )}
                                   {row.isCopperPriced && (
                                     <span className="text-amber-700 font-medium">· Copper rate</span>
                                   )}
-                                  {freshness.status === 'stale' && (
-                                    <span
-                                      title={freshness.label}
-                                      className="inline-flex items-center gap-0.5 text-amber-700 font-medium"
-                                    >
-                                      · <Clock className="w-2.5 h-2.5" /> Price review
-                                    </span>
-                                  )}
-                                  {freshness.priceChangedFromCatalog && (
-                                    <span
-                                      title={`Catalogue price is now ${formatCurrency(row.catalogProduct?.unitPrice || 0)}. Use Board actions → Refresh catalogue prices to update.`}
-                                      className="text-blue-700 font-medium"
-                                    >
-                                      · Catalogue price updated
-                                    </span>
-                                  )}
                                 </div>
                               </div>
 
                               {/* Dedicated Labour Hours Column (Per-Unit vs Total) */}
-                              <div className="sm:col-span-2 text-right tabular-nums">
+                              <div className="text-right tabular-nums">
                                 {unitLabour <= 0 ? (
                                   <span className="text-xs text-slate-300">—</span>
                                 ) : isSelected && row.quantity !== 1 ? (
@@ -1479,7 +1447,7 @@ export default function RequirementsEstimatorView({
                                     <div className="text-xs font-semibold text-slate-900">
                                       {formatHours(totalLabour)}
                                     </div>
-                                    <div className="text-[10px] text-slate-400">
+                                    <div className="text-[11px] text-slate-600">
                                       {formatHours(unitLabour)}/ea
                                     </div>
                                   </div>
@@ -1495,7 +1463,7 @@ export default function RequirementsEstimatorView({
                               </div>
 
                               {/* Unit Price */}
-                              <div className="sm:col-span-1 text-right text-xs text-slate-600 tabular-nums">
+                              <div className="text-right text-xs text-slate-600 tabular-nums">
                                 {formatCurrency(unitPrice)}
                                 {row.isCopperPriced ? (
                                   <span className="text-[10px] text-slate-400">/m</span>
@@ -1503,7 +1471,7 @@ export default function RequirementsEstimatorView({
                               </div>
 
                               {/* Editable Quantity Controls with Plus/Minus Buttons */}
-                              <div className="sm:col-span-2 flex justify-start sm:justify-center">
+                              <div className="flex justify-start sm:justify-center">
                                 {locked ? (
                                   <span
                                     title="Managed automatically from Preselection"
@@ -1561,7 +1529,7 @@ export default function RequirementsEstimatorView({
 
                               {/* Line Total */}
                               <div
-                                className={`sm:col-span-2 text-right text-xs tabular-nums ${
+                                className={`text-right text-xs tabular-nums ${
                                   isSelected ? 'font-semibold text-slate-900' : 'text-slate-300'
                                 }`}
                               >

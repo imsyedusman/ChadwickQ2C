@@ -228,7 +228,7 @@ test('Catalogue Selector UI: viewport-bounded dimensions, Inter exclusively, pro
   );
 
   // Consistent width and a height bounded by the available viewport
-  assert.match(drawerSrc, /w-\[1040px\]/);
+  assert.match(drawerSrc, /w-\[1200px\]/);
   assert.match(drawerSrc, /max-h-\[calc\(100dvh-2rem\)\]/);
   // Inter exclusively (zero font-mono)
   assert.doesNotMatch(drawerSrc, /font-mono/);

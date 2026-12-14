@@ -338,4 +338,11 @@ test('Estimator Productivity UI & API contracts: accounts, templates, copy, undo
   assert.match(copyDialog, /copy-items/);
   // Inter-only styling preserved
   assert.doesNotMatch(reqView, /font-mono/);
+  // Freshness remains available in product details, but does not distract from selection.
+  assert.doesNotMatch(reqView, /getCatalogPriceFreshness|Price review|stalePriceCount|Catalogue price updated/);
+  assert.doesNotMatch(drawer, /getCatalogPriceFreshness|Price review|Some prices need review/);
+  assert.match(reqView, /incompatibleReason/);
+  assert.match(drawer, /SupplierLifecycleNotice/);
+  const details = fs.readFileSync(path.join(process.cwd(), 'components', 'Catalogue', 'ProductDetails.tsx'), 'utf8');
+  assert.match(details, /freshness/);
 });

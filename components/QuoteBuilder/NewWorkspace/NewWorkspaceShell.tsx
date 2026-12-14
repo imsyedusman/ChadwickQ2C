@@ -908,7 +908,7 @@ export default function NewWorkspaceShell({
       )}
 
       {/* SIMPLIFIED SECONDARY BOARD BAR (Persistent across all three stages) */}
-      <nav className="bg-white border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-3">
+      <nav aria-label="Boards and views" className="bg-white border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {boards.map((b) => {
             const isActive = activeBoard?.id === b.id;
@@ -921,9 +921,9 @@ export default function NewWorkspaceShell({
                   setInspectorOpen(false);
                   setRenamingBoard(false);
                 }}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors border ${
+                className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors border-b-2 ${
                   isActive
-                    ? 'bg-blue-50 text-blue-700 font-semibold border-blue-200'
+                    ? 'text-blue-700 font-semibold border-blue-500'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-transparent'
                 }`}
               >
@@ -933,9 +933,6 @@ export default function NewWorkspaceShell({
                     Optional
                   </span>
                 )}
-                <span className={`tabular-nums font-normal ${isActive ? 'text-blue-600' : 'text-slate-400'}`}>
-                  {b.items.length}
-                </span>
               </button>
             );
           })}
@@ -1126,7 +1123,7 @@ export default function NewWorkspaceShell({
           return (
           <div
             className={`mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start ${
-              isDrawingsExpanded ? 'max-w-none px-4 py-3' : 'max-w-[1440px] px-6 py-5'
+              isDrawingsExpanded ? 'max-w-none px-4 py-3' : 'max-w-[1440px] px-3 sm:px-5 py-4'
             }`}
           >
             {/* PERSISTENT UNIFIED SIDEBAR (Collapsible while viewing Drawings for maximum canvas space) */}
@@ -1200,18 +1197,11 @@ export default function NewWorkspaceShell({
 
                         <div className="min-w-0 flex-1">
                           <div
-                            className={`text-xs truncate ${
+                            className={`text-xs leading-snug ${
                               isCurrent ? 'font-semibold text-blue-700' : 'font-medium text-slate-900'
                             }`}
                           >
                             {step.label}
-                          </div>
-                          <div
-                            className={`text-[11px] truncate tabular-nums ${
-                              isCurrent ? 'text-blue-600/80' : 'text-slate-500'
-                            }`}
-                          >
-                            {step.meta}
                           </div>
                         </div>
 
@@ -1275,7 +1265,7 @@ export default function NewWorkspaceShell({
                                       aria-label="Not reviewed"
                                     />
                                   )}
-                                  <span className="text-xs truncate">{cat.label}</span>
+                                  <span className="text-xs leading-snug">{cat.label}</span>
                                 </span>
 
                                 <span
@@ -1327,7 +1317,7 @@ export default function NewWorkspaceShell({
                                           isToolActive ? 'text-blue-600' : 'text-slate-400'
                                         }`}
                                       />
-                                      <span className="text-xs truncate">{tool.label}</span>
+                                      <span className="text-xs leading-snug">{tool.label}</span>
                                     </span>
                                   </button>
                                 );
@@ -1344,12 +1334,12 @@ export default function NewWorkspaceShell({
 
               {/* Active Board Summary + Direct Preselection Edit */}
               {activeBoard && visualModel && (
-                <div className="border-t border-slate-100 p-3 flex items-center justify-between gap-2">
+                <div className="border-t border-slate-100 p-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-900 truncate">
+                    <div className="text-xs font-semibold text-slate-900 break-words">
                       {activeBoard.name}
                     </div>
-                    <div className="text-[11px] text-slate-500 truncate tabular-nums">
+                    <div className="text-[11px] text-slate-600 tabular-nums">
                       {[
                         visualModel.spec.enclosureType,
                         visualModel.spec.currentRating,
@@ -1365,7 +1355,7 @@ export default function NewWorkspaceShell({
                       setPreselectionMode('edit');
                       setPreselectionOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-[11px] font-medium text-slate-800 hover:bg-slate-50 shrink-0"
+                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-[11px] font-medium text-slate-800 hover:bg-slate-50 shrink-0 whitespace-nowrap"
                   >
                     <SlidersHorizontal className="w-3 h-3" />
                     <span>Preselection</span>
@@ -1414,7 +1404,7 @@ export default function NewWorkspaceShell({
                       setStage('estimating');
                       setEstimatingTab('requirements');
                     }}
-                    className="w-full h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-between transition-colors shadow-xs"
+                    className="w-full min-h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-between gap-2 transition-colors shadow-xs"
                   >
                     <span>Continue to Estimating</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1423,7 +1413,7 @@ export default function NewWorkspaceShell({
                   <button
                     type="button"
                     onClick={() => setStage('review')}
-                    className="w-full h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-between transition-colors shadow-xs"
+                    className="w-full min-h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-between gap-2 transition-colors shadow-xs"
                   >
                     <span>Review &amp; Export</span>
                     <ArrowRight className="w-3.5 h-3.5" />

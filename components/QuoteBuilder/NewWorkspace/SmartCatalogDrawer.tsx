@@ -27,7 +27,7 @@ import { ProductDetailsDrawer } from '@/components/Catalogue/ProductDetails';
 import { TechnicalComparison } from '@/components/Catalogue/TechnicalComparison';
 import { useQuote } from '@/context/QuoteContext';
 import { useCatalogShortcuts } from '@/hooks/useCatalogShortcuts';
-import { getCatalogPriceFreshness, type SavedCatalogShortcut } from '@/lib/estimator-productivity';
+import type { SavedCatalogShortcut } from '@/lib/estimator-productivity';
 import { isAutoManaged, isPermanentManualCategory } from '@/lib/system-definitions';
 import { compareItems } from '@/lib/sorting';
 import { computeBusbarPrice } from '@/utils/pricing/copperPricing';
@@ -715,7 +715,6 @@ export default function SmartCatalogDrawer({
     const isExpanded = Boolean(expandedAssemblies[item.id]);
     const depHint = getDependencyHint(item);
     const displayPart = item.partNumber ? getDisplayPartNumber(item.partNumber) : '';
-    const freshness = getCatalogPriceFreshness(item.updatedAt);
     const starred = isFavourite(item.partNumber || item.description);
     const intelligentMeta = intelligentSearch?.active ? intelligentSearch.rowMetaById[item.id] : undefined;
     const extraDependencies = (intelligentMeta?.dependencies || []).filter(
@@ -782,14 +781,6 @@ export default function SmartCatalogDrawer({
                 </span>
               )}
               {item.isCopperPriced && <span className="text-amber-700 font-medium">· Copper rate</span>}
-              {freshness.status === 'stale' && (
-                <span
-                  title={freshness.label}
-                  className="inline-flex items-center gap-0.5 text-amber-700 font-medium"
-                >
-                  · <Clock className="w-2.5 h-2.5" /> Price review
-                </span>
-              )}
               {item.supplierMeta?.stockStatus && (
                 <span className="text-slate-600">· {item.supplierMeta.stockStatus}</span>
               )}
@@ -965,11 +956,11 @@ export default function SmartCatalogDrawer({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent showCloseButton={false} aria-describedby={undefined} onOpenAutoFocus={(event) => { returnFocusRef.current = document.activeElement as HTMLElement | null; event.preventDefault(); searchInputRef.current?.focus(); }} onCloseAutoFocus={(event) => { if (returnFocusRef.current?.isConnected) { event.preventDefault(); returnFocusRef.current.focus(); } }} className="q2c-estimating w-[1040px] max-w-[96vw] sm:max-w-[1040px] h-[min(82dvh,820px)] max-h-[calc(100dvh-2rem)] min-h-0 p-0 gap-0 bg-background rounded-xl flex flex-col overflow-hidden font-sans">
+      <DialogContent showCloseButton={false} aria-describedby={undefined} onOpenAutoFocus={(event) => { returnFocusRef.current = document.activeElement as HTMLElement | null; event.preventDefault(); searchInputRef.current?.focus(); }} onCloseAutoFocus={(event) => { if (returnFocusRef.current?.isConnected) { event.preventDefault(); returnFocusRef.current.focus(); } }} className="q2c-estimating w-[1200px] max-w-[96vw] sm:max-w-[1200px] h-[min(86dvh,900px)] max-h-[calc(100dvh-2rem)] min-h-0 p-0 gap-0 bg-background rounded-xl flex flex-col overflow-hidden font-sans">
         {/* Top Header + Search */}
         <header className="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-center gap-3 shrink-0 bg-white">
           <div className="min-w-0 sm:min-w-[160px] max-w-[240px]">
-            <DialogTitle className="text-sm font-semibold text-foreground truncate">
+            <DialogTitle className="text-base font-semibold text-foreground truncate">
               {requirementHint ? `Add to ${requirementHint}` : 'Add from catalogue'}
             </DialogTitle>
           </div>
@@ -1036,7 +1027,7 @@ export default function SmartCatalogDrawer({
         {/* Main 2-Pane Body */}
         <div className="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden">
           {/* Left Category & Subcategory Rail */}
-          <aside className="w-full sm:w-60 max-h-36 sm:max-h-none shrink-0 border-b sm:border-b-0 sm:border-r border-slate-200 bg-slate-50/70 flex flex-col overflow-hidden">
+          <aside className="w-full sm:w-56 max-h-36 sm:max-h-none shrink-0 border-b sm:border-b-0 sm:border-r border-slate-200 bg-slate-50 flex flex-col overflow-hidden">
             {/* Exact Category Order: Basics, Switchgear, Busbar */}
             <div className="p-2.5 border-b border-slate-200">
               <div className="grid grid-cols-3 gap-1 bg-slate-200/70 p-0.5 rounded-lg">
@@ -1248,9 +1239,6 @@ export default function SmartCatalogDrawer({
                   <span className="text-xs text-slate-500 tabular-nums">
                     {visibleRows.length} product{visibleRows.length === 1 ? '' : 's'}
                   </span>
-                )}
-                {!loading && visibleRows.some((item) => getCatalogPriceFreshness(item.updatedAt).status === 'stale') && (
-                  <span className="text-xs text-amber-800">Some prices need review</span>
                 )}
                 {!isPowerMeter && !isMccb && availableBrands.length > 1 && (
                   <button
@@ -1498,6 +1486,9 @@ export default function SmartCatalogDrawer({
               </div>
             )}
 
+            <div aria-hidden="true" className="hidden sm:flex items-center gap-3 px-4 py-2 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
+              <span className="flex-1">Product / part number</span><span className="w-5" /><span className="w-24 text-right">Unit cost / labour</span><span className="w-24 text-right">Quantity</span>
+            </div>
             {/* Scrollable Results List */}
             <div className="flex-1 min-h-0 overflow-y-auto">
               {loading ? (

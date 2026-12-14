@@ -19,7 +19,7 @@ Operate mode: a compact, breathable working environment for long estimating sess
 
 ## Colors
 
-Official Chadwick blue is #2B95FF, centralised as `--brand-chadwick`. Use the darker accessible action and text roles on light surfaces where the brand colour alone lacks contrast. Workspace semantic roles cover canvas, surface, text, border, action and focus. Dark theme mappings and switching remain future work; do not infer dark readiness from token names.
+Official Chadwick blue is #2B95FF, centralised as `--brand-chadwick` and used for the main catalogue action with a dark, accessible foreground. Use darker blue for text and focus on light surfaces where brand blue alone lacks contrast. Workspace semantic roles cover canvas, surface, text, border, action and focus. Dark theme mappings and switching remain future work; do not infer dark readiness from token names.
 
 ## Typography
 
@@ -27,11 +27,11 @@ Inter is the body face. Use a restrained hierarchy, legible secondary text and t
 
 ## Layout
 
-Give the estimating table the main space. Use one persistent orientation area and one clear action area, with simple separators instead of stacked cards. Keep totals in a stable location. Preserve access to board and workflow navigation while reducing repeated labels and counts; validate any collapsed navigation against frequent switching.
+Use a balanced 25/75 navigation and estimating layout on desktop, with subtle rounded surfaces for each. Allow navigation labels to wrap rather than truncate, and keep button labels intact. Place material and labour totals alongside the category title. Allocate numeric columns only the space their controls and values need, leaving the remaining width to descriptions and part numbers.
 
 ## Components
 
-Prefer existing project primitives and semantic styles. Use a consistent focus ring, accessible names and clear control states. Catalogue rows should align description and part number, unit cost, labour and quantity; retain meaningful units. Use a single obvious selection mechanism, with direct quantity entry and an accessible way to change it. Secondary supplier, freshness, assembly and search-match detail can expand on demand, while actionable warnings remain visible. Group repeated warnings where their affected items remain identifiable.
+Prefer existing project primitives and semantic styles. Use a consistent focus ring, accessible names and clear control states. Catalogue rows should align description and part number, unit cost, labour and quantity; retain meaningful units. Use a single obvious selection mechanism, with direct quantity entry and an accessible way to change it. Show automation status as understated text. Keep price freshness in product details and administration, not estimating or catalogue selection rows; retain actionable cost and technical warnings.
 
 ## Interaction
 
