@@ -350,12 +350,26 @@ async function work(deps: SyncDependencies, jobId: string, owner: string, signal
     // do not advance the incremental checkpoint so updates between the cached timestamp and now are not missed.
     const staleCache = client.lastListingFreshness?.()?.cached === true;
     const listIssue = staleCache ? 'STALE_CACHE' : since || inScope ? null : incomplete ? 'INCOMPLETE' : 'UNREADABLE';
-    const deleted = new Set(changes.filter(item => item.change === 'DELETE').map(item => item.reference));
-    const changed = new Set(changes.filter(item => item.change !== 'DELETE').map(item => item.reference));
+    // Build deleted, changed and discovered sets in a single pass to keep listing memory bounded.
+    const deleted = new Set<string>();
+    const changed = new Set<string>();
+    const discoveredSet = new Set<string>();
+    if (inScope) {
+      for (const reference of inScope) {
+        if (!held.has(reference)) discoveredSet.add(reference);
+      }
+    } else {
+      for (const item of changes) {
+        if (item.change === 'DELETE') deleted.add(item.reference);
+        else {
+          changed.add(item.reference);
+          if (item.change === 'NEW' && !held.has(item.reference)) discoveredSet.add(item.reference);
+        }
+      }
+    }
     const gone = rows.filter(row => inScope ? !inScope.has(row.partNumber) : deleted.has(row.partNumber));
     const goneIds = new Set(gone.map(row => row.id));
-    const added = inScope ? [...inScope] : changes.filter(item => item.change === 'NEW').map(item => item.reference);
-    const discovered = [...new Set(added.filter(reference => !held.has(reference)))];
+    const discovered = [...discoveredSet];
 
     let chosen = rows.filter(row => !goneIds.has(row.id));
     if (since) {

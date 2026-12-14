@@ -225,6 +225,8 @@ export class SchneiderClient {
         const probeUrl = this.#catalogueUrl({ 'etim-version': 'ETIM-9.0', 'data-filtering': 'all', 'product-reference': probe });
         const probeProducts = parseCatalogue(await this.#get('catalogue', probeUrl, signal), [probe]);
         if (probeProducts.some(item => item.manufacturerPartNumber === probe)) return [];
+        // HTTP 200 proved buyer authentication succeeded, but the probe reference was omitted; do not misclassify as 401.
+        throw new SupplierApiError('INVALID_RESPONSE');
       }
       throw error;
     }

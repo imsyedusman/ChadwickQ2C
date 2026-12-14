@@ -17,7 +17,8 @@ export function loadPrivateNetPriceAccount(
 ): string | undefined {
   const existing = env.SCHNEIDER_NETPRICE_SAP_ACCOUNT?.trim();
   if (existing) return existing;
-  if (env.Q2C_TEST_ISOLATED === '1') return undefined;
+  // Production must use deployment environment variables only; never read local private files.
+  if (env.NODE_ENV === 'production' || env.Q2C_TEST_ISOLATED === '1') return undefined;
   try {
     if (!existsSync(filePath)) return undefined;
     for (const line of readFileSync(filePath, 'utf8').split(/\r?\n/)) {

@@ -225,19 +225,80 @@ test('explicit SAP customer account is validated, sent on NetPrice, and fails fa
   });
   await assert.rejects(badAccountClient.getNetPrice('LC1D09M7', 1), { code: 'INVALID_CONFIG', status: 400 });
 
-  // loadPrivateNetPriceAccount hydrates env outside isolated test mode and respects existing values.
+  // loadPrivateNetPriceAccount ignores private local files in production and isolated test mode.
   const dir = mkdtempSync(join(tmpdir(), 'q2c-sap-env-'));
   try {
     const file = join(dir, '.env.netprice');
     writeFileSync(file, 'SCHNEIDER_NETPRICE_SAP_ACCOUNT=0000135232\n', 'utf8');
+    const prod: Record<string, string | undefined> = { NODE_ENV: 'production' };
+    assert.equal(loadPrivateNetPriceAccount(prod, file), undefined);
+    assert.equal(prod.SCHNEIDER_NETPRICE_SAP_ACCOUNT, undefined);
+    const prodWithEnv: Record<string, string | undefined> = { NODE_ENV: 'production', SCHNEIDER_NETPRICE_SAP_ACCOUNT: '0000135232' };
+    assert.equal(loadPrivateNetPriceAccount(prodWithEnv, file), '0000135232');
     const isolated: Record<string, string | undefined> = { Q2C_TEST_ISOLATED: '1' };
     assert.equal(loadPrivateNetPriceAccount(isolated, file), undefined);
-    const live: Record<string, string | undefined> = {};
-    assert.equal(loadPrivateNetPriceAccount(live, file), '0000135232');
-    assert.equal(live.SCHNEIDER_NETPRICE_SAP_ACCOUNT, '0000135232');
+    const dev: Record<string, string | undefined> = { NODE_ENV: 'development' };
+    assert.equal(loadPrivateNetPriceAccount(dev, file), '0000135232');
+    assert.equal(dev.SCHNEIDER_NETPRICE_SAP_ACCOUNT, '0000135232');
     const preset: Record<string, string | undefined> = { SCHNEIDER_NETPRICE_SAP_ACCOUNT: '0000999999' };
     assert.equal(loadPrivateNetPriceAccount(preset, file), '0000999999');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('temporary or inconclusive probe failures are never misclassified as BUYER_UNAUTHORIZED', async () => {
+  // 1. Probe hits 503 (transient server error) -> surfaces HTTP_ERROR 503, not BUYER_UNAUTHORIZED.
+  const serverErr = new SchneiderClient({ ...baseConfig, probeReference: 'LC1D09M7' }, {
+    fetch: async input => {
+      if (String(input).endsWith('/token')) return token();
+      const refs = new URL(String(input)).searchParams.getAll('product-reference');
+      return refs.includes('LC1D09M7') ? new Response('', { status: 503 }) : buyer401();
+    },
+  });
+  await assert.rejects(serverErr.getProducts(['UNKNOWN-1']), { code: 'HTTP_ERROR', status: 503 });
+
+  // 2. Probe hits 429 rate limit -> surfaces HTTP_ERROR 429 with retryAfterMs, not BUYER_UNAUTHORIZED.
+  const throttled = new SchneiderClient({ ...baseConfig, probeReference: 'LC1D09M7' }, {
+    fetch: async input => {
+      if (String(input).endsWith('/token')) return token();
+      const refs = new URL(String(input)).searchParams.getAll('product-reference');
+      return refs.includes('LC1D09M7') ? new Response('', { status: 429, headers: { 'Retry-After': '60' } }) : buyer401();
+    },
+  });
+  await assert.rejects(throttled.getProducts(['UNKNOWN-1']), (err: SupplierApiError) => err.code === 'HTTP_ERROR' && err.status === 429 && err.retryAfterMs === 60_000);
+
+  // 3. Probe hits network failure -> surfaces NETWORK_ERROR, not BUYER_UNAUTHORIZED.
+  const netErr = new SchneiderClient({ ...baseConfig, probeReference: 'LC1D09M7' }, {
+    fetch: async input => {
+      if (String(input).endsWith('/token')) return token();
+      const refs = new URL(String(input)).searchParams.getAll('product-reference');
+      if (refs.includes('LC1D09M7')) throw new TypeError('fetch failed');
+      return buyer401();
+    },
+  });
+  await assert.rejects(netErr.getProducts(['UNKNOWN-1']), { code: 'NETWORK_ERROR' });
+
+  // 4. Probe hits daily budget exhaustion -> surfaces BUDGET_EXHAUSTED, not BUYER_UNAUTHORIZED.
+  let acquires = 0;
+  const budgetErr = new SchneiderClient({ ...baseConfig, probeReference: 'LC1D09M7' }, {
+    limiter: {
+      acquire: async endpoint => {
+        if (endpoint === 'catalogue' && ++acquires === 2) throw new SupplierApiError('BUDGET_EXHAUSTED', 429);
+      },
+      penalise: () => {},
+    },
+    fetch: async input => String(input).endsWith('/token') ? token() : buyer401(),
+  });
+  await assert.rejects(budgetErr.getProducts(['UNKNOWN-1']), { code: 'BUDGET_EXHAUSTED', status: 429 });
+
+  // 5. Probe returns HTTP 200 with empty products (inconclusive) -> surfaces INVALID_RESPONSE, not BUYER_UNAUTHORIZED.
+  const inconclusive = new SchneiderClient({ ...baseConfig, probeReference: 'LC1D09M7' }, {
+    fetch: async input => {
+      if (String(input).endsWith('/token')) return token();
+      const refs = new URL(String(input)).searchParams.getAll('product-reference');
+      return refs.includes('LC1D09M7') ? Response.json({ products: [] }) : buyer401();
+    },
+  });
+  await assert.rejects(inconclusive.getProducts(['UNKNOWN-1']), { code: 'INVALID_RESPONSE' });
 });
