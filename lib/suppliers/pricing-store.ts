@@ -101,8 +101,13 @@ export async function checkPrices(
     } catch (error) {
       const code = error instanceof SupplierApiError ? error.code : 'CHECK_FAILED';
       const status = error instanceof SupplierApiError ? error.status : undefined;
-      if (code === 'BUYER_UNAUTHORIZED' || code === 'CANCELLED' || status === 401 || status === 403 || status === 429) stop = code;
+      if (code === 'BUYER_UNAUTHORIZED' || code === 'INVALID_CONFIG' || code === 'CANCELLED' || status === 401 || status === 403 || status === 429) stop = code;
       results.push({ reference, status: 'failed', code, catalogueId: row.id, stored: false });
+      continue;
+    }
+    // Discontinued or blocked SKUs can return HTTP 200 with netPrice: 0; treat as unavailable and never store $0.
+    if (!Number.isFinite(quote.netAmount) || quote.netAmount <= 0) {
+      results.push({ reference, status: 'failed', code: 'PRICE_UNAVAILABLE', catalogueId: row.id, stored: false });
       continue;
     }
     const facts: ObservationFacts = { ...quote, ...semantics, accountKnown: scope.known };

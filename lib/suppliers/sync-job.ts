@@ -7,6 +7,7 @@ import { makePreview } from './reconciliation';
 import { readPreviewSnapshot } from './reconciliation-store';
 import { reconcileReviews, settledElsewhere } from './review-reconcile';
 import { bulkAllowance, bulkRequests, createLimiter, requestsToday, type Limiter } from './schneider-limiter';
+import type { ListingFreshness } from './schneider-client';
 import { SupplierApiError, type ScopeChange, type SupplierPriceQuote, type SupplierProductDetail } from './schneider-response';
 import { ensureSupplier } from './shared-records';
 import { classifyPreview, discoveries, type Review } from './sync-classify';
@@ -139,6 +140,7 @@ export interface SyncClient {
   getChanges(since: string, signal?: AbortSignal): Promise<ScopeChange[]>;
   getProducts(references: readonly string[], signal?: AbortSignal): Promise<SupplierProductDetail[]>;
   getNetPrice(reference: string, quantity: number, options?: { signal?: AbortSignal }): Promise<SupplierPriceQuote>;
+  lastListingFreshness?(): ListingFreshness | null;
 }
 export interface SyncDependencies {
   db: PrismaClient;
@@ -249,7 +251,7 @@ async function work(deps: SyncDependencies, jobId: string, owner: string, signal
 
   async function prices(actor: string, references: string[]) {
     let pending = references;
-    const reviews: Review[] = [], settled: string[] = [], failed = new Set<string>();
+    const reviews: Review[] = [], settled: string[] = [], failed = new Set<string>(), unavailable = new Set<string>();
     while (pending.length) {
       let thrown: unknown;
       const watched = { getNetPrice: (reference: string, quantity: number, options?: { signal?: AbortSignal }) =>
@@ -263,8 +265,12 @@ async function work(deps: SyncDependencies, jobId: string, owner: string, signal
           if (result.action === 'NEEDS_APPROVAL' && result.comparison?.direction !== 'same') {
             reviews.push({ kind: 'PRICE', reference: result.reference, detail: 'The supplier price differs from the approved cost and needs approval.' });
           }
+        } else if (result.status === 'failed' && result.code === 'PRICE_UNAVAILABLE') {
+          // Discontinued/blocked SKUs return HTTP 200 with netPrice: 0; treat as unavailable without retrying.
+          unavailable.add(result.reference);
+          consecutive = 0;
         } else if (result.status === 'unstarted' || (result.status === 'failed' && result.code !== 'STORE_FAILED' && result.code !== 'IDENTITY_CONFLICT'
-          && thrown instanceof SupplierApiError && thrown.code !== 'INVALID_RESPONSE')) unfinished.push(result.reference);
+          && thrown instanceof SupplierApiError && thrown.code !== 'INVALID_RESPONSE' && thrown.code !== 'PRICE_UNAVAILABLE')) unfinished.push(result.reference);
         else failed.add(result.reference);
       }
       if (!unfinished.length) break;
@@ -272,7 +278,7 @@ async function work(deps: SyncDependencies, jobId: string, owner: string, signal
       pending = await handle(thrown) === 'retry' ? unfinished : [];
       if (!pending.length) unfinished.forEach(reference => failed.add(reference));
     }
-    return { reviews, settled, failed };
+    return { reviews, settled, failed, unavailable };
   }
 
   /** Opens new exceptions, keeps dismissed ones closed while nothing about them changed, and closes settled ones. */
@@ -340,7 +346,10 @@ async function work(deps: SyncDependencies, jobId: string, owner: string, signal
     const missing = inScope ? rows.filter(row => !inScope!.has(row.partNumber)).length : 0;
     const incomplete = missing >= missingFloor && missing > rows.length * missingShare;
     if (incomplete) inScope = null;
-    const listIssue = since || inScope ? null : incomplete ? 'INCOMPLETE' : 'UNREADABLE';
+    // Catalog V2 returns `Cache-Control: public, max-age=604800`; if a stale cached listing was served,
+    // do not advance the incremental checkpoint so updates between the cached timestamp and now are not missed.
+    const staleCache = client.lastListingFreshness?.()?.cached === true;
+    const listIssue = staleCache ? 'STALE_CACHE' : since || inScope ? null : incomplete ? 'INCOMPLETE' : 'UNREADABLE';
     const deleted = new Set(changes.filter(item => item.change === 'DELETE').map(item => item.reference));
     const changed = new Set(changes.filter(item => item.change !== 'DELETE').map(item => item.reference));
     const gone = rows.filter(row => inScope ? !inScope.has(row.partNumber) : deleted.has(row.partNumber));
@@ -361,7 +370,9 @@ async function work(deps: SyncDependencies, jobId: string, owner: string, signal
     if (storeMetadata) {
       const removed = [...new Set(gone.map(row => row.partNumber))];
       await raise(job.supplierId, 'NEW_PRODUCT', discovered, inScope ? 'In Schneider’s product list and not in the catalogue' : 'Added to Schneider’s product list');
-      await raise(job.supplierId, 'REMOVED', removed, inScope ? 'Not in Schneider’s current product list' : 'Schneider reports it removed from the product list');
+      await raise(job.supplierId, 'REMOVED', removed, inScope
+        ? 'Not in Schneider’s current product list'
+        : 'Schneider delta reported DELETE (removed from buyer scope; not confirmed globally discontinued)');
       await settle(job.supplierId, 'NEW_PRODUCT', [...deleted]);
       await settle(job.supplierId, 'REMOVED', inScope ? rows.filter(row => inScope.has(row.partNumber)).map(row => row.partNumber) : [...changed]);
     }
@@ -406,8 +417,11 @@ async function work(deps: SyncDependencies, jobId: string, owner: string, signal
         failures.push(...batch.rows.map(row => row.id));
         continue;
       }
-      const returned = batch.references.filter(reference => products.some(product => product.manufacturerPartNumber === reference));
-      const failed = new Set(batch.references.filter(reference => !returned.includes(reference)));
+      // Reconcile partial and unordered batch responses by exact manufacturer part number.
+      const byReference = new Map(products.map(product => [product.manufacturerPartNumber, product]));
+      const returned = batch.references.filter(reference => byReference.has(reference));
+      const matchedProducts = returned.map(reference => byReference.get(reference)!);
+      const failed = new Set(batch.references.filter(reference => !byReference.has(reference)));
       const reviews: Review[] = [];
       let priced: string[] = [];
 
@@ -425,20 +439,20 @@ async function work(deps: SyncDependencies, jobId: string, owner: string, signal
       }
 
       if (returned.length) {
-        const targets = [...new Set(products.flatMap(product => product.relationships.map(item => item.targetReference)))];
+        const targets = [...new Set(matchedProducts.flatMap(product => product.relationships.map(item => item.targetReference)))];
         const inCatalogue = new Set((await db.catalogItem.findMany({
           where: { partNumber: { in: targets }, brand: { in: [...schneiderManufacturer.verifiedNames] } }, select: { partNumber: true },
         })).map(row => row.partNumber!));
         const { manufacturerId, snapshot } = await readPreviewSnapshot(db, returned, schneiderManufacturer);
-        const preview = makePreview(returned, products, snapshot, { manufacturerId });
-        const found = classifyPreview(preview, previewMetadata(preview, products, inCatalogue), inCatalogue);
-        reviews.push(...found.reviews, ...discoveries(products, inCatalogue));
+        const preview = makePreview(returned, matchedProducts, snapshot, { manufacturerId });
+        const found = classifyPreview(preview, previewMetadata(preview, matchedProducts, inCatalogue), inCatalogue);
+        reviews.push(...found.reviews, ...discoveries(matchedProducts, inCatalogue));
 
         if (found.choices.length && storeMetadata && !autoMetadataApproved()) {
           reviews.push(...found.choices.map((choice): Review => ({ kind: 'METADATA', reference: choice.reference,
             detail: `Supplier changes to review: ${[...choice.groups, ...(choice.name ? ['name'] : []), ...(choice.description ? ['description'] : [])].join(', ')}` })));
         } else if (found.choices.length && storeMetadata) {
-          const ticket = issueTicket(job.actorId, preview, products, inCatalogue);
+          const ticket = issueTicket(job.actorId, preview, matchedProducts, inCatalogue);
           try {
             if (!ticket) throw new Error('INCOMPLETE_PREVIEW');
             const run = await applySync(db, job.actorId, ticket, found.choices, 'Schneider synchronisation', signal);

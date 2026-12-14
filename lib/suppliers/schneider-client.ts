@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer';
-import { object, parseCatalogue, parseListing, parsePrice, SupplierApiError, validDate } from './schneider-response';
+import { object, parseCatalogue, parseListingStream, parsePrice, SupplierApiError, validDate } from './schneider-response';
 import type { ScopeChange, SupplierApiErrorCode, SupplierPriceQuote, SupplierProductDetail } from './schneider-response';
 import type { Limiter } from './schneider-limiter';
 
@@ -12,6 +12,13 @@ const maxResponseBytes = 2 * 1024 * 1024;
 const maxListingBytes = 64 * 1024 * 1024;
 const listingTimeoutMs = 60_000;
 const maxRetryDelayMs = 30_000;
+const maxServerDateSkewMs = 5 * 60_000;
+
+export interface ListingFreshness {
+  cached: boolean;
+  serverDate: Date | null;
+  ageSeconds: number;
+}
 
 type IdType = 'specific' | 'duns';
 type Operation = 'token' | 'catalogue' | 'listing' | 'net-price';
@@ -25,6 +32,8 @@ export interface SchneiderConfig {
   buyerId: string;
   buyerIdType: IdType;
   netPriceAccount?: string;
+  /** Optional known-valid reference used to distinguish out-of-scope product 401s from buyer-auth failures. */
+  probeReference?: string;
   timeoutMs?: number;
   minimumIntervalMs?: number;
   maxRetries?: number;
@@ -74,7 +83,8 @@ export function schneiderConfig(env: Readonly<Record<string, string | undefined>
     supplierIdType,
     buyerId: required(env.SCHNEIDER_CUSTOMER_ID),
     buyerIdType,
-    netPriceAccount: env.SCHNEIDER_NETPRICE_SAP_ACCOUNT || undefined,
+    netPriceAccount: env.SCHNEIDER_NETPRICE_SAP_ACCOUNT?.trim() || undefined,
+    probeReference: env.SCHNEIDER_PROBE_REFERENCE?.trim() || undefined,
   };
 }
 
@@ -150,6 +160,8 @@ export class SchneiderClient {
   #renewal?: Promise<CachedToken>;
   #startQueue = Promise.resolve();
   #nextStart = 0;
+  #knownValidReference?: string;
+  #lastListingFreshness: ListingFreshness | null = null;
 
   constructor(config: SchneiderConfig, deps: ClientDependencies = {}) {
     let url: URL;
@@ -158,12 +170,17 @@ export class SchneiderClient {
     } catch {
       throw new SupplierApiError('INVALID_CONFIG');
     }
+    const netPriceAccount = config.netPriceAccount?.trim() || undefined;
+    const probeReference = config.probeReference?.trim() || undefined;
     if (!allowedOrigins.has(url.origin) || url.pathname !== '/' || url.search || url.hash || url.username || url.password
         || ![config.clientId, config.clientSecret, config.supplierId, config.buyerId].every(value => value?.trim())
-        || config.clientId.includes(':') || !isIdType(config.supplierIdType) || !isIdType(config.buyerIdType)) {
+        || config.clientId.includes(':') || !isIdType(config.supplierIdType) || !isIdType(config.buyerIdType)
+        || (netPriceAccount !== undefined && (!isReference(netPriceAccount) || netPriceAccount === config.buyerId))
+        || (probeReference !== undefined && !isReference(probeReference))) {
       throw new SupplierApiError('INVALID_CONFIG');
     }
-    this.#config = { ...config };
+    this.#config = { ...config, netPriceAccount, probeReference };
+    this.#knownValidReference = probeReference;
     this.#origin = url.origin;
     this.#fetch = deps.fetch ?? fetch;
     this.#now = deps.now ?? Date.now;
@@ -184,6 +201,11 @@ export class SchneiderClient {
     await abortable(this.#getToken(), signal);
   }
 
+  /** Freshness metadata from the most recent scope or delta listing response. */
+  lastListingFreshness(): ListingFreshness | null {
+    return this.#lastListingFreshness;
+  }
+
   async getProducts(references: readonly string[], signal?: AbortSignal): Promise<SupplierProductDetail[]> {
     const unique = [...new Set(references)];
     if (!unique.length || unique.length > this.#maxCatalogueReferences || unique.some(reference => !isReference(reference))) {
@@ -191,7 +213,21 @@ export class SchneiderClient {
     }
     const url = this.#catalogueUrl({ 'etim-version': 'ETIM-9.0', 'data-filtering': 'all' });
     for (const reference of unique) url.searchParams.append('product-reference', reference);
-    return parseCatalogue(await this.#get('catalogue', url, signal), unique);
+    try {
+      const products = parseCatalogue(await this.#get('catalogue', url, signal), unique);
+      if (products.length) this.#knownValidReference ??= products[0].manufacturerPartNumber;
+      return products;
+    } catch (error) {
+      // Schneider returns the exact same 401 ("Unauthorized access for the Supplier and Buyer.") when all
+      // requested references are unknown or out of scope. Verify with one bounded known-valid reference probe.
+      const probe = this.#knownValidReference;
+      if (error instanceof SupplierApiError && error.code === 'BUYER_UNAUTHORIZED' && probe && !unique.includes(probe)) {
+        const probeUrl = this.#catalogueUrl({ 'etim-version': 'ETIM-9.0', 'data-filtering': 'all', 'product-reference': probe });
+        const probeProducts = parseCatalogue(await this.#get('catalogue', probeUrl, signal), [probe]);
+        if (probeProducts.some(item => item.manufacturerPartNumber === probe)) return [];
+      }
+      throw error;
+    }
   }
 
   #catalogueUrl(query: Record<string, string> = {}): URL {
@@ -206,9 +242,10 @@ export class SchneiderClient {
     return url;
   }
 
-  /** Every reference in the buyer's scope. A bulk request. */
+  /** Every reference in the buyer's scope. A bulk request, streamed with bounded memory. */
   async getScope(signal?: AbortSignal): Promise<string[]> {
-    const listed = parseListing(await this.#get('listing', this.#catalogueUrl(), signal));
+    this.#lastListingFreshness = null;
+    const listed = (await this.#get('listing', this.#catalogueUrl(), signal)) as ScopeChange[];
     if (!listed.length) throw new SupplierApiError('INVALID_RESPONSE');
     return listed.map(item => item.reference);
   }
@@ -216,7 +253,8 @@ export class SchneiderClient {
   /** Changes since a date (YYYY-MM-DD). A date query ignores product references, so none are ever sent with it. */
   async getChanges(since: string, signal?: AbortSignal): Promise<ScopeChange[]> {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(since) || !validDate(since)) throw new SupplierApiError('INVALID_REQUEST');
-    return parseListing(await this.#get('listing', this.#catalogueUrl({ 'date-of-reference': since, 'change-type': 'all' }), signal));
+    this.#lastListingFreshness = null;
+    return (await this.#get('listing', this.#catalogueUrl({ 'date-of-reference': since, 'change-type': 'all' }), signal)) as ScopeChange[];
   }
 
   async getNetPrice(
@@ -241,7 +279,12 @@ export class SchneiderClient {
     if (signal?.aborted) throw new SupplierApiError('CANCELLED');
     const get = (token: CachedToken) => this.#request(operation, url, {
       method: 'GET', signal,
-      headers: { Authorization: `Bearer ${token.value}`, Accept: 'application/json' },
+      headers: {
+        Authorization: `Bearer ${token.value}`,
+        Accept: 'application/json',
+        // Catalog V2 returns `Cache-Control: public, max-age=604800`; request revalidation on listing/delta calls.
+        ...(operation === 'listing' ? { 'Cache-Control': 'no-cache' } : {}),
+      },
     });
     const token = await abortable(this.#getToken(), signal);
     try {
@@ -340,10 +383,31 @@ export class SchneiderClient {
             throw new SupplierApiError('BUYER_UNAUTHORIZED', 401);
           }
         }
+        if (operation === 'net-price' && response.status === 400) {
+          const body = await readJson(response).catch(() => null);
+          if (body && typeof body === 'object' && (body as { code?: unknown }).code === 'Invalid_CustomerId') {
+            throw new SupplierApiError('INVALID_CONFIG', 400);
+          }
+        }
         throw new SupplierApiError('HTTP_ERROR', response.status);
       }
+      if (operation === 'listing') {
+        const rawAge = response.headers.get('Age');
+        const ageSeconds = rawAge && /^\d+$/.test(rawAge.trim()) ? Number(rawAge.trim()) : 0;
+        const rawDate = response.headers.get('Date');
+        const parsedDate = rawDate ? Date.parse(rawDate) : Number.NaN;
+        const serverDate = Number.isFinite(parsedDate) ? new Date(parsedDate) : null;
+        const cached = ageSeconds > 0 || (serverDate !== null && this.#now() - serverDate.getTime() > maxServerDateSkewMs);
+        this.#lastListingFreshness = { cached, serverDate, ageSeconds };
+        try {
+          return await parseListingStream(response.body, maxListingBytes);
+        } catch (error) {
+          if (error instanceof SupplierApiError) throw error;
+          throw new SupplierApiError('INVALID_RESPONSE', response.status);
+        }
+      }
       try {
-        return await readJson(response, operation === 'listing' ? maxListingBytes : maxResponseBytes);
+        return await readJson(response, maxResponseBytes);
       } catch {
         throw new SupplierApiError('INVALID_RESPONSE', response.status);
       }

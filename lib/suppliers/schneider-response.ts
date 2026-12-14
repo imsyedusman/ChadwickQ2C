@@ -7,6 +7,7 @@ export type SupplierApiErrorCode =
   | 'TIMEOUT'
   | 'NETWORK_ERROR'
   | 'CANCELLED'
+  | 'PRICE_UNAVAILABLE'
   /** Q2C's own daily allowance, not an answer from Schneider. */
   | 'BUDGET_EXHAUSTED';
 
@@ -123,6 +124,8 @@ export function parsePrice(
       || (options.currency && options.currency !== currency) || amount === null || array(body.errorMessages).length > 0) {
     throw new SupplierApiError('INVALID_RESPONSE');
   }
+  // Discontinued or blocked SKUs (e.g. A9F74106) return HTTP 200 with netPrice: 0 and no warnings/errors.
+  if (amount <= 0) throw new SupplierApiError('PRICE_UNAVAILABLE');
   const timestamp = optionalText(body.priceDate);
   let sourcePriceDate: Date | null = null;
   if (timestamp !== null) {
@@ -280,26 +283,253 @@ export function parseCatalogue(payload: unknown, references: readonly string[]):
 
 export type ScopeChange = { reference: string; change: 'NEW' | 'UPDATE' | 'DELETE' };
 
+const pagingKeyPattern = /page|next|cursor|offset|total|limit|link|more/i;
+const maxListingItemChars = 64 * 1024;
+
+function recordListingItem(item: unknown, found: Map<string, ScopeChange>): void {
+  const entry = object(item);
+  const identifiers = object(entry.identifiers ?? {});
+  // The scope example names it commercialReference and the change example productReference.
+  const reference = identifiers.commercialReference ?? identifiers.productReference;
+  if (typeof reference !== 'string' || !reference.trim() || reference.length > 128) return;
+  const change = String(entry.delta ?? '').toUpperCase();
+  found.set(reference, { reference, change: change === 'NEW' || change === 'DELETE' ? change : 'UPDATE' });
+}
+
 /**
  * The identifier list answered by the scope and date-based queries. Neither documents paging, so a response that
  * carries paging fields is refused: reading only its first page would look like products had left the scope.
  */
 export function parseListing(payload: unknown): ScopeChange[] {
   const body = object(payload);
-  if (Object.keys(body).some(key => /page|next|cursor|offset|total|limit|link|more/i.test(key))) throw new SupplierApiError('INVALID_RESPONSE');
+  if (Object.keys(body).some(key => pagingKeyPattern.test(key))) throw new SupplierApiError('INVALID_RESPONSE');
   // `products` is not required by the specification.
   const products = body.products ?? [];
   if (!Array.isArray(products)) throw new SupplierApiError('INVALID_RESPONSE');
   const found = new Map<string, ScopeChange>();
-  for (const item of products) {
-    const entry = object(item);
-    const identifiers = object(entry.identifiers ?? {});
-    // The scope example names it commercialReference and the change example productReference.
-    const reference = identifiers.commercialReference ?? identifiers.productReference;
-    if (typeof reference !== 'string' || !reference.trim() || reference.length > 128) continue;
-    const change = String(entry.delta ?? '').toUpperCase();
-    found.set(reference, { reference, change: change === 'NEW' || change === 'DELETE' ? change : 'UPDATE' });
-  }
+  for (const item of products) recordListingItem(item, found);
   if (products.length && !found.size) throw new SupplierApiError('INVALID_RESPONSE');
   return [...found.values()];
+}
+
+/**
+ * Streams a scope or delta JSON response one `products` element at a time so multi-megabyte delta payloads
+ * stay bounded in memory. Enforces the same paging-field refusal and item validation as `parseListing`.
+ */
+export async function parseListingStream(body: ReadableStream<Uint8Array> | null, limit: number): Promise<ScopeChange[]> {
+  if (!body) throw new SupplierApiError('INVALID_RESPONSE');
+  const reader = body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const found = new Map<string, ScopeChange>();
+
+  type State =
+    | 'START'
+    | 'OBJ_KEY_OR_END'
+    | 'OBJ_KEY'
+    | 'OBJ_COLON'
+    | 'OBJ_AFTER_VAL'
+    | 'SKIP_VAL'
+    | 'PRODUCTS_START'
+    | 'PRODUCTS_ELEM_OR_END'
+    | 'PRODUCTS_ELEM'
+    | 'PRODUCTS_AFTER_ELEM'
+    | 'DONE';
+
+  let state: State = 'START';
+  let bytes = 0;
+  let seenProducts = 0;
+  let strBuf = '';
+  let strEscape = false;
+  let currentKey = '';
+  let depth = 0;
+  let inString = false;
+  let escape = false;
+  let elemBuf = '';
+  let skipPrimitive = false;
+  let nullIdx = 0;
+  const nullWord = 'null';
+
+  const isWs = (ch: string) => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r';
+
+  const finishElement = () => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(elemBuf) as unknown;
+    } catch {
+      throw new SupplierApiError('INVALID_RESPONSE');
+    }
+    elemBuf = '';
+    seenProducts++;
+    recordListingItem(parsed, found);
+  };
+
+  const feed = (chunk: string) => {
+    for (let i = 0; i < chunk.length; i++) {
+      const ch = chunk[i];
+
+      if (state === 'START') {
+        if (isWs(ch)) continue;
+        if (ch !== '{') throw new SupplierApiError('INVALID_RESPONSE');
+        state = 'OBJ_KEY_OR_END';
+        continue;
+      }
+
+      if (state === 'OBJ_KEY_OR_END') {
+        if (isWs(ch)) continue;
+        if (ch === '}') { state = 'DONE'; continue; }
+        if (ch !== '"') throw new SupplierApiError('INVALID_RESPONSE');
+        strBuf = '"';
+        strEscape = false;
+        state = 'OBJ_KEY';
+        continue;
+      }
+
+      if (state === 'OBJ_KEY') {
+        strBuf += ch;
+        if (strBuf.length > 4096) throw new SupplierApiError('INVALID_RESPONSE');
+        if (strEscape) { strEscape = false; continue; }
+        if (ch === '\\') { strEscape = true; continue; }
+        if (ch === '"') {
+          try {
+            currentKey = JSON.parse(strBuf) as string;
+          } catch {
+            throw new SupplierApiError('INVALID_RESPONSE');
+          }
+          if (pagingKeyPattern.test(currentKey)) throw new SupplierApiError('INVALID_RESPONSE');
+          state = 'OBJ_COLON';
+        }
+        continue;
+      }
+
+      if (state === 'OBJ_COLON') {
+        if (isWs(ch)) continue;
+        if (ch !== ':') throw new SupplierApiError('INVALID_RESPONSE');
+        if (currentKey === 'products') {
+          nullIdx = 0;
+          state = 'PRODUCTS_START';
+        } else {
+          depth = 0;
+          inString = false;
+          escape = false;
+          skipPrimitive = false;
+          state = 'SKIP_VAL';
+        }
+        continue;
+      }
+
+      if (state === 'SKIP_VAL') {
+        if (depth === 0 && !inString && !skipPrimitive) {
+          if (isWs(ch)) continue;
+          if (ch === '{' || ch === '[') { depth = 1; continue; }
+          if (ch === '"') { inString = true; escape = false; continue; }
+          if (ch === ',' || ch === '}') throw new SupplierApiError('INVALID_RESPONSE');
+          skipPrimitive = true;
+          continue;
+        }
+        if (inString) {
+          if (escape) { escape = false; continue; }
+          if (ch === '\\') { escape = true; continue; }
+          if (ch === '"') {
+            inString = false;
+            if (depth === 0) state = 'OBJ_AFTER_VAL';
+          }
+          continue;
+        }
+        if (skipPrimitive) {
+          if (ch === ',') { state = 'OBJ_KEY_OR_END'; continue; }
+          if (ch === '}') { state = 'DONE'; continue; }
+          if (isWs(ch)) { state = 'OBJ_AFTER_VAL'; continue; }
+          continue;
+        }
+        if (ch === '"') { inString = true; escape = false; continue; }
+        if (ch === '{' || ch === '[') { depth++; continue; }
+        if (ch === '}' || ch === ']') {
+          depth--;
+          if (depth === 0) state = 'OBJ_AFTER_VAL';
+        }
+        continue;
+      }
+
+      if (state === 'OBJ_AFTER_VAL') {
+        if (isWs(ch)) continue;
+        if (ch === ',') { state = 'OBJ_KEY_OR_END'; continue; }
+        if (ch === '}') { state = 'DONE'; continue; }
+        throw new SupplierApiError('INVALID_RESPONSE');
+      }
+
+      if (state === 'PRODUCTS_START') {
+        if (nullIdx === 0 && isWs(ch)) continue;
+        if (nullIdx === 0 && ch === '[') { state = 'PRODUCTS_ELEM_OR_END'; continue; }
+        if (ch === nullWord[nullIdx]) {
+          nullIdx++;
+          if (nullIdx === nullWord.length) state = 'OBJ_AFTER_VAL';
+          continue;
+        }
+        throw new SupplierApiError('INVALID_RESPONSE');
+      }
+
+      if (state === 'PRODUCTS_ELEM_OR_END') {
+        if (isWs(ch)) continue;
+        if (ch === ']') { state = 'OBJ_AFTER_VAL'; continue; }
+        if (ch !== '{') throw new SupplierApiError('INVALID_RESPONSE');
+        elemBuf = '{';
+        depth = 1;
+        inString = false;
+        escape = false;
+        state = 'PRODUCTS_ELEM';
+        continue;
+      }
+
+      if (state === 'PRODUCTS_ELEM') {
+        elemBuf += ch;
+        if (elemBuf.length > maxListingItemChars) throw new SupplierApiError('INVALID_RESPONSE');
+        if (inString) {
+          if (escape) { escape = false; continue; }
+          if (ch === '\\') { escape = true; continue; }
+          if (ch === '"') inString = false;
+          continue;
+        }
+        if (ch === '"') { inString = true; escape = false; continue; }
+        if (ch === '{' || ch === '[') { depth++; continue; }
+        if (ch === '}' || ch === ']') {
+          depth--;
+          if (depth === 0) {
+            finishElement();
+            state = 'PRODUCTS_AFTER_ELEM';
+          }
+        }
+        continue;
+      }
+
+      if (state === 'PRODUCTS_AFTER_ELEM') {
+        if (isWs(ch)) continue;
+        if (ch === ',') { state = 'PRODUCTS_ELEM_OR_END'; continue; }
+        if (ch === ']') { state = 'OBJ_AFTER_VAL'; continue; }
+        throw new SupplierApiError('INVALID_RESPONSE');
+      }
+
+      if (state === 'DONE') {
+        if (isWs(ch)) continue;
+        throw new SupplierApiError('INVALID_RESPONSE');
+      }
+    }
+  };
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > limit) throw new SupplierApiError('INVALID_RESPONSE');
+      feed(decoder.decode(value, { stream: true }));
+    }
+    const tail = decoder.decode();
+    if (tail) feed(tail);
+    if ((state as State) !== 'DONE') throw new SupplierApiError('INVALID_RESPONSE');
+    if (seenProducts > 0 && !found.size) throw new SupplierApiError('INVALID_RESPONSE');
+    return [...found.values()];
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
 }

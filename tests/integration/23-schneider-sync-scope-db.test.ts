@@ -216,3 +216,74 @@ test('a batch repeated after a crash records no price twice', async t => {
   assert.deepEqual(await open(db), ['PRICE:SY-00']);
   assert.equal(await db.supplierSyncItem.count(), 0, 'a finished run keeps only the items that failed');
 });
+
+test('a stale cached delta listing does not advance the incremental checkpoint', async t => {
+  everything();
+  const db = await ownDatabase(t);
+  await catalogue(db, 3);
+  await settings(db);
+  const first = await sync(db, supplier());
+  assert.ok(first.checkpointAt);
+
+  const stale = supplier({}, [], { changes: [{ reference: 'SY-00', change: 'UPDATE' }] });
+  const staleDeps = stale.deps(db);
+  const started = await startSync(db, 'admin', { full: false });
+  await runSync({
+    ...staleDeps,
+    createClient: (s, limiter) => ({
+      ...staleDeps.createClient(s, limiter),
+      lastListingFreshness: () => ({ cached: true, serverDate: new Date(Date.now() - 3_600_000), ageSeconds: 3600 }),
+    }),
+  }, started.id);
+  const done = await job(db, started.id);
+  assert.deepEqual([done.status, done.listed, done.listIssue, done.checkpointAt], ['COMPLETED', false, 'STALE_CACHE', null]);
+});
+
+test('partial and unordered batch responses reconcile by exact reference, and zero-price discontinued items are unavailable', async t => {
+  everything();
+  const db = await ownDatabase(t);
+  await catalogue(db, 3);
+  await settings(db, { batchSize: 3 });
+
+  const base = supplier({
+    'SY-01': {
+      price: 0,
+      sourceStatus: { code: 'others', validFrom: '2014-03-10', expirationDate: '2014-03-10', commercialStatuses: [{ locale: 'eng', text: 'End of commerc. - Block' }] },
+      relationships: [{ kind: 'replacement', targetReference: 'SY-REPL', quantity: 1 }],
+    },
+  });
+  const baseDeps = base.deps(db);
+  const started = await startSync(db, 'admin', { full: true });
+  await runSync({
+    ...baseDeps,
+    createClient: (s, limiter) => {
+      const inner = baseDeps.createClient(s, limiter);
+      return {
+        ...inner,
+        // Return unordered partial batch: SY-01 then SY-00, omitting SY-02.
+        getProducts: async refs => (await inner.getProducts(refs.filter(r => r !== 'SY-02'))).reverse(),
+      };
+    },
+  }, started.id);
+  const done = await job(db, started.id);
+  // SY-00 priced + updated; SY-01 unavailable price (not stored, not retried) + updated + lifecycle review; SY-02 omitted -> 1 failed.
+  assert.deepEqual([done.status, done.processed, done.updated, done.priced, done.failed], ['COMPLETED', 3, 2, 1, 1]);
+  assert.equal(await db.supplierPriceObservation.count(), 1, 'no $0 observation stored for discontinued zero-price SKU');
+  assert.deepEqual(await open(db), ['NEW_PRODUCT:SY-REPL', 'LIFECYCLE:SY-01']);
+});
+
+test('delta DELETE queues conservative buyer-scope removal without marking global discontinuation', async t => {
+  everything();
+  const db = await ownDatabase(t);
+  await catalogue(db, 2);
+  await settings(db);
+  await sync(db, supplier());
+
+  const done = await sync(db, supplier({}, [], { changes: [{ reference: 'SY-01', change: 'DELETE' }] }));
+  assert.deepEqual([done.status, done.removed], ['COMPLETED', 1]);
+  const review = await db.supplierSyncReview.findFirstOrThrow({ where: { kind: 'REMOVED', reference: 'SY-01', status: 'OPEN' } });
+  assert.match(review.detail, /buyer scope; not confirmed globally discontinued/i);
+  const mp = await db.manufacturerProduct.findFirstOrThrow({ where: { partNumber: 'SY-01' } });
+  assert.equal(mp.lifecycle, 'UNVERIFIED');
+  assert.equal(await db.catalogItem.count(), 2);
+});
