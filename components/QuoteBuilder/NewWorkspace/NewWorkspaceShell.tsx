@@ -16,6 +16,7 @@ import {
   Circle,
   MinusCircle,
   ChevronRight,
+  ChevronDown,
   Sliders,
   SlidersHorizontal,
   ListChecks,
@@ -50,6 +51,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { PipedriveSearchableDropdown } from '@/components/ui/PipedriveSearchableDropdown';
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -159,6 +161,7 @@ export default function NewWorkspaceShell({
   const { confirmNavigation } = useUnsavedChangesGuard(Boolean(saving || isSyncing));
 
   const [navRevealed, setNavRevealed] = useState(false);
+  const [boardToolsOpen, setBoardToolsOpen] = useState(false);
   const [stage, setStage] = useState<WorkspaceStage>('estimating');
   const [estimatingTab, setEstimatingTab] = useState<EstimatingTab>('requirements');
   const [activeRequirementId, setActiveRequirementId] = useState<RequirementId>('basics');
@@ -801,7 +804,7 @@ export default function NewWorkspaceShell({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
+    <div className="q2c-estimating min-h-screen flex flex-col bg-[var(--q2c-canvas)] text-[var(--q2c-text)] font-sans">
       {/* SIMPLIFIED HEADER (Workflow stepper lives in the persistent sidebar) */}
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-5 h-13 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -1130,10 +1133,10 @@ export default function NewWorkspaceShell({
             {!isDrawingsExpanded && (
             <aside
               aria-label="Quotation workflow"
-              className="lg:col-span-3 lg:sticky lg:top-20 space-y-3"
+              className="lg:col-span-3 lg:sticky lg:top-20 bg-white border border-slate-200 rounded-xl overflow-hidden"
             >
               {/* Persistent Vertical Stepper */}
-              <div className="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1">
+              <div className="p-2.5 space-y-1">
                 {[
                   {
                     id: 'setup' as const,
@@ -1276,6 +1279,7 @@ export default function NewWorkspaceShell({
                                 </span>
 
                                 <span
+                                  aria-label={`${selCount} selected`}
                                   className={`text-[11px] shrink-0 tabular-nums ${
                                     isCatActive
                                       ? 'text-blue-700 font-medium'
@@ -1284,7 +1288,7 @@ export default function NewWorkspaceShell({
                                       : 'text-slate-400 font-normal'
                                   }`}
                                 >
-                                  {selCount} selected
+                                  {selCount > 0 ? selCount : ''}
                                 </span>
                               </button>
                             );
@@ -1292,9 +1296,10 @@ export default function NewWorkspaceShell({
 
                           {availableBoardTools.length > 0 && (
                             <div className="pt-2 mt-2 border-t border-slate-100 space-y-0.5">
-                              <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                Board Tools
-                              </div>
+                              <button type="button" onClick={() => setBoardToolsOpen((open) => !open)} aria-expanded={boardToolsOpen} aria-controls="workspace-board-tools" className="w-full px-2.5 py-2 flex items-center justify-between text-xs font-medium text-slate-700 rounded-md hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
+                                Board tools <ChevronDown className={`w-3.5 h-3.5 ${boardToolsOpen ? 'rotate-180' : ''}`} />
+                              </button>
+                              <div id="workspace-board-tools" inert={!boardToolsOpen} className={`grid transition-[grid-template-rows,opacity] duration-[var(--motion-base)] ease-[var(--motion-ease)] ${boardToolsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}><div className="overflow-hidden">
                               {availableBoardTools.map((tool) => {
                                 const isToolActive = estimatingTab === tool.id;
                                 const ToolIcon =
@@ -1327,6 +1332,7 @@ export default function NewWorkspaceShell({
                                   </button>
                                 );
                               })}
+                              </div></div>
                             </div>
                           )}
                         </nav>
@@ -1338,7 +1344,7 @@ export default function NewWorkspaceShell({
 
               {/* Active Board Summary + Direct Preselection Edit */}
               {activeBoard && visualModel && (
-                <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+                <div className="border-t border-slate-100 p-3 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-slate-900 truncate">
                       {activeBoard.name}
@@ -1368,7 +1374,7 @@ export default function NewWorkspaceShell({
               )}
 
               {/* Sidebar Checks Access + Primary Blue Stage CTA */}
-              <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+              <div className="border-t border-slate-100 p-3 space-y-2">
                 <button
                   type="button"
                   onClick={() => setValidationOpen(true)}
@@ -1611,17 +1617,16 @@ export default function NewWorkspaceShell({
       )}
 
       {/* COMMERCIAL SETTINGS DRAWER (Global, Snapshot & Quote Overrides) */}
-      {settingsOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div className="fixed inset-0 bg-slate-900/30" onClick={() => setSettingsOpen(false)} />
-          <aside className="relative w-[480px] max-w-[95vw] bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col z-10">
+      <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
+          <SheetContent showCloseButton={false} className="q2c-estimating w-[480px] max-w-[95vw] sm:max-w-[480px] bg-white h-full p-0 gap-0 flex flex-col">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Commercial Settings</h3>
-                <p className="text-xs text-slate-500">Global defaults, frozen snapshot and quote overrides</p>
+                <SheetTitle className="text-sm font-semibold text-slate-900">Commercial Settings</SheetTitle>
+                <SheetDescription className="text-xs text-slate-500">Global defaults, frozen snapshot and quote overrides</SheetDescription>
               </div>
               <button
                 onClick={() => setSettingsOpen(false)}
+                aria-label="Close commercial settings"
                 className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100"
               >
                 <X className="w-4 h-4" />
@@ -1635,9 +1640,8 @@ export default function NewWorkspaceShell({
                 <GrandTotalView />
               </div>
             </div>
-          </aside>
-        </div>
-      )}
+          </SheetContent>
+      </Sheet>
 
       {/* PROACTIVE ESTIMATING CHECKS DRAWER (Consolidated Deterministic + Cached On-Demand AI Review) */}
       <ProactiveChecksDrawer

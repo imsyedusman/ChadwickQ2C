@@ -221,15 +221,15 @@ test('Catalogue Selector: parses composite assemblies and surfaces dependency hi
   assert.equal(grouped.busbar.length, 1);
 });
 
-test('Catalogue Selector UI: fixed dimensions, Inter exclusively, progressive filters, supplier-agnostic', () => {
+test('Catalogue Selector UI: viewport-bounded dimensions, Inter exclusively, progressive filters, supplier-agnostic', () => {
   const drawerSrc = fs.readFileSync(
     path.join(process.cwd(), 'components', 'QuoteBuilder', 'NewWorkspace', 'SmartCatalogDrawer.tsx'),
     'utf8'
   );
 
-  // Consistent fixed modal dimensions
+  // Consistent width and a height bounded by the available viewport
   assert.match(drawerSrc, /w-\[1040px\]/);
-  assert.match(drawerSrc, /h-\[82vh\]/);
+  assert.match(drawerSrc, /max-h-\[calc\(100dvh-2rem\)\]/);
   // Inter exclusively (zero font-mono)
   assert.doesNotMatch(drawerSrc, /font-mono/);
   // No hardcoded supplier coupling in UI component

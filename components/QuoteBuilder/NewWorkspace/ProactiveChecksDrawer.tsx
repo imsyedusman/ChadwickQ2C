@@ -15,6 +15,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import type { Board } from '@/context/QuoteContext';
 import type {
   AiEngineeringFinding,
@@ -118,8 +119,6 @@ export default function ProactiveChecksDrawer({
     if (!activeBoard || !activeReport) return { cache: null, isStale: false };
     return getCachedAiReview(activeBoard, activeReport.boardFingerprint);
   }, [activeBoard, activeReport]);
-
-  if (!isOpen) return null;
 
   const filterCheck = (c: ProactiveCheckItem): boolean => {
     switch (filter) {
@@ -305,16 +304,12 @@ export default function ProactiveChecksDrawer({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end font-sans">
-      <div className="fixed inset-0 bg-slate-900/30" onClick={onClose} />
-      <aside
-        aria-label="Estimating Checks"
-        className="relative w-[500px] max-w-[96vw] bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col z-10"
-      >
+    <Sheet open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <SheetContent showCloseButton={false} aria-describedby={undefined} className="q2c-estimating w-[500px] max-w-[96vw] sm:max-w-[500px] bg-white h-full p-0 gap-0 flex flex-col font-sans">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">Estimating Checks</h3>
+            <SheetTitle className="text-sm font-semibold text-slate-900">Estimating Checks</SheetTitle>
             <p className="text-xs text-slate-500">
               Deterministic rules run automatically without AI tokens
             </p>
@@ -610,7 +605,7 @@ export default function ProactiveChecksDrawer({
             </div>
           )}
         </div>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }

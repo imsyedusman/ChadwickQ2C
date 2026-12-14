@@ -423,6 +423,13 @@ export default function RequirementsEstimatorView({
     return { activeCategoryMaterialTotal: mat, activeCategoryLabourTotal: lab };
   }, [allGroups, copperPricePerKg]);
 
+  const stalePriceCount = useMemo(
+    () => allGroups.flatMap((group) => group.rows).filter((row) =>
+      getCatalogPriceFreshness(row.catalogProduct?.updatedAt ?? null).status === 'stale'
+    ).length,
+    [allGroups]
+  );
+
   const isRowLocked = (row: EstimatingRowModel): boolean => {
     const manual = isPermanentManualCategory(row.category, row.subcategory);
     if (manual) return false;
@@ -730,7 +737,7 @@ export default function RequirementsEstimatorView({
   };
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl overflow-hidden font-sans">
+    <section className="bg-white border border-slate-200 rounded-xl font-sans">
       {/* Category Header, Explicit Review Controls & Catalogue Trigger */}
       <div className="px-5 py-4 border-b border-slate-200 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -740,16 +747,6 @@ export default function RequirementsEstimatorView({
               <span className="text-xs text-slate-500 tabular-nums">
                 {activeCategorySelectedCount} selected
               </span>
-              {activeCategoryMaterialTotal > 0 && (
-                <span className="text-xs font-semibold text-slate-900 tabular-nums">
-                  · {formatCurrency(activeCategoryMaterialTotal)}
-                </span>
-              )}
-              {activeCategoryLabourTotal > 0 && (
-                <span className="text-xs text-slate-500 tabular-nums">
-                  · {formatHours(activeCategoryLabourTotal)} labour
-                </span>
-              )}
             </div>
             <p className="text-xs text-slate-500 mt-0.5">{activeCategoryDef.description}</p>
           </div>
@@ -837,7 +834,7 @@ export default function RequirementsEstimatorView({
                   activeCategoryDef.label
                 )
               }
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--q2c-action)] text-[var(--q2c-action-text)] text-xs font-semibold hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add from catalogue</span>
@@ -1114,12 +1111,19 @@ export default function RequirementsEstimatorView({
 
       {/* Sticky Table Header with Dedicated Labour Column */}
       <div className="max-h-[calc(100vh-270px)] overflow-y-auto">
-        <div className="sticky top-0 z-10 hidden sm:grid sm:grid-cols-12 gap-3 px-5 py-2 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+        <div className="sticky top-0 z-10 bg-white">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-2 bg-white border-b border-slate-200 text-xs tabular-nums" aria-label="Category totals">
+          <span className="font-semibold text-slate-900">Category material {formatCurrency(activeCategoryMaterialTotal)}</span>
+          <span className="text-slate-600">Labour {formatHours(activeCategoryLabourTotal)}</span>
+          {stalePriceCount > 0 && <span className="text-amber-800">{stalePriceCount} price{stalePriceCount === 1 ? '' : 's'} to review · marked below</span>}
+        </div>
+        <div className="hidden sm:grid sm:grid-cols-12 gap-3 px-5 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
           <div className="col-span-5">Component</div>
           <div className="col-span-2 text-right">Labour</div>
           <div className="col-span-1 text-right">Unit</div>
           <div className="col-span-2 text-center">Qty</div>
           <div className="col-span-2 text-right">Total</div>
+        </div>
         </div>
 
         {/* Grouped Compact Product Rows */}
@@ -1393,7 +1397,7 @@ export default function RequirementsEstimatorView({
                                     <Star className={`w-3 h-3 ${starred ? 'fill-amber-400' : ''}`} />
                                   </button>
                                   <span
-                                    className={`text-[13px] leading-snug truncate ${
+                                    className={`text-[13px] leading-snug break-words min-w-0 ${
                                       isSelected
                                         ? 'font-semibold text-slate-900'
                                         : 'font-medium text-slate-800'
@@ -1452,7 +1456,7 @@ export default function RequirementsEstimatorView({
                                       title={freshness.label}
                                       className="inline-flex items-center gap-0.5 text-amber-700 font-medium"
                                     >
-                                      · <Clock className="w-2.5 h-2.5" /> {freshness.shortLabel}
+                                      · <Clock className="w-2.5 h-2.5" /> Price review
                                     </span>
                                   )}
                                   {freshness.priceChangedFromCatalog && (

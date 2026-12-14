@@ -7,7 +7,6 @@ import {
   X,
   Plus,
   Minus,
-  Check,
   Loader2,
   ChevronRight,
   ChevronDown,
@@ -20,6 +19,7 @@ import {
   Star,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { SupplierLifecycleNotice } from '../SupplierLifecycleNotice';
 import { BrandLogo } from '@/components/Catalogue/BrandLogo';
 import { ManufacturerFilter } from '@/components/Catalogue/ManufacturerFilter';
@@ -175,9 +175,6 @@ export default function SmartCatalogDrawer({
   const [showBrandBar, setShowBrandBar] = useState(false);
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [compareIds, setCompareIds] = useState<string[] | null>(null);
-  // Read by the window Escape handler, which runs before React re-renders after the details drawer closes itself.
-  const detailsOpenRef = useRef(false);
-  detailsOpenRef.current = detailsId !== null;
 
   // Selection, composite expansion & account-level favourites / recently used
   const {
@@ -220,6 +217,7 @@ export default function SmartCatalogDrawer({
   }, [accountRecents, recentProducts, shortcutToRow]);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const mccbCacheRef = useRef<CatalogRow[] | null>(null);
 
   const activeBoard = useMemo(
@@ -280,12 +278,6 @@ export default function SmartCatalogDrawer({
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (detailsOpenRef.current) return;
-        e.preventDefault();
-        onClose();
-        return;
-      }
       if (e.key === '/') {
         const el = document.activeElement as HTMLElement | null;
         if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
@@ -519,27 +511,9 @@ export default function SmartCatalogDrawer({
     [selectedEntries, getEffectiveUnitPrice]
   );
 
-  if (!isOpen) return null;
-
   const isRowLocked = (item: CatalogRow) => {
     const manual = isPermanentManualCategory(item.category, item.subcategory);
     return !manual && isAutoManaged(item.partNumber);
-  };
-
-  const toggleSelect = (item: CatalogRow) => {
-    if (isRowLocked(item)) {
-      toast.info('This item is managed automatically from Board Setup.');
-      return;
-    }
-    setSelected((prev) => {
-      const next = { ...prev };
-      if (next[item.id]) {
-        delete next[item.id];
-      } else {
-        next[item.id] = { item, qty: 1 };
-      }
-      return next;
-    });
   };
 
   const setItemQty = (item: CatalogRow, nextQty: number) => {
@@ -755,29 +729,9 @@ export default function SmartCatalogDrawer({
           isSelected ? 'bg-slate-50' : 'bg-white hover:bg-slate-50/70'
         }`}
       >
-        <div className="px-4 py-2.5 flex items-center gap-3">
-          {/* Checkbox */}
-          <button
-            type="button"
-            onClick={() => toggleSelect(item)}
-            disabled={locked}
-            aria-label={isSelected ? `Deselect ${item.description}` : `Select ${item.description}`}
-            className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
-              locked
-                ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
-                : isSelected
-                ? 'bg-slate-900 border-slate-900 text-white'
-                : 'border-slate-300 bg-white hover:border-slate-500'
-            }`}
-          >
-            {isSelected && <Check className="w-3 h-3" />}
-          </button>
-
+        <div className="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center gap-3">
           {/* Product details */}
-          <div
-            className="flex-1 min-w-0 cursor-pointer"
-            onClick={() => toggleSelect(item)}
-          >
+          <div className="flex-1 min-w-[min(100%,14rem)]">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
@@ -803,7 +757,7 @@ export default function SmartCatalogDrawer({
               >
                 <Star className={`w-3.5 h-3.5 ${starred ? 'fill-amber-400' : ''}`} />
               </button>
-              <span className="text-[13px] font-medium text-slate-900 truncate" title={item.description}>
+              <span className="text-[13px] font-medium text-foreground break-words">
                 {item.description}
               </span>
               {onBoardQty > 0 && (
@@ -833,12 +787,7 @@ export default function SmartCatalogDrawer({
                   title={freshness.label}
                   className="inline-flex items-center gap-0.5 text-amber-700 font-medium"
                 >
-                  · <Clock className="w-2.5 h-2.5" /> {freshness.shortLabel}
-                </span>
-              )}
-              {freshness.status === 'fresh' && (
-                <span title={freshness.label} className="text-emerald-700">
-                  · {freshness.label}
+                  · <Clock className="w-2.5 h-2.5" /> Price review
                 </span>
               )}
               {item.supplierMeta?.stockStatus && (
@@ -911,6 +860,7 @@ export default function SmartCatalogDrawer({
             <div className="text-[11px] text-slate-500">
               {Number(item.labourHours) > 0 ? `${Number(item.labourHours)}h labour` : 'No labour'}
             </div>
+            {sel && <div className="text-[11px] font-medium text-slate-700">Total {formatCurrency(unitPrice * sel.qty)}</div>}
           </div>
 
           {/* Quantity Controls (- / editable input / +) */}
@@ -939,7 +889,7 @@ export default function SmartCatalogDrawer({
                     }
                   }}
                   aria-label={`Quantity for ${item.description}`}
-                  className="w-10 h-7 text-center text-xs font-semibold text-slate-900 tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  className="w-10 h-7 text-center text-xs font-semibold text-foreground tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
                 <button
                   type="button"
@@ -954,6 +904,7 @@ export default function SmartCatalogDrawer({
               <button
                 type="button"
                 onClick={() => setItemQty(item, 1)}
+                aria-label={`Select ${item.description}`}
                 className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-100"
               >
                 <Plus className="w-3 h-3" />
@@ -1013,29 +964,22 @@ export default function SmartCatalogDrawer({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 font-sans"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Catalogue selector"
-    >
-      <div className="fixed inset-0 bg-slate-900/40" onClick={onClose} />
-
-      {/* Consistent Fixed Modal Dimensions Across All Categories & Loading States */}
-      <div className="relative z-10 w-[1040px] max-w-[96vw] h-[82vh] min-h-[580px] max-h-[820px] bg-white rounded-xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent showCloseButton={false} aria-describedby={undefined} onOpenAutoFocus={(event) => { returnFocusRef.current = document.activeElement as HTMLElement | null; event.preventDefault(); searchInputRef.current?.focus(); }} onCloseAutoFocus={(event) => { if (returnFocusRef.current?.isConnected) { event.preventDefault(); returnFocusRef.current.focus(); } }} className="q2c-estimating w-[1040px] max-w-[96vw] sm:max-w-[1040px] h-[min(82dvh,820px)] max-h-[calc(100dvh-2rem)] min-h-0 p-0 gap-0 bg-background rounded-xl flex flex-col overflow-hidden font-sans">
         {/* Top Header + Search */}
-        <header className="px-5 py-3.5 border-b border-slate-200 flex items-center gap-3 shrink-0 bg-white">
-          <div className="min-w-[160px] max-w-[240px]">
-            <h2 className="text-sm font-semibold text-slate-900 truncate">
+        <header className="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-center gap-3 shrink-0 bg-white">
+          <div className="min-w-0 sm:min-w-[160px] max-w-[240px]">
+            <DialogTitle className="text-sm font-semibold text-foreground truncate">
               {requirementHint ? `Add to ${requirementHint}` : 'Add from catalogue'}
-            </h2>
+            </DialogTitle>
           </div>
 
-          <div className="flex-1 flex items-center gap-2">
+          <div className="flex-1 min-w-[min(100%,16rem)] flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 ref={searchInputRef}
+                aria-label="Search catalogue"
                 type="text"
                 value={search}
                 onChange={(e) => {
@@ -1090,9 +1034,9 @@ export default function SmartCatalogDrawer({
         </header>
 
         {/* Main 2-Pane Body */}
-        <div className="flex-1 min-h-0 flex overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden">
           {/* Left Category & Subcategory Rail */}
-          <aside className="w-60 shrink-0 border-r border-slate-200 bg-slate-50/70 flex flex-col overflow-hidden">
+          <aside className="w-full sm:w-60 max-h-36 sm:max-h-none shrink-0 border-b sm:border-b-0 sm:border-r border-slate-200 bg-slate-50/70 flex flex-col overflow-hidden">
             {/* Exact Category Order: Basics, Switchgear, Busbar */}
             <div className="p-2.5 border-b border-slate-200">
               <div className="grid grid-cols-3 gap-1 bg-slate-200/70 p-0.5 rounded-lg">
@@ -1304,6 +1248,9 @@ export default function SmartCatalogDrawer({
                   <span className="text-xs text-slate-500 tabular-nums">
                     {visibleRows.length} product{visibleRows.length === 1 ? '' : 's'}
                   </span>
+                )}
+                {!loading && visibleRows.some((item) => getCatalogPriceFreshness(item.updatedAt).status === 'stale') && (
+                  <span className="text-xs text-amber-800">Some prices need review</span>
                 )}
                 {!isPowerMeter && !isMccb && availableBrands.length > 1 && (
                   <button
@@ -1628,7 +1575,7 @@ export default function SmartCatalogDrawer({
         )}
 
         {/* Sticky Selection Summary Footer — One Primary Action */}
-        <footer className="px-5 py-3 border-t border-slate-200 bg-white flex items-center justify-between gap-4 shrink-0">
+        <footer className="px-4 sm:px-5 py-3 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             {selectedEntries.length === 0 ? (
               <span className="text-xs text-slate-500">Select one or more products to add</span>
@@ -1676,7 +1623,7 @@ export default function SmartCatalogDrawer({
             type="button"
             disabled={selectedEntries.length === 0 || saving}
             onClick={handleConfirmAdd}
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>
@@ -1686,13 +1633,13 @@ export default function SmartCatalogDrawer({
             </span>
           </button>
         </footer>
-      </div>
       <ProductDetailsDrawer
         catalogueId={detailsId}
         onClose={() => setDetailsId(null)}
         onOpenProduct={setDetailsId}
       />
       <TechnicalComparison ids={compareIds} onClose={() => setCompareIds(null)} />
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -241,7 +241,7 @@ test('Unified New Workspace Layout & UI: persistent vertical stepper, status ico
   assert.match(shellSrc, /aria-label="Reviewed"/);
   assert.match(shellSrc, /aria-label="Not required"/);
   assert.match(shellSrc, /aria-label="Not reviewed"/);
-  assert.match(shellSrc, /\{selCount\} selected/);
+  assert.match(shellSrc, /aria-label=\{`\$\{selCount\} selected`\}/);
   assert.match(shellSrc, /Estimating checks/);
 
   // Estimating sheet refinements
