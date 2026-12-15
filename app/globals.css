@@ -18,8 +18,9 @@
   --q2c-canvas: #f8fafc;
   --q2c-text: #0f172a;
   --q2c-border: #e2e8f0;
-  --q2c-action: var(--brand-chadwick);
-  --q2c-action-text: #08223b;
+  --q2c-action: #0062b8;
+  --q2c-action-hover: #00549f;
+  --q2c-action-text: #ffffff;
   --q2c-focus: #0062b8;
   --color-blue-50: color-mix(in srgb, var(--brand-chadwick) 7%, white);
   --color-blue-100: color-mix(in srgb, var(--brand-chadwick) 14%, white);

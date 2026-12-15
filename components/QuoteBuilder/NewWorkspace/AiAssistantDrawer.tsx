@@ -755,7 +755,7 @@ export default function AiAssistantDrawer({
         side="right"
         showCloseButton
         aria-label="Estimating Assistant"
-        className="w-[520px] max-w-[96vw] sm:max-w-[520px] p-0 gap-0 bg-white border-l border-slate-200 flex flex-col font-sans"
+        className="q2c-estimating w-[520px] max-w-[96vw] sm:max-w-[520px] p-0 gap-0 bg-white border-l border-slate-200 flex flex-col font-sans"
       >
         {/* Header with Active Quote & Board Context */}
         <SheetHeader className="px-5 py-3.5 pr-12 border-b border-slate-200 space-y-2">

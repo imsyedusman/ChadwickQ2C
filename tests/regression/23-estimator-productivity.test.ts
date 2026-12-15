@@ -4,15 +4,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   buildBoardTemplateSnapshot,
+  computeActiveEstimatingViewSummary,
   filterBoardSelectedItems,
   filterUndoStackForBoard,
   getCatalogPriceFreshness,
+  groupBoardSelectedByCategory,
   normalizeShortcutsPayload,
   planCopyItemsToBoard,
   popUndoEntry,
   pushUndoEntry,
   recordRecentShortcut,
   resolveEstimatingKeyboardAction,
+  selectEstimatingCategoryFilterState,
   toggleFavouriteShortcut,
   type EstimatingUndoEntry,
   type SavedCatalogShortcut,
@@ -230,6 +233,133 @@ test('Board-wide selected items search: searches across all 6 categories and fil
   const cbOnly = filterBoardSelectedItems(boardItems, '', 'circuit_breakers', true);
   assert.equal(cbOnly.length, 1);
   assert.equal(cbOnly[0].item.id, '2');
+
+  // Managed COMPOSITE children are rolled into parent assemblies and excluded from board-selected list
+  const withCompositeChild = filterBoardSelectedItems(
+    [
+      ...boardItems,
+      { id: '5', category: 'Switchboard', subcategory: 'Miscellaneous > Current Transformers', name: 'CT-CHILD', partNumber: 'CT-CHILD', quantity: 2, unitPrice: 100, labourHours: 0.5, isSystemManaged: true, systemTag: 'COMPOSITE' } as any,
+    ],
+    '',
+    'all',
+    true
+  );
+  assert.equal(withCompositeChild.length, 4);
+});
+
+test('Category switching & filter state: exits Board selected mode for both new and active categories', () => {
+  // Switching to a different category from Board selected exits Board selected mode and clears filters
+  const fromBoardSelectedNewCat = selectEstimatingCategoryFilterState(
+    {
+      activeCategoryId: 'basics',
+      viewFilter: 'board_selected',
+      boardCategoryFilter: 'miscellaneous',
+      search: 'PM5110',
+    },
+    'circuit_breakers'
+  );
+  assert.deepEqual(fromBoardSelectedNewCat, {
+    activeCategoryId: 'circuit_breakers',
+    viewFilter: 'all',
+    boardCategoryFilter: 'all',
+    search: '',
+  });
+
+  // Clicking the ALREADY active category while in Board selected ALSO exits Board selected mode
+  const fromBoardSelectedSameCat = selectEstimatingCategoryFilterState(
+    {
+      activeCategoryId: 'basics',
+      viewFilter: 'board_selected',
+      boardCategoryFilter: 'all',
+      search: 'tier',
+    },
+    'basics'
+  );
+  assert.deepEqual(fromBoardSelectedSameCat, {
+    activeCategoryId: 'basics',
+    viewFilter: 'all',
+    boardCategoryFilter: 'all',
+    search: '',
+  });
+
+  // Switching categories in Selected mode preserves Selected view and clears search
+  const fromSelectedNewCat = selectEstimatingCategoryFilterState(
+    {
+      activeCategoryId: 'basics',
+      viewFilter: 'selected',
+      boardCategoryFilter: 'all',
+      search: 'cubic',
+    },
+    'switches'
+  );
+  assert.deepEqual(fromSelectedNewCat, {
+    activeCategoryId: 'switches',
+    viewFilter: 'selected',
+    boardCategoryFilter: 'all',
+    search: '',
+  });
+});
+
+test('Board selected grouping & active view summary: groups by estimating categories and computes accurate view totals', () => {
+  const boardItems: any[] = [
+    { id: 'bb-1', category: 'Busbar', subcategory: 'Main Bars - labour and copper > Custom Busbar', name: 'BB-800A', partNumber: 'BB-800A', description: 'Custom 800A Copper', quantity: 2, unitPrice: 180, labourHours: 2, isSystemManaged: false },
+    { id: 'bas-1', category: 'Basics', name: '1A-TIERS', partNumber: '1A-TIERS', description: 'Cubic Tier', quantity: 2, unitPrice: 1500, labourHours: 4, isSystemManaged: true },
+    { id: 'cb-1', category: 'Switchboard', subcategory: 'Circuit Breakers > MCCB > 36kA TM', name: 'LV429630', partNumber: 'LV429630', description: 'NSX100F 100A', quantity: 3, unitPrice: 350, labourHours: 1, isSystemManaged: false },
+    { id: 'misc-1', category: 'Switchboard', subcategory: 'Miscellaneous > Power Metering', name: 'METSEPM5110', partNumber: 'METSEPM5110', description: 'PM5110 Power Meter', quantity: 1, unitPrice: 620, labourHours: 1.5, isSystemManaged: false },
+  ];
+
+  const matches = filterBoardSelectedItems(boardItems, '', 'all', true);
+  const groups = groupBoardSelectedByCategory(matches);
+
+  // Ordered strictly by ESTIMATING_CATEGORIES regardless of input order
+  assert.deepEqual(
+    groups.map((g) => g.categoryId),
+    ['basics', 'circuit_breakers', 'miscellaneous', 'busbars']
+  );
+  assert.equal(groups[0].materialTotal, 3000);
+  assert.equal(groups[0].labourTotal, 8);
+  assert.equal(groups[1].materialTotal, 1050);
+  assert.equal(groups[1].labourTotal, 3);
+
+  // Active view summary in Board selected mode (all categories)
+  const boardSummary = computeActiveEstimatingViewSummary({
+    viewFilter: 'board_selected',
+    activeCategoryLabel: 'Basics',
+    boardCategoryFilter: 'all',
+    categorySelectedRows: [{ quantity: 2, unitPrice: 1500, labourHours: 4 }],
+    boardSelectedMatches: matches,
+  });
+  assert.equal(boardSummary.heading, 'Board selected');
+  assert.equal(boardSummary.selectedCount, 4);
+  assert.equal(boardSummary.materialTotal, 3000 + 1050 + 620 + 360);
+  assert.equal(boardSummary.labourTotal, 8 + 3 + 1.5 + 4);
+
+  // Active view summary in Board selected mode filtered to a single category
+  const filteredMatches = filterBoardSelectedItems(boardItems, '', 'circuit_breakers', true);
+  const filteredBoardSummary = computeActiveEstimatingViewSummary({
+    viewFilter: 'board_selected',
+    activeCategoryLabel: 'Basics',
+    boardCategoryFilter: 'circuit_breakers',
+    categorySelectedRows: [],
+    boardSelectedMatches: filteredMatches,
+  });
+  assert.equal(filteredBoardSummary.heading, 'Board selected — Circuit Breakers');
+  assert.equal(filteredBoardSummary.selectedCount, 1);
+  assert.equal(filteredBoardSummary.materialTotal, 1050);
+  assert.equal(filteredBoardSummary.labourTotal, 3);
+
+  // Active view summary in normal category mode
+  const categorySummary = computeActiveEstimatingViewSummary({
+    viewFilter: 'all',
+    activeCategoryLabel: 'Circuit Breakers',
+    boardCategoryFilter: 'all',
+    categorySelectedRows: [{ quantity: 3, unitPrice: 350, labourHours: 1 }],
+    boardSelectedMatches: matches,
+  });
+  assert.equal(categorySummary.heading, 'Circuit Breakers');
+  assert.equal(categorySummary.selectedCount, 1);
+  assert.equal(categorySummary.materialTotal, 1050);
+  assert.equal(categorySummary.labourTotal, 3);
 });
 
 test('Keyboard shortcuts & qty navigation: resolves safe shortcuts and ignores unrelated text inputs', () => {
@@ -342,6 +472,16 @@ test('Estimator Productivity UI & API contracts: accounts, templates, copy, undo
   assert.doesNotMatch(reqView, /getCatalogPriceFreshness|Price review|stalePriceCount|Catalogue price updated/);
   assert.doesNotMatch(drawer, /getCatalogPriceFreshness|Price review|Some prices need review/);
   assert.match(reqView, /incompatibleReason/);
+  assert.match(reqView, /selectEstimatingCategoryFilterState/);
+  assert.match(reqView, /groupBoardSelectedByCategory/);
+  assert.match(reqView, /computeActiveEstimatingViewSummary/);
+  assert.doesNotMatch(reqView, /ArrowUpRight/);
+  assert.match(shell, /categorySelectionTick/);
+  assert.match(reqView, /bg-blue-600 hover:bg-blue-700 text-white/);
+  assert.match(drawer, /bg-blue-600 hover:bg-blue-700 text-white/);
+  const globalsCss = fs.readFileSync(path.join(process.cwd(), 'app', 'globals.css'), 'utf8');
+  assert.match(globalsCss, /--brand-chadwick:\s*#2B95FF/i);
+  assert.match(globalsCss, /--q2c-action-text:\s*#ffffff/i);
   assert.match(drawer, /SupplierLifecycleNotice/);
   const details = fs.readFileSync(path.join(process.cwd(), 'components', 'Catalogue', 'ProductDetails.tsx'), 'utf8');
   assert.match(details, /freshness/);

@@ -165,6 +165,7 @@ export default function NewWorkspaceShell({
   const [stage, setStage] = useState<WorkspaceStage>('estimating');
   const [estimatingTab, setEstimatingTab] = useState<EstimatingTab>('requirements');
   const [activeRequirementId, setActiveRequirementId] = useState<RequirementId>('basics');
+  const [categorySelectionTick, setCategorySelectionTick] = useState(0);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [focusedEstimatingItemId, setFocusedEstimatingItemId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -513,6 +514,12 @@ export default function NewWorkspaceShell({
     handleOpenCatalog(suggestion.suggestedCategory, undefined, undefined, suggestion.title);
   };
 
+  const handleSelectEstimatingCategory = useCallback((catId: RequirementId) => {
+    setEstimatingTab('requirements');
+    setActiveRequirementId(catId);
+    setCategorySelectionTick((t) => t + 1);
+  }, []);
+
   const handleAiNavigateToTarget = (target: EstimatingNavigationTarget) => {
     setAiOpen(false);
     if (target.stage === 'setup') {
@@ -531,6 +538,7 @@ export default function NewWorkspaceShell({
     }
     if (target.categoryId) {
       setActiveRequirementId(target.categoryId);
+      setCategorySelectionTick((t) => t + 1);
     }
     if (target.itemId) {
       setFocusedEstimatingItemId(target.itemId);
@@ -964,7 +972,7 @@ export default function NewWorkspaceShell({
                   />
                   <button
                     onClick={handleRenameBoard}
-                    className="h-7 px-2 rounded bg-blue-600 text-white text-xs font-medium"
+                    className="h-7 px-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
                   >
                     Save
                   </button>
@@ -1231,10 +1239,7 @@ export default function NewWorkspaceShell({
                               <button
                                 key={cat.id}
                                 type="button"
-                                onClick={() => {
-                                  setEstimatingTab('requirements');
-                                  setActiveRequirementId(cat.id);
-                                }}
+                                onClick={() => handleSelectEstimatingCategory(cat.id)}
                                 className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 border transition-colors ${
                                   isCatActive
                                     ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
@@ -1447,6 +1452,7 @@ export default function NewWorkspaceShell({
                       model={visualModel}
                       copperPricePerKg={effectiveSettings.copperPricePerKg}
                       activeRequirementId={activeRequirementId}
+                      categorySelectionTick={categorySelectionTick}
                       onOpenCatalog={handleOpenCatalog}
                       onAddPrelistedItem={(item) => addItemToBoard(activeBoard.id, item)}
                       onUpdateItem={updateItem}
@@ -1454,7 +1460,7 @@ export default function NewWorkspaceShell({
                       onUpdateBoardConfig={updateBoardConfig}
                       onSetCategoryReview={handleSetCategoryReview}
                       onOpenChecks={() => setValidationOpen(true)}
-                      onJumpToCategory={(catId) => setActiveRequirementId(catId)}
+                      onJumpToCategory={handleSelectEstimatingCategory}
                       canCopyBetweenBoards={boards.length > 1}
                       onRequestCopyItems={(items) => {
                         setCopySourceItems(items);
@@ -1535,8 +1541,7 @@ export default function NewWorkspaceShell({
                 onNavigateToEstimatingItem={(item) => {
                   setInspectorOpen(false);
                   setStage('estimating');
-                  setEstimatingTab('requirements');
-                  setActiveRequirementId(classifyBoardItemToExcelCategory(item));
+                  handleSelectEstimatingCategory(classifyBoardItemToExcelCategory(item));
                   setFocusedEstimatingItemId(item.id);
                 }}
                 onOpenSettings={() => {
@@ -1841,7 +1846,7 @@ export default function NewWorkspaceShell({
 
       {/* DELETE BOARD CONFIRMATION DIALOG */}
       <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <DialogContent className="sm:max-w-[420px] bg-white font-sans">
+        <DialogContent className="q2c-estimating sm:max-w-[420px] bg-white font-sans">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold text-slate-900">
               Delete {activeBoard?.name || 'board'}?

@@ -19,7 +19,7 @@ Operate mode: a compact, breathable working environment for long estimating sess
 
 ## Colors
 
-Official Chadwick blue is #2B95FF, centralised as `--brand-chadwick` and used for the main catalogue action with a dark, accessible foreground. Use darker blue for text and focus on light surfaces where brand blue alone lacks contrast. Workspace semantic roles cover canvas, surface, text, border, action and focus. Dark theme mappings and switching remain future work; do not infer dark readiness from token names.
+Official Chadwick blue is #2B95FF, centralised as `--brand-chadwick` and preserved for brand accents and derived blue tints. Primary blue action buttons use accessible brand-derived Chadwick blue (`#0062b8`, hover `#00549f`) with white text and icons for consistent WCAG AA contrast across the workspace, matching Review & Export. Use darker blue for text and focus on light surfaces where brand blue alone lacks contrast. Workspace semantic roles cover canvas, surface, text, border, action and focus. Dark theme mappings and switching remain future work; do not infer dark readiness from token names.
 
 ## Typography
 

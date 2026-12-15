@@ -74,7 +74,7 @@ export function SaveBoardTemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="q2c-estimating sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <BookmarkPlus className="w-4 h-4 text-blue-600" />
@@ -230,7 +230,7 @@ export function AddFromTemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="q2c-estimating sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <Layers className="w-4 h-4 text-blue-600" />

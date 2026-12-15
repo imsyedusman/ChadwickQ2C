@@ -110,7 +110,7 @@ export default function CopyComponentsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="q2c-estimating sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <Copy className="w-4 h-4 text-blue-600" />

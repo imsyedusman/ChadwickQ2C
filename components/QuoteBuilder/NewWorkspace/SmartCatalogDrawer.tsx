@@ -1614,7 +1614,7 @@ export default function SmartCatalogDrawer({
             type="button"
             disabled={selectedEntries.length === 0 || saving}
             onClick={handleConfirmAdd}
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>

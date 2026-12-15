@@ -23,7 +23,6 @@ import {
   Trash2,
   Star,
   Keyboard,
-  ArrowUpRight,
 } from 'lucide-react';
 import {
   Dialog,
@@ -50,12 +49,16 @@ import {
   toggleEstimatingGroupExpanded,
 } from '@/lib/estimating-sheet-model';
 import {
+  computeActiveEstimatingViewSummary,
   filterBoardSelectedItems,
   filterUndoStackForBoard,
+  groupBoardSelectedByCategory,
   popUndoEntry,
   pushUndoEntry,
   resolveEstimatingKeyboardAction,
+  selectEstimatingCategoryFilterState,
   type EstimatingUndoEntry,
+  type EstimatingViewFilter,
   type ManualItemRestorePayload,
 } from '@/lib/estimator-productivity';
 import { useCatalogShortcuts } from '@/hooks/useCatalogShortcuts';
@@ -82,6 +85,7 @@ interface RequirementsEstimatorViewProps {
   model: VisualBoardModel;
   copperPricePerKg: number;
   activeRequirementId: RequirementId;
+  categorySelectionTick?: number;
   onOpenCatalog: (
     category?: 'Basics' | 'Switchboard' | 'Busbar',
     l1?: string,
@@ -109,6 +113,7 @@ export default function RequirementsEstimatorView({
   model,
   copperPricePerKg,
   activeRequirementId,
+  categorySelectionTick = 0,
   onOpenCatalog,
   onAddPrelistedItem,
   onUpdateItem,
@@ -116,14 +121,13 @@ export default function RequirementsEstimatorView({
   onUpdateBoardConfig,
   onSetCategoryReview,
   onOpenChecks,
-  onJumpToCategory,
   onRequestCopyItems,
   canCopyBetweenBoards = false,
   focusedItemId,
   onClearFocusedItem,
 }: RequirementsEstimatorViewProps) {
   const [search, setSearch] = useState('');
-  const [viewFilter, setViewFilter] = useState<'all' | 'selected' | 'board_selected'>('all');
+  const [viewFilter, setViewFilter] = useState<EstimatingViewFilter>('all');
   const [boardCategoryFilter, setBoardCategoryFilter] = useState<EstimatingCategoryId | 'all'>('all');
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [expandedAssemblies, setExpandedAssemblies] = useState<Record<string, boolean>>({});
@@ -255,15 +259,33 @@ export default function RequirementsEstimatorView({
     };
   }, [activeCacheKey, activeCategoryDef, hasCachedRows, retryTick]);
 
-  // Reset search when switching categories
+  // Exit Board selected mode and reset category-local search when selecting a category
   const prevCatRef = useRef(activeRequirementId);
+  const prevSelectionTickRef = useRef(categorySelectionTick);
   useEffect(() => {
-    if (prevCatRef.current !== activeRequirementId) {
-      setSearch('');
-      setLoadError(null);
-      prevCatRef.current = activeRequirementId;
+    const categoryChanged = prevCatRef.current !== activeRequirementId;
+    const selectionTriggered = prevSelectionTickRef.current !== categorySelectionTick;
+    if (!categoryChanged && !selectionTriggered) return;
+
+    const next = selectEstimatingCategoryFilterState(
+      {
+        activeCategoryId: prevCatRef.current,
+        viewFilter,
+        boardCategoryFilter,
+        search,
+      },
+      activeRequirementId
+    );
+    if (next.viewFilter !== viewFilter) setViewFilter(next.viewFilter);
+    if (next.boardCategoryFilter !== boardCategoryFilter) {
+      setBoardCategoryFilter(next.boardCategoryFilter);
     }
-  }, [activeRequirementId]);
+    if (next.search !== search) setSearch(next.search);
+    if (categoryChanged) setLoadError(null);
+
+    prevCatRef.current = activeRequirementId;
+    prevSelectionTickRef.current = categorySelectionTick;
+  }, [activeRequirementId, categorySelectionTick, viewFilter, boardCategoryFilter, search]);
 
   const parsedBoardConfig = useMemo(() => {
     if (!board.config) return {};
@@ -407,19 +429,17 @@ export default function RequirementsEstimatorView({
     return Number(row.unitPrice) || 0;
   };
 
-  const { activeCategoryMaterialTotal, activeCategoryLabourTotal } = useMemo(() => {
-    let mat = 0;
-    let lab = 0;
-    for (const g of allGroups) {
-      for (const r of g.rows) {
-        if (r.quantity > 0) {
-          mat += getEffectiveUnitPrice(r) * r.quantity;
-          lab += (Number(r.labourHours) || 0) * r.quantity;
-        }
-      }
+  const getEffectiveItemUnitPrice = (item: Item): number => {
+    if (item.isCopperPriced && item.totalCopperWeightKgPerMeter) {
+      return computeBusbarPrice({
+        copperWeightKgPerMeter: item.totalCopperWeightKgPerMeter,
+        isCopperPriced: true,
+        length: 1,
+        copperPricePerKg,
+      }).unitPrice;
     }
-    return { activeCategoryMaterialTotal: mat, activeCategoryLabourTotal: lab };
-  }, [allGroups, copperPricePerKg]);
+    return Number(item.unitPrice) || 0;
+  };
 
 
   const isRowLocked = (row: EstimatingRowModel): boolean => {
@@ -446,10 +466,47 @@ export default function RequirementsEstimatorView({
     [board.items, search, boardCategoryFilter, board.config]
   );
 
+  const boardSelectedGroups = useMemo(
+    () => groupBoardSelectedByCategory(boardSelectedMatches, getEffectiveItemUnitPrice),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [boardSelectedMatches, copperPricePerKg]
+  );
+
   const totalBoardSelectedCount = useMemo(
-    () => (board.items || []).filter((it) => Number(it.quantity || 0) > 0).length,
+    () =>
+      (board.items || []).filter(
+        (it) => !(it.systemTag === 'COMPOSITE' && it.isSystemManaged) && Number(it.quantity || 0) > 0
+      ).length,
     [board.items]
   );
+
+  const activeViewSummary = useMemo(() => {
+    const visibleSelectedRows = filteredGroups.flatMap((g) =>
+      g.rows
+        .filter((r) => r.quantity > 0)
+        .map((r) => ({
+          quantity: r.quantity,
+          unitPrice: getEffectiveUnitPrice(r),
+          labourHours: Number(r.labourHours) || 0,
+        }))
+    );
+    return computeActiveEstimatingViewSummary({
+      viewFilter,
+      activeCategoryLabel: activeCategoryDef.label,
+      boardCategoryFilter,
+      categorySelectedRows: visibleSelectedRows,
+      boardSelectedMatches,
+      getBoardItemUnitPrice: getEffectiveItemUnitPrice,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    viewFilter,
+    activeCategoryDef.label,
+    boardCategoryFilter,
+    filteredGroups,
+    boardSelectedMatches,
+    copperPricePerKg,
+  ]);
 
   const checkedItems = useMemo(
     () =>
@@ -735,20 +792,23 @@ export default function RequirementsEstimatorView({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-xl tracking-tight font-semibold text-slate-900">{activeCategoryDef.label}</h2>
+              <h2 className="text-xl tracking-tight font-semibold text-slate-900">{activeViewSummary.heading}</h2>
               <span className="text-xs text-slate-500 tabular-nums">
-                {activeCategorySelectedCount} selected
+                {activeViewSummary.selectedCount} selected
               </span>
             </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums" aria-label="Category totals">
-              <span>Material <strong className="font-semibold text-slate-900">{formatCurrency(activeCategoryMaterialTotal)}</strong></span>
-              <span>Labour <strong className="font-semibold text-slate-900">{formatHours(activeCategoryLabourTotal)}</strong></span>
+            <div
+              className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums"
+              aria-label={boardSelectedMode ? 'Board selected totals' : 'Category totals'}
+            >
+              <span>Material <strong className="font-semibold text-slate-900">{formatCurrency(activeViewSummary.materialTotal)}</strong></span>
+              <span>Labour <strong className="font-semibold text-slate-900">{formatHours(activeViewSummary.labourTotal)}</strong></span>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 min-w-0 [&>button]:whitespace-nowrap">
-            {/* Explicit Category Review State Controls */}
-            {activeReviewStatus === 'needs_attention' ? (
+            {/* Explicit Category Review State Controls (shown in category views) */}
+            {!boardSelectedMode && (activeReviewStatus === 'needs_attention' ? (
               <button
                 type="button"
                 onClick={onOpenChecks}
@@ -804,7 +864,7 @@ export default function RequirementsEstimatorView({
                   </button>
                 )}
               </>
-            )}
+            ))}
 
             <button
               type="button"
@@ -829,7 +889,7 @@ export default function RequirementsEstimatorView({
                   activeCategoryDef.label
                 )
               }
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--q2c-action)] text-[var(--q2c-action-text)] text-xs font-semibold hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add from catalogue</span>
@@ -1117,7 +1177,158 @@ export default function RequirementsEstimatorView({
         </div>
 
         {/* Grouped Compact Product Rows */}
-        {loadingCategory && activeCatalogRows.length === 0 ? (
+        {boardSelectedMode ? (
+          boardSelectedGroups.length === 0 ? (
+            <div className="py-14 px-5 text-center space-y-2">
+              <p className="text-sm font-medium text-slate-700">No matching selected items on this board</p>
+              <p className="text-xs text-slate-500">
+                Clear the search or switch to All to add components.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-200">
+              {(() => {
+                let qtyInputIdx = 0;
+                return boardSelectedGroups.map((catGroup) => (
+                  <div key={catGroup.categoryId}>
+                    <div className="px-5 py-2 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-800">
+                        {catGroup.categoryLabel}
+                      </span>
+                      <div className="flex items-center gap-3 shrink-0 text-[11px] text-slate-600 tabular-nums">
+                        <span className="font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 rounded">
+                          {catGroup.items.length} selected
+                        </span>
+                        <span>{formatCurrency(catGroup.materialTotal)}</span>
+                        <span>{formatHours(catGroup.labourTotal)}</span>
+                      </div>
+                    </div>
+                    <div className="divide-y divide-slate-100">
+                      {catGroup.items.map((match) => {
+                        const it = match.item;
+                        const qty = Number(it.quantity || 0);
+                        const unitPrice = getEffectiveItemUnitPrice(it);
+                        const unitLabour = Number(it.labourHours || 0);
+                        const totalLabour = unitLabour * qty;
+                        const displayPart = getDisplayPartNumber(it.partNumber || it.name || '');
+                        const checked = Boolean(checkedItemIds[it.id]);
+                        const inputIdx = !match.isAutoGenerated ? qtyInputIdx++ : -1;
+                        return (
+                          <div
+                            key={it.id}
+                            className="px-5 py-2.5 bg-blue-50/30 hover:bg-blue-50/50 transition-colors"
+                          >
+                            <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_75px_80px_96px_90px] gap-2 items-center">
+                              <div className="min-w-0 flex items-start gap-2">
+                                {!match.isAutoGenerated ? (
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={(e) =>
+                                      setCheckedItemIds((prev) => ({
+                                        ...prev,
+                                        [it.id]: e.target.checked,
+                                      }))
+                                    }
+                                    aria-label={`Select ${it.description || it.name} for bulk action`}
+                                    className="mt-1 rounded border-slate-300 text-blue-600 shrink-0"
+                                  />
+                                ) : (
+                                  <span className="w-3.5 shrink-0" />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="text-[13px] font-semibold text-slate-900 break-words min-w-0">
+                                      {it.description || it.name}
+                                    </span>
+                                    {match.isAutoGenerated && (
+                                      <span title="Automatically managed" className="text-[11px] text-slate-600 shrink-0">
+                                        Auto
+                                      </span>
+                                    )}
+                                    {match.incompatibleReason && (
+                                      <span
+                                        title={match.incompatibleReason}
+                                        className="inline-flex items-center gap-0.5 text-[10px] font-medium text-amber-800 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded shrink-0"
+                                      >
+                                        <AlertTriangle className="w-2.5 h-2.5" />
+                                        Review
+                                      </span>
+                                    )}
+                                  </div>
+                                  {(displayPart && displayPart !== (it.description || it.name)) || it.isCopperPriced ? (
+                                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 mt-0.5 tabular-nums">
+                                      {displayPart && displayPart !== (it.description || it.name) && (
+                                        <span>{displayPart}</span>
+                                      )}
+                                      {it.isCopperPriced && (
+                                        <span className="text-amber-700 font-medium">· Copper rate</span>
+                                      )}
+                                    </div>
+                                  ) : null}
+                                </div>
+                              </div>
+                              <div className="text-right tabular-nums">
+                                {unitLabour <= 0 ? (
+                                  <span className="text-xs text-slate-300">—</span>
+                                ) : qty !== 1 ? (
+                                  <div className="leading-tight">
+                                    <div className="text-xs font-semibold text-slate-900">
+                                      {formatHours(totalLabour)}
+                                    </div>
+                                    <div className="text-[11px] text-slate-600">
+                                      {formatHours(unitLabour)}/ea
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs font-semibold text-slate-900">
+                                    {formatHours(unitLabour)}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-right text-xs tabular-nums text-slate-600">
+                                {formatCurrency(unitPrice)}
+                                {it.isCopperPriced ? (
+                                  <span className="text-[10px] text-slate-400">/m</span>
+                                ) : null}
+                              </div>
+                              <div className="flex justify-start sm:justify-center">
+                                {match.isAutoGenerated ? (
+                                  <span className="text-xs font-semibold text-slate-700 tabular-nums">{qty}</span>
+                                ) : (
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    step="any"
+                                    data-qty-input-index={inputIdx}
+                                    key={`bsel-${it.id}-${qty}`}
+                                    defaultValue={qty}
+                                    onBlur={(e) => {
+                                      const val = parseFloat(e.target.value);
+                                      if (!Number.isNaN(val) && val >= 0 && val !== qty) {
+                                        void (val <= 0 ? onRemoveItem(it.id) : onUpdateItem(it.id, { quantity: val }));
+                                      }
+                                    }}
+                                    onKeyDown={(e) => handleQtyKeyDown(e, inputIdx)}
+                                    aria-label={`Quantity for ${it.description || it.name}`}
+                                    className="w-14 h-7 text-center text-xs font-semibold rounded-md border border-blue-300 bg-white tabular-nums"
+                                  />
+                                )}
+                              </div>
+                              <div className="text-right text-xs font-semibold text-slate-900 tabular-nums">
+                                {formatCurrency(unitPrice * qty)}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ));
+              })()}
+            </div>
+          )
+        ) : loadingCategory && activeCatalogRows.length === 0 ? (
           <div className="p-5 space-y-2.5">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="h-10 rounded-lg bg-slate-100 animate-pulse" />
@@ -1136,121 +1347,6 @@ export default function RequirementsEstimatorView({
               <span>Retry</span>
             </button>
           </div>
-        ) : boardSelectedMode ? (
-          boardSelectedMatches.length === 0 ? (
-            <div className="py-14 px-5 text-center space-y-2">
-              <p className="text-sm font-medium text-slate-700">No matching selected items on this board</p>
-              <p className="text-xs text-slate-500">
-                Clear the search or switch to All to add components.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {boardSelectedMatches.map((match, idx) => {
-                const it = match.item;
-                const qty = Number(it.quantity || 0);
-                const unitPrice = Number(it.unitPrice || 0);
-                const unitLabour = Number(it.labourHours || 0);
-                const displayPart = getDisplayPartNumber(it.partNumber || it.name || '');
-                const checked = Boolean(checkedItemIds[it.id]);
-                return (
-                  <div
-                    key={it.id}
-                    className="px-5 py-2.5 bg-blue-50/30 hover:bg-blue-50/50 transition-colors"
-                  >
-                    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_75px_80px_96px_90px] gap-2 items-center">
-                      <div className="min-w-0 flex items-start gap-2">
-                        {!match.isAutoGenerated ? (
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) =>
-                              setCheckedItemIds((prev) => ({
-                                ...prev,
-                                [it.id]: e.target.checked,
-                              }))
-                            }
-                            aria-label={`Select ${it.description || it.name} for bulk action`}
-                            className="mt-1 rounded border-slate-300 text-blue-600 shrink-0"
-                          />
-                        ) : (
-                          <span className="w-3.5 shrink-0" />
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[13px] font-semibold text-slate-900 break-words min-w-0">
-                              {it.description || it.name}
-                            </span>
-                            {match.isAutoGenerated && (
-                              <span title="Automatically managed" className="text-[11px] text-slate-600 shrink-0">
-                                Auto
-                              </span>
-                            )}
-                            {match.incompatibleReason && (
-                              <span
-                                title={match.incompatibleReason}
-                                className="inline-flex items-center gap-0.5 text-[10px] font-medium text-amber-800 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded shrink-0"
-                              >
-                                <AlertTriangle className="w-2.5 h-2.5" />
-                                Review
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
-                            {displayPart && <span>{displayPart}</span>}
-                            <span>·</span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setViewFilter('all');
-                                onJumpToCategory?.(match.categoryId);
-                              }}
-                              className="inline-flex items-center gap-0.5 text-blue-700 hover:underline font-medium"
-                            >
-                              <span>{match.categoryLabel}</span>
-                              <ArrowUpRight className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right text-xs tabular-nums text-slate-700">
-                        {unitLabour > 0 ? formatHours(unitLabour * qty) : '—'}
-                      </div>
-                      <div className="text-right text-xs tabular-nums text-slate-600">
-                        {formatCurrency(unitPrice)}
-                      </div>
-                      <div className="flex justify-start sm:justify-center">
-                        {match.isAutoGenerated ? (
-                          <span className="text-xs font-semibold text-slate-700 tabular-nums">{qty}</span>
-                        ) : (
-                          <input
-                            type="number"
-                            min={0}
-                            step="any"
-                            data-qty-input-index={idx}
-                            key={`bsel-${it.id}-${qty}`}
-                            defaultValue={qty}
-                            onBlur={(e) => {
-                              const val = parseFloat(e.target.value);
-                              if (!Number.isNaN(val) && val >= 0 && val !== qty) {
-                                void (val <= 0 ? onRemoveItem(it.id) : onUpdateItem(it.id, { quantity: val }));
-                              }
-                            }}
-                            onKeyDown={(e) => handleQtyKeyDown(e, idx)}
-                            aria-label={`Quantity for ${it.description || it.name}`}
-                            className="w-14 h-7 text-center text-xs font-semibold rounded-md border border-blue-300 bg-white tabular-nums"
-                          />
-                        )}
-                      </div>
-                      <div className="text-right text-xs font-semibold text-slate-900 tabular-nums">
-                        {formatCurrency(unitPrice * qty)}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )
         ) : filteredGroups.length === 0 ? (
           <div className="py-14 px-5 text-center space-y-2">
             <p className="text-sm font-medium text-slate-700">
@@ -1574,7 +1670,7 @@ export default function RequirementsEstimatorView({
 
       {/* Explicit Confirmation Dialog for Bulk Removal */}
       <Dialog open={bulkRemoveConfirmOpen} onOpenChange={setBulkRemoveConfirmOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="q2c-estimating sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base">Remove {checkedItems.length} selected items?</DialogTitle>
             <DialogDescription className="text-xs">
