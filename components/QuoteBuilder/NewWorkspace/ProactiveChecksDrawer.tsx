@@ -413,11 +413,7 @@ export default function ProactiveChecksDrawer({
                       ))}
                     </ul>
                   )}
-                  <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-1 border-t border-border tabular-nums">
-                    <span>
-                      Model: {cachedAi.cache.model}
-                      {cachedAi.cache.totalTokens ? ` · ${cachedAi.cache.totalTokens} tokens` : ''}
-                    </span>
+                  <div className="text-[10px] text-muted-foreground pt-1 border-t border-border">
                     <span>Advisory only · No compliance certification</span>
                   </div>
                 </div>

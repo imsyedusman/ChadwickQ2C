@@ -224,8 +224,8 @@ test('Indicative Drawings & shadcn AI Primitives: SVG/PDF export, physical busba
     path.join(repoRoot, 'components', 'QuoteBuilder', 'NewWorkspace', 'AiAssistantDrawer.tsx'),
     'utf8'
   );
-  assert.match(aiDrawerSrc, /@\/components\/ui\/ai/);
-  assert.match(aiDrawerSrc, /ToolConfirmation/);
+  assert.match(aiDrawerSrc, /@\/components\/ui\/message-scroller/);
+  assert.match(aiDrawerSrc, /Apply to Board Setup/);
   assert.match(aiDrawerSrc, /\/api\/ai\/extract-sld/);
 });
 

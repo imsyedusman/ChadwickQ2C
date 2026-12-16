@@ -45,7 +45,7 @@ rounded:
 - **Appearance controls:** The shared shadcn theme toggle uses a Sun/Moon icon button and a Light, Dark, and System dropdown in the main navigation and New Estimating Workspace. Settings retains the larger theme previews. Both use the account theme provider.
 - **Semantic tokens, portals, media & print:** `app/globals.css` defines unified Light/Dark semantic tokens (including primary action, theme-aware emphasis, status, chart, focus, selection, and `color-scheme`), removes hardcoded `@apply text-gray-900` input rules, and preserves existing microanimations and `prefers-reduced-motion: reduce`. Portaled overlays (`Dialog`, `DropdownMenu`, `Sheet`, `Tooltip`, `Popover`, `HoverCard`, `Select`, `Command`) inherit the active theme. `BrandLogo` preserves true manufacturer mark colours via a subtle dark-mode plate; `BoardDrawingsView` keeps crisp white engineering sheets inside themed chrome; `@media print` forces light readable document styling independently of active theme.
 - **Remaining gaps:**
-  - Phase 2B (replacing `components/ui/ai/index.tsx` with official shadcn AI Elements and implementing Manual / Collaborative / AI-First resizable layouts) is not yet implemented.
+  - Phase 2B (official shadcn AI Elements) is implemented in the existing drawer. The persistent Collaborative panel and AI-First workspace are not yet implemented.
   - Browser checks covered the sign-in route and shared controls in Light and Dark, including System following OS changes. Populated authenticated screens and 125?200% zoom remain part of manual acceptance testing.
   - Cube Group per-company brand token overrides (`--brand-primary`, `--brand-action`, logos) are exposed as CSS seams and remain wired for Chadwick until Phase 12.
 
@@ -72,7 +72,21 @@ All three layouts operate on the **same underlying quotation and board state** (
 
 ### Standard
 - Use **official shadcn AI Elements** (installed from the official registry) rather than custom imitations.
-- **Current baseline gap:** [components/ui/ai/index.tsx](components/ui/ai/index.tsx) (931 lines) is a custom local imitation and must be replaced in Phase 2 with official shadcn AI Elements.
+- **Implemented (Phase 2B):** AI Elements are copy-in compositions of shadcn primitives, not a package. The Radix `radix-vega` registry items are installed by URL, because the project's `new-york` style has no `trace` item. Do not let an install overwrite the Chadwick `button.tsx`.
+
+| Official pattern | Composition used |
+|---|---|
+| Chat | `MessageScroller` (`autoScroll`, user turns as scroll anchors, jump-to-end button) |
+| Message | `Message`, `Bubble variant="muted"`, `MessageFooter` with tooltip Copy/Retry; replies in `components/markdown.tsx` (Streamdown, raw HTML and images disabled) |
+| Prompt Input | `InputGroup`, `Attachment`, attach / send / stop buttons; Enter sends, Shift+Enter adds a line |
+| Reasoning and Tool | `Trace` of real server activity, open while running |
+| Sources | Collapsed `Trace` of rule references (no URLs, so no links) |
+| Suggestion | Scrollable row of outline buttons derived from board state |
+| Loading | `Spinner` |
+| Approvals and recommendations | `Item` rows |
+
+- **Conversation content rules:** never show model identifiers, API names, token counts or timings. Wording lives in `lib/ai-presentation.ts`; telemetry stays persisted. Secondary message actions appear on hover or focus except on the latest reply.
+- **Not shown:** reasoning summaries. The backend does not request them, so only processing activity is displayed. Never synthesise reasoning or progress.
 
 ### AI UX Requirements
 - **Genuine streaming:** Token-by-token prose streaming and live structured state updates over SSE/streaming protocol, with immediate stop/abort and retry controls.

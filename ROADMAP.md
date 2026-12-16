@@ -51,7 +51,7 @@ These run across **all 12 phases** rather than as isolated end-of-project gates:
   - Zero application business-logic changes introduced during Phase 1.
 
 ### Phase 2 — Application Experience, Dark Mode and Official AI Interface
-- **Status:** Partially implemented — **Phase 2A (Light, Dark & System Themes) implemented**; **Phase 2B (Official shadcn AI Elements & Manual/Collaborative/AI-First workspace layouts) planned**.
+- **Status:** Partially implemented — **Phase 2A (Light, Dark & System Themes)** and **Phase 2B (Official shadcn AI Elements)** implemented; **Manual/Collaborative/AI-First workspace layouts** planned.
 - **Dependencies:** Phase 1.
 - **Phase 2A manual-test refinements (Implemented):** Compact estimating theme selector, always-visible revision hierarchy, semantic quantity controls and project borders, white drawing sheets, and consistent WorkGuru navigation status.
 - **Phase 2A Deliverables (Implemented):**
@@ -59,15 +59,18 @@ These run across **all 12 phases** rather than as isolated end-of-project gates:
   - Appearance selector in Settings with visual Light/Dark/System previews plus compact quick-switcher in `Navbar`.
   - Unified semantic Light/Dark tokens in `app/globals.css` (removing hardcoded light-only input rules and adding `.dark .q2c-estimating`), themed portaled overlays and `Sonner` notifications, dark-mode contrast plate for manufacturer logos (`BrandLogo`), themed chrome around crisp engineering drawing sheets (`BoardDrawingsView`), and `@media print` light document preservation.
   - Automated regression (`tests/regression/59-theme-system.test.ts`) and PostgreSQL integration (`tests/integration/24-theme-preference-db.test.ts`) coverage.
-- **Phase 2B Deliverables (Remaining / Planned):**
-  - Replace custom `components/ui/ai/index.tsx` imitation with **official shadcn AI Elements**.
+- **Phase 2B Deliverables (Implemented):**
+  - Custom `components/ui/ai/index.tsx` removed; the drawer composes official shadcn AI Elements patterns (see DESIGN.md).
+  - Progressive Markdown streaming, stop, retry (including restored prompt turns), attachments, per-board history, collapsible real processing activity.
+  - Regression coverage in `tests/regression/60-ai-elements.test.ts`.
+- **Outstanding for Phase 2B acceptance:** UAT on a signed-in quote with a live OpenAI key (browser checks used a scripted stream).
+- **Remaining Phase 2 Deliverables (Planned):**
   - Support **Manual**, **Collaborative** (persistent, resizable, collapsible AI side panel via `react-resizable-panels`), and **AI-First** (expanded AI workspace) layouts on the same underlying quotation.
-  - Genuine token streaming, real tool-activity rendering, abort/retry controls, and `prefers-reduced-motion`-safe microanimations.
   - Manual browser UAT visual check of populated screens across Light/Dark themes and 125–200% zoom.
 - **Measurable Acceptance Criteria:**
   - *(Phase 2A met)* Theme selection persists across reloads/sessions/devices, avoids theme flash and hydration mismatches, reflects system preference changes automatically, preserves print/export readability, and maintains 100% green regression and integration coverage.
-  - *(Phase 2B pending)* Zero custom chat-element imitations remain; all AI UI uses official shadcn AI Elements.
-  - *(Phase 2B pending)* Switching between Manual, Collaborative, and AI-First layouts preserves unsaved UI context and live quote state with zero data loss.
+  - *(Phase 2B met)* Zero custom chat-element imitations remain; all AI UI uses official shadcn AI Elements patterns.
+  - *(Layouts pending)* Switching between Manual, Collaborative, and AI-First layouts preserves unsaved UI context and live quote state with zero data loss.
   - Manual estimating keyboard shortcuts and regression tests remain 100% intact.
 
 ### Phase 3 — Tender Document Intelligence and Evidence Extraction

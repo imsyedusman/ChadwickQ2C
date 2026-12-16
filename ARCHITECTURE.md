@@ -21,7 +21,7 @@ This document describes the **current-state** architecture of Q2C (grounded in t
 - **AI Layer (Current):**
   - OpenAI Responses API (`lib/openai-responses.ts`) with `store: false`, structured JSON Schema outputs, SSE streaming (`/api/ai/assist`, `/api/ai/extract-sld`), routine vs reasoning model routing, and deterministic fallback when AI is disabled/unavailable.
   - Per-user/quote/board conversations (`AiConversation`, `AiMessage`); raw SQL tables `AiSettings`, `AiUsageLog`, `AiKnowledgeDoc`.
-  - Custom AI chat UI in `components/ui/ai/index.tsx` (931 lines) + `AiAssistantDrawer.tsx` + `SldExtractionReviewCard.tsx`.
+  - AI chat UI composed from official shadcn AI Elements patterns: `AiAssistantDrawer.tsx` + `SldExtractionReviewCard.tsx`.
   - Stateless Streamable HTTP MCP server (`pages/api/mcp.ts`, Bearer `MCP_API_KEY`) exposing 4 tools (`search_catalog`, `search_projects`, `create_quote`, `create_board`).
 - **Drawing Engine (Current):**
   - `lib/visual-board-model.ts` (`isIndicative: true`), `lib/drawing-placement.ts`, `lib/drawing-export.ts` (SVG + A4/A3 PDF via `jspdf`), `BoardDrawingsView.tsx`, and runtime ETIM dimension overlay via `POST /api/catalog/drawing-metadata`.
@@ -32,14 +32,13 @@ This document describes the **current-state** architecture of Q2C (grounded in t
   - **Exports:** Tender DOCX (`docxtemplater`), BOM PDF (`pdfmake`), BOM CSV, Drawing SVG/PDF.
 
 ### 1.3 Known Technical Debt & Architectural Gaps
-1. **Custom AI UI imitation:** `components/ui/ai/index.tsx` duplicates shadcn AI Elements; must be replaced with official shadcn AI Elements (Phase 2).
-2. **Dark mode gaps:** `app/globals.css` lacks `.dark .q2c-estimating`, hardcodes `@apply text-gray-900` on form controls, and has no theme provider or persisted user preference (Phase 2).
-3. **Floating-point pricing:** `lib/pricing-calc.ts` uses JS `number` arithmetic instead of `Decimal` (whereas `calculateBusbarUnitPrice` uses `Prisma.Decimal`). Must migrate to `Decimal` (`ROUND_HALF_UP`) without breaking golden quotation parity.
-4. **Raw SQL AI tables:** `AiSettings`, `AiUsageLog`, and `AiKnowledgeDoc` are read/written via raw SQL; should be consolidated onto typed Prisma access as AI orchestration expands.
-5. **Undo scope:** Current undo (`lib/estimator-productivity.ts`) is client-side only (depth 15, manual edits). AI batch operations require server-side checkpoints and transactional undo.
-6. **Inert hybrid retrieval:** `lib/retrieval/` is uncoupled from API routes and `pgvector` is not in Prisma migrations (externally blocked on Schneider embedding rights + DB extension).
-7. **Orphaned UI code:** `BoardVisualCanvas.tsx` is unused (superseded by `BoardDrawingsView.tsx`).
-8. **Single-tenant schema:** No `companyId` scoping exists yet for Cube Group expansion (Phase 12).
+1. **Dark mode gaps:** `app/globals.css` lacks `.dark .q2c-estimating`, hardcodes `@apply text-gray-900` on form controls, and has no theme provider or persisted user preference (Phase 2).
+2. **Floating-point pricing:** `lib/pricing-calc.ts` uses JS `number` arithmetic instead of `Decimal` (whereas `calculateBusbarUnitPrice` uses `Prisma.Decimal`). Must migrate to `Decimal` (`ROUND_HALF_UP`) without breaking golden quotation parity.
+3. **Raw SQL AI tables:** `AiSettings`, `AiUsageLog`, and `AiKnowledgeDoc` are read/written via raw SQL; should be consolidated onto typed Prisma access as AI orchestration expands.
+4. **Undo scope:** Current undo (`lib/estimator-productivity.ts`) is client-side only (depth 15, manual edits). AI batch operations require server-side checkpoints and transactional undo.
+5. **Inert hybrid retrieval:** `lib/retrieval/` is uncoupled from API routes and `pgvector` is not in Prisma migrations (externally blocked on Schneider embedding rights + DB extension).
+6. **Orphaned UI code:** `BoardVisualCanvas.tsx` is unused (superseded by `BoardDrawingsView.tsx`).
+7. **Single-tenant schema:** No `companyId` scoping exists yet for Cube Group expansion (Phase 12).
 
 ---
 
@@ -107,7 +106,7 @@ flowchart TB
 ### 3.1 Workspace, Theme & Official AI Interface (Phase 2)
 - **Theme Management:** Introduce `next-themes` (`attribute="class"`, `defaultTheme="system"`, `enableSystem`) synchronised with a new `User.themePreference` (`"light" | "dark" | "system"`) column via `/api/user/preferences`. Remove hardcoded light-only text/background classes from `app/globals.css` and estimating/drawing components.
 - **Unified Workspace Shell:** Refactor `NewWorkspaceShell` to support three layout modes persisted per user (`manual`, `collaborative`, `ai_first`) via `react-resizable-panels`, all bound to the same `QuoteContext` and quote/board APIs.
-- **Official shadcn AI Elements:** Replace `components/ui/ai/index.tsx` with official shadcn AI Elements installed via the shadcn registry. Stream genuine token output and typed tool-call lifecycle events (`tool_start`, `tool_progress`, `tool_result`, `tool_error`, `approval_required`) over SSE.
+- **Official shadcn AI Elements (UI implemented):** Keep composing from the shadcn registry. Remaining: typed tool-call lifecycle events (`tool_start`, `tool_progress`, `tool_result`, `tool_error`, `approval_required`) over SSE.
 
 ### 3.2 Tender Document Intelligence & Evidence Pipeline (Phase 3)
 - **Document Storage:** Store uploaded tender packages (SLDs, specifications, schedules, addenda) in private object storage (exact provider tracked in OQ-11), with PostgreSQL metadata (`TenderPackage`, `TenderDocument`, SHA-256 hash, document type, revision/addendum order, processing status).

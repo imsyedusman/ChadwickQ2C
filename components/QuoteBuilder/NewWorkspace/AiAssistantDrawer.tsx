@@ -1,20 +1,24 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
-  Sparkles,
-  CheckCircle2,
+  AlertCircle,
   AlertTriangle,
-  HelpCircle,
+  ArrowUpIcon,
   ArrowUpRight,
-  Search,
-  Paperclip,
+  Check,
+  CheckCircle2,
+  Copy,
+  FileTextIcon,
+  HelpCircle,
+  PaperclipIcon,
   Plus,
   RotateCcw,
-  Copy,
+  Search,
+  Sparkles,
+  SquareIcon,
   Trash2,
-  Database,
-  Check,
+  XIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Board } from '@/context/QuoteContext';
@@ -27,48 +31,73 @@ import type {
   GroundedCatalogSuggestion,
 } from '@/lib/ai-assistant';
 import {
+  activityDetail,
+  activityTitle,
+  buildSuggestions,
+  createSseParser,
+  friendlyAssistantError,
+  retryPromptFor,
+  type AiActivityStep,
+} from '@/lib/ai-presentation';
+import { Markdown } from '@/components/markdown';
+import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
-  Conversation,
-  Message,
-  MessageActions,
-  MessageAction,
-  Suggestions,
-  Suggestion,
-  PromptInput,
-  PromptInputAttachments,
-  PromptInputAttachment,
-  PromptInputTextarea,
-  PromptInputToolbar,
-  PromptInputSubmit,
-  ToolActivity,
-  Sources,
-  Source,
-  ToolConfirmation,
-  AiErrorAlert,
-  AiMarkdown,
-  StreamingPlaceholder,
-  type PromptStatus,
-  type ToolActivityState,
-  type AiActivityStep,
-} from '@/components/ui/ai';
+  Attachment,
+  AttachmentAction,
+  AttachmentActions,
+  AttachmentContent,
+  AttachmentDescription,
+  AttachmentMedia,
+  AttachmentTitle,
+} from '@/components/ui/attachment';
+import { Bubble, BubbleContent } from '@/components/ui/bubble';
+import { Button } from '@/components/ui/button';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupTextarea,
+} from '@/components/ui/input-group';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from '@/components/ui/item';
+import { Message, MessageContent, MessageFooter } from '@/components/ui/message';
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from '@/components/ui/message-scroller';
+import { Spinner } from '@/components/ui/spinner';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from '@/components/ui/trace';
 import { formatCurrency } from '@/lib/utils';
 import SldExtractionReviewCard from './SldExtractionReviewCard';
 import type { SldExtractedBoard, SldExtractionDocument } from '@/lib/sld-requirements-model';
 
-interface ToolRunRecord {
-  name: string;
-  state: ToolActivityState;
-  detail?: string;
-}
+type PromptStatus = 'ready' | 'submitted' | 'streaming' | 'error';
 
 interface RetryPayload {
   kind: 'prompt' | 'sld';
@@ -88,7 +117,6 @@ interface ChatTurn {
   sldExtraction?: SldExtractionDocument;
   sldCached?: boolean;
   error?: string;
-  tool?: ToolRunRecord;
   activities?: AiActivityStep[];
   retryPayload?: RetryPayload;
   appliedPatch?: boolean;
@@ -112,7 +140,7 @@ function upsertActivity(
 
 function markRunningActivitiesState(
   existing: AiActivityStep[] | undefined,
-  state: ToolActivityState,
+  state: AiActivityStep['state'],
   detail?: string
 ): AiActivityStep[] | undefined {
   if (!existing || existing.length === 0) return existing;
@@ -138,32 +166,78 @@ interface AiAssistantDrawerProps {
   onNavigateToTarget?: (target: EstimatingNavigationTarget) => void;
 }
 
-const WELCOME_TURN: ChatTurn = {
-  id: 'welcome',
-  role: 'assistant',
-  text: 'Paste a tender specification or attach an SLD file to extract board setup fields and verified Chadwick catalogue matches, or ask for missing-item checks and rule explanations. All changes require your confirmation.',
-};
-
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function parseBoardSummary(board: Board | null): string[] {
-  if (!board?.config) return [];
-  let cfg: Record<string, any> = {};
-  if (typeof board.config === 'string') {
-    try {
-      cfg = JSON.parse(board.config) || {};
-    } catch {
-      return [];
-    }
-  } else {
-    cfg = board.config;
-  }
-  return [cfg.enclosureType, cfg.currentRating, cfg.faultRating, cfg.ipRating].filter(
-    (v): v is string => typeof v === 'string' && v.trim().length > 0
+function intentFor(prompt: string): AiAssistIntent {
+  return /\b(IP\d{2}|Form\s*\d|\d+kA|\d+A|outdoor|indoor|extract|SLD)\b/i.test(prompt)
+    ? 'extract_spec'
+    : 'general';
+}
+
+function ActivityTrace({ steps, running }: { steps: AiActivityStep[]; running: boolean }) {
+  const [open, setOpen] = useState<boolean>();
+  const current = [...steps].reverse().find((step) => step.state === 'running');
+  const failed = !running && steps.some((step) => step.state === 'error');
+
+  return (
+    <Trace>
+      <TraceCollapsible open={open ?? running} onOpenChange={setOpen}>
+        <TraceCollapsibleTrigger>
+          <TraceLine status={running ? 'running' : undefined}>
+            <TraceIcon>
+              {running ? <Spinner /> : failed ? <AlertCircle /> : <CheckCircle2 />}
+            </TraceIcon>
+            <TraceTitle>
+              {running
+                ? current
+                  ? activityTitle(current)
+                  : 'Working'
+                : `${steps.length} processing ${steps.length === 1 ? 'step' : 'steps'}`}
+            </TraceTitle>
+          </TraceLine>
+        </TraceCollapsibleTrigger>
+        <TraceCollapsibleContent className="space-y-2">
+          {steps.map((step) => {
+            const detail = activityDetail(step);
+            return (
+              <div key={step.id}>
+                <TraceLine status={step.state === 'error' ? 'error' : undefined}>
+                  <TraceTitle>
+                    {activityTitle(step)}
+                    {step.state === 'aborted' ? ' (stopped)' : ''}
+                  </TraceTitle>
+                </TraceLine>
+                {detail && <p className="text-xs tabular-nums">{detail}</p>}
+                {step.items && step.items.length > 0 && (
+                  <p className="text-xs">{step.items.slice(0, 6).join(' · ')}</p>
+                )}
+              </div>
+            );
+          })}
+        </TraceCollapsibleContent>
+      </TraceCollapsible>
+    </Trace>
+  );
+}
+
+function MessageAction({
+  label,
+  children,
+  ...props
+}: React.ComponentProps<typeof Button> & { label: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={label} {...props}>
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -188,17 +262,18 @@ export default function AiAssistantDrawer({
   const fileRef = useRef<HTMLInputElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const historyKey = useMemo(
-    () => `q2c_ai_history_v2:${quoteId}:${board?.id || 'none'}`,
-    [quoteId, board?.id]
-  );
+  const historyKey = `q2c_ai_history_v2:${quoteId}:${board?.id || 'none'}`;
 
-  const [messages, setMessages] = useState<ChatTurn[]>([WELCOME_TURN]);
+  const [messages, setMessages] = useState<ChatTurn[]>([]);
+  const inFlightHistoryKeyRef = useRef<string | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
   // Load database-backed conversation history scoped to authorised user, quote and board
   useEffect(() => {
     if (!isOpen || !board?.id) return;
+    // Reopening during a reply must not replace the turn that is still streaming.
+    if (abortRef.current && inFlightHistoryKeyRef.current === historyKey) return;
     let cancelled = false;
     setLoadingHistory(true);
 
@@ -220,23 +295,9 @@ export default function AiAssistantDrawer({
             sldExtraction: m.structuredJson?.extraction || undefined,
             sldCached: Boolean(m.structuredJson?.cached),
             addedSkus: [],
-            tool:
-              m.role === 'assistant' && m.model
-                ? {
-                    name: `${m.model}${m.mode === 'openai' ? ' · Responses API' : ' · Q2C Fallback'}`,
-                    state:
-                      m.status === 'cancelled'
-                        ? 'aborted'
-                        : m.status === 'error'
-                        ? 'error'
-                        : 'completed',
-                    detail: `${m.totalTokens || 0} tokens${
-                      m.latencyMs ? ` · ${m.latencyMs}ms` : ''
-                    }${m.estimatedCostUsd ? ` · est. $${Number(m.estimatedCostUsd).toFixed(4)}` : ''}`,
-                  }
-                : undefined,
+            stoppedPartial: m.status === 'cancelled',
           }));
-          setMessages([WELCOME_TURN, ...hydrated]);
+          setMessages(hydrated);
           return;
         }
         // Graceful fallback to sessionStorage if no DB messages exist yet
@@ -245,17 +306,17 @@ export default function AiAssistantDrawer({
           if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length > 0) {
-              setMessages(parsed);
+              setMessages(parsed.filter((turn: ChatTurn) => turn.id !== 'welcome'));
               return;
             }
           }
         } catch {
           // Ignore storage errors
         }
-        setMessages([WELCOME_TURN]);
+        setMessages([]);
       })
       .catch(() => {
-        if (!cancelled) setMessages([WELCOME_TURN]);
+        if (!cancelled) setMessages([]);
       })
       .finally(() => {
         if (!cancelled) setLoadingHistory(false);
@@ -273,7 +334,6 @@ export default function AiAssistantDrawer({
     };
   }, []);
 
-  const boardSpecChips = useMemo(() => parseBoardSummary(board), [board]);
   const isBusy = status === 'submitted' || status === 'streaming';
 
   const handleStop = () => {
@@ -285,7 +345,7 @@ export default function AiAssistantDrawer({
 
   const handleClearHistory = async () => {
     if (isBusy) handleStop();
-    setMessages([WELCOME_TURN]);
+    setMessages([]);
     setStatus('ready');
     try {
       window.sessionStorage.removeItem(historyKey);
@@ -317,20 +377,6 @@ export default function AiAssistantDrawer({
         role: 'assistant',
         text: '',
         isStreaming: true,
-        activities: [
-          {
-            id: 'load_board',
-            kind: 'board_analysis',
-            label: 'Connecting to estimating assistant',
-            state: 'running',
-            detail: `Preparing ${board.name} (${board.items.length} items)...`,
-          },
-        ],
-        tool: {
-          name: 'Connecting to estimating assistant',
-          state: 'running',
-          detail: `Preparing ${board.name} (${board.items.length} items)...`,
-        },
         retryPayload,
       },
     ]);
@@ -339,6 +385,7 @@ export default function AiAssistantDrawer({
 
     const controller = new AbortController();
     abortRef.current = controller;
+    inFlightHistoryKeyRef.current = historyKey;
 
     try {
       const res = await fetch('/api/ai/assist', {
@@ -368,8 +415,8 @@ export default function AiAssistantDrawer({
                   ...m,
                   text: undefined,
                   isStreaming: false,
-                  error: errMsg,
-                  activities: markRunningActivitiesState(m.activities, 'error', errMsg),
+                  error: friendlyAssistantError(errMsg),
+                  activities: markRunningActivitiesState(m.activities, 'error', friendlyAssistantError(errMsg)),
                   tool: { name: 'Analyse board & catalogue', state: 'error', detail: errMsg },
                 }
               : m
@@ -392,16 +439,6 @@ export default function AiAssistantDrawer({
                   data,
                   addedSkus: [],
                   activities: markRunningActivitiesState(m.activities, 'completed'),
-                  tool: {
-                    name:
-                      data.mode === 'openai'
-                        ? `${data.model} · Responses API`
-                        : 'Deterministic Q2C Analysis',
-                    state: 'completed',
-                    detail: `${data.telemetry?.totalTokens ?? 0} tokens${
-                      data.telemetry?.latencyMs ? ` · ${data.telemetry.latencyMs}ms` : ''
-                    }`,
-                  },
                 }
               : m
           )
@@ -412,59 +449,18 @@ export default function AiAssistantDrawer({
       setStatus('streaming');
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
-      let sseBuffer = '';
       let streamedSummary = '';
+      let settled = false;
 
-      const handleSseBlock = (block: string) => {
-        const lines = block.split(/\r?\n/);
-        let eventName = 'message';
-        const dataLines: string[] = [];
-        for (const line of lines) {
-          if (line.startsWith('event:')) eventName = line.slice(6).trim();
-          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
-        }
-        if (dataLines.length === 0) return;
-
-        let parsed: any;
-        try {
-          parsed = JSON.parse(dataLines.join('\n'));
-        } catch {
-          return;
-        }
-
+      const handleEvent = (eventName: string, parsed: any) => {
+        if (['result', 'cancelled', 'error'].includes(eventName)) settled = true;
         if (eventName === 'activity' && parsed && typeof parsed.id === 'string') {
           const step = parsed as AiActivityStep;
           setMessages((prev) =>
             prev.map((m) => {
               if (m.id !== assistantTurnId) return m;
-              const nextActivities = upsertActivity(m.activities, step);
-              const activeStep =
-                [...nextActivities].reverse().find((s) => s.state === 'running') || step;
-              return {
-                ...m,
-                activities: nextActivities,
-                tool: {
-                  name: activeStep.label,
-                  state: activeStep.state,
-                  detail: activeStep.detail,
-                },
-              };
+              return { ...m, activities: upsertActivity(m.activities, step) };
             })
-          );
-        } else if (eventName === 'status') {
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantTurnId
-                ? {
-                    ...m,
-                    tool: {
-                      name: `${parsed.model} (${parsed.tier === 'reasoning' ? 'Complex reasoning' : 'Routine'})`,
-                      state: 'running',
-                      detail: `Streaming structured analysis for ${board.name}...`,
-                    },
-                  }
-                : m
-            )
           );
         } else if (eventName === 'delta' && typeof parsed.delta === 'string') {
           streamedSummary += parsed.delta;
@@ -477,7 +473,6 @@ export default function AiAssistantDrawer({
           );
         } else if (eventName === 'result') {
           const data = parsed as AiAssistResponse;
-          const t = data.telemetry;
           setStatus('ready');
           setMessages((prev) =>
             prev.map((m) =>
@@ -489,23 +484,6 @@ export default function AiAssistantDrawer({
                     data,
                     addedSkus: [],
                     activities: markRunningActivitiesState(m.activities, 'completed'),
-                    tool: {
-                      name:
-                        data.mode === 'openai'
-                          ? `${data.model} · Responses API`
-                          : 'Deterministic Q2C Analysis',
-                      state: 'completed',
-                      detail: [
-                        t ? `${t.totalTokens} tokens (${t.inputTokens} in / ${t.outputTokens} out)` : null,
-                        t?.latencyMs ? `${t.latencyMs}ms` : null,
-                        t?.estimatedCostUsd ? `est. $${t.estimatedCostUsd.toFixed(4)}` : null,
-                        `${data.groundedCatalogSuggestions.length} catalogue match${
-                          data.groundedCatalogSuggestions.length === 1 ? '' : 'es'
-                        }`,
-                      ]
-                        .filter(Boolean)
-                        .join(' · '),
-                    },
                   }
                 : m
             )
@@ -525,11 +503,6 @@ export default function AiAssistantDrawer({
                       'aborted',
                       parsed.message || 'Cancelled by estimator.'
                     ),
-                    tool: {
-                      name: 'Request stopped',
-                      state: 'aborted',
-                      detail: parsed.message || 'Cancelled by estimator.',
-                    },
                   }
                 : m
             )
@@ -544,8 +517,8 @@ export default function AiAssistantDrawer({
                     ...m,
                     text: streamedSummary.trim() ? streamedSummary : undefined,
                     isStreaming: false,
-                    error: errMsg,
-                    activities: markRunningActivitiesState(m.activities, 'error', errMsg),
+                    error: friendlyAssistantError(errMsg),
+                    activities: markRunningActivitiesState(m.activities, 'error', friendlyAssistantError(errMsg)),
                     tool: { name: 'Analyse board & catalogue', state: 'error', detail: errMsg },
                   }
                 : m
@@ -554,17 +527,29 @@ export default function AiAssistantDrawer({
         }
       };
 
+      const parser = createSseParser(handleEvent);
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        sseBuffer += decoder.decode(value, { stream: true });
-        const blocks = sseBuffer.split(/\r?\n\r?\n/);
-        sseBuffer = blocks.pop() || '';
-        for (const blk of blocks) {
-          handleSseBlock(blk);
-        }
+        parser.push(decoder.decode(value, { stream: true }));
       }
-      if (sseBuffer.trim()) handleSseBlock(sseBuffer);
+      parser.flush();
+      if (!settled) {
+        const errMsg = 'The response ended early. Please retry.';
+        setStatus('error');
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantTurnId
+              ? {
+                  ...m,
+                  isStreaming: false,
+                  error: errMsg,
+                  activities: markRunningActivitiesState(m.activities, 'error', errMsg),
+                }
+              : m
+          )
+        );
+      }
       setMessages((prev) =>
         prev.map((m) => (m.id === assistantTurnId ? { ...m, isStreaming: false } : m))
       );
@@ -585,11 +570,6 @@ export default function AiAssistantDrawer({
                     'aborted',
                     'Cancelled by estimator before completion.'
                   ),
-                  tool: {
-                    name: 'Request stopped',
-                    state: 'aborted',
-                    detail: 'Cancelled by estimator before completion.',
-                  },
                 }
               : m
           )
@@ -604,8 +584,8 @@ export default function AiAssistantDrawer({
                   ...m,
                   isStreaming: false,
                   text: m.text && m.text.trim() ? m.text : undefined,
-                  error: errMsg,
-                  activities: markRunningActivitiesState(m.activities, 'error', errMsg),
+                  error: friendlyAssistantError(errMsg),
+                  activities: markRunningActivitiesState(m.activities, 'error', friendlyAssistantError(errMsg)),
                   tool: { name: 'Analyse board & catalogue', state: 'error', detail: errMsg },
                 }
               : m
@@ -653,11 +633,6 @@ export default function AiAssistantDrawer({
             detail: `${formatFileSize(file.size)} · Preparing SLD inspection for ${board.name}.`,
           },
         ],
-        tool: {
-          name: `Uploading ${file.name}`,
-          state: 'running',
-          detail: `Processing ${file.name} (${formatFileSize(file.size)}) for ${board.name}.`,
-        },
         retryPayload,
       },
     ]);
@@ -668,6 +643,7 @@ export default function AiAssistantDrawer({
 
     const controller = new AbortController();
     abortRef.current = controller;
+    inFlightHistoryKeyRef.current = historyKey;
 
     const applySldResult = (data: any) => {
       const normalized: AiAssistResponse = {
@@ -699,17 +675,6 @@ export default function AiAssistantDrawer({
                 sldCached: Boolean(data.cached),
                 addedSkus: [],
                 activities: markRunningActivitiesState(m.activities, 'completed'),
-                tool: {
-                  name: `SLD Extraction (${file.name})`,
-                  state: 'completed',
-                  detail: `${
-                    data.extraction?.boards?.length
-                      ? `${data.extraction.boards.length} board${data.extraction.boards.length === 1 ? '' : 's'} extracted · `
-                      : ''
-                  }${normalized.groundedCatalogSuggestions.length} catalogue match${
-                    normalized.groundedCatalogSuggestions.length === 1 ? '' : 'es'
-                  }${data.cached ? ' · cached' : ''}.`,
-                },
               }
             : m
         )
@@ -740,8 +705,8 @@ export default function AiAssistantDrawer({
               ? {
                   ...m,
                   isStreaming: false,
-                  error: errMsg,
-                  activities: markRunningActivitiesState(m.activities, 'error', errMsg),
+                  error: friendlyAssistantError(errMsg),
+                  activities: markRunningActivitiesState(m.activities, 'error', friendlyAssistantError(errMsg)),
                   tool: { name: 'Extract SLD specification', state: 'error', detail: errMsg },
                 }
               : m
@@ -777,42 +742,16 @@ export default function AiAssistantDrawer({
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
-      let sseBuffer = '';
+      let settled = false;
 
-      const handleSldSseBlock = (block: string) => {
-        const lines = block.split(/\r?\n/);
-        let eventName = 'message';
-        const dataLines: string[] = [];
-        for (const line of lines) {
-          if (line.startsWith('event:')) eventName = line.slice(6).trim();
-          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
-        }
-        if (dataLines.length === 0) return;
-
-        let parsed: any;
-        try {
-          parsed = JSON.parse(dataLines.join('\n'));
-        } catch {
-          return;
-        }
-
+      const handleSldEvent = (eventName: string, parsed: any) => {
+        if (['result', 'cancelled', 'error'].includes(eventName)) settled = true;
         if (eventName === 'activity' && parsed && typeof parsed.id === 'string') {
           const step = parsed as AiActivityStep;
           setMessages((prev) =>
             prev.map((m) => {
               if (m.id !== assistantTurnId) return m;
-              const nextActivities = upsertActivity(m.activities, step);
-              const activeStep =
-                [...nextActivities].reverse().find((s) => s.state === 'running') || step;
-              return {
-                ...m,
-                activities: nextActivities,
-                tool: {
-                  name: activeStep.label,
-                  state: activeStep.state,
-                  detail: activeStep.detail,
-                },
-              };
+              return { ...m, activities: upsertActivity(m.activities, step) };
             })
           );
         } else if (eventName === 'result') {
@@ -827,11 +766,6 @@ export default function AiAssistantDrawer({
                     isStreaming: false,
                     text: 'SLD extraction stopped.',
                     activities: markRunningActivitiesState(m.activities, 'aborted', parsed.message),
-                    tool: {
-                      name: 'SLD extraction stopped',
-                      state: 'aborted',
-                      detail: parsed.message || 'Cancelled by estimator.',
-                    },
                   }
                 : m
             )
@@ -845,8 +779,8 @@ export default function AiAssistantDrawer({
                 ? {
                     ...m,
                     isStreaming: false,
-                    error: errMsg,
-                    activities: markRunningActivitiesState(m.activities, 'error', errMsg),
+                    error: friendlyAssistantError(errMsg),
+                    activities: markRunningActivitiesState(m.activities, 'error', friendlyAssistantError(errMsg)),
                     tool: { name: 'Extract SLD specification', state: 'error', detail: errMsg },
                   }
                 : m
@@ -855,17 +789,29 @@ export default function AiAssistantDrawer({
         }
       };
 
+      const parser = createSseParser(handleSldEvent);
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        sseBuffer += decoder.decode(value, { stream: true });
-        const blocks = sseBuffer.split(/\r?\n\r?\n/);
-        sseBuffer = blocks.pop() || '';
-        for (const blk of blocks) {
-          handleSldSseBlock(blk);
-        }
+        parser.push(decoder.decode(value, { stream: true }));
       }
-      if (sseBuffer.trim()) handleSldSseBlock(sseBuffer);
+      parser.flush();
+      if (!settled) {
+        const errMsg = 'The response ended early. Please retry.';
+        setStatus('error');
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantTurnId
+              ? {
+                  ...m,
+                  isStreaming: false,
+                  error: errMsg,
+                  activities: markRunningActivitiesState(m.activities, 'error', errMsg),
+                }
+              : m
+          )
+        );
+      }
       setMessages((prev) =>
         prev.map((m) => (m.id === assistantTurnId ? { ...m, isStreaming: false } : m))
       );
@@ -885,11 +831,6 @@ export default function AiAssistantDrawer({
                     'aborted',
                     'Cancelled by estimator before completion.'
                   ),
-                  tool: {
-                    name: 'SLD extraction stopped',
-                    state: 'aborted',
-                    detail: 'Cancelled by estimator before completion.',
-                  },
                 }
               : m
           )
@@ -903,8 +844,8 @@ export default function AiAssistantDrawer({
               ? {
                   ...m,
                   isStreaming: false,
-                  error: errMsg,
-                  activities: markRunningActivitiesState(m.activities, 'error', errMsg),
+                  error: friendlyAssistantError(errMsg),
+                  activities: markRunningActivitiesState(m.activities, 'error', friendlyAssistantError(errMsg)),
                   tool: { name: 'Extract SLD specification', state: 'error', detail: errMsg },
                 }
               : m
@@ -929,8 +870,7 @@ export default function AiAssistantDrawer({
 
     const trimmed = input.trim();
     if (!trimmed) return;
-    const isSpec = /\b(IP\d{2}|Form\s*\d|\d+kA|\d+A|outdoor|indoor|extract|SLD)\b/i.test(trimmed);
-    sendPrompt(trimmed, isSpec ? 'extract_spec' : 'general');
+    sendPrompt(trimmed, intentFor(trimmed));
   };
 
   const handleRetry = (payload: RetryPayload) => {
@@ -986,6 +926,267 @@ export default function AiAssistantDrawer({
     }
   };
 
+  const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
+  const suggestions = board
+    ? buildSuggestions({
+        boardName: board.name,
+        itemCount: board.items.length,
+        missingItemCount: lastAssistant?.data?.missingItems.length ?? 0,
+      })
+    : [];
+
+  const retryFor = (turn: ChatTurn, index: number): RetryPayload | undefined => {
+    if (turn.retryPayload) return turn.retryPayload;
+    const promptText = retryPromptFor(messages, index);
+    return promptText ? { kind: 'prompt', promptText, intent: intentFor(promptText) } : undefined;
+  };
+
+  const renderResult = (m: ChatTurn, data: AiAssistResponse) => (
+    <>
+      {/* Editable Multi-Board SLD Extraction Review */}
+      {m.sldExtraction && board && (
+        <SldExtractionReviewCard
+          extraction={m.sldExtraction}
+          cached={m.sldCached}
+          targetBoardName={board.name}
+          onApplyPreselectionPatch={onApplyPreselectionPatch}
+          onAddCatalogItem={(item, qty) => onAddGroundedCatalogItem(item, qty)}
+          onApproveSldBoard={onApproveSldBoard}
+        />
+      )}
+
+      {data.costSummary && data.costSummary.sellPriceRounded > 0 && (
+        <section className="space-y-1.5">
+          <h3 className="text-xs font-semibold">Authoritative Board Pricing</h3>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs tabular-nums">
+            {[
+              ['Sell (ex-GST)', formatCurrency(data.costSummary.sellPriceRounded)],
+              ['Material', formatCurrency(data.costSummary.materialCost)],
+              [
+                'Labour',
+                `${data.costSummary.labourHours.toFixed(1)}h · ${formatCurrency(data.costSummary.labourCost)}`,
+              ],
+              ['Eff. Margin', `${(data.costSummary.effectiveMarginPct * 100).toFixed(1)}%`],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      {Array.isArray(data.findings) && data.findings.length > 0 && (
+        <ul className="space-y-2.5">
+          {data.findings.map((finding, idx) => {
+            const isConfirmed = finding.status === 'confirmed';
+            const isOmission = finding.status === 'possible_omission';
+            const statusLabel = isConfirmed
+              ? 'Confirmed'
+              : isOmission
+                ? 'Possible Omission'
+                : 'Insufficient Info';
+            const basisLabel =
+              finding.basis === 'q2c_rule'
+                ? 'Q2C Rule'
+                : finding.basis === 'pricing_calc'
+                  ? 'Pricing Calc'
+                  : finding.basis === 'catalog_record'
+                    ? 'Catalogue'
+                    : 'Board Data';
+            const StatusIcon = isConfirmed ? CheckCircle2 : isOmission ? AlertTriangle : HelpCircle;
+            return (
+              <li key={`${finding.title}-${idx}`} className="flex gap-2">
+                <StatusIcon
+                  aria-hidden="true"
+                  className={`mt-0.5 size-4 shrink-0 ${
+                    isConfirmed
+                      ? 'text-emerald-600 dark:text-emerald-300'
+                      : isOmission
+                        ? 'text-amber-600 dark:text-amber-300'
+                        : 'text-muted-foreground'
+                  }`}
+                />
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-medium">{finding.title}</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{finding.detail}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {statusLabel} · {basisLabel}
+                    {finding.navigation && onNavigateToTarget && (
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="xs"
+                        onClick={() => onNavigateToTarget(finding.navigation!)}
+                      >
+                        {finding.navigation.label}
+                        <ArrowUpRight />
+                      </Button>
+                    )}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {/* Proposed board setup: confirmation-gated (hidden when the SLD review handles it) */}
+      {!m.sldExtraction && data.preselectionPatch && !m.dismissedPatch && (
+        <Item variant="outline" size="sm">
+          <ItemContent>
+            <ItemTitle>Proposed board setup update</ItemTitle>
+            <ItemDescription className="line-clamp-none tabular-nums">
+              {Object.entries(data.preselectionPatch)
+                .map(([key, value]) => `${key}: ${String(value)}`)
+                .join(' · ')}
+            </ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            {!m.appliedPatch && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => handleDismissPatch(m.id)}>
+                Dismiss
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              disabled={m.appliedPatch || busyId === m.id}
+              onClick={() => handleConfirmPatch(m.id, data.preselectionPatch!)}
+            >
+              {busyId === m.id ? <Spinner /> : m.appliedPatch ? <Check /> : null}
+              {m.appliedPatch ? 'Applied' : 'Apply to Board Setup'}
+            </Button>
+          </ItemActions>
+        </Item>
+      )}
+
+      {!m.sldExtraction && data.groundedCatalogSuggestions.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="text-xs font-semibold">Catalogue matches</h3>
+          <ItemGroup className="gap-2">
+            {data.groundedCatalogSuggestions.map((catItem) => {
+              const alreadyAdded = m.addedSkus?.includes(catItem.id);
+              const adding = busyId === `${m.id}-${catItem.id}`;
+              return (
+                <Item key={catItem.id} role="listitem" variant="outline" size="sm" className="flex-nowrap">
+                  <ItemContent className="min-w-0 gap-0.5">
+                    <ItemTitle className="w-full">{catItem.description}</ItemTitle>
+                    <ItemDescription className="line-clamp-none text-xs tabular-nums">
+                      {catItem.partNumber} · {formatCurrency(catItem.unitPrice)} · {catItem.labourHours}h
+                    </ItemDescription>
+                    {catItem.reason && (
+                      <p className="text-xs text-muted-foreground">{catItem.reason}</p>
+                    )}
+                    {catItem.matchStatus === 'review' && (
+                      <p role="note" className="text-xs font-medium text-amber-800 dark:text-amber-300">
+                        Needs review before use
+                      </p>
+                    )}
+                    {catItem.lifecycleWarning && (
+                      <p role="note" className="text-xs font-medium text-amber-800 dark:text-amber-300">
+                        {catItem.lifecycleWarning}
+                      </p>
+                    )}
+                  </ItemContent>
+                  <ItemActions>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={alreadyAdded ? 'secondary' : 'outline'}
+                      disabled={alreadyAdded || adding}
+                      onClick={() => handleConfirmAddCatalog(m.id, catItem)}
+                    >
+                      {adding ? <Spinner /> : alreadyAdded ? <Check /> : <Plus />}
+                      {alreadyAdded ? 'Added' : 'Add'}
+                    </Button>
+                  </ItemActions>
+                </Item>
+              );
+            })}
+          </ItemGroup>
+        </section>
+      )}
+
+      {(!data.findings || data.findings.length === 0) && data.explanations.length > 0 && (
+        <ul className="space-y-2">
+          {data.explanations.map((exp, idx) => (
+            <li key={idx}>
+              <p className="font-medium">{exp.title}</p>
+              <p className="text-xs text-muted-foreground">{exp.detail}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {data.missingItems.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="text-xs font-semibold">Suggested missing-item checks</h3>
+          <ItemGroup className="gap-2">
+            {data.missingItems.map((sug, idx) => (
+              <Item key={idx} role="listitem" variant="outline" size="sm">
+                <ItemContent>
+                  <ItemTitle>{sug.title}</ItemTitle>
+                  <ItemDescription className="line-clamp-none text-xs">{sug.reason}</ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  {sug.targetCategoryId && onNavigateToTarget && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        onNavigateToTarget({
+                          stage: 'estimating',
+                          categoryId: sug.targetCategoryId,
+                          label: `Open ${sug.targetCategoryId?.replace(/_/g, ' ')}`,
+                        })
+                      }
+                    >
+                      <ArrowUpRight />
+                      Section
+                    </Button>
+                  )}
+                  <Button type="button" variant="outline" size="sm" onClick={() => onOpenCatalogForSuggestion(sug)}>
+                    <Search />
+                    Browse
+                  </Button>
+                </ItemActions>
+              </Item>
+            ))}
+          </ItemGroup>
+        </section>
+      )}
+
+      {data.citations && data.citations.length > 0 && (
+        <Trace>
+          <TraceCollapsible>
+            <TraceCollapsibleTrigger>
+              <TraceLine>
+                <TraceTitle>
+                  Used {data.citations.length} {data.citations.length === 1 ? 'source' : 'sources'}
+                </TraceTitle>
+              </TraceLine>
+            </TraceCollapsibleTrigger>
+            <TraceCollapsibleContent className="space-y-2">
+              {data.citations.map((cit, idx) => (
+                <div key={idx} className="text-xs">
+                  <p className="font-medium text-foreground">
+                    {cit.referenceCode} · {cit.title}
+                  </p>
+                  {cit.note && <p>{cit.note}</p>}
+                </div>
+              ))}
+            </TraceCollapsibleContent>
+          </TraceCollapsible>
+        </Trace>
+      )}
+
+      <p className="text-xs text-muted-foreground">{data.disclaimer}</p>
+    </>
+  );
+
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
@@ -994,585 +1195,257 @@ export default function AiAssistantDrawer({
         aria-label="Estimating Assistant"
         className="q2c-estimating w-[520px] max-w-[96vw] sm:max-w-[520px] p-0 gap-0 bg-card border-l border-border flex flex-col font-sans"
       >
-        {/* Header with Active Quote & Board Context */}
-        <SheetHeader className="px-5 py-3.5 pr-12 border-b border-border space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-primary-tint text-primary-emphasis flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <SheetTitle className="text-sm font-semibold text-foreground leading-tight">
-                  Estimating Assistant
-                </SheetTitle>
-                <SheetDescription className="text-[11px] text-muted-foreground truncate">
-                  {quoteNumber || 'Quote'}
-                  {projectRef ? ` · ${projectRef}` : ''}
-                </SheetDescription>
-              </div>
+        <TooltipProvider delayDuration={200}>
+          <SheetHeader className="flex-row items-center justify-between gap-2 border-b border-border px-5 py-3 pr-12">
+            <Sparkles aria-hidden="true" className="size-4 shrink-0 text-[var(--brand-chadwick)]" />
+            <div className="min-w-0 flex-1">
+              <SheetTitle className="text-sm font-semibold">Estimating Assistant</SheetTitle>
+              <SheetDescription className="text-xs tabular-nums">
+                {[
+                  quoteNumber || 'Quote',
+                  projectRef,
+                  board ? `${board.name} (${board.items.length} items)` : 'No board selected',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </SheetDescription>
             </div>
-
-            {messages.length > 1 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleClearHistory}
-                className="h-7 px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground"
-                title="Clear conversation history"
-              >
-                <Trash2 className="w-3.5 h-3.5 mr-1" />
-                Clear
-              </Button>
+            {messages.length > 0 && (
+              <MessageAction label="Clear conversation history" onClick={handleClearHistory}>
+                <Trash2 />
+              </MessageAction>
             )}
-          </div>
+          </SheetHeader>
 
-          {/* Grounded Quote & Board Context Strip */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge
-              variant="secondary"
-              className="text-[11px] font-medium bg-primary-tint text-primary-emphasis border border-primary-border rounded-md px-2 py-0.5 tabular-nums"
-            >
-              {board ? `${board.name} · ${board.items.length} items` : 'No board selected'}
-            </Badge>
-            {boardSpecChips.map((chip) => (
-              <Badge
-                key={chip}
-                variant="outline"
-                className="text-[11px] font-normal text-muted-foreground border-border bg-muted/50 rounded-md px-2 py-0.5 tabular-nums"
-              >
-                {chip}
-              </Badge>
-            ))}
-          </div>
-        </SheetHeader>
-
-        {/* Conversation History */}
-        <Conversation>
-          {loadingHistory && messages.length <= 1 && (
-            <div className="text-xs text-muted-foreground px-1">Loading conversation history...</div>
-          )}
-          {messages.map((m) => (
-            <Message key={m.id} from={m.role}>
-              {m.attachmentName && (
-                <div className="mb-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-primary/60 text-white text-[11px]">
-                  <Paperclip className="w-3 h-3 shrink-0" />
-                  <span className="truncate max-w-[260px]">{m.attachmentName}</span>
-                </div>
-              )}
-
-              {m.tool && (
-                <div className="mb-2.5">
-                  <ToolActivity
-                    name={m.tool.name}
-                    state={m.tool.state}
-                    detail={m.tool.detail}
-                    activities={m.activities}
-                  />
-                </div>
-              )}
-
-              {m.error && (
-                <AiErrorAlert
-                  message={m.error}
-                  onRetry={m.retryPayload ? () => handleRetry(m.retryPayload!) : undefined}
-                />
-              )}
-
-              {m.isStreaming && !m.text && !m.data && !m.error && (
-                <StreamingPlaceholder label={m.tool?.detail || m.tool?.name} />
-              )}
-
-              {m.text && (
-                m.role === 'assistant' ? (
-                  <div className="space-y-1.5">
-                    <AiMarkdown content={m.text} isStreaming={Boolean(m.isStreaming)} />
-                    {m.stoppedPartial && (
-                      <p className="text-[11px] text-muted-foreground italic">
-                        Stopped before completion. Use Retry to run again.
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="whitespace-pre-wrap">{m.text}</p>
-                )
-              )}
-
-              {m.data && (
-                <div className="space-y-3">
-                  <AiMarkdown content={m.data.summary} />
-
-                  {/* Editable Multi-Board SLD Extraction Review */}
-                  {m.sldExtraction && board && (
-                    <SldExtractionReviewCard
-                      extraction={m.sldExtraction}
-                      cached={m.sldCached}
-                      targetBoardName={board.name}
-                      onApplyPreselectionPatch={onApplyPreselectionPatch}
-                      onAddCatalogItem={(item, qty) => onAddGroundedCatalogItem(item, qty)}
-                      onApproveSldBoard={onApproveSldBoard}
-                    />
-                  )}
-
-                  {/* Verified Deterministic Cost Summary */}
-                  {m.data.costSummary && m.data.costSummary.sellPriceRounded > 0 && (
-                    <div className="bg-muted/50 border border-border rounded-lg p-2.5 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-foreground/85">
-                          Authoritative Board Pricing
-                        </span>
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] font-medium px-1.5 py-0 border-border bg-card text-muted-foreground"
-                        >
-                          Deterministic
-                        </Badge>
-                      </div>
-                      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] tabular-nums">
-                        <div className="flex items-center justify-between text-muted-foreground">
-                          <span>Sell (ex-GST)</span>
-                          <span className="font-semibold text-foreground">
-                            {formatCurrency(m.data.costSummary.sellPriceRounded)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between text-muted-foreground">
-                          <span>Material</span>
-                          <span className="font-medium text-foreground">
-                            {formatCurrency(m.data.costSummary.materialCost)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between text-muted-foreground">
-                          <span>Labour</span>
-                          <span className="font-medium text-foreground">
-                            {m.data.costSummary.labourHours.toFixed(1)}h ·{' '}
-                            {formatCurrency(m.data.costSummary.labourCost)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between text-muted-foreground">
-                          <span>Eff. Margin</span>
-                          <span className="font-medium text-foreground">
-                            {(m.data.costSummary.effectiveMarginPct * 100).toFixed(1)}%
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Structured Findings: Confirmed, Possible Omissions, Insufficient Information */}
-                  {Array.isArray(m.data.findings) && m.data.findings.length > 0 && (
-                    <div className="space-y-1.5">
-                      {m.data.findings.map((finding, idx) => {
-                        const isConfirmed = finding.status === 'confirmed';
-                        const isOmission = finding.status === 'possible_omission';
-                        const statusLabel = isConfirmed
-                          ? 'Confirmed'
-                          : isOmission
-                          ? 'Possible Omission'
-                          : 'Insufficient Info';
-                        const statusClass = isConfirmed
-                          ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
-                          : isOmission
-                          ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                          : 'border-input bg-muted text-foreground/85';
-                        const basisLabel =
-                          finding.basis === 'q2c_rule'
-                            ? 'Q2C Rule'
-                            : finding.basis === 'pricing_calc'
-                            ? 'Pricing Calc'
-                            : finding.basis === 'catalog_record'
-                            ? 'Catalogue'
-                            : 'Board Data';
-                        return (
-                          <div
-                            key={`${finding.title}-${idx}`}
-                            className="bg-card border border-border rounded-lg p-2.5 space-y-1.5"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground min-w-0">
-                                {isConfirmed ? (
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                ) : isOmission ? (
-                                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                                ) : (
-                                  <HelpCircle className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                                )}
-                                <span className="leading-snug">{finding.title}</span>
-                              </div>
-                              <div className="flex items-center gap-1 shrink-0">
-                                <Badge
-                                  variant="outline"
-                                  className={`text-[10px] font-medium px-1.5 py-0 ${statusClass}`}
-                                >
-                                  {statusLabel}
-                                </Badge>
-                                <Badge
-                                  variant="outline"
-                                  className="text-[10px] font-normal px-1.5 py-0 border-border bg-muted/50 text-muted-foreground"
-                                >
-                                  {basisLabel}
-                                </Badge>
-                              </div>
-                            </div>
-                            <p className="text-xs text-muted-foreground leading-relaxed">
-                              {finding.detail}
-                            </p>
-                            {finding.navigation && onNavigateToTarget && (
-                              <div className="pt-0.5">
-                                <button
-                                  type="button"
-                                  onClick={() => onNavigateToTarget(finding.navigation!)}
-                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-primary-emphasis hover:text-primary-emphasis hover:underline"
-                                >
-                                  <span>{finding.navigation.label}</span>
-                                  <ArrowUpRight className="w-3 h-3" />
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* AI Suggestion: Preselection Autofill (hidden when editable SLD review card handles it) */}
-                  {!m.sldExtraction && m.data.preselectionPatch && !m.dismissedPatch && (
-                    <ToolConfirmation
-                      title="Proposed Board Setup Update"
-                      description="Confirm to update preselection fields and re-sync automatic items."
-                      badgeLabel="AI Suggestion"
-                      confirmLabel={m.appliedPatch ? 'Applied' : 'Apply to Board Setup'}
-                      applied={Boolean(m.appliedPatch)}
-                      busy={busyId === m.id}
-                      onConfirm={() =>
-                        !m.appliedPatch &&
-                        handleConfirmPatch(m.id, m.data!.preselectionPatch!)
-                      }
-                      onDismiss={() => handleDismissPatch(m.id)}
-                    >
-                      <div className="flex flex-wrap gap-1.5">
-                        {Object.entries(m.data.preselectionPatch).map(([k, v]) => (
-                          <Badge
-                            key={k}
-                            variant="secondary"
-                            className="text-[11px] font-normal px-2 py-0.5 rounded bg-muted text-foreground tabular-nums"
-                          >
-                            <strong className="font-semibold mr-1">{k}:</strong>
-                            {String(v)}
-                          </Badge>
-                        ))}
-                      </div>
-                    </ToolConfirmation>
-                  )}
-
-                  {/* Verified Catalogue Matches (hidden when SLD review card shows per-device matches) */}
-                  {!m.sldExtraction && m.data.groundedCatalogSuggestions.length > 0 && (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-foreground/85">
-                          <Database className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Matched Chadwick Catalogue</span>
-                        </span>
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] font-medium px-1.5 py-0 border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
-                        >
-                          Verified Catalogue
-                        </Badge>
-                      </div>
-                      {m.data.groundedCatalogSuggestions.map((catItem) => {
-                        const alreadyAdded = m.addedSkus?.includes(catItem.id);
-                        return (
-                          <div
-                            key={catItem.id}
-                            className="bg-card border border-emerald-200/80 dark:border-emerald-800/60 rounded-lg p-2.5 flex items-center justify-between gap-2.5"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold text-foreground truncate">
-                                {catItem.description}
-                              </div>
-                              <div className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
-                                {catItem.partNumber} · {formatCurrency(catItem.unitPrice)} ·{' '}
-                                {catItem.labourHours}h
-                              </div>
-                              {catItem.reason && (
-                                <div className="text-[11px] text-muted-foreground mt-0.5 truncate" title={catItem.reason}>
-                                  {catItem.reason}
-                                </div>
-                              )}
-                              {catItem.matchStatus === 'review' && (
-                                <div role="note" className="text-[11px] font-medium text-amber-800 dark:text-amber-300 mt-0.5">Needs review before use</div>
-                              )}
-                              {catItem.lifecycleWarning && (
-                                <div role="note" className="text-[11px] font-medium text-amber-800 dark:text-amber-300 mt-0.5">{catItem.lifecycleWarning}</div>
-                              )}
-                            </div>
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={alreadyAdded || busyId === `${m.id}-${catItem.id}`}
-                              onClick={() => handleConfirmAddCatalog(m.id, catItem)}
-                              className={
-                                alreadyAdded
-                                  ? 'h-7 px-2.5 text-xs bg-emerald-600 text-white hover:bg-emerald-600 shrink-0'
-                                  : 'h-7 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-primary-hover shrink-0'
-                              }
-                            >
-                              {alreadyAdded ? (
-                                <>
-                                  <Check className="w-3 h-3 mr-1" />
-                                  Added
-                                </>
-                              ) : (
-                                <>
-                                  <Plus className="w-3 h-3 mr-1" />
-                                  Add
-                                </>
-                              )}
-                            </Button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Deterministic Explanations & Engineering Notes (shown when structured findings absent) */}
-                  {(!m.data.findings || m.data.findings.length === 0) && m.data.explanations.length > 0 && (
-                    <div className="space-y-1.5">
-                      {m.data.explanations.map((exp, idx) => (
-                        <div
-                          key={idx}
-                          className="bg-card border border-border rounded-lg p-2.5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground min-w-0">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                              <span className="truncate">{exp.title}</span>
-                            </div>
-                            <Badge
-                              variant="outline"
-                              className="text-[10px] font-normal px-1.5 py-0 border-border bg-muted/50 text-muted-foreground shrink-0"
-                            >
-                              {exp.basis === 'q2c_rule' ? 'Q2C Rule' : 'Board Data'}
-                            </Badge>
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-1">{exp.detail}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* AI Suggestion: Missing-Item Checks */}
-                  {m.data.missingItems.length > 0 && (
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-foreground/85">
-                          Missing-Item Checks
-                        </span>
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] font-medium px-1.5 py-0 border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
-                        >
-                          AI Suggestion
-                        </Badge>
-                      </div>
-                      {m.data.missingItems.map((sug, idx) => (
-                        <div
-                          key={idx}
-                          className="bg-card border border-amber-200 dark:border-amber-800/60 rounded-lg p-2.5 flex items-start justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                              <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                              <span>{sug.title}</span>
-                            </div>
-                            <p className="text-xs text-muted-foreground mt-0.5">{sug.reason}</p>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {sug.targetCategoryId && onNavigateToTarget && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() =>
-                                  onNavigateToTarget({
-                                    stage: 'estimating',
-                                    categoryId: sug.targetCategoryId,
-                                    label: `Open ${sug.targetCategoryId?.replace(/_/g, ' ')}`,
-                                  })
-                                }
-                                className="h-7 px-2 text-xs text-primary-emphasis hover:text-primary-emphasis hover:bg-muted"
-                              >
-                                <ArrowUpRight className="w-3 h-3 mr-0.5" />
-                                Section
-                              </Button>
-                            )}
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => onOpenCatalogForSuggestion(sug)}
-                              className="h-7 px-2.5 text-xs border-input text-foreground hover:bg-muted/60 shrink-0"
-                            >
-                              <Search className="w-3 h-3 mr-1" />
-                              Browse
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Collapsible Sources */}
-                  {m.data.citations && m.data.citations.length > 0 && (
-                    <Sources count={m.data.citations.length}>
-                      {m.data.citations.map((cit, idx) => (
-                        <Source
-                          key={idx}
-                          referenceCode={cit.referenceCode}
-                          title={cit.title}
-                          note={cit.note}
-                        />
-                      ))}
-                    </Sources>
-                  )}
-
-                  <Separator />
-                  <p className="text-[11px] text-muted-foreground">{m.data.disclaimer}</p>
-                </div>
-              )}
-
-              {/* Message Actions (Copy & Retry) on completed assistant turns */}
-              {m.role === 'assistant' && m.id !== 'welcome' && m.tool?.state !== 'running' && (
-                <MessageActions>
-                  {(m.data?.summary || m.text) && (
-                    <MessageAction
-                      label="Copy response"
-                      onClick={() => handleCopySummary(m)}
-                    >
-                      {copiedTurnId === m.id ? (
-                        <Check className="w-3 h-3 mr-1 text-emerald-600" />
+          <MessageScrollerProvider autoScroll defaultScrollPosition="end">
+            <MessageScroller className="flex-1">
+              <MessageScrollerViewport>
+                <MessageScrollerContent aria-busy={isBusy} className="gap-6 px-5 py-4">
+                  {messages.length === 0 && (
+                    <div className="m-auto flex max-w-xs flex-col items-center gap-2 text-center text-sm text-muted-foreground">
+                      {loadingHistory ? (
+                        <Spinner aria-label="Loading conversation history" />
                       ) : (
-                        <Copy className="w-3 h-3 mr-1" />
+                        <p>
+                          Ask about this board, paste specification text, or attach an SLD. Changes
+                          need your confirmation.
+                        </p>
                       )}
-                      {copiedTurnId === m.id ? 'Copied' : 'Copy'}
-                    </MessageAction>
+                    </div>
                   )}
-                  {m.retryPayload && (
-                    <MessageAction
-                      label="Retry request"
-                      disabled={isBusy}
-                      onClick={() => handleRetry(m.retryPayload!)}
-                    >
-                      <RotateCcw className="w-3 h-3 mr-1" />
-                      Retry
-                    </MessageAction>
-                  )}
-                </MessageActions>
-              )}
-            </Message>
-          ))}
-        </Conversation>
+                  {messages.map((m, index) => {
+                    if (m.role === 'user') {
+                      const reply = messages[index + 1];
+                      return (
+                        <MessageScrollerItem key={m.id} messageId={m.id} scrollAnchor>
+                          <Message align="end">
+                            <MessageContent className="gap-2">
+                              {m.attachmentName && (
+                                <Attachment
+                                  size="sm"
+                                  state={reply?.isStreaming ? 'processing' : reply?.error ? 'error' : 'done'}
+                                >
+                                  <AttachmentMedia>
+                                    <FileTextIcon />
+                                  </AttachmentMedia>
+                                  <AttachmentContent>
+                                    <AttachmentTitle>{m.attachmentName}</AttachmentTitle>
+                                  </AttachmentContent>
+                                </Attachment>
+                              )}
+                              <Bubble align="end" variant="muted">
+                                <BubbleContent className="whitespace-pre-wrap">{m.text}</BubbleContent>
+                              </Bubble>
+                            </MessageContent>
+                          </Message>
+                        </MessageScrollerItem>
+                      );
+                    }
 
-        {/* Footer: Suggested Prompts + Official InputGroup Prompt Composer */}
-        <div className="p-4 border-t border-border bg-card space-y-2.5">
-          <Suggestions>
-            <Suggestion
-              disabled={isBusy || !board}
-              suggestion="Review compatibility & omissions"
-              onClick={() =>
-                sendPrompt(
-                  `Review ${board?.name} configuration, compatibility and possible omissions`,
-                  'compatibility'
-                )
-              }
-            />
-            <Suggestion
-              disabled={isBusy || !board}
-              suggestion="Break down board cost"
-              onClick={() =>
-                sendPrompt(
-                  `Break down the cost, uplift, labour and margin on ${board?.name}`,
-                  'cost_breakdown'
-                )
-              }
-            />
-            <Suggestion
-              disabled={isBusy || !board}
-              suggestion="Explain auto rules"
-              onClick={() =>
-                sendPrompt(
-                  `Explain the automatic items and dependencies on ${board?.name}`,
-                  'explain'
-                )
-              }
-            />
-          </Suggestions>
+                    const reply = m.data?.summary ?? m.text;
+                    const retry = retryFor(m, index);
+                    const isLast = index === messages.length - 1;
+                    return (
+                      <MessageScrollerItem key={m.id} messageId={m.id}>
+                        <Message className="animate-in fade-in slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
+                          <MessageContent className="gap-3">
+                            {m.activities && m.activities.length > 0 ? (
+                              <ActivityTrace steps={m.activities} running={Boolean(m.isStreaming)} />
+                            ) : (
+                              m.isStreaming && !reply && <Spinner aria-label="Waiting for the assistant" />
+                            )}
 
-          <PromptInput onSubmit={handleSubmit}>
-            {attachedFile && (
-              <PromptInputAttachments>
-                <PromptInputAttachment
-                  name={attachedFile.name}
-                  sizeLabel={formatFileSize(attachedFile.size)}
-                  disabled={isBusy}
-                  onRemove={() => {
-                    setAttachedFile(null);
-                    if (fileRef.current) fileRef.current.value = '';
-                  }}
-                />
-              </PromptInputAttachments>
+                            {reply && (
+                              <Markdown isStreaming={Boolean(m.isStreaming)}>{reply}</Markdown>
+                            )}
+
+                            {m.stoppedPartial && !m.isStreaming && (
+                              <p className="text-xs text-muted-foreground">Stopped before completion.</p>
+                            )}
+
+                            {m.error && (
+                              <Alert variant="destructive">
+                                <AlertCircle />
+                                <AlertDescription>{m.error}</AlertDescription>
+                              </Alert>
+                            )}
+
+                            {m.data && renderResult(m, m.data)}
+
+                            {!m.isStreaming && (reply || retry) && (
+                              <MessageFooter
+                                className={`px-0 ${
+                                  isLast
+                                    ? ''
+                                    : 'opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100'
+                                }`}
+                              >
+                                {reply && (
+                                  <MessageAction
+                                    label={copiedTurnId === m.id ? 'Copied' : 'Copy response'}
+                                    onClick={() => handleCopySummary(m)}
+                                  >
+                                    {copiedTurnId === m.id ? <Check /> : <Copy />}
+                                  </MessageAction>
+                                )}
+                                {retry && (
+                                  <MessageAction
+                                    label="Retry request"
+                                    disabled={isBusy}
+                                    onClick={() => handleRetry(retry)}
+                                  >
+                                    <RotateCcw />
+                                  </MessageAction>
+                                )}
+                              </MessageFooter>
+                            )}
+                          </MessageContent>
+                        </Message>
+                      </MessageScrollerItem>
+                    );
+                  })}
+                </MessageScrollerContent>
+              </MessageScrollerViewport>
+              <MessageScrollerButton />
+            </MessageScroller>
+          </MessageScrollerProvider>
+
+          <div className="space-y-2 px-4 pb-4 pt-2">
+            {!isBusy && suggestions.length > 0 && (
+              <div className="flex gap-2 overflow-x-auto scroll-fade-x scrollbar-none">
+                {suggestions.map((suggestion) => (
+                  <Button
+                    key={suggestion.label}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={() => sendPrompt(suggestion.prompt, suggestion.intent)}
+                  >
+                    {suggestion.label}
+                  </Button>
+                ))}
+              </div>
             )}
 
-            <PromptInputTextarea
-              value={input}
-              disabled={!board || isBusy}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSubmit();
-                }
-              }}
-              placeholder={
-                attachedFile
-                  ? 'Add optional notes for SLD extraction, then press Send...'
-                  : 'Paste SLD/spec text, or ask about rules and missing items...'
-              }
-            />
-
-            <PromptInputToolbar>
-              <div className="flex items-center gap-1">
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,.webp,.txt"
-                  className="hidden"
-                  onChange={(e) => {
-                    const selected = e.target.files?.[0];
-                    if (selected) setAttachedFile(selected);
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={isBusy || !board}
-                  onClick={() => fileRef.current?.click()}
-                  className="h-7 px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <Paperclip className="w-3.5 h-3.5 mr-1" />
-                  <span>Attach SLD</span>
-                </Button>
-              </div>
-
-              <PromptInputSubmit
-                status={status}
-                disabled={(!input.trim() && !attachedFile) || !board}
-                onStop={handleStop}
+            <form ref={formRef} onSubmit={handleSubmit}>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.txt"
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(e) => {
+                  const selected = e.target.files?.[0];
+                  if (selected) setAttachedFile(selected);
+                }}
               />
-            </PromptInputToolbar>
-          </PromptInput>
-        </div>
+              <InputGroup>
+                {attachedFile && (
+                  <InputGroupAddon align="block-start" className="flex-wrap">
+                    <Attachment size="sm">
+                      <AttachmentMedia>
+                        <FileTextIcon />
+                      </AttachmentMedia>
+                      <AttachmentContent>
+                        <AttachmentTitle>{attachedFile.name}</AttachmentTitle>
+                        <AttachmentDescription>{formatFileSize(attachedFile.size)}</AttachmentDescription>
+                      </AttachmentContent>
+                      <AttachmentActions>
+                        <AttachmentAction
+                          type="button"
+                          aria-label={`Remove attachment ${attachedFile.name}`}
+                          onClick={() => {
+                            setAttachedFile(null);
+                            if (fileRef.current) fileRef.current.value = '';
+                          }}
+                        >
+                          <XIcon />
+                        </AttachmentAction>
+                      </AttachmentActions>
+                    </Attachment>
+                  </InputGroupAddon>
+                )}
+                <InputGroupTextarea
+                  value={input}
+                  disabled={!board}
+                  aria-label="Message the estimating assistant"
+                  className="max-h-36 min-h-14"
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      formRef.current?.requestSubmit();
+                    }
+                  }}
+                  placeholder={
+                    attachedFile ? 'Optional notes for SLD extraction' : 'Ask about this board or paste spec text'
+                  }
+                />
+                <InputGroupAddon align="block-end">
+                  <InputGroupButton
+                    type="button"
+                    size="icon-sm"
+                    variant="outline"
+                    className="rounded-full"
+                    aria-label="Attach SLD"
+                    disabled={isBusy || !board}
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    <PaperclipIcon />
+                  </InputGroupButton>
+                  {/* Distinct keys: clicking Stop must not turn the same node into a submit button. */}
+                  {isBusy ? (
+                    <InputGroupButton
+                      key="stop"
+                      type="button"
+                      size="icon-sm"
+                      variant="default"
+                      className="ml-auto rounded-full"
+                      aria-label="Stop"
+                      onClick={handleStop}
+                    >
+                      <SquareIcon className="fill-current" />
+                    </InputGroupButton>
+                  ) : (
+                    <InputGroupButton
+                      key="send"
+                      type="submit"
+                      size="icon-sm"
+                      variant="default"
+                      className="ml-auto rounded-full"
+                      aria-label="Send"
+                      disabled={(!input.trim() && !attachedFile) || !board}
+                    >
+                      <ArrowUpIcon />
+                    </InputGroupButton>
+                  )}
+                </InputGroupAddon>
+              </InputGroup>
+            </form>
+          </div>
+        </TooltipProvider>
       </SheetContent>
     </Sheet>
   );

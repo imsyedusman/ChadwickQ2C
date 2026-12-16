@@ -255,7 +255,7 @@ test('runBoardAiAssist emits truthful board_analysis activity and skips catalog_
 test('SSE routes set anti-buffering headers and AI UI renders safe Markdown without dangerouslySetInnerHTML or font-mono', () => {
   const assistRoute = readSrc('app/api/ai/assist/route.ts');
   const sldRoute = readSrc('app/api/ai/extract-sld/route.ts');
-  const aiUi = readSrc('components/ui/ai/index.tsx');
+  const aiUi = readSrc('components/markdown.tsx');
   const drawer = readSrc('components/QuoteBuilder/NewWorkspace/AiAssistantDrawer.tsx');
 
   for (const [name, src] of [
@@ -268,12 +268,13 @@ test('SSE routes set anti-buffering headers and AI UI renders safe Markdown with
     assert.match(src, /no-cache, no-transform/, `${name} must disable cache/transform buffering`);
   }
 
-  assert.match(aiUi, /export function AiMarkdown/);
-  assert.match(aiUi, /export function StreamingPlaceholder/);
-  assert.doesNotMatch(aiUi, /dangerouslySetInnerHTML|innerHTML/, 'AI Markdown must be XSS-safe');
+  assert.match(aiUi, /<Streamdown/);
+  assert.match(aiUi, /rehypePlugins=\{rehypePlugins\}/, 'Raw HTML parsing must stay disabled');
+  assert.match(aiUi, /disallowedElements=\{\['img'\]\}/);
+  assert.doesNotMatch(aiUi, /dangerouslySetInnerHTML|innerHTML|rehypeRaw/, 'AI Markdown must be XSS-safe');
   assert.doesNotMatch(aiUi, /font-mono/, 'AI UI must use Inter, not font-mono');
-  assert.match(drawer, /AiMarkdown/);
-  assert.match(drawer, /StreamingPlaceholder/);
+  assert.match(drawer, /<Markdown/);
+  assert.match(drawer, /<Spinner/);
   assert.match(drawer, /eventName === 'activity'/);
   assert.doesNotMatch(drawer, /font-mono/, 'AI Drawer must use Inter, not font-mono');
 });

@@ -11,13 +11,20 @@ test('Phase 0 Isolation check (AI Elements & Drawing Inspector)', () => {
   assertIsolatedEnvironment();
 });
 
-test('Official shadcn primitives are installed and used by AI Elements & AI Assistant Drawer', () => {
+test('Official shadcn primitives are installed and used by the AI Assistant Drawer', () => {
   for (const file of [
     'components/ui/badge.tsx',
     'components/ui/collapsible.tsx',
     'components/ui/input-group.tsx',
     'components/ui/separator.tsx',
     'components/ui/alert.tsx',
+    'components/ui/message-scroller.tsx',
+    'components/ui/message.tsx',
+    'components/ui/bubble.tsx',
+    'components/ui/attachment.tsx',
+    'components/ui/trace.tsx',
+    'components/ui/spinner.tsx',
+    'components/ui/item.tsx',
     'components/ui/sheet.tsx',
     'components/ui/scroll-area.tsx',
     'components/ui/input.tsx',
@@ -26,26 +33,13 @@ test('Official shadcn primitives are installed and used by AI Elements & AI Assi
     assert.ok(fs.existsSync(path.join(repoRoot, file)), `Expected official shadcn file ${file}`);
   }
 
-  const aiPrimitivesSrc = readSrc('components/ui/ai/index.tsx');
-  assert.match(aiPrimitivesSrc, /@\/components\/ui\/badge/);
-  assert.match(aiPrimitivesSrc, /@\/components\/ui\/collapsible/);
-  assert.match(aiPrimitivesSrc, /@\/components\/ui\/input-group/);
-  assert.match(aiPrimitivesSrc, /@\/components\/ui\/alert/);
-  assert.match(aiPrimitivesSrc, /@\/components\/ui\/separator/);
-  assert.match(aiPrimitivesSrc, /ToolActivity/);
-  assert.match(aiPrimitivesSrc, /Sources/);
-  assert.match(aiPrimitivesSrc, /PromptInputAttachments/);
-  assert.match(aiPrimitivesSrc, /AiErrorAlert/);
-  assert.doesNotMatch(aiPrimitivesSrc, /font-mono/);
-
   const drawerSrc = readSrc('components/QuoteBuilder/NewWorkspace/AiAssistantDrawer.tsx');
   assert.match(drawerSrc, /@\/components\/ui\/sheet/);
-  assert.match(drawerSrc, /@\/components\/ui\/badge/);
   assert.match(drawerSrc, /AbortController/);
   assert.match(drawerSrc, /handleStop/);
   assert.match(drawerSrc, /handleRetry/);
-  assert.match(drawerSrc, /AI Suggestion/);
-  assert.match(drawerSrc, /Verified Catalogue/);
+  assert.match(drawerSrc, /Catalogue matches/);
+  assert.match(drawerSrc, /Apply to Board Setup/);
   assert.match(drawerSrc, /\/api\/ai\/assist/);
   assert.match(drawerSrc, /\/api\/ai\/extract-sld/);
   assert.match(drawerSrc, /q2c_ai_history_v2/);

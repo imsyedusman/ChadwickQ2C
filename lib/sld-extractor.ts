@@ -413,7 +413,7 @@ function buildDeterministicFallbackExtraction(params: {
     filename: params.filename,
     mimeType: params.mimeType,
     pageCountEstimate: 1,
-    summary: `Deterministic text parse completed for ${params.filename}. Enable OpenAI visual extraction for full PDF/image SLD interpretation.`,
+    summary: `Deterministic text parse completed for ${params.filename}. Enable AI visual extraction for full PDF/image SLD interpretation.`,
     boards: [board],
     uncertainties:
       params.mimeType !== 'text/plain'
