@@ -104,7 +104,7 @@ export default function MobileProjectCard({
         <div
             onClick={() => onOpen?.(project)}
             className={cn(
-                'rounded-xl border border-border bg-card p-4 transition-[border-color,box-shadow,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:border-blue-300/80 dark:hover:border-blue-800/80',
+                'rounded-xl border border-border bg-card p-4 transition-[border-color,box-shadow,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:border-input',
                 onOpen && 'cursor-pointer'
             )}
         >
@@ -248,7 +248,7 @@ export function MobileGroupedProjectCard({
         <button
             type="button"
             onClick={onClick}
-            className="w-full text-left rounded-xl border border-border bg-card p-4 transition-[border-color,box-shadow,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:border-blue-300/80 dark:hover:border-blue-800/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--q2c-focus,#0062b8)] group"
+            className="w-full text-left rounded-xl border border-border bg-card p-4 transition-[border-color,box-shadow,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:border-input focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--q2c-focus,#0062b8)] group"
         >
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">

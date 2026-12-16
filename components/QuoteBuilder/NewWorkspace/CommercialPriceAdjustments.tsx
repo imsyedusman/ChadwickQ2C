@@ -237,7 +237,7 @@ export default function CommercialPriceAdjustments() {
                           type="button"
                           disabled={submitting}
                           onClick={() => handleSaveEdit(item)}
-                          className="h-8 px-2.5 rounded bg-blue-600 text-white font-medium hover:bg-blue-700 inline-flex items-center gap-1 disabled:opacity-50"
+                          className="h-8 px-2.5 rounded bg-primary text-primary-foreground font-medium hover:bg-[var(--brand-action-hover)] inline-flex items-center gap-1 disabled:opacity-50"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>Save</span>
@@ -366,7 +366,7 @@ export default function CommercialPriceAdjustments() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="h-8 px-3 rounded-md bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50"
+                  className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-[var(--brand-action-hover)] disabled:opacity-50"
                 >
                   {submitting ? 'Adding...' : 'Add adjustment'}
                 </button>

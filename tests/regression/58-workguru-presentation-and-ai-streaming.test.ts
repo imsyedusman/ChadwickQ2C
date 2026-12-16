@@ -28,7 +28,9 @@ test('WorkGuru presentation removes internal Phase 1/2 copy, uses Coming soon, a
   assert.doesNotMatch(viewSrc, /Phase 1/i, 'WorkGuru view must not expose Phase 1 internal labels');
   assert.doesNotMatch(viewSrc, /Phase 2/i, 'WorkGuru view must not expose Phase 2 internal labels');
   assert.match(viewSrc, /Coming soon/i, 'Unavailable live creation must be presented as Coming soon');
-  assert.match(viewSrc, /Preview Only/i, 'Header must clearly indicate preview-only status');
+  assert.doesNotMatch(viewSrc, /Preview Only/i);
+  const navbarSrc = readSrc('components/Shared/Navbar.tsx');
+  assert.equal((navbarSrc.match(/WorkGuru(?: Import)? \{workGuruSoonBadge\}/g) ?? []).length, 3);
   assert.match(viewSrc, /q2c-projects/, 'WorkGuru view must use shared Q2C token scope');
   assert.match(viewSrc, /\/api\/workguru\/preview/, 'Quotation preview endpoint must remain wired');
   assert.match(viewSrc, /\/api\/workguru\/verify/, 'Project number verification must remain wired');

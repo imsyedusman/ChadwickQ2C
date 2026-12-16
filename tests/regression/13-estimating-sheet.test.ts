@@ -234,7 +234,7 @@ test('Unified New Workspace Layout & UI: persistent vertical stepper, status ico
   assert.doesNotMatch(shellSrc, /aria-label="Quotation stages"/); // Moved out of header
   // Chadwick blue active navigation & primary CTAs
   assert.match(shellSrc, /bg-blue-50 text-blue-700 border-blue-200/);
-  assert.match(shellSrc, /bg-blue-600 hover:bg-blue-700 text-white/);
+  assert.match(shellSrc, /bg-primary hover:bg-\[var\(--brand-action-hover\)\] text-primary-foreground/);
   assert.match(shellSrc, /Review &amp; Export/);
   // Clear status icons + labelled selected counts
   assert.match(shellSrc, /aria-label="Needs attention"/);

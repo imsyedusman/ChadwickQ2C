@@ -127,7 +127,7 @@ export function SaveBoardTemplateDialog({
             type="button"
             disabled={saving || !name.trim()}
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-xs font-medium text-white"
+            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] disabled:opacity-50 text-xs font-medium text-primary-foreground"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>Save template</span>
@@ -322,7 +322,7 @@ export function AddFromTemplateDialog({
             type="button"
             disabled={creating || !selectedId}
             onClick={handleCreate}
-            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-xs font-medium text-white"
+            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] disabled:opacity-50 text-xs font-medium text-primary-foreground"
           >
             {creating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>Create board</span>

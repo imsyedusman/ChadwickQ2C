@@ -40,19 +40,29 @@ test('User.themePreference defaults to system, persists per user account, and is
   assert.equal(await getUserThemePreference(userAId), 'dark');
   assert.equal(await getUserThemePreference(userBId), 'system');
 
-  // Combined update preserves workspacePreference and updates themePreference
-  const updatedA = await updateUserPreferences(userAId, {
+  assert.deepEqual(await getUserPreferences(userAId), {
+    workspacePreference: 'classic',
+    themePreference: 'dark',
+  });
+
+  assert.deepEqual(await updateUserPreferences(userAId, { workspacePreference: 'new' }), {
     workspacePreference: 'new',
+    themePreference: 'dark',
+  });
+
+  // Combined update updates both preferences
+  const updatedA = await updateUserPreferences(userAId, {
+    workspacePreference: 'classic',
     themePreference: 'light',
   });
   assert.deepEqual(updatedA, {
-    workspacePreference: 'new',
+    workspacePreference: 'classic',
     themePreference: 'light',
   });
 
   // Independent read confirms persistence and isolation
   assert.deepEqual(await getUserPreferences(userAId), {
-    workspacePreference: 'new',
+    workspacePreference: 'classic',
     themePreference: 'light',
   });
   assert.deepEqual(await getUserPreferences(userBId), {

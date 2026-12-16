@@ -863,7 +863,7 @@ export default function SmartCatalogDrawer({
                 <button
                   type="button"
                   onClick={() => setItemQty(item, sel.qty - 1)}
-                  className="w-7 h-7 flex items-center justify-center text-foreground/85 hover:bg-muted"
+                  className="w-7 h-7 flex items-center justify-center text-foreground enabled:hover:bg-muted disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                   aria-label={`Decrease quantity for ${item.description}`}
                 >
                   <Minus className="w-3 h-3" />
@@ -880,12 +880,12 @@ export default function SmartCatalogDrawer({
                     }
                   }}
                   aria-label={`Quantity for ${item.description}`}
-                  className="w-10 h-7 text-center text-xs font-semibold text-foreground tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  className="w-10 h-7 text-center text-xs font-semibold text-foreground tabular-nums bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
                 <button
                   type="button"
                   onClick={() => setItemQty(item, sel.qty + 1)}
-                  className="w-7 h-7 flex items-center justify-center text-foreground/85 hover:bg-muted"
+                  className="w-7 h-7 flex items-center justify-center text-foreground enabled:hover:bg-muted disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                   aria-label={`Increase quantity for ${item.description}`}
                 >
                   <Plus className="w-3 h-3" />
@@ -1614,7 +1614,7 @@ export default function SmartCatalogDrawer({
             type="button"
             disabled={selectedEntries.length === 0 || saving}
             onClick={handleConfirmAdd}
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-semibold transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>

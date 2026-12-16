@@ -615,7 +615,8 @@ export default function GroupDetail() {
                             key={project.id}
                             className={cn(
                                 'rounded-xl border bg-card overflow-hidden transition-[border-color,box-shadow] duration-[var(--motion-base)] ease-[var(--motion-ease)]',
-                                isExpanded ? 'border-blue-200 dark:border-blue-800/70 shadow-xs' : 'border-border'
+                                'border-border',
+                                isExpanded && 'shadow-xs'
                             )}
                         >
                             {/* Accordion Header */}

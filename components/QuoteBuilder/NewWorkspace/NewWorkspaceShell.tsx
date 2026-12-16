@@ -1,5 +1,7 @@
 'use client';
 
+import { useTheme } from '@/components/Shared/ThemeProvider';
+import { isValidThemePreference } from '@/lib/theme-preference';
 import { BoardSupplierWarnings } from '../SupplierLifecycleNotice';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
@@ -25,7 +27,6 @@ import {
   CopyPlus,
   ArrowLeft,
   ArrowRight,
-  History,
   Menu,
   Pencil,
   Copy,
@@ -183,7 +184,6 @@ export default function NewWorkspaceShell({
   const [aiOpen, setAiOpen] = useState(false);
   const [validationOpen, setValidationOpen] = useState(false);
   const [quoteDetailsOpen, setQuoteDetailsOpen] = useState(false);
-  const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [creatingRevision, setCreatingRevision] = useState(false);
   const [renamingBoard, setRenamingBoard] = useState(false);
   const [renameValue, setRenameValue] = useState('');
@@ -588,7 +588,7 @@ export default function NewWorkspaceShell({
                 setPreselectionMode('edit');
                 setPreselectionOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-[var(--brand-action-hover)]"
             >
               <Sliders className="w-3.5 h-3.5" />
               <span>Edit Preselection</span>
@@ -811,6 +811,8 @@ export default function NewWorkspaceShell({
     });
   };
 
+  const { themePreference, setThemePreference } = useTheme();
+
   return (
     <div className="q2c-estimating min-h-screen flex flex-col bg-[var(--q2c-canvas)] text-[var(--q2c-text)] font-sans">
       {/* SIMPLIFIED HEADER (Workflow stepper lives in the persistent sidebar) */}
@@ -819,7 +821,7 @@ export default function NewWorkspaceShell({
           <button
             type="button"
             onClick={() => setNavRevealed((v) => !v)}
-            className={`p-1.5 rounded-md border text-slate-700 hover:bg-slate-100 ${
+            className={`p-1.5 rounded-md border text-foreground hover:bg-muted ${
               navRevealed ? 'bg-muted border-input' : 'border-transparent'
             }`}
             aria-label={navRevealed ? 'Hide site navigation' : 'Show site navigation'}
@@ -877,6 +879,20 @@ export default function NewWorkspaceShell({
             <span className="text-muted-foreground hidden xl:inline">· {grossMarginPct.toFixed(1)}%</span>
           </button>
 
+          <select
+            aria-label="Theme preference"
+            value={themePreference}
+            onChange={(event) => {
+              const preference = event.target.value;
+              if (isValidThemePreference(preference)) void setThemePreference(preference);
+            }}
+            className="h-8 rounded-lg border border-input bg-card px-2 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="system">System</option>
+          </select>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -887,10 +903,6 @@ export default function NewWorkspaceShell({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52 bg-card">
-              <DropdownMenuItem onClick={() => setRevisionsOpen((v) => !v)}>
-                <History className="w-3.5 h-3.5 mr-2" />
-                {revisionsOpen ? 'Hide Revisions' : 'Show Revisions'}
-              </DropdownMenuItem>
               <DropdownMenuItem disabled={creatingRevision} onClick={handleCreateRevision}>
                 <CopyPlus className="w-3.5 h-3.5 mr-2" />
                 Create New Revision
@@ -908,12 +920,9 @@ export default function NewWorkspaceShell({
         </div>
       </header>
 
-      {/* Expandable Revision Strip */}
-      {revisionsOpen && (
-        <div className="border-b border-border bg-card">
-          <RevisionSelector currentId={quoteId} revisionGroupId={revisionGroupId} />
-        </div>
-      )}
+      <div className="border-b border-border bg-card empty:hidden">
+        <RevisionSelector currentId={quoteId} revisionGroupId={revisionGroupId} />
+      </div>
 
       {/* SIMPLIFIED SECONDARY BOARD BAR (Persistent across all three stages) */}
       <nav aria-label="Boards and views" className="bg-card border-b border-border px-5 py-2 flex flex-wrap items-center justify-between gap-3">
@@ -968,11 +977,11 @@ export default function NewWorkspaceShell({
                       if (e.key === 'Escape') setRenamingBoard(false);
                     }}
                     autoFocus
-                    className="h-7 w-32 px-2 text-xs border border-blue-400 rounded focus:outline-none"
+                    className="h-7 w-32 px-2 text-xs border border-input bg-card text-foreground rounded focus-visible:outline-2 focus-visible:outline-ring"
                   />
                   <button
                     onClick={handleRenameBoard}
-                    className="h-7 px-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+                    className="h-7 px-2 rounded bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-medium"
                   >
                     Save
                   </button>
@@ -1119,7 +1128,7 @@ export default function NewWorkspaceShell({
                 setPreselectionMode('create');
                 setPreselectionOpen(true);
               }}
-              className="mt-5 inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
+              className="mt-5 inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-[var(--brand-action-hover)]"
             >
               <Plus className="w-4 h-4" />
               <span>Create First Board</span>
@@ -1194,7 +1203,7 @@ export default function NewWorkspaceShell({
                             isComplete
                               ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
                               : isCurrent
-                              ? 'bg-blue-600 text-white'
+                              ? 'bg-primary text-primary-foreground'
                               : isAttention
                               ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                               : 'bg-muted text-muted-foreground'
@@ -1409,7 +1418,7 @@ export default function NewWorkspaceShell({
                       setStage('estimating');
                       setEstimatingTab('requirements');
                     }}
-                    className="w-full min-h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-between gap-2 transition-colors shadow-xs"
+                    className="w-full min-h-9 px-3 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-semibold flex items-center justify-between gap-2 transition-colors shadow-xs"
                   >
                     <span>Continue to Estimating</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1418,7 +1427,7 @@ export default function NewWorkspaceShell({
                   <button
                     type="button"
                     onClick={() => setStage('review')}
-                    className="w-full min-h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-between gap-2 transition-colors shadow-xs"
+                    className="w-full min-h-9 px-3 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-semibold flex items-center justify-between gap-2 transition-colors shadow-xs"
                   >
                     <span>Review &amp; Export</span>
                     <ArrowRight className="w-3.5 h-3.5" />

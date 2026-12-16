@@ -257,7 +257,7 @@ export default function CopyComponentsDialog({
             type="button"
             disabled={submitting || selectedCount === 0 || !targetBoard}
             onClick={handleConfirm}
-            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-xs font-medium text-white"
+            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] disabled:opacity-50 text-xs font-medium text-primary-foreground"
           >
             {submitting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

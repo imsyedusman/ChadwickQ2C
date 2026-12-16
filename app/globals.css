@@ -98,9 +98,6 @@
 
 .dark {
   color-scheme: dark;
-  --brand-action: #2B95FF;
-  --brand-action-hover: #53a9ff;
-  --brand-action-foreground: #071324;
 
   /* Calm, low-glare cool slate elevation tiers */
   --background: #0b111b;
@@ -191,9 +188,6 @@
 
 .dark .q2c-estimating,
 .dark .q2c-projects {
-  --q2c-action: #2B95FF;
-  --q2c-action-hover: #53a9ff;
-  --q2c-action-text: #071324;
   --color-blue-50: color-mix(in srgb, var(--brand-chadwick) 14%, #0b111b);
   --color-blue-100: color-mix(in srgb, var(--brand-chadwick) 22%, #0b111b);
   --color-blue-200: color-mix(in srgb, var(--brand-chadwick) 34%, #0b111b);

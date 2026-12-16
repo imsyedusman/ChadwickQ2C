@@ -1089,7 +1089,7 @@ export default function BoardDrawingsView({
             onClick={handleDownloadPdf}
             title="Download PDF"
             aria-label="Download PDF"
-            className="h-7 px-2.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white"
+            className="h-7 px-2.5 text-xs font-semibold bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground"
           >
             <FileText className="w-3.5 h-3.5 mr-1" />
             <span>PDF</span>
@@ -1108,7 +1108,7 @@ export default function BoardDrawingsView({
         onPointerMove={handlePointerMove}
         onPointerUp={finishPointerDrag}
         onPointerCancel={finishPointerDrag}
-        className={`relative overflow-hidden select-none focus:outline-none bg-slate-100/80 ${
+        className={`relative overflow-hidden select-none focus-visible:outline-2 focus-visible:outline-ring bg-muted/70 ${
           isPanning ? 'cursor-grabbing' : 'cursor-grab'
         } ${
           isFullscreen

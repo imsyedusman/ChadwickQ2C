@@ -518,8 +518,8 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                             if (newQty >= minQty) handleQuantityChange(item.id, newQty);
                         }}
                         className={cn(
-                            "transition-colors",
-                            isQtyLocked ? "text-gray-300 cursor-not-allowed" : "text-muted-foreground hover:text-red-600 dark:text-red-300"
+                            "transition-colors enabled:hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                            isQtyLocked ? "text-muted-foreground opacity-40 cursor-not-allowed" : "text-muted-foreground hover:text-red-600 dark:text-red-300"
                         )}
                         disabled={isQtyLocked}
                     >
@@ -549,15 +549,15 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                         min="0"
                         readOnly={isQtyLocked}
                         className={cn(
-                            "w-12 text-center text-xs font-medium bg-transparent border-0 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
+                            "w-12 text-center text-xs font-medium bg-transparent border-0 focus-visible:outline-2 focus-visible:outline-ring [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
                             isQtyLocked ? "text-muted-foreground cursor-not-allowed" : "text-foreground/85"
                         )}
                     />
                     <button
                         onClick={() => handleQuantityChange(item.id, parseFloat(item.quantity as any) + (isCopper ? 0.1 : 1))}
                         className={cn(
-                            "transition-colors",
-                            isQtyLocked ? "text-gray-300 cursor-not-allowed" : "text-muted-foreground hover:text-blue-600 dark:text-blue-400"
+                            "transition-colors enabled:hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                            isQtyLocked ? "text-muted-foreground opacity-40 cursor-not-allowed" : "text-muted-foreground hover:text-blue-600 dark:text-blue-400"
                         )}
                         disabled={isQtyLocked}
                     >

@@ -138,7 +138,7 @@ export default function SelectedElementInspector({
           <Button
             type="button"
             onClick={() => onNavigateToEstimatingItem(selectedItem)}
-            className="w-full h-9 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold justify-between px-3.5"
+            className="w-full h-9 bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-semibold justify-between px-3.5"
           >
             <span>Open in Estimating Sheet</span>
             <ArrowUpRight className="w-4 h-4" />

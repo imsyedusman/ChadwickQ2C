@@ -53,6 +53,7 @@ These run across **all 12 phases** rather than as isolated end-of-project gates:
 ### Phase 2 — Application Experience, Dark Mode and Official AI Interface
 - **Status:** Partially implemented — **Phase 2A (Light, Dark & System Themes) implemented**; **Phase 2B (Official shadcn AI Elements & Manual/Collaborative/AI-First workspace layouts) planned**.
 - **Dependencies:** Phase 1.
+- **Phase 2A manual-test refinements (Implemented):** Compact estimating theme selector, always-visible revision hierarchy, semantic quantity controls and project borders, white drawing sheets, and consistent WorkGuru navigation status.
 - **Phase 2A Deliverables (Implemented):**
   - Application-wide **Light**, **Dark**, and **System** themes persisted per user account (`User.themePreference`, migration `20261219_add_user_theme_preference`, `/api/user/preferences`), with early theme initialisation (`THEME_INIT_SCRIPT`), automatic OS `prefers-color-scheme` sync, and cross-tab sync.
   - Appearance selector in Settings with visual Light/Dark/System previews plus compact quick-switcher in `Navbar`.

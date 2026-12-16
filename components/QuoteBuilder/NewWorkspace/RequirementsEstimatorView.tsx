@@ -889,7 +889,7 @@ export default function RequirementsEstimatorView({
                   activeCategoryDef.label
                 )
               }
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-semibold transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add from catalogue</span>
@@ -983,7 +983,7 @@ export default function RequirementsEstimatorView({
               disabled={undoBusy}
               onClick={handleUndo}
               title={`Undo: ${boardUndoStack[boardUndoStack.length - 1].label} (Ctrl+Z)`}
-              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-xs font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-100 disabled:opacity-50 shrink-0"
+              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-xs font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 disabled:opacity-50 shrink-0"
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>Undo</span>
@@ -1090,7 +1090,7 @@ export default function RequirementsEstimatorView({
                 type="button"
                 disabled={bulkBusy || !bulkQtyValue}
                 onClick={handleBulkApplyQty}
-                className="h-7 px-2.5 rounded-md bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-xs font-medium text-white"
+                className="h-7 px-2.5 rounded-md bg-primary hover:bg-[var(--brand-action-hover)] disabled:opacity-50 text-xs font-medium text-primary-foreground"
               >
                 Apply qty
               </button>
@@ -1577,16 +1577,16 @@ export default function RequirementsEstimatorView({
                                   </span>
                                 ) : (
                                   <div
-                                    className={`inline-flex items-center border rounded-md bg-white overflow-hidden ${
-                                      isSelected ? 'border-blue-300' : 'border-border'
+                                    className={`inline-flex items-center border rounded-md bg-card overflow-hidden ${
+                                      isSelected ? 'border-ring/50' : 'border-input'
                                     } ${isBusy ? 'opacity-50 pointer-events-none' : ''}`}
                                   >
                                     <button
                                       type="button"
-                                      disabled={row.quantity <= 0}
+                                      disabled={isBusy || row.quantity <= 0}
                                       onClick={() => handleQuantityChange(row, row.quantity - 1)}
                                       aria-label={`Decrease quantity for ${row.description}`}
-                                      className="w-6 h-6 flex items-center justify-center text-muted-foreground hover:bg-muted disabled:opacity-30"
+                                      className="w-6 h-6 flex items-center justify-center text-foreground enabled:hover:bg-muted disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                                     >
                                       <Minus className="w-3 h-3" />
                                     </button>
@@ -1594,6 +1594,7 @@ export default function RequirementsEstimatorView({
                                       type="number"
                                       min={0}
                                       step="any"
+                                      disabled={isBusy}
                                       data-qty-input-index={rowIdx}
                                       key={`${row.rowKey}-${row.quantity}`}
                                       defaultValue={row.quantity}
@@ -1605,7 +1606,7 @@ export default function RequirementsEstimatorView({
                                       }}
                                       onKeyDown={(e) => handleQtyKeyDown(e, rowIdx)}
                                       aria-label={`Quantity for ${row.description}`}
-                                      className={`w-10 h-6 text-center text-xs tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+                                      className={`w-10 h-6 text-center text-xs tabular-nums bg-transparent disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
                                         isSelected
                                           ? 'font-semibold text-foreground'
                                           : 'font-normal text-muted-foreground'
@@ -1613,9 +1614,10 @@ export default function RequirementsEstimatorView({
                                     />
                                     <button
                                       type="button"
+                                      disabled={isBusy}
                                       onClick={() => handleQuantityChange(row, row.quantity + 1)}
                                       aria-label={`Increase quantity for ${row.description}`}
-                                      className="w-6 h-6 flex items-center justify-center text-muted-foreground hover:bg-muted"
+                                      className="w-6 h-6 flex items-center justify-center text-foreground enabled:hover:bg-muted disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                                     >
                                       <Plus className="w-3 h-3" />
                                     </button>

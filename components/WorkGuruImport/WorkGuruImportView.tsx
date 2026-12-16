@@ -286,12 +286,6 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                                     </h1>
                                     <Badge
                                         variant="outline"
-                                        className="text-[11px] font-medium px-2 py-0.5 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60"
-                                    >
-                                        Preview Only
-                                    </Badge>
-                                    <Badge
-                                        variant="outline"
                                         className={cn(
                                             "text-[11px] font-medium px-2 py-0.5 flex items-center gap-1.5",
                                             isWorkGuruConnected 

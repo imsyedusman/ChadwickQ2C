@@ -1314,7 +1314,7 @@ export default function AiAssistantDrawer({
                               className={
                                 alreadyAdded
                                   ? 'h-7 px-2.5 text-xs bg-emerald-600 text-white hover:bg-emerald-600 shrink-0'
-                                  : 'h-7 px-2.5 text-xs bg-blue-600 text-white hover:bg-blue-700 shrink-0'
+                                  : 'h-7 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-[var(--brand-action-hover)] shrink-0'
                               }
                             >
                               {alreadyAdded ? (

@@ -383,7 +383,7 @@ export default function ProactiveChecksDrawer({
 
               {cachedAi.cache && (
                 <div
-                  className={`rounded-lg border p-2.5 space-y-2 bg-white ${
+                  className={`rounded-lg border p-2.5 space-y-2 bg-card ${
                     cachedAi.isStale ? 'border-amber-200/80 dark:border-amber-800/60 opacity-80' : 'border-border'
                   }`}
                 >
@@ -431,7 +431,7 @@ export default function ProactiveChecksDrawer({
                   type="button"
                   disabled={aiRunning}
                   onClick={() => handleRunOnDemandAiReview(Boolean(cachedAi.cache))}
-                  className="inline-flex items-center gap-1.5 h-7 px-3 rounded-md bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 disabled:opacity-50 shrink-0"
+                  className="inline-flex items-center gap-1.5 h-7 px-3 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-[var(--brand-action-hover)] disabled:opacity-50 shrink-0"
                 >
                   {aiRunning ? (
                     <>

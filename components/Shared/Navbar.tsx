@@ -34,6 +34,12 @@ import { useState, useEffect } from 'react';
 import { useTheme } from '@/components/Shared/ThemeProvider';
 import type { ThemePreference } from '@/lib/theme-preference';
 
+const workGuruSoonBadge = (
+    <span className="rounded border border-border bg-muted px-1 py-0.5 text-[10px] font-medium leading-none text-muted-foreground">
+        Soon
+    </span>
+);
+
 const QUICK_THEMES: ReadonlyArray<{ value: ThemePreference; label: string; icon: typeof Sun }> = [
     { value: 'light', label: 'Light', icon: Sun },
     { value: 'dark', label: 'Dark', icon: Moon },
@@ -141,7 +147,7 @@ export default function Navbar() {
                                     )}
                                 >
                                     <Boxes size={18} />
-                                    WorkGuru
+                                    WorkGuru {workGuruSoonBadge}
                                 </Link>
                                 {user?.role === 'ADMIN' && (
                                     <Link
@@ -183,7 +189,7 @@ export default function Navbar() {
                                     className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
                                 >
                                     <Boxes size={12} />
-                                    WorkGuru
+                                    WorkGuru {workGuruSoonBadge}
                                 </Link>
                                 {user?.role === 'ADMIN' && (
                                     <Link
@@ -363,7 +369,7 @@ export default function Navbar() {
                             )}
                         >
                             <Boxes size={20} />
-                            WorkGuru Import
+                            WorkGuru Import {workGuruSoonBadge}
                         </Link>
                         {user?.role === 'ADMIN' && (
                             <Link

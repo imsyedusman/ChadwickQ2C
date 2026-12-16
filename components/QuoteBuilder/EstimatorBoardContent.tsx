@@ -79,7 +79,7 @@ const ItemRow = ({ item, matches, activeMatchIndex, copperPricePerKg, boardItems
                 <button 
                     onClick={() => onQuantityChange && onQuantityChange(item.id, Math.max(0, qty - 1))}
                     disabled={!onQuantityChange || qty === 0}
-                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 transition-colors"
+                    className="p-1.5 text-muted-foreground enabled:hover:text-foreground enabled:hover:bg-muted disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring transition-colors"
                 >
                     <Minus size={12} />
                 </button>
@@ -92,14 +92,14 @@ const ItemRow = ({ item, matches, activeMatchIndex, copperPricePerKg, boardItems
                             onQuantityChange(item.id, val);
                         }
                     }}
-                    className={`w-10 text-center text-xs font-semibold bg-transparent focus:outline-none appearance-none hide-number-spinners ${
+                    className={`w-10 text-center text-xs font-semibold bg-transparent focus-visible:outline-2 focus-visible:outline-ring appearance-none hide-number-spinners ${
                         isMatch ? 'text-yellow-800' : 'text-foreground/85'
                     }`}
                 />
                 <button 
                     onClick={() => onQuantityChange && onQuantityChange(item.id, qty + 1)}
                     disabled={!onQuantityChange}
-                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 transition-colors"
+                    className="p-1.5 text-muted-foreground enabled:hover:text-foreground enabled:hover:bg-muted disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring transition-colors"
                 >
                     <Plus size={12} />
                 </button>
