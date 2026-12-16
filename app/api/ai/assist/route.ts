@@ -5,6 +5,7 @@ import { requireQuoteEditAccess } from '@/lib/api-auth';
 import prisma from '@/lib/prisma';
 import {
   runBoardAiAssist,
+  type AiActivityEvent,
   type AiAssistIntent,
   type GroundedCatalogSuggestion,
   type QuoteCommercialContext,
@@ -23,6 +24,9 @@ import {
 } from '@/lib/catalog-retrieval';
 import { lifecycleWarning, specSummary } from '@/lib/technical-evidence';
 import type { Board } from '@/context/QuoteContext';
+
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 const VALID_INTENTS = new Set<AiAssistIntent>([
   'explain',
@@ -88,9 +92,13 @@ export async function POST(request: Request) {
     );
   }
 
-  try {
+  const wantsStream =
+    Boolean(stream) ||
+    (request.headers.get('accept') || '').toLowerCase().includes('text/event-stream');
+
+  const loadAuthorizedBoardContext = async () => {
     // Always fetch fresh authorised quote, commercial settings, and board state from PostgreSQL on each turn
-    const [dbQuote, globalSettings, dbBoard] = await Promise.all([
+    const [dbQuote, globalSettings, dbBoard, priorMessages] = await Promise.all([
       prisma.quote.findUnique({
         where: { id: quoteId },
         select: {
@@ -115,11 +123,16 @@ export async function POST(request: Request) {
         where: { id: boardId, quoteId },
         include: { items: { orderBy: { order: 'asc' } } },
       }),
+      listAiConversationMessages({
+        userId,
+        quoteId,
+        boardId,
+        limit: 16,
+      }),
     ]);
 
     if (!dbBoard || !dbQuote) {
-      releaseInFlightAiRequest(inFlightKey);
-      return NextResponse.json({ error: 'Board not found' }, { status: 404 });
+      return null;
     }
 
     const quoteContext: QuoteCommercialContext = {
@@ -184,9 +197,9 @@ export async function POST(request: Request) {
       const results: GroundedCatalogSuggestion[] = [];
       const seen = new Set<string>();
       for (const term of terms.slice(0, 4)) {
-        const intent = parseCatalogQueryDeterministically(term);
+        const parsedIntent = parseCatalogQueryDeterministically(term);
         const matches = await retrieveCatalogProductsFromDb({
-          intent,
+          intent: parsedIntent,
           boardMccbVariant: dbBoard.mccbVariant,
           limit: 3,
         });
@@ -218,45 +231,138 @@ export async function POST(request: Request) {
       return results.slice(0, 6);
     };
 
-    // Load prior multi-turn conversation history scoped to (userId, quoteId, boardId)
-    const priorMessages = await listAiConversationMessages({
-      userId,
-      quoteId,
-      boardId,
-      limit: 16,
-    });
     const history = priorMessages.map((m) => ({
       role: m.role,
       content: m.content,
     }));
 
-    // Persist user turn
-    await appendAiConversationMessage({
-      userId,
-      quoteId,
-      boardId,
-      role: 'user',
-      content: cleanPrompt,
-      status: 'completed',
-    });
+    return { board, quoteContext, catalogLookup, history };
+  };
 
-    const wantsStream =
-      Boolean(stream) ||
-      (request.headers.get('accept') || '').toLowerCase().includes('text/event-stream');
+  if (!wantsStream) {
+    try {
+      const loaded = await loadAuthorizedBoardContext();
+      if (!loaded) {
+        return NextResponse.json({ error: 'Board not found' }, { status: 404 });
+      }
 
-    if (!wantsStream) {
+      // Persist user turn
+      await appendAiConversationMessage({
+        userId,
+        quoteId,
+        boardId,
+        role: 'user',
+        content: cleanPrompt,
+        status: 'completed',
+      });
+
+      const result = await runBoardAiAssist({
+        board: loaded.board,
+        quoteContext: loaded.quoteContext,
+        prompt: cleanPrompt,
+        intent: cleanIntent,
+        userId,
+        quoteId,
+        history: loaded.history,
+        stream: false,
+        signal: request.signal,
+        catalogLookup: loaded.catalogLookup,
+      });
+
+      await appendAiConversationMessage({
+        userId,
+        quoteId,
+        boardId,
+        role: 'assistant',
+        content: result.summary,
+        structuredJson: result,
+        model: result.model,
+        mode: result.mode,
+        inputTokens: result.telemetry?.inputTokens ?? 0,
+        outputTokens: result.telemetry?.outputTokens ?? 0,
+        totalTokens: result.telemetry?.totalTokens ?? 0,
+        estimatedCostUsd: result.telemetry?.estimatedCostUsd ?? 0,
+        latencyMs: result.telemetry?.latencyMs ?? 0,
+        status: result.telemetry?.status ?? 'completed',
+      });
+
+      return NextResponse.json(result);
+    } catch (error) {
+      console.error('AI Assist route error:', error);
+      return NextResponse.json({ error: 'Assistant request failed' }, { status: 500 });
+    } finally {
+      releaseInFlightAiRequest(inFlightKey);
+    }
+  }
+
+  // Genuine progressive SSE streaming: return the stream response immediately so TTFB is minimal
+  // and real DB loading, board analysis, OpenAI token streaming, and catalogue searches flush live.
+  const sseStream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const safeEnqueue = (event: string, payload: unknown) => {
+        try {
+          controller.enqueue(encodeSseEvent(event, payload));
+        } catch {
+          // Stream already closed by client
+        }
+      };
+
+      const emitActivity = (activity: AiActivityEvent) => safeEnqueue('activity', activity);
+
       try {
+        emitActivity({
+          id: 'load_board',
+          kind: 'board_analysis',
+          label: 'Loading live quote & board',
+          state: 'running',
+          detail: 'Fetching authorised quote settings and board items from Q2C.',
+        });
+
+        const loaded = await loadAuthorizedBoardContext();
+        if (!loaded) {
+          emitActivity({
+            id: 'load_board',
+            kind: 'board_analysis',
+            label: 'Board not found',
+            state: 'error',
+            detail: 'The requested board could not be loaded for this quotation.',
+          });
+          safeEnqueue('error', { error: 'Board not found' });
+          return;
+        }
+
+        emitActivity({
+          id: 'load_board',
+          kind: 'board_analysis',
+          label: `Loaded ${loaded.board.name}`,
+          state: 'completed',
+          detail: `${loaded.quoteContext.quoteNumber} · ${loaded.board.items.length} item${loaded.board.items.length === 1 ? '' : 's'}`,
+        });
+
+        // Persist user turn before invoking the model
+        await appendAiConversationMessage({
+          userId,
+          quoteId,
+          boardId,
+          role: 'user',
+          content: cleanPrompt,
+          status: 'completed',
+        });
+
         const result = await runBoardAiAssist({
-          board,
-          quoteContext,
+          board: loaded.board,
+          quoteContext: loaded.quoteContext,
           prompt: cleanPrompt,
           intent: cleanIntent,
           userId,
           quoteId,
-          history,
-          stream: false,
+          history: loaded.history,
+          stream: true,
           signal: request.signal,
-          catalogLookup,
+          catalogLookup: loaded.catalogLookup,
+          onActivity: emitActivity,
+          onStatus: (st) => safeEnqueue('status', st),
+          onSummaryDelta: (delta) => safeEnqueue('delta', { delta }),
         });
 
         await appendAiConversationMessage({
@@ -276,98 +382,44 @@ export async function POST(request: Request) {
           status: result.telemetry?.status ?? 'completed',
         });
 
-        return NextResponse.json(result);
-      } finally {
-        releaseInFlightAiRequest(inFlightKey);
-      }
-    }
-
-    // Genuine SSE Streaming response with end-to-end AbortSignal propagation
-    const sseStream = new ReadableStream<Uint8Array>({
-      async start(controller) {
-        const safeEnqueue = (event: string, payload: unknown) => {
-          try {
-            controller.enqueue(encodeSseEvent(event, payload));
-          } catch {
-            // Stream already closed by client
-          }
-        };
-
-        try {
-          const result = await runBoardAiAssist({
-            board,
-            quoteContext,
-            prompt: cleanPrompt,
-            intent: cleanIntent,
-            userId,
-            quoteId,
-            history,
-            stream: true,
-            signal: request.signal,
-            catalogLookup,
-            onStatus: (st) => safeEnqueue('status', st),
-            onSummaryDelta: (delta) => safeEnqueue('delta', { delta }),
-          });
-
+        safeEnqueue('result', result);
+      } catch (err: any) {
+        if (err?.name === 'AbortError' || request.signal.aborted) {
           await appendAiConversationMessage({
             userId,
             quoteId,
             boardId,
             role: 'assistant',
-            content: result.summary,
-            structuredJson: result,
-            model: result.model,
-            mode: result.mode,
-            inputTokens: result.telemetry?.inputTokens ?? 0,
-            outputTokens: result.telemetry?.outputTokens ?? 0,
-            totalTokens: result.telemetry?.totalTokens ?? 0,
-            estimatedCostUsd: result.telemetry?.estimatedCostUsd ?? 0,
-            latencyMs: result.telemetry?.latencyMs ?? 0,
-            status: result.telemetry?.status ?? 'completed',
+            content: 'Request stopped.',
+            status: 'cancelled',
+          }).catch(() => {});
+          safeEnqueue('cancelled', { message: 'Request stopped by estimator.' });
+        } else {
+          safeEnqueue('error', {
+            error: err?.message || 'Assistant request failed.',
           });
-
-          safeEnqueue('result', result);
-        } catch (err: any) {
-          if (err?.name === 'AbortError' || request.signal.aborted) {
-            await appendAiConversationMessage({
-              userId,
-              quoteId,
-              boardId,
-              role: 'assistant',
-              content: 'Request stopped.',
-              status: 'cancelled',
-            });
-            safeEnqueue('cancelled', { message: 'Request stopped by estimator.' });
-          } else {
-            safeEnqueue('error', {
-              error: err?.message || 'Assistant request failed.',
-            });
-          }
-        } finally {
-          releaseInFlightAiRequest(inFlightKey);
-          try {
-            controller.close();
-          } catch {
-            // Already closed
-          }
         }
-      },
-      cancel() {
+      } finally {
         releaseInFlightAiRequest(inFlightKey);
-      },
-    });
+        try {
+          controller.close();
+        } catch {
+          // Already closed
+        }
+      }
+    },
+    cancel() {
+      releaseInFlightAiRequest(inFlightKey);
+    },
+  });
 
-    return new Response(sseStream, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache, no-transform',
-        Connection: 'keep-alive',
-      },
-    });
-  } catch (error) {
-    releaseInFlightAiRequest(inFlightKey);
-    console.error('AI Assist route error:', error);
-    return NextResponse.json({ error: 'Assistant request failed' }, { status: 500 });
-  }
+  return new Response(sseStream, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    },
+  });
 }

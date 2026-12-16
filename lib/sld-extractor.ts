@@ -15,6 +15,7 @@ import {
 import { lifecycleWarning, specSummary } from '@/lib/technical-evidence';
 import {
   parseSpecPatchDeterministically,
+  type AiActivityEvent,
   type AiPreselectionPatch,
   type GroundedCatalogSuggestion,
 } from '@/lib/ai-assistant';
@@ -439,6 +440,7 @@ export async function extractSldRequirements(params: {
   fetchImpl?: typeof fetch;
   catalogMatcher?: SldCatalogMatcher;
   skipCache?: boolean;
+  onActivity?: (activity: AiActivityEvent) => void;
 }): Promise<SldExtractionResult> {
   const started = Date.now();
   const cleanNotes = (params.notes || '').trim().slice(0, 2000);
@@ -456,6 +458,13 @@ export async function extractSldRequirements(params: {
   if (!params.skipCache) {
     const cached = getCachedEntry(cacheKey);
     if (cached) {
+      params.onActivity?.({
+        id: 'sld_extract',
+        kind: 'attachment_extract',
+        label: `Loaded cached extraction (${params.filename})`,
+        state: 'completed',
+        detail: `${cached.extraction.boards.length} board${cached.extraction.boards.length === 1 ? '' : 's'} · ${cached.groundedCatalogSuggestions.length} verified catalogue match${cached.groundedCatalogSuggestions.length === 1 ? '' : 'es'}`,
+      });
       return {
         mode: cached.mode,
         configured: Boolean(params.apiKey?.trim()),
@@ -571,6 +580,14 @@ export async function extractSldRequirements(params: {
     { role: 'user', content: userContent },
   ];
 
+  params.onActivity?.({
+    id: 'sld_extract',
+    kind: 'attachment_extract',
+    label: `Inspecting ${params.filename}`,
+    state: 'running',
+    detail: `Extracting switchboard requirements and devices with ${selectedModel}...`,
+  });
+
   const apiResult = await callOpenAiResponses({
     apiKey: params.apiKey.trim(),
     model: selectedModel,
@@ -592,6 +609,28 @@ export async function extractSldRequirements(params: {
 
   const parsed = JSON.parse(apiResult.outputText);
   const rawBoards: any[] = Array.isArray(parsed.boards) ? parsed.boards : [];
+  const totalExtractedDevices = rawBoards.reduce(
+    (sum, rb) => sum + (Array.isArray(rb?.devices) ? Math.min(30, rb.devices.length) : 0),
+    0
+  );
+
+  params.onActivity?.({
+    id: 'sld_extract',
+    kind: 'attachment_extract',
+    label: `Extracted ${params.filename}`,
+    state: 'completed',
+    detail: `${rawBoards.length} board${rawBoards.length === 1 ? '' : 's'} · ${totalExtractedDevices} device${totalExtractedDevices === 1 ? '' : 's'} · ${apiResult.usage.totalTokens} tokens`,
+  });
+
+  if (totalExtractedDevices > 0) {
+    params.onActivity?.({
+      id: 'sld_catalog_match',
+      kind: 'catalog_search',
+      label: 'Matching devices in Chadwick catalogue',
+      state: 'running',
+      detail: `Running deterministic catalogue retrieval for ${totalExtractedDevices} extracted device${totalExtractedDevices === 1 ? '' : 's'}...`,
+    });
+  }
   const boards: SldExtractedBoard[] = [];
   const allConflicts: Array<{ boardKey: string | null; field: string; detail: string; sourcePages: number[] }> = [];
   const flattenedSuggestions: GroundedCatalogSuggestion[] = [];
@@ -737,6 +776,17 @@ export async function extractSldRequirements(params: {
       notes: Array.isArray(rb.notes)
         ? rb.notes.filter((s: unknown) => typeof s === 'string')
         : [],
+    });
+  }
+
+  if (totalExtractedDevices > 0) {
+    params.onActivity?.({
+      id: 'sld_catalog_match',
+      kind: 'catalog_search',
+      label: 'Matched Chadwick catalogue',
+      state: 'completed',
+      detail: `${flattenedSuggestions.length} verified catalogue match${flattenedSuggestions.length === 1 ? '' : 'es'} found across ${totalExtractedDevices} device${totalExtractedDevices === 1 ? '' : 's'}`,
+      items: flattenedSuggestions.slice(0, 6).map((s) => `${s.partNumber} — ${s.description}`),
     });
   }
 

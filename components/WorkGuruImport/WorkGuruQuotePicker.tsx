@@ -111,8 +111,8 @@ export default function WorkGuruQuotePicker({
                             {tempSelected.size} selected
                         </span>
                     </DialogTitle>
-                    <p className="text-xs text-gray-500">
-                        Choose quotes to import. Each switchboard line item becomes a WorkGuru project.
+                    <p className="text-xs text-slate-500">
+                        Choose quotes to preview for WorkGuru. Each switchboard maps to a proposed WorkGuru project.
                     </p>
                 </DialogHeader>
 
@@ -189,9 +189,9 @@ export default function WorkGuruQuotePicker({
                                                 )}>
                                                     <Layers size={12} />
                                                     {quote.boardCount} {quote.boardCount === 1 ? 'board' : 'boards'}
-                                                    {!hasBoards && ' (Cannot be imported)'}
+                                                    {!hasBoards && ' (No switchboards)'}
                                                 </span>
-                                                <span className="flex items-center gap-1 text-gray-400">
+                                                <span className="flex items-center gap-1 text-slate-400">
                                                     <Calendar size={12} />
                                                     {new Date(quote.updatedAt).toLocaleDateString('en-AU')}
                                                 </span>
@@ -200,7 +200,7 @@ export default function WorkGuruQuotePicker({
                                             {!hasBoards && (
                                                 <p className="text-[11px] text-amber-700 mt-1 flex items-center gap-1">
                                                     <AlertCircle size={11} />
-                                                    Quotes must contain at least 1 switchboard to create WorkGuru projects.
+                                                    Quotes must contain at least 1 switchboard to preview WorkGuru projects.
                                                 </p>
                                             )}
                                         </div>

@@ -110,6 +110,15 @@ export interface AiResponseTelemetry {
   status: 'completed' | 'fallback' | 'error' | 'cancelled' | 'rate_limited';
 }
 
+export interface AiActivityEvent {
+  id: string;
+  kind: 'board_analysis' | 'model_streaming' | 'catalog_search' | 'attachment_extract';
+  label: string;
+  state: 'running' | 'completed' | 'error' | 'aborted';
+  detail?: string;
+  items?: string[];
+}
+
 export interface AiAssistResponse {
   mode: 'openai' | 'deterministic_fallback';
   configured: boolean;
@@ -316,9 +325,10 @@ export function buildDeterministicFallback(
   prompt: string,
   intent: AiAssistIntent,
   config?: AiFeatureConfig,
-  quoteContext?: QuoteCommercialContext | null
+  quoteContext?: QuoteCommercialContext | null,
+  precomputedContext?: ReturnType<typeof buildBoardEngineeringContext>
 ): AiAssistResponse {
-  const engCtx = buildBoardEngineeringContext({ board, quoteContext, prompt });
+  const engCtx = precomputedContext ?? buildBoardEngineeringContext({ board, quoteContext, prompt });
   const evaluation = evaluateGuidedBoardState(board, {
     copperPricePerKg: quoteContext?.settings.copperPricePerKg ?? 18,
   });
@@ -530,10 +540,19 @@ export async function runBoardAiAssist(params: {
   signal?: AbortSignal;
   fetchImpl?: typeof fetch;
   onStatus?: (status: { stage: string; model: string; tier: AiRoutingTier }) => void;
+  onActivity?: (activity: AiActivityEvent) => void;
   onSummaryDelta?: (delta: string) => void;
   catalogLookup?: (terms: string[]) => Promise<GroundedCatalogSuggestion[]>;
 }): Promise<AiAssistResponse> {
   const started = Date.now();
+  params.onActivity?.({
+    id: 'board_analysis',
+    kind: 'board_analysis',
+    label: `Analysing ${params.board.name}`,
+    state: 'running',
+    detail: `Evaluating ${params.board.items.length} board item${params.board.items.length === 1 ? '' : 's'} and deterministic Q2C pricing.`,
+  });
+
   const [aiConfig, kbEntries] = await Promise.all([getAiConfig(), listKnowledgeEntries(true)]);
   const { model: selectedModel, tier: routingTier } = selectModelForTask({
     intent: params.intent,
@@ -552,7 +571,8 @@ export async function runBoardAiAssist(params: {
     params.prompt,
     params.intent,
     aiConfig,
-    params.quoteContext
+    params.quoteContext,
+    engCtx
   );
   fallback.model = selectedModel;
   fallback.citations = kbEntries.slice(0, 4).map((k) => ({
@@ -561,6 +581,14 @@ export async function runBoardAiAssist(params: {
     category: k.category,
     note: k.summary,
   }));
+
+  params.onActivity?.({
+    id: 'board_analysis',
+    kind: 'board_analysis',
+    label: `Analysed ${params.board.name}`,
+    state: 'completed',
+    detail: `${params.board.items.length} item${params.board.items.length === 1 ? '' : 's'} · ${engCtx.findings.length} deterministic check${engCtx.findings.length === 1 ? '' : 's'} · ${engCtx.enclosureType || 'Standard'} enclosure`,
+  });
 
   const featureBlocked =
     !aiConfig.enabled ||
@@ -602,9 +630,27 @@ export async function runBoardAiAssist(params: {
     if (params.intent === 'extract_spec' && params.catalogLookup) {
       const terms = params.prompt.match(/\b(NSX\d+|PM\d+|ATS|SPD|Surge|Meter|400A|630A|250A)\b/gi) || [];
       if (terms.length > 0) {
-        fallback.groundedCatalogSuggestions = await params.catalogLookup(Array.from(new Set(terms)).slice(0, 4));
+        const uniqueTerms = Array.from(new Set(terms)).slice(0, 4);
+        params.onActivity?.({
+          id: 'catalog_search',
+          kind: 'catalog_search',
+          label: 'Searching Chadwick catalogue',
+          state: 'running',
+          detail: `Looking up ${uniqueTerms.join(', ')}`,
+          items: uniqueTerms,
+        });
+        fallback.groundedCatalogSuggestions = await params.catalogLookup(uniqueTerms);
+        params.onActivity?.({
+          id: 'catalog_search',
+          kind: 'catalog_search',
+          label: 'Searched Chadwick catalogue',
+          state: 'completed',
+          detail: `${fallback.groundedCatalogSuggestions.length} verified match${fallback.groundedCatalogSuggestions.length === 1 ? '' : 'es'} for ${uniqueTerms.join(', ')}`,
+          items: fallback.groundedCatalogSuggestions.map((s) => s.partNumber),
+        });
       }
     }
+    params.onSummaryDelta?.(fallback.summary);
     const latencyMs = Date.now() - started;
     await recordAiUsage({
       userId: params.userId,
@@ -682,6 +728,7 @@ export async function runBoardAiAssist(params: {
     '5. Populate targetStage and targetCategoryId on findings and missingItems so estimators can jump straight to the relevant section.',
     '6. Put device search terms in catalogSearchTerms so the server retrieves verified Chadwick catalogue records.',
     '7. Always require explicit estimator confirmation before applying any quotation change. Use concise Australian English.',
+    '8. Emit the "summary" field first in the JSON object using clear, concise Markdown (short paragraphs or bullet points) so estimators can read it progressively as it streams.',
   ].join('\n');
 
   const boundedHistory = boundConversationHistory(
@@ -745,7 +792,15 @@ export async function runBoardAiAssist(params: {
     },
   ];
 
+  const tierLabel = routingTier === 'reasoning' ? 'Complex reasoning' : 'Routine';
   params.onStatus?.({ stage: 'calling_openai', model: selectedModel, tier: routingTier });
+  params.onActivity?.({
+    id: 'model_streaming',
+    kind: 'model_streaming',
+    label: `Consulting ${selectedModel}`,
+    state: 'running',
+    detail: `${tierLabel} · Connecting to OpenAI Responses API...`,
+  });
 
   try {
     const responsesOptions = {
@@ -761,6 +816,44 @@ export async function runBoardAiAssist(params: {
       signal: params.signal,
       fetchImpl: params.fetchImpl,
       onSummaryDelta: params.onSummaryDelta,
+      onLifecycleEvent: (ev: { type: string }) => {
+        if (ev.type === 'reasoning') {
+          params.onActivity?.({
+            id: 'model_streaming',
+            kind: 'model_streaming',
+            label: `Reasoning (${selectedModel})`,
+            state: 'running',
+            detail: `${tierLabel} · Analysing board specification and engineering rules...`,
+          });
+        } else if (ev.type === 'writing_output') {
+          params.onActivity?.({
+            id: 'model_streaming',
+            kind: 'model_streaming',
+            label: `Streaming response (${selectedModel})`,
+            state: 'running',
+            detail: `${tierLabel} · Streaming summary and structured checks...`,
+          });
+        }
+      },
+      onSectionChange: (section: string) => {
+        if (section === 'findings' || section === 'explanations' || section === 'missingItems') {
+          params.onActivity?.({
+            id: 'model_streaming',
+            kind: 'model_streaming',
+            label: `Structuring findings (${selectedModel})`,
+            state: 'running',
+            detail: `${tierLabel} · Finalising structured findings and recommendations...`,
+          });
+        } else if (section === 'catalogSearchTerms') {
+          params.onActivity?.({
+            id: 'model_streaming',
+            kind: 'model_streaming',
+            label: `Preparing catalogue queries (${selectedModel})`,
+            state: 'running',
+            detail: `${tierLabel} · Identifying Chadwick catalogue search terms...`,
+          });
+        }
+      },
     };
 
     const apiResult = params.stream
@@ -770,6 +863,14 @@ export async function runBoardAiAssist(params: {
     if (!apiResult.outputText) {
       throw new Error('Empty response output_text from OpenAI Responses API');
     }
+
+    params.onActivity?.({
+      id: 'model_streaming',
+      kind: 'model_streaming',
+      label: `${selectedModel} · Responses API`,
+      state: 'completed',
+      detail: `${apiResult.usage.totalTokens} tokens (${apiResult.usage.inputTokens} in / ${apiResult.usage.outputTokens} out) · ${apiResult.latencyMs}ms`,
+    });
 
     const parsed = JSON.parse(apiResult.outputText);
     const patch = aiConfig.enablePreselectionAutofill
@@ -791,10 +892,26 @@ export async function runBoardAiAssist(params: {
         ? [params.prompt]
         : [];
 
-    const groundedCatalogSuggestions =
-      params.catalogLookup && effectiveLookupTerms.length > 0
-        ? await params.catalogLookup(effectiveLookupTerms)
-        : [];
+    let groundedCatalogSuggestions: GroundedCatalogSuggestion[] = [];
+    if (params.catalogLookup && effectiveLookupTerms.length > 0) {
+      params.onActivity?.({
+        id: 'catalog_search',
+        kind: 'catalog_search',
+        label: 'Searching Chadwick catalogue',
+        state: 'running',
+        detail: `Querying deterministic catalogue for ${effectiveLookupTerms.join(', ')}`,
+        items: effectiveLookupTerms,
+      });
+      groundedCatalogSuggestions = await params.catalogLookup(effectiveLookupTerms);
+      params.onActivity?.({
+        id: 'catalog_search',
+        kind: 'catalog_search',
+        label: 'Searched Chadwick catalogue',
+        state: 'completed',
+        detail: `${groundedCatalogSuggestions.length} verified match${groundedCatalogSuggestions.length === 1 ? '' : 'es'} returned`,
+        items: groundedCatalogSuggestions.map((s) => `${s.partNumber} — ${s.description}`),
+      });
+    }
 
     const estimatedCostUsd = estimateOpenAiCostUsd(
       selectedModel,
@@ -861,6 +978,13 @@ export async function runBoardAiAssist(params: {
   } catch (err: any) {
     const latencyMs = Date.now() - started;
     if (err?.name === 'AbortError' || params.signal?.aborted) {
+      params.onActivity?.({
+        id: 'model_streaming',
+        kind: 'model_streaming',
+        label: `Stopped (${selectedModel})`,
+        state: 'aborted',
+        detail: 'Cancelled by estimator before completion.',
+      });
       await recordAiUsage({
         userId: params.userId,
         quoteId: params.quoteId,
@@ -874,6 +998,15 @@ export async function runBoardAiAssist(params: {
       });
       throw err;
     }
+
+    params.onActivity?.({
+      id: 'model_streaming',
+      kind: 'model_streaming',
+      label: `Fallback to deterministic Q2C`,
+      state: 'error',
+      detail: err?.message ? String(err.message).slice(0, 160) : 'OpenAI request failed; returning deterministic Q2C analysis.',
+    });
+    params.onSummaryDelta?.(fallback.summary);
 
     await recordAiUsage({
       userId: params.userId,

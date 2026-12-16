@@ -8,6 +8,7 @@ import {
   Square,
   Loader2,
   Check,
+  CheckCircle2,
   X,
   ChevronDown,
   BookOpen,
@@ -15,6 +16,9 @@ import {
   Paperclip,
   AlertCircle,
   RotateCcw,
+  Database,
+  FileSearch,
+  Layers,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -40,16 +44,25 @@ export function Conversation({
   children,
 }: React.HTMLAttributes<HTMLDivElement>) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
+  const pinnedToBottomRef = React.useRef(true);
+
+  const handleScroll = React.useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    pinnedToBottomRef.current = distanceFromBottom < 120;
+  }, []);
 
   React.useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el || !pinnedToBottomRef.current) return;
     el.scrollTop = el.scrollHeight;
   }, [children]);
 
   return (
     <div
       ref={containerRef}
+      onScroll={handleScroll}
       role="log"
       aria-live="polite"
       className={cn(
@@ -323,22 +336,71 @@ export function PromptInputSubmit({
 
 export type ToolActivityState = 'running' | 'completed' | 'error' | 'aborted';
 
+export type AiActivityKind =
+  | 'board_analysis'
+  | 'model_streaming'
+  | 'catalog_search'
+  | 'attachment_extract';
+
+export interface AiActivityStep {
+  id: string;
+  kind: AiActivityKind;
+  label: string;
+  state: ToolActivityState;
+  detail?: string;
+  items?: string[];
+}
+
+function ActivityKindIcon({
+  kind,
+  state,
+}: {
+  kind: AiActivityKind;
+  state: ToolActivityState;
+}) {
+  if (state === 'running') {
+    return <Loader2 className="w-3.5 h-3.5 text-[#2B95FF] animate-spin shrink-0" />;
+  }
+  if (state === 'error') {
+    return <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />;
+  }
+  if (state === 'aborted') {
+    return <Square className="w-3 h-3 text-slate-400 shrink-0" />;
+  }
+  if (kind === 'catalog_search') {
+    return <Database className="w-3.5 h-3.5 text-emerald-600 shrink-0" />;
+  }
+  if (kind === 'attachment_extract') {
+    return <FileSearch className="w-3.5 h-3.5 text-emerald-600 shrink-0" />;
+  }
+  if (kind === 'board_analysis') {
+    return <Layers className="w-3.5 h-3.5 text-emerald-600 shrink-0" />;
+  }
+  return <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />;
+}
+
 export function ToolActivity({
   name,
   state,
   detail,
+  activities,
+  defaultOpen = false,
   children,
 }: {
   name: string;
   state: ToolActivityState;
   detail?: string;
+  activities?: AiActivityStep[];
+  defaultOpen?: boolean;
   children?: React.ReactNode;
 }) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(defaultOpen);
+  const hasSteps = Array.isArray(activities) && activities.length > 0;
+  const hasBody = Boolean(detail || children || hasSteps);
 
   const badgeProps =
     state === 'running'
-      ? { label: 'Running', className: 'bg-blue-50 text-blue-700 border-blue-200' }
+      ? { label: 'In progress', className: 'bg-blue-50 text-blue-700 border-blue-200' }
       : state === 'completed'
       ? { label: 'Completed', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
       : state === 'aborted'
@@ -347,7 +409,12 @@ export function ToolActivity({
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
+      <div
+        className={cn(
+          'rounded-lg border bg-white overflow-hidden transition-colors',
+          state === 'running' ? 'border-[#2B95FF]/40' : 'border-slate-200'
+        )}
+      >
         <CollapsibleTrigger asChild>
           <button
             type="button"
@@ -355,11 +422,18 @@ export function ToolActivity({
           >
             <span className="inline-flex items-center gap-2 min-w-0">
               {state === 'running' ? (
-                <Loader2 className="w-3.5 h-3.5 text-blue-600 animate-spin shrink-0" />
+                <Loader2 className="w-3.5 h-3.5 text-[#2B95FF] animate-spin shrink-0" />
+              ) : state === 'error' ? (
+                <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
               ) : (
                 <Wrench className="w-3.5 h-3.5 text-slate-500 shrink-0" />
               )}
               <span className="text-xs font-medium text-slate-800 truncate">{name}</span>
+              {hasSteps && (
+                <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
+                  ({activities.length} {activities.length === 1 ? 'step' : 'steps'})
+                </span>
+              )}
             </span>
             <span className="inline-flex items-center gap-1.5 shrink-0">
               <Badge
@@ -368,7 +442,7 @@ export function ToolActivity({
               >
                 {badgeProps.label}
               </Badge>
-              {(detail || children) && (
+              {hasBody && (
                 <ChevronDown
                   className={cn(
                     'w-3.5 h-3.5 text-slate-400 transition-transform duration-150',
@@ -379,17 +453,314 @@ export function ToolActivity({
             </span>
           </button>
         </CollapsibleTrigger>
-        {(detail || children) && (
+        {hasBody && (
           <CollapsibleContent>
             <Separator />
-            <div className="px-3 py-2 text-[11px] text-slate-600 space-y-1 bg-slate-50/60">
-              {detail && <p>{detail}</p>}
+            <div className="px-3 py-2.5 text-[11px] text-slate-600 space-y-2 bg-slate-50/70">
+              {hasSteps ? (
+                <ol className="space-y-2">
+                  {activities.map((step) => (
+                    <li key={step.id} className="flex items-start gap-2">
+                      <span className="mt-0.5">
+                        <ActivityKindIcon kind={step.kind} state={step.state} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-slate-800 leading-snug">{step.label}</div>
+                        {step.detail && (
+                          <p className="text-[11px] text-slate-500 leading-snug mt-0.5 tabular-nums">
+                            {step.detail}
+                          </p>
+                        )}
+                        {step.items && step.items.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {step.items.slice(0, 6).map((item, idx) => (
+                              <span
+                                key={`${step.id}-item-${idx}`}
+                                className="inline-block max-w-full truncate px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] text-slate-700"
+                                title={item}
+                              >
+                                {item}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+              {detail && !hasSteps && <p className="tabular-nums">{detail}</p>}
               {children}
             </div>
           </CollapsibleContent>
         )}
       </div>
     </Collapsible>
+  );
+}
+
+export function StreamingPlaceholder({ label }: { label?: string }) {
+  return (
+    <div
+      className="flex items-center gap-2 py-1 text-xs text-slate-500"
+      role="status"
+      aria-live="polite"
+    >
+      <span className="inline-flex items-center gap-1" aria-hidden="true">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#2B95FF] animate-pulse" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[#2B95FF]/70 animate-pulse [animation-delay:150ms]" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[#2B95FF]/40 animate-pulse [animation-delay:300ms]" />
+      </span>
+      <span>{label || 'Preparing response...'}</span>
+    </div>
+  );
+}
+
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const nodes: React.ReactNode[] = [];
+  const tokenRegex =
+    /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\))/g;
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIdx) {
+      nodes.push(text.slice(lastIdx, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      nodes.push(
+        <strong key={`b-${keyIdx++}`} className="font-semibold text-slate-900">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      nodes.push(
+        <code
+          key={`c-${keyIdx++}`}
+          className="px-1 py-0.5 rounded bg-slate-200/70 text-slate-900 text-[12px] font-medium tabular-nums"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      nodes.push(
+        <em key={`i-${keyIdx++}`} className="italic">
+          {token.slice(1, -1)}
+        </em>
+      );
+    } else if (match[2] && match[3]) {
+      nodes.push(
+        <a
+          key={`a-${keyIdx++}`}
+          href={match[3]}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-700 underline underline-offset-2 hover:text-blue-900"
+        >
+          {match[2]}
+        </a>
+      );
+    } else {
+      nodes.push(token);
+    }
+    lastIdx = match.index + token.length;
+  }
+
+  if (lastIdx < text.length) {
+    nodes.push(text.slice(lastIdx));
+  }
+  return nodes;
+}
+
+export function AiMarkdown({
+  content,
+  isStreaming = false,
+  className,
+}: {
+  content: string;
+  isStreaming?: boolean;
+  className?: string;
+}) {
+  if (!content) return null;
+
+  const lines = content.replace(/\r\n/g, '\n').split('\n');
+  const blocks: React.ReactNode[] = [];
+  let i = 0;
+  let blockKey = 0;
+
+  while (i < lines.length) {
+    const rawLine = lines[i];
+    const trimmed = rawLine.trim();
+
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    // Fenced code block
+    if (trimmed.startsWith('```')) {
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      blocks.push(
+        <pre
+          key={`pre-${blockKey++}`}
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12px] text-slate-800 overflow-x-auto whitespace-pre-wrap tabular-nums"
+        >
+          <code>{codeLines.join('\n')}</code>
+        </pre>
+      );
+      continue;
+    }
+
+    // Headings
+    const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const headingText = headingMatch[2];
+      blocks.push(
+        <div
+          key={`h-${blockKey++}`}
+          className={cn(
+            'font-semibold text-slate-900 tracking-tight',
+            level === 1 ? 'text-sm mt-2' : level === 2 ? 'text-[13px] mt-1.5' : 'text-xs mt-1'
+          )}
+        >
+          {renderInlineMarkdown(headingText)}
+        </div>
+      );
+      i += 1;
+      continue;
+    }
+
+    // Pipe table
+    if (
+      trimmed.includes('|') &&
+      i + 1 < lines.length &&
+      /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1].trim())
+    ) {
+      const splitRow = (row: string) =>
+        row
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((cell) => cell.trim());
+
+      const headers = splitRow(rawLine);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim().includes('|')) {
+        rows.push(splitRow(lines[i]));
+        i += 1;
+      }
+      blocks.push(
+        <div
+          key={`tbl-${blockKey++}`}
+          className="overflow-x-auto rounded-lg border border-slate-200 bg-white"
+        >
+          <table className="w-full text-left border-collapse text-xs tabular-nums">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                {headers.map((h, idx) => (
+                  <th key={idx} className="px-2.5 py-1.5 font-semibold">
+                    {renderInlineMarkdown(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {rows.map((r, rIdx) => (
+                <tr key={rIdx}>
+                  {r.map((cell, cIdx) => (
+                    <td key={cIdx} className="px-2.5 py-1.5 text-slate-700">
+                      {renderInlineMarkdown(cell)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
+
+    // Unordered list
+    if (/^[-*•]\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*•]\s+/, ''));
+        i += 1;
+      }
+      blocks.push(
+        <ul key={`ul-${blockKey++}`} className="list-disc pl-4 space-y-1 text-slate-800">
+          {items.map((item, idx) => (
+            <li key={idx} className="leading-relaxed">
+              {renderInlineMarkdown(item)}
+            </li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    // Ordered list
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
+        i += 1;
+      }
+      blocks.push(
+        <ol key={`ol-${blockKey++}`} className="list-decimal pl-4 space-y-1 text-slate-800">
+          {items.map((item, idx) => (
+            <li key={idx} className="leading-relaxed">
+              {renderInlineMarkdown(item)}
+            </li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+
+    // Paragraph (collect consecutive plain lines)
+    const paraLines: string[] = [trimmed];
+    i += 1;
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !lines[i].trim().startsWith('```') &&
+      !/^(#{1,3})\s+/.test(lines[i].trim()) &&
+      !/^[-*•]\s+/.test(lines[i].trim()) &&
+      !/^\d+\.\s+/.test(lines[i].trim())
+    ) {
+      paraLines.push(lines[i].trim());
+      i += 1;
+    }
+    blocks.push(
+      <p key={`p-${blockKey++}`} className="leading-relaxed text-slate-800">
+        {renderInlineMarkdown(paraLines.join(' '))}
+      </p>
+    );
+  }
+
+  return (
+    <div className={cn('space-y-2 text-[13px]', className)}>
+      {blocks}
+      {isStreaming && (
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-3.5 align-middle rounded-xs bg-[#2B95FF] animate-pulse ml-0.5"
+        />
+      )}
+    </div>
   );
 }
 

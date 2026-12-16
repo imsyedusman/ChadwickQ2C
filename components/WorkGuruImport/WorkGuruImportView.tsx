@@ -20,6 +20,7 @@ import {
     Package
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { formatCurrency, cn } from '@/lib/utils';
 import { 
@@ -257,16 +258,17 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
     };
 
     return (
-        <div className="min-h-[calc(100vh-64px)] bg-gray-50/60 pb-20 font-sans">
+        <div className="q2c-projects min-h-[calc(100vh-64px)] bg-slate-50/70 pb-20 font-sans">
             {/* Top Navigation Header */}
-            <div className="bg-white border-b border-gray-200 sticky top-16 z-30 shadow-xs">
+            <div className="bg-white border-b border-slate-200 sticky top-16 z-30 shadow-xs">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                             <button
                                 onClick={() => router.back()}
-                                className="p-1.5 -ml-1 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                                className="p-1.5 -ml-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
                                 title="Go Back"
+                                aria-label="Go Back"
                             >
                                 <ArrowLeft size={18} />
                             </button>
@@ -278,26 +280,35 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                             />
 
                             <div>
-                                <div className="flex items-center gap-2">
-                                    <h1 className="text-lg font-bold text-gray-900 tracking-tight">
-                                        Create WorkGuru Projects
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h1 className="text-lg font-bold text-slate-900 tracking-tight">
+                                        WorkGuru Project Preview
                                     </h1>
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                                        Phase 1 Preview
-                                    </span>
-                                    <span className={cn(
-                                        "text-[10px] font-medium px-2 py-0.5 rounded-full border flex items-center gap-1",
-                                        isWorkGuruConnected 
-                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200" 
-                                            : "bg-gray-100 text-gray-600 border-gray-200"
-                                    )}>
+                                    <Badge
+                                        variant="outline"
+                                        className="text-[11px] font-medium px-2 py-0.5 bg-blue-50 text-blue-700 border-blue-200"
+                                    >
+                                        Preview Only
+                                    </Badge>
+                                    <Badge
+                                        variant="outline"
+                                        className={cn(
+                                            "text-[11px] font-medium px-2 py-0.5 flex items-center gap-1.5",
+                                            isWorkGuruConnected 
+                                                ? "bg-emerald-50 text-emerald-700 border-emerald-200" 
+                                                : "bg-slate-100 text-slate-600 border-slate-200"
+                                        )}
+                                    >
                                         <span className={cn(
                                             "w-1.5 h-1.5 rounded-full",
-                                            isWorkGuruConnected ? "bg-emerald-500" : "bg-gray-400"
+                                            isWorkGuruConnected ? "bg-emerald-500" : "bg-slate-400"
                                         )} />
                                         {isWorkGuruConnected ? "WorkGuru Connected" : "WorkGuru Not Connected"}
-                                    </span>
+                                    </Badge>
                                 </div>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                    Review project structure, tasks, and pricing from Q2C quotations. Live project creation in WorkGuru is coming soon.
+                                </p>
                             </div>
                         </div>
 
@@ -307,7 +318,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                                 variant="outline"
                                 size="sm"
                                 onClick={() => setIsQuotePickerOpen(true)}
-                                className="rounded-lg flex items-center gap-1.5 font-medium text-xs border-gray-300 h-8"
+                                className="rounded-lg flex items-center gap-1.5 font-medium text-xs border-slate-300 h-8"
                             >
                                 <Plus size={14} />
                                 {selectedQuoteIds.length === 0 ? "Select Quotes" : `Selected Quotes (${selectedQuoteIds.length})`}
@@ -318,7 +329,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                                 size="sm"
                                 onClick={() => fetchPreview()}
                                 disabled={loading || selectedQuoteIds.length === 0}
-                                className="rounded-lg flex items-center gap-1.5 font-medium text-xs h-8"
+                                className="rounded-lg flex items-center gap-1.5 font-medium text-xs border-slate-300 h-8"
                             >
                                 <RefreshCw size={13} className={cn(loading && "animate-spin")} />
                                 Refresh Preview
@@ -330,15 +341,15 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
                 {/* Project Group Settings Card */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                         <div>
-                            <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                                 <Briefcase size={16} className="text-blue-600" />
                                 Project Group
                             </h2>
-                            <p className="text-xs text-gray-500 mt-0.5">
-                                Projects in this batch share this parent group number and group details in WorkGuru.
+                            <p className="text-xs text-slate-500 mt-0.5">
+                                Proposed projects in this batch share this parent group number and group details.
                             </p>
                         </div>
 
@@ -470,50 +481,50 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                 {/* Batch Summary Stats */}
                 {previewData && (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
-                            <span className="text-xs font-medium text-gray-500 block mb-1">
-                                Projects to Create
+                        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+                            <span className="text-xs font-medium text-slate-500 block mb-1">
+                                Proposed Projects
                             </span>
-                            <div className="text-xl font-bold text-gray-900">
+                            <div className="text-xl font-bold text-slate-900 tabular-nums">
                                 {previewData.batchTotals.projectCount}
                             </div>
-                            <span className="text-xs text-gray-400 mt-0.5 block">
-                                {previewData.sourceQuotes.length} quote(s) selected
+                            <span className="text-xs text-slate-400 mt-0.5 block tabular-nums">
+                                {previewData.sourceQuotes.length} {previewData.sourceQuotes.length === 1 ? 'quote' : 'quotes'} selected
                             </span>
                         </div>
 
-                        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
-                            <span className="text-xs font-medium text-gray-500 block mb-1">
+                        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+                            <span className="text-xs font-medium text-slate-500 block mb-1">
                                 Project Value
                             </span>
-                            <div className="text-xl font-bold text-gray-900">
+                            <div className="text-xl font-bold text-slate-900 tabular-nums">
                                 {formatCurrency(previewData.batchTotals.totalSellingPrice, 0)}
                             </div>
-                            <span className="text-xs text-emerald-600 font-medium mt-0.5 block">
+                            <span className="text-xs text-emerald-700 font-medium mt-0.5 block">
                                 Ex GST (Customer Invoicing)
                             </span>
                         </div>
 
-                        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
-                            <span className="text-xs font-medium text-gray-500 block mb-1">
+                        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+                            <span className="text-xs font-medium text-slate-500 block mb-1">
                                 Material Cost
                             </span>
-                            <div className="text-xl font-bold text-gray-900">
+                            <div className="text-xl font-bold text-slate-900 tabular-nums">
                                 {formatCurrency(previewData.batchTotals.totalMaterialCost, 0)}
                             </div>
-                            <span className="text-xs text-gray-400 mt-0.5 block">
+                            <span className="text-xs text-slate-400 mt-0.5 block">
                                 Non-billable Mat-Est tracking
                             </span>
                         </div>
 
-                        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
-                            <span className="text-xs font-medium text-gray-500 block mb-1">
+                        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+                            <span className="text-xs font-medium text-slate-500 block mb-1">
                                 Labour Hours
                             </span>
-                            <div className="text-xl font-bold text-blue-700">
+                            <div className="text-xl font-bold text-blue-700 tabular-nums">
                                 {previewData.batchTotals.totalLabourHours.toFixed(1)} hrs
                             </div>
-                            <span className="text-xs text-gray-400 mt-0.5 block">
+                            <span className="text-xs text-slate-400 mt-0.5 block">
                                 Total across workshop tasks
                             </span>
                         </div>
@@ -524,11 +535,11 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                 {previewData && (
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
                         <div>
-                            <h3 className="text-base font-bold text-gray-900">
-                                Projects to Create ({previewData.projects.length})
+                            <h3 className="text-base font-bold text-slate-900 tabular-nums">
+                                Proposed Projects ({previewData.projects.length})
                             </h3>
-                            <p className="text-xs text-gray-500">
-                                Configure project numbers, templates, customers, managers, and review workshop tasks.
+                            <p className="text-xs text-slate-500">
+                                Preview and adjust project numbers, templates, customers, managers, and workshop task hours.
                             </p>
                         </div>
 
@@ -537,7 +548,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                                 variant="outline"
                                 size="sm"
                                 onClick={handleAutoNumber}
-                                className="rounded-lg text-xs font-medium h-8"
+                                className="rounded-lg text-xs font-medium border-slate-300 h-8"
                             >
                                 Number Projects
                             </Button>
@@ -546,7 +557,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                                 variant="outline"
                                 size="sm"
                                 onClick={handleCopyJson}
-                                className="rounded-lg text-xs font-medium flex items-center gap-1.5 h-8"
+                                className="rounded-lg text-xs font-medium border-slate-300 flex items-center gap-1.5 h-8"
                             >
                                 {copiedJson ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
                                 {copiedJson ? 'Copied' : 'Copy Preview Data'}
@@ -557,23 +568,23 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
 
                 {/* Projects List */}
                 {loading && !previewData ? (
-                    <div className="bg-white rounded-xl border border-gray-200 p-16 flex flex-col items-center justify-center gap-2 text-gray-500">
+                    <div className="bg-white rounded-xl border border-slate-200 p-16 flex flex-col items-center justify-center gap-2 text-slate-500">
                         <Loader2 className="animate-spin text-blue-600" size={28} />
-                        <span className="text-sm font-semibold text-gray-800">Calculating project preview...</span>
-                        <span className="text-xs text-gray-400">Loading quotes, pricing snapshots, and workshop activities</span>
+                        <span className="text-sm font-semibold text-slate-800">Calculating project preview...</span>
+                        <span className="text-xs text-slate-400">Loading quotes, pricing snapshots, and workshop activities</span>
                     </div>
                 ) : !previewData || previewData.projects.length === 0 ? (
-                    <div className="bg-white rounded-xl border border-gray-200 p-16 text-center space-y-4">
+                    <div className="bg-white rounded-xl border border-slate-200 p-16 text-center space-y-4">
                         <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
                             <Briefcase size={22} />
                         </div>
                         <div className="space-y-1">
-                            <h4 className="text-base font-bold text-gray-900">No Quotes Selected</h4>
-                            <p className="text-xs text-gray-500 max-w-md mx-auto">
-                                Select one or more Q2C quotations to extract customer switchboards and generate WorkGuru projects.
+                            <h4 className="text-base font-bold text-slate-900">No Quotes Selected</h4>
+                            <p className="text-xs text-slate-500 max-w-md mx-auto">
+                                Select one or more Q2C quotations to preview proposed WorkGuru projects, templates, and workshop task allocations.
                             </p>
                         </div>
-                        <Button onClick={() => setIsQuotePickerOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-medium">
+                        <Button onClick={() => setIsQuotePickerOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium">
                             Select Quotes
                         </Button>
                     </div>
@@ -598,36 +609,47 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
 
                 {/* Bottom Action Card */}
                 {previewData && previewData.projects.length > 0 && (
-                    <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0">
+                    <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-start gap-3">
+                            <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 flex-shrink-0">
                                 <Briefcase size={18} />
                             </div>
-                            <div>
-                                <h4 className="text-sm font-bold text-gray-900">Ready to Import to WorkGuru?</h4>
-                                <p className="text-xs text-gray-500">
-                                    Phase 1 validates preview structure and calculations. Direct project creation will be enabled in Phase 2.
+                            <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h4 className="text-sm font-bold text-slate-900">WorkGuru Handover</h4>
+                                    <Badge
+                                        variant="outline"
+                                        className="text-[10px] font-medium px-2 py-0 bg-slate-100 text-slate-600 border-slate-200"
+                                    >
+                                        Live creation coming soon
+                                    </Badge>
+                                </div>
+                                <p className="text-xs text-slate-600">
+                                    Preview calculations, duplicate project number checks, and JSON export are available now. Direct project creation in WorkGuru is coming soon and no live changes are written.
                                 </p>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
                             <Button
                                 variant="outline"
                                 onClick={handleCheckProjects}
                                 disabled={verifying}
-                                className="rounded-lg text-xs font-medium h-9 w-full sm:w-auto flex items-center gap-1.5"
+                                className="rounded-lg text-xs font-medium border-slate-300 h-9 w-full sm:w-auto flex items-center gap-1.5"
                             >
                                 {verifying ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
-                                Check Projects
+                                Check Project Numbers
                             </Button>
 
                             <Button
                                 disabled
-                                className="bg-gray-200 text-gray-400 cursor-not-allowed rounded-lg font-semibold text-xs h-9 w-full sm:w-auto shadow-none"
-                                title="Project creation will be activated in Phase 2"
+                                className="bg-slate-100 text-slate-500 border border-slate-200 cursor-not-allowed rounded-lg font-medium text-xs h-9 w-full sm:w-auto shadow-none gap-2"
+                                title="Live project creation in WorkGuru is coming soon"
                             >
-                                Create Projects in WorkGuru (Phase 2)
+                                <span>Create Projects in WorkGuru</span>
+                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600">
+                                    Coming soon
+                                </span>
                             </Button>
                         </div>
                     </div>

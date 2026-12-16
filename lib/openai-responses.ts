@@ -32,6 +32,20 @@ export interface ResponsesCallResult {
   latencyMs: number;
 }
 
+export interface ResponsesLifecycleEvent {
+  type: 'response_created' | 'reasoning' | 'writing_output' | 'output_text_done';
+  itemType?: string;
+}
+
+export type StructuredJsonStreamSection =
+  | 'summary'
+  | 'findings'
+  | 'explanations'
+  | 'missingItems'
+  | 'preselectionPatch'
+  | 'catalogSearchTerms'
+  | 'disclaimer';
+
 export interface OpenAiResponsesRequestOptions {
   apiKey: string;
   model: string;
@@ -43,6 +57,8 @@ export interface OpenAiResponsesRequestOptions {
   fetchImpl?: typeof fetch;
   onTextDelta?: (delta: string) => void;
   onSummaryDelta?: (delta: string) => void;
+  onLifecycleEvent?: (event: ResponsesLifecycleEvent) => void;
+  onSectionChange?: (section: StructuredJsonStreamSection) => void;
 }
 
 // Track active in-flight requests per (userId:quoteId:boardId) to prevent duplicate concurrent AI calls
@@ -126,6 +142,38 @@ export function extractPartialSummaryFromJsonStream(rawJsonSoFar: string): strin
     i += 1;
   }
   return out;
+}
+
+/**
+ * Detects which top-level field of the structured JSON response is currently being
+ * streamed so the UI can surface truthful, real-time progress once summary text finishes.
+ */
+export function detectJsonStreamSection(
+  rawJsonSoFar: string
+): StructuredJsonStreamSection | null {
+  const keys: StructuredJsonStreamSection[] = [
+    'summary',
+    'findings',
+    'explanations',
+    'missingItems',
+    'preselectionPatch',
+    'catalogSearchTerms',
+    'disclaimer',
+  ];
+  let latestKey: StructuredJsonStreamSection | null = null;
+  let latestIdx = -1;
+  for (const key of keys) {
+    const token = `"${key}"`;
+    const idx = rawJsonSoFar.lastIndexOf(token);
+    if (idx > latestIdx) {
+      const afterKey = rawJsonSoFar.slice(idx + token.length);
+      if (/^\s*:/.test(afterKey)) {
+        latestIdx = idx;
+        latestKey = key;
+      }
+    }
+  }
+  return latestKey;
 }
 
 function buildCombinedSignal(timeoutMs: number, externalSignal?: AbortSignal): AbortSignal {
@@ -254,8 +302,23 @@ export async function streamOpenAiResponses(
   let buffer = '';
   let accumulatedText = '';
   let emittedSummaryLen = 0;
+  let emittedCreated = false;
+  let emittedReasoning = false;
+  let emittedWriting = false;
+  let emittedOutputDone = false;
+  let lastSection: StructuredJsonStreamSection | null = null;
   let responseId: string | null = null;
   let usage: ResponsesTokenUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+
+  const emitSummaryProgress = () => {
+    if (!options.onSummaryDelta) return;
+    const currentSummary = extractPartialSummaryFromJsonStream(accumulatedText);
+    if (currentSummary.length > emittedSummaryLen) {
+      const summaryChunk = currentSummary.slice(emittedSummaryLen);
+      emittedSummaryLen = currentSummary.length;
+      options.onSummaryDelta(summaryChunk);
+    }
+  };
 
   const processEventBlock = (block: string) => {
     const dataLines = block
@@ -276,23 +339,47 @@ export async function streamOpenAiResponses(
 
     const eventType = event?.type;
 
-    if (eventType === 'response.output_text.delta' && typeof event.delta === 'string') {
+    if (eventType === 'response.created' || eventType === 'response.in_progress') {
+      if (!emittedCreated) {
+        emittedCreated = true;
+        options.onLifecycleEvent?.({ type: 'response_created' });
+      }
+    } else if (eventType === 'response.output_item.added') {
+      const itemType = typeof event?.item?.type === 'string' ? event.item.type : undefined;
+      if (itemType === 'reasoning' && !emittedReasoning) {
+        emittedReasoning = true;
+        options.onLifecycleEvent?.({ type: 'reasoning', itemType });
+      } else if (itemType === 'message' && !emittedWriting) {
+        emittedWriting = true;
+        options.onLifecycleEvent?.({ type: 'writing_output', itemType });
+      }
+    } else if (eventType === 'response.output_text.delta' && typeof event.delta === 'string') {
+      if (!emittedWriting) {
+        emittedWriting = true;
+        options.onLifecycleEvent?.({ type: 'writing_output', itemType: 'message' });
+      }
       accumulatedText += event.delta;
       options.onTextDelta?.(event.delta);
+      emitSummaryProgress();
 
-      if (options.onSummaryDelta) {
-        const currentSummary = extractPartialSummaryFromJsonStream(accumulatedText);
-        if (currentSummary.length > emittedSummaryLen) {
-          const summaryChunk = currentSummary.slice(emittedSummaryLen);
-          emittedSummaryLen = currentSummary.length;
-          options.onSummaryDelta(summaryChunk);
+      if (options.onSectionChange) {
+        const nextSection = detectJsonStreamSection(accumulatedText);
+        if (nextSection && nextSection !== lastSection) {
+          lastSection = nextSection;
+          options.onSectionChange(nextSection);
         }
+      }
+    } else if (eventType === 'response.output_text.done') {
+      if (!emittedOutputDone) {
+        emittedOutputDone = true;
+        options.onLifecycleEvent?.({ type: 'output_text_done' });
       }
     } else if (eventType === 'response.completed' && event.response) {
       if (typeof event.response.id === 'string') responseId = event.response.id;
       if (event.response.usage) usage = parseUsage(event.response.usage);
       if (!accumulatedText) {
         accumulatedText = extractOutputTextFromResponseObject(event.response);
+        emitSummaryProgress();
       }
     } else if (eventType === 'response.failed' || eventType === 'error') {
       const msg =

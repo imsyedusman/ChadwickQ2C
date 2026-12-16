@@ -54,8 +54,11 @@ import {
   Source,
   ToolConfirmation,
   AiErrorAlert,
+  AiMarkdown,
+  StreamingPlaceholder,
   type PromptStatus,
   type ToolActivityState,
+  type AiActivityStep,
 } from '@/components/ui/ai';
 import { formatCurrency } from '@/lib/utils';
 import SldExtractionReviewCard from './SldExtractionReviewCard';
@@ -78,16 +81,46 @@ interface ChatTurn {
   id: string;
   role: 'user' | 'assistant';
   text?: string;
+  isStreaming?: boolean;
+  stoppedPartial?: boolean;
   attachmentName?: string;
   data?: AiAssistResponse;
   sldExtraction?: SldExtractionDocument;
   sldCached?: boolean;
   error?: string;
   tool?: ToolRunRecord;
+  activities?: AiActivityStep[];
   retryPayload?: RetryPayload;
   appliedPatch?: boolean;
   dismissedPatch?: boolean;
   addedSkus?: string[];
+}
+
+function upsertActivity(
+  existing: AiActivityStep[] | undefined,
+  next: AiActivityStep
+): AiActivityStep[] {
+  const list = existing ? [...existing] : [];
+  const idx = list.findIndex((item) => item.id === next.id);
+  if (idx >= 0) {
+    list[idx] = { ...list[idx], ...next };
+  } else {
+    list.push(next);
+  }
+  return list;
+}
+
+function markRunningActivitiesState(
+  existing: AiActivityStep[] | undefined,
+  state: ToolActivityState,
+  detail?: string
+): AiActivityStep[] | undefined {
+  if (!existing || existing.length === 0) return existing;
+  return existing.map((step) =>
+    step.state === 'running'
+      ? { ...step, state, detail: detail || step.detail }
+      : step
+  );
 }
 
 interface AiAssistantDrawerProps {
@@ -283,10 +316,20 @@ export default function AiAssistantDrawer({
         id: assistantTurnId,
         role: 'assistant',
         text: '',
+        isStreaming: true,
+        activities: [
+          {
+            id: 'load_board',
+            kind: 'board_analysis',
+            label: 'Connecting to estimating assistant',
+            state: 'running',
+            detail: `Preparing ${board.name} (${board.items.length} items)...`,
+          },
+        ],
         tool: {
-          name: 'Routing request & loading live board',
+          name: 'Connecting to estimating assistant',
           state: 'running',
-          detail: `Refreshing ${board.name} (${board.items.length} items) and streaming response.`,
+          detail: `Preparing ${board.name} (${board.items.length} items)...`,
         },
         retryPayload,
       },
@@ -324,7 +367,9 @@ export default function AiAssistantDrawer({
               ? {
                   ...m,
                   text: undefined,
+                  isStreaming: false,
                   error: errMsg,
+                  activities: markRunningActivitiesState(m.activities, 'error', errMsg),
                   tool: { name: 'Analyse board & catalogue', state: 'error', detail: errMsg },
                 }
               : m
@@ -343,8 +388,10 @@ export default function AiAssistantDrawer({
               ? {
                   ...m,
                   text: undefined,
+                  isStreaming: false,
                   data,
                   addedSkus: [],
+                  activities: markRunningActivitiesState(m.activities, 'completed'),
                   tool: {
                     name:
                       data.mode === 'openai'
@@ -385,7 +432,26 @@ export default function AiAssistantDrawer({
           return;
         }
 
-        if (eventName === 'status') {
+        if (eventName === 'activity' && parsed && typeof parsed.id === 'string') {
+          const step = parsed as AiActivityStep;
+          setMessages((prev) =>
+            prev.map((m) => {
+              if (m.id !== assistantTurnId) return m;
+              const nextActivities = upsertActivity(m.activities, step);
+              const activeStep =
+                [...nextActivities].reverse().find((s) => s.state === 'running') || step;
+              return {
+                ...m,
+                activities: nextActivities,
+                tool: {
+                  name: activeStep.label,
+                  state: activeStep.state,
+                  detail: activeStep.detail,
+                },
+              };
+            })
+          );
+        } else if (eventName === 'status') {
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantTurnId
@@ -404,7 +470,9 @@ export default function AiAssistantDrawer({
           streamedSummary += parsed.delta;
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === assistantTurnId ? { ...m, text: streamedSummary } : m
+              m.id === assistantTurnId
+                ? { ...m, text: streamedSummary, isStreaming: true }
+                : m
             )
           );
         } else if (eventName === 'result') {
@@ -417,8 +485,10 @@ export default function AiAssistantDrawer({
                 ? {
                     ...m,
                     text: undefined,
+                    isStreaming: false,
                     data,
                     addedSkus: [],
+                    activities: markRunningActivitiesState(m.activities, 'completed'),
                     tool: {
                       name:
                         data.mode === 'openai'
@@ -447,9 +517,16 @@ export default function AiAssistantDrawer({
               m.id === assistantTurnId
                 ? {
                     ...m,
-                    text: 'Request stopped.',
+                    isStreaming: false,
+                    stoppedPartial: Boolean(streamedSummary.trim()),
+                    text: streamedSummary.trim() ? streamedSummary : 'Request stopped.',
+                    activities: markRunningActivitiesState(
+                      m.activities,
+                      'aborted',
+                      parsed.message || 'Cancelled by estimator.'
+                    ),
                     tool: {
-                      name: 'Analyse board & catalogue',
+                      name: 'Request stopped',
                       state: 'aborted',
                       detail: parsed.message || 'Cancelled by estimator.',
                     },
@@ -465,8 +542,10 @@ export default function AiAssistantDrawer({
               m.id === assistantTurnId
                 ? {
                     ...m,
-                    text: undefined,
+                    text: streamedSummary.trim() ? streamedSummary : undefined,
+                    isStreaming: false,
                     error: errMsg,
+                    activities: markRunningActivitiesState(m.activities, 'error', errMsg),
                     tool: { name: 'Analyse board & catalogue', state: 'error', detail: errMsg },
                   }
                 : m
@@ -486,6 +565,9 @@ export default function AiAssistantDrawer({
         }
       }
       if (sseBuffer.trim()) handleSseBlock(sseBuffer);
+      setMessages((prev) =>
+        prev.map((m) => (m.id === assistantTurnId ? { ...m, isStreaming: false } : m))
+      );
       setStatus((cur) => (cur === 'streaming' || cur === 'submitted' ? 'ready' : cur));
     } catch (err: any) {
       if (err?.name === 'AbortError') {
@@ -495,9 +577,16 @@ export default function AiAssistantDrawer({
             m.id === assistantTurnId
               ? {
                   ...m,
-                  text: 'Request stopped.',
+                  isStreaming: false,
+                  stoppedPartial: Boolean(m.text && m.text.trim()),
+                  text: m.text && m.text.trim() ? m.text : 'Request stopped.',
+                  activities: markRunningActivitiesState(
+                    m.activities,
+                    'aborted',
+                    'Cancelled by estimator before completion.'
+                  ),
                   tool: {
-                    name: 'Analyse board & catalogue',
+                    name: 'Request stopped',
                     state: 'aborted',
                     detail: 'Cancelled by estimator before completion.',
                   },
@@ -513,8 +602,10 @@ export default function AiAssistantDrawer({
             m.id === assistantTurnId
               ? {
                   ...m,
-                  text: undefined,
+                  isStreaming: false,
+                  text: m.text && m.text.trim() ? m.text : undefined,
                   error: errMsg,
+                  activities: markRunningActivitiesState(m.activities, 'error', errMsg),
                   tool: { name: 'Analyse board & catalogue', state: 'error', detail: errMsg },
                 }
               : m
@@ -552,8 +643,18 @@ export default function AiAssistantDrawer({
       {
         id: assistantTurnId,
         role: 'assistant',
+        isStreaming: true,
+        activities: [
+          {
+            id: 'sld_upload',
+            kind: 'attachment_extract',
+            label: `Uploading ${file.name}`,
+            state: 'running',
+            detail: `${formatFileSize(file.size)} · Preparing SLD inspection for ${board.name}.`,
+          },
+        ],
         tool: {
-          name: 'Extract SLD specification',
+          name: `Uploading ${file.name}`,
           state: 'running',
           detail: `Processing ${file.name} (${formatFileSize(file.size)}) for ${board.name}.`,
         },
@@ -568,37 +669,7 @@ export default function AiAssistantDrawer({
     const controller = new AbortController();
     abortRef.current = controller;
 
-    try {
-      const formData = new FormData();
-      formData.append('quoteId', quoteId);
-      formData.append('boardId', board.id);
-      formData.append('file', file);
-      if (cleanNotes) formData.append('notes', cleanNotes);
-
-      const res = await fetch('/api/ai/extract-sld', {
-        method: 'POST',
-        body: formData,
-        signal: controller.signal,
-      });
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        const errMsg = data.error || `Could not process uploaded SLD (${res.status}).`;
-        setStatus('error');
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === assistantTurnId
-              ? {
-                  ...m,
-                  error: errMsg,
-                  tool: { name: 'Extract SLD specification', state: 'error', detail: errMsg },
-                }
-              : m
-          )
-        );
-        return;
-      }
-
+    const applySldResult = (data: any) => {
       const normalized: AiAssistResponse = {
         mode: data.mode || 'deterministic_fallback',
         configured: Boolean(data.configured),
@@ -622,10 +693,12 @@ export default function AiAssistantDrawer({
           m.id === assistantTurnId
             ? {
                 ...m,
+                isStreaming: false,
                 data: normalized,
                 sldExtraction: data.extraction || undefined,
                 sldCached: Boolean(data.cached),
                 addedSkus: [],
+                activities: markRunningActivitiesState(m.activities, 'completed'),
                 tool: {
                   name: `SLD Extraction (${file.name})`,
                   state: 'completed',
@@ -641,6 +714,162 @@ export default function AiAssistantDrawer({
             : m
         )
       );
+    };
+
+    try {
+      const formData = new FormData();
+      formData.append('quoteId', quoteId);
+      formData.append('boardId', board.id);
+      formData.append('file', file);
+      if (cleanNotes) formData.append('notes', cleanNotes);
+
+      const res = await fetch('/api/ai/extract-sld', {
+        method: 'POST',
+        headers: { Accept: 'text/event-stream' },
+        body: formData,
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const errMsg = data.error || `Could not process uploaded SLD (${res.status}).`;
+        setStatus('error');
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantTurnId
+              ? {
+                  ...m,
+                  isStreaming: false,
+                  error: errMsg,
+                  activities: markRunningActivitiesState(m.activities, 'error', errMsg),
+                  tool: { name: 'Extract SLD specification', state: 'error', detail: errMsg },
+                }
+              : m
+          )
+        );
+        return;
+      }
+
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (!contentType.includes('text/event-stream') || !res.body) {
+        const data = await res.json().catch(() => ({}));
+        applySldResult(data);
+        return;
+      }
+
+      setStatus('streaming');
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantTurnId
+            ? {
+                ...m,
+                activities: upsertActivity(m.activities, {
+                  id: 'sld_upload',
+                  kind: 'attachment_extract',
+                  label: `Uploaded ${file.name}`,
+                  state: 'completed',
+                  detail: `${formatFileSize(file.size)} received`,
+                }),
+              }
+            : m
+        )
+      );
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let sseBuffer = '';
+
+      const handleSldSseBlock = (block: string) => {
+        const lines = block.split(/\r?\n/);
+        let eventName = 'message';
+        const dataLines: string[] = [];
+        for (const line of lines) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+        }
+        if (dataLines.length === 0) return;
+
+        let parsed: any;
+        try {
+          parsed = JSON.parse(dataLines.join('\n'));
+        } catch {
+          return;
+        }
+
+        if (eventName === 'activity' && parsed && typeof parsed.id === 'string') {
+          const step = parsed as AiActivityStep;
+          setMessages((prev) =>
+            prev.map((m) => {
+              if (m.id !== assistantTurnId) return m;
+              const nextActivities = upsertActivity(m.activities, step);
+              const activeStep =
+                [...nextActivities].reverse().find((s) => s.state === 'running') || step;
+              return {
+                ...m,
+                activities: nextActivities,
+                tool: {
+                  name: activeStep.label,
+                  state: activeStep.state,
+                  detail: activeStep.detail,
+                },
+              };
+            })
+          );
+        } else if (eventName === 'result') {
+          applySldResult(parsed);
+        } else if (eventName === 'cancelled') {
+          setStatus('ready');
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantTurnId
+                ? {
+                    ...m,
+                    isStreaming: false,
+                    text: 'SLD extraction stopped.',
+                    activities: markRunningActivitiesState(m.activities, 'aborted', parsed.message),
+                    tool: {
+                      name: 'SLD extraction stopped',
+                      state: 'aborted',
+                      detail: parsed.message || 'Cancelled by estimator.',
+                    },
+                  }
+                : m
+            )
+          );
+        } else if (eventName === 'error') {
+          const errMsg = parsed.error || `Could not process uploaded SLD (${file.name}).`;
+          setStatus('error');
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantTurnId
+                ? {
+                    ...m,
+                    isStreaming: false,
+                    error: errMsg,
+                    activities: markRunningActivitiesState(m.activities, 'error', errMsg),
+                    tool: { name: 'Extract SLD specification', state: 'error', detail: errMsg },
+                  }
+                : m
+            )
+          );
+        }
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        sseBuffer += decoder.decode(value, { stream: true });
+        const blocks = sseBuffer.split(/\r?\n\r?\n/);
+        sseBuffer = blocks.pop() || '';
+        for (const blk of blocks) {
+          handleSldSseBlock(blk);
+        }
+      }
+      if (sseBuffer.trim()) handleSldSseBlock(sseBuffer);
+      setMessages((prev) =>
+        prev.map((m) => (m.id === assistantTurnId ? { ...m, isStreaming: false } : m))
+      );
+      setStatus((cur) => (cur === 'streaming' || cur === 'submitted' ? 'ready' : cur));
     } catch (err: any) {
       if (err?.name === 'AbortError') {
         setStatus('ready');
@@ -649,9 +878,15 @@ export default function AiAssistantDrawer({
             m.id === assistantTurnId
               ? {
                   ...m,
+                  isStreaming: false,
                   text: 'SLD extraction stopped.',
+                  activities: markRunningActivitiesState(
+                    m.activities,
+                    'aborted',
+                    'Cancelled by estimator before completion.'
+                  ),
                   tool: {
-                    name: 'Extract SLD specification',
+                    name: 'SLD extraction stopped',
                     state: 'aborted',
                     detail: 'Cancelled by estimator before completion.',
                   },
@@ -667,7 +902,9 @@ export default function AiAssistantDrawer({
             m.id === assistantTurnId
               ? {
                   ...m,
+                  isStreaming: false,
                   error: errMsg,
+                  activities: markRunningActivitiesState(m.activities, 'error', errMsg),
                   tool: { name: 'Extract SLD specification', state: 'error', detail: errMsg },
                 }
               : m
@@ -830,6 +1067,7 @@ export default function AiAssistantDrawer({
                     name={m.tool.name}
                     state={m.tool.state}
                     detail={m.tool.detail}
+                    activities={m.activities}
                   />
                 </div>
               )}
@@ -841,11 +1079,28 @@ export default function AiAssistantDrawer({
                 />
               )}
 
-              {m.text && <p className="whitespace-pre-wrap">{m.text}</p>}
+              {m.isStreaming && !m.text && !m.data && !m.error && (
+                <StreamingPlaceholder label={m.tool?.detail || m.tool?.name} />
+              )}
+
+              {m.text && (
+                m.role === 'assistant' ? (
+                  <div className="space-y-1.5">
+                    <AiMarkdown content={m.text} isStreaming={Boolean(m.isStreaming)} />
+                    {m.stoppedPartial && (
+                      <p className="text-[11px] text-slate-500 italic">
+                        Stopped before completion. Use Retry to run again.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="whitespace-pre-wrap">{m.text}</p>
+                )
+              )}
 
               {m.data && (
                 <div className="space-y-3">
-                  <p className="font-medium text-slate-900 leading-relaxed">{m.data.summary}</p>
+                  <AiMarkdown content={m.data.summary} />
 
                   {/* Editable Multi-Board SLD Extraction Review */}
                   {m.sldExtraction && board && (

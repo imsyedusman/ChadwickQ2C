@@ -21,6 +21,14 @@ import {
   validateUploadFileHeader,
 } from '@/lib/sld-requirements-model';
 import { extractSldRequirements } from '@/lib/sld-extractor';
+import type { AiActivityEvent } from '@/lib/ai-assistant';
+
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
+function encodeSseEvent(event: string, data: unknown): Uint8Array {
+  return new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -84,7 +92,17 @@ export async function POST(request: Request) {
     );
   }
 
-  try {
+  const wantsStream = (request.headers.get('accept') || '').toLowerCase().includes('text/event-stream');
+
+  const runExtractionPipeline = async (onActivity?: (activity: AiActivityEvent) => void) => {
+    onActivity?.({
+      id: 'sld_validate',
+      kind: 'attachment_extract',
+      label: `Validated ${safeName}`,
+      state: 'completed',
+      detail: `${(file.size / 1024).toFixed(1)} KB · ${mime}`,
+    });
+
     const [dbBoard, aiConfig, kbEntries] = await Promise.all([
       prisma.board.findFirst({
         where: { id: boardId, quoteId },
@@ -95,13 +113,14 @@ export async function POST(request: Request) {
     ]);
 
     if (!dbBoard) {
-      return NextResponse.json({ error: 'Board not found' }, { status: 404 });
+      return { status: 404 as const, error: 'Board not found' };
     }
 
     const quota = await checkUserAiQuota(userId, aiConfig);
     if (!quota.allowed) {
-      return NextResponse.json(
-        {
+      return {
+        status: 429 as const,
+        payload: {
           mode: 'deterministic_fallback',
           configured: Boolean(process.env.OPENAI_API_KEY?.trim()),
           model: aiConfig.reasoningModel,
@@ -113,8 +132,7 @@ export async function POST(request: Request) {
           citations: [],
           disclaimer: quota.reason || 'Daily AI usage limit reached.',
         },
-        { status: 429 }
-      );
+      };
     }
 
     const result = await extractSldRequirements({
@@ -130,6 +148,7 @@ export async function POST(request: Request) {
       apiKey: process.env.OPENAI_API_KEY,
       signal: request.signal,
       skipCache,
+      onActivity,
     });
 
     await recordAiUsage({
@@ -196,17 +215,80 @@ export async function POST(request: Request) {
       status: result.telemetry.status === 'cached' ? 'completed' : result.telemetry.status,
     });
 
-    return NextResponse.json(payload);
-  } catch (err: unknown) {
-    if ((err as Error)?.name === 'AbortError' || request.signal.aborted) {
-      return NextResponse.json({ error: 'SLD extraction cancelled.' }, { status: 499 });
+    return { status: 200 as const, payload };
+  };
+
+  if (!wantsStream) {
+    try {
+      const outcome = await runExtractionPipeline();
+      if ('error' in outcome) {
+        return NextResponse.json({ error: outcome.error }, { status: outcome.status });
+      }
+      return NextResponse.json(outcome.payload, { status: outcome.status });
+    } catch (err: unknown) {
+      if ((err as Error)?.name === 'AbortError' || request.signal.aborted) {
+        return NextResponse.json({ error: 'SLD extraction cancelled.' }, { status: 499 });
+      }
+      console.error('SLD extraction error:', err);
+      return NextResponse.json(
+        { error: (err as Error)?.message || 'SLD extraction failed.' },
+        { status: 500 }
+      );
+    } finally {
+      releaseInFlightAiRequest(inFlightKey);
     }
-    console.error('SLD extraction error:', err);
-    return NextResponse.json(
-      { error: (err as Error)?.message || 'SLD extraction failed.' },
-      { status: 500 }
-    );
-  } finally {
-    releaseInFlightAiRequest(inFlightKey);
   }
+
+  const sseStream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const safeEnqueue = (event: string, data: unknown) => {
+        try {
+          controller.enqueue(encodeSseEvent(event, data));
+        } catch {
+          // Stream closed by client
+        }
+      };
+
+      try {
+        const outcome = await runExtractionPipeline((act) => safeEnqueue('activity', act));
+        if ('error' in outcome) {
+          safeEnqueue('error', { error: outcome.error });
+          return;
+        }
+        if (outcome.status === 429) {
+          safeEnqueue('error', { error: outcome.payload.summary || 'Daily AI usage limit reached.' });
+          return;
+        }
+        safeEnqueue('result', outcome.payload);
+      } catch (err: unknown) {
+        if ((err as Error)?.name === 'AbortError' || request.signal.aborted) {
+          safeEnqueue('cancelled', { message: 'SLD extraction cancelled by estimator.' });
+        } else {
+          safeEnqueue('error', {
+            error: (err as Error)?.message || 'SLD extraction failed.',
+          });
+        }
+      } finally {
+        releaseInFlightAiRequest(inFlightKey);
+        try {
+          controller.close();
+        } catch {
+          // Already closed
+        }
+      }
+    },
+    cancel() {
+      releaseInFlightAiRequest(inFlightKey);
+    },
+  });
+
+  return new Response(sseStream, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    },
+  });
 }

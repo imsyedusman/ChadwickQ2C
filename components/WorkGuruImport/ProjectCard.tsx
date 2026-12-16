@@ -190,21 +190,21 @@ export default function ProjectCard({
                 </div>
 
                 {/* Key Metrics Quick Ribbon */}
-                <div className="flex items-center gap-4 sm:gap-6 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 flex-shrink-0">
+                <div className="flex items-center gap-4 sm:gap-6 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 flex-shrink-0 tabular-nums">
                     <div className="text-right">
-                        <div className="text-[11px] text-gray-500 font-medium">Selling Price</div>
-                        <div className="text-base font-bold text-gray-900">
+                        <div className="text-[11px] text-slate-500 font-medium">Selling Price</div>
+                        <div className="text-base font-bold text-slate-900">
                             {formatCurrency(project.financials.sellingPrice)}
                         </div>
                     </div>
                     <div className="text-right">
-                        <div className="text-[11px] text-gray-500 font-medium">Material Cost</div>
-                        <div className="text-sm font-semibold text-gray-700">
+                        <div className="text-[11px] text-slate-500 font-medium">Material Cost</div>
+                        <div className="text-sm font-semibold text-slate-700">
                             {formatCurrency(project.financials.estimatedMaterialCost)}
                         </div>
                     </div>
                     <div className="text-right">
-                        <div className="text-[11px] text-gray-500 font-medium">Labour Hours</div>
+                        <div className="text-[11px] text-slate-500 font-medium">Labour Hours</div>
                         <div className="text-sm font-semibold text-blue-700">
                             {project.financials.totalLabourHours} hrs
                         </div>
@@ -500,7 +500,7 @@ export default function ProjectCard({
                         {activeTab === 'products' && (
                             <div className="p-4">
                                 <div className="text-xs text-gray-500 mb-3">
-                                    WorkGuru standard lines: 1 billable switchboard item for invoicing and 1 non-billable <code>Mat-Est</code> item for tracking estimated procurement cost:
+                                    WorkGuru standard lines: 1 billable switchboard item for invoicing and 1 non-billable <span className="font-semibold text-slate-700">Mat-Est</span> item for tracking estimated procurement cost:
                                 </div>
 
                                 <table className="w-full text-left border-collapse text-xs">
