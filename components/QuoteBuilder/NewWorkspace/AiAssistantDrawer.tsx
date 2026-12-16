@@ -3,18 +3,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   AlertCircle,
-  AlertTriangle,
   ArrowUpIcon,
-  ArrowUpRight,
   Check,
   CheckCircle2,
   Copy,
   FileTextIcon,
-  HelpCircle,
   PaperclipIcon,
-  Plus,
   RotateCcw,
-  Search,
   Sparkles,
   SquareIcon,
   Trash2,
@@ -36,6 +31,7 @@ import {
   buildSuggestions,
   createSseParser,
   friendlyAssistantError,
+  intentFor,
   retryPromptFor,
   type AiActivityStep,
 } from '@/lib/ai-presentation';
@@ -63,7 +59,6 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
-  ItemGroup,
   ItemTitle,
 } from '@/components/ui/item';
 import { Message, MessageContent, MessageFooter } from '@/components/ui/message';
@@ -86,7 +81,8 @@ import {
   TraceLine,
   TraceTitle,
 } from '@/components/ui/trace';
-import { formatCurrency } from '@/lib/utils';
+import { responseText, responseView } from '@/lib/ai-blocks';
+import ResponseBlocks from './ResponseBlocks';
 import SldExtractionReviewCard from './SldExtractionReviewCard';
 import type { SldExtractedBoard, SldExtractionDocument } from '@/lib/sld-requirements-model';
 
@@ -164,11 +160,16 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function intentFor(prompt: string): AiAssistIntent {
-  return /\b(IP\d{2}|Form\s*\d|\d+kA|\d+A|outdoor|indoor|extract|SLD)\b/i.test(prompt)
-    ? 'extract_spec'
-    : 'general';
-}
+const SETUP_FIELDS: Record<string, string> = {
+  location: 'Location',
+  enclosureType: 'Enclosure',
+  ipRating: 'IP rating',
+  form: 'Form',
+  faultRating: 'Fault rating',
+  currentRating: 'Current rating',
+  ctMetering: 'CT metering',
+  spd: 'Surge protection',
+};
 
 function ActivityTrace({ steps, running }: { steps: AiActivityStep[]; running: boolean }) {
   const [open, setOpen] = useState<boolean>();
@@ -394,7 +395,7 @@ export default function AiAssistantDrawer({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        const errMsg = err.error || `Assistant request failed (${res.status}).`;
+        const errMsg = err.error || `ChadGPT request failed (${res.status}).`;
         setStatus('error');
         setMessages((prev) =>
           prev.map((m) =>
@@ -496,7 +497,7 @@ export default function AiAssistantDrawer({
             )
           );
         } else if (eventName === 'error') {
-          const errMsg = parsed.error || 'Assistant streaming failed.';
+          const errMsg = parsed.error || 'ChadGPT could not finish the response.';
           setStatus('error');
           setMessages((prev) =>
             prev.map((m) =>
@@ -563,7 +564,7 @@ export default function AiAssistantDrawer({
           )
         );
       } else {
-        const errMsg = 'Network error contacting estimating assistant.';
+        const errMsg = 'Network error contacting ChadGPT.';
         setStatus('error');
         setMessages((prev) =>
           prev.map((m) =>
@@ -869,7 +870,9 @@ export default function AiAssistantDrawer({
   };
 
   const handleCopySummary = async (turn: ChatTurn) => {
-    const text = turn.data?.summary || turn.text;
+    const text = turn.data
+      ? responseText(turn.data, responseView(turn.sldExtraction ? { citations: turn.data.citations } : turn.data))
+      : turn.text;
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
@@ -914,13 +917,15 @@ export default function AiAssistantDrawer({
   };
 
   const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
-  const suggestions = board
-    ? buildSuggestions({
-        boardName: board.name,
-        itemCount: board.items.length,
-        missingItemCount: lastAssistant?.data?.missingItems.length ?? 0,
-      })
-    : [];
+  const lastPrompt = [...messages].reverse().find((m) => m.role === 'user')?.text;
+  const suggestions =
+    board && !input.trim() && !attachedFile
+      ? buildSuggestions({
+          boardName: board.name,
+          itemCount: board.items.length,
+          missingItemCount: lastAssistant?.data?.missingItems.length ?? 0,
+        }).filter((suggestion) => suggestion.prompt !== lastPrompt)
+      : [];
 
   const retryFor = (turn: ChatTurn, index: number): RetryPayload | undefined => {
     if (turn.retryPayload) return turn.retryPayload;
@@ -942,82 +947,26 @@ export default function AiAssistantDrawer({
         />
       )}
 
-      {data.costSummary && data.costSummary.sellPriceRounded > 0 && (
-        <section className="space-y-1.5">
-          <h3 className="text-xs font-semibold">Authoritative Board Pricing</h3>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs tabular-nums">
-            {[
-              ['Sell (ex-GST)', formatCurrency(data.costSummary.sellPriceRounded)],
-              ['Material', formatCurrency(data.costSummary.materialCost)],
-              [
-                'Labour',
-                `${data.costSummary.labourHours.toFixed(1)}h · ${formatCurrency(data.costSummary.labourCost)}`,
-              ],
-              ['Eff. Margin', `${(data.costSummary.effectiveMarginPct * 100).toFixed(1)}%`],
-            ].map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-2">
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="font-medium">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
-
-      {Array.isArray(data.findings) && data.findings.length > 0 && (
-        <ul className="space-y-2.5">
-          {data.findings.map((finding, idx) => {
-            const isConfirmed = finding.status === 'confirmed';
-            const isOmission = finding.status === 'possible_omission';
-            const statusLabel = isConfirmed
-              ? 'Confirmed'
-              : isOmission
-                ? 'Possible Omission'
-                : 'Insufficient Info';
-            const basisLabel =
-              finding.basis === 'q2c_rule'
-                ? 'Q2C Rule'
-                : finding.basis === 'pricing_calc'
-                  ? 'Pricing Calc'
-                  : finding.basis === 'catalog_record'
-                    ? 'Catalogue'
-                    : 'Board Data';
-            const StatusIcon = isConfirmed ? CheckCircle2 : isOmission ? AlertTriangle : HelpCircle;
-            return (
-              <li key={`${finding.title}-${idx}`} className="flex gap-2">
-                <StatusIcon
-                  aria-hidden="true"
-                  className={`mt-0.5 size-4 shrink-0 ${
-                    isConfirmed
-                      ? 'text-emerald-600 dark:text-emerald-300'
-                      : isOmission
-                        ? 'text-amber-600 dark:text-amber-300'
-                        : 'text-muted-foreground'
-                  }`}
-                />
-                <div className="min-w-0 space-y-0.5">
-                  <p className="font-medium">{finding.title}</p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">{finding.detail}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {statusLabel} · {basisLabel}
-                    {finding.navigation && onNavigateToTarget && (
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="xs"
-                        onClick={() => onNavigateToTarget(finding.navigation!)}
-                      >
-                        {finding.navigation.label}
-                        <ArrowUpRight />
-                      </Button>
-                    )}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
+      {/* Engineering notes from drawing extraction; the review card above handles its products. */}
+      {m.sldExtraction && data.explanations.length > 0 && (
+        <ul className="list-outside list-disc space-y-1 pl-5">
+          {data.explanations.map((exp, idx) => (
+            <li key={idx}>{exp.detail}</li>
+          ))}
         </ul>
       )}
+
+      <ResponseBlocks
+        data={data}
+        view={responseView(m.sldExtraction ? { citations: data.citations } : data)}
+        actions={{
+          onNavigate: onNavigateToTarget,
+          onBrowse: onOpenCatalogForSuggestion,
+          onAddProduct: (item) => handleConfirmAddCatalog(m.id, item),
+          addedIds: m.addedSkus,
+          addingId: busyId?.startsWith(`${m.id}-`) ? busyId.slice(m.id.length + 1) : null,
+        }}
+      />
 
       {/* Proposed board setup: confirmation-gated (hidden when the SLD review handles it) */}
       {!m.sldExtraction && data.preselectionPatch && !m.dismissedPatch && (
@@ -1026,7 +975,7 @@ export default function AiAssistantDrawer({
             <ItemTitle>Proposed board setup update</ItemTitle>
             <ItemDescription className="line-clamp-none tabular-nums">
               {Object.entries(data.preselectionPatch)
-                .map(([key, value]) => `${key}: ${String(value)}`)
+                .map(([key, value]) => `${SETUP_FIELDS[key] ?? key}: ${String(value)}`)
                 .join(' · ')}
             </ItemDescription>
           </ItemContent>
@@ -1049,128 +998,9 @@ export default function AiAssistantDrawer({
         </Item>
       )}
 
-      {!m.sldExtraction && data.groundedCatalogSuggestions.length > 0 && (
-        <section className="space-y-2">
-          <h3 className="text-xs font-semibold">Catalogue matches</h3>
-          <ItemGroup className="gap-2">
-            {data.groundedCatalogSuggestions.map((catItem) => {
-              const alreadyAdded = m.addedSkus?.includes(catItem.id);
-              const adding = busyId === `${m.id}-${catItem.id}`;
-              return (
-                <Item key={catItem.id} role="listitem" variant="outline" size="sm" className="flex-nowrap">
-                  <ItemContent className="min-w-0 gap-0.5">
-                    <ItemTitle className="w-full">{catItem.description}</ItemTitle>
-                    <ItemDescription className="line-clamp-none text-xs tabular-nums">
-                      {catItem.partNumber} · {formatCurrency(catItem.unitPrice)} · {catItem.labourHours}h
-                    </ItemDescription>
-                    {catItem.reason && (
-                      <p className="text-xs text-muted-foreground">{catItem.reason}</p>
-                    )}
-                    {catItem.matchStatus === 'review' && (
-                      <p role="note" className="text-xs font-medium text-amber-800 dark:text-amber-300">
-                        Needs review before use
-                      </p>
-                    )}
-                    {catItem.lifecycleWarning && (
-                      <p role="note" className="text-xs font-medium text-amber-800 dark:text-amber-300">
-                        {catItem.lifecycleWarning}
-                      </p>
-                    )}
-                  </ItemContent>
-                  <ItemActions>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={alreadyAdded ? 'secondary' : 'outline'}
-                      disabled={alreadyAdded || adding}
-                      onClick={() => handleConfirmAddCatalog(m.id, catItem)}
-                    >
-                      {adding ? <Spinner /> : alreadyAdded ? <Check /> : <Plus />}
-                      {alreadyAdded ? 'Added' : 'Add'}
-                    </Button>
-                  </ItemActions>
-                </Item>
-              );
-            })}
-          </ItemGroup>
-        </section>
+      {data.mode === 'deterministic_fallback' && data.disclaimer && m.id === lastAssistant?.id && (
+        <p className="text-xs text-muted-foreground">{data.disclaimer}</p>
       )}
-
-      {(!data.findings || data.findings.length === 0) && data.explanations.length > 0 && (
-        <ul className="space-y-2">
-          {data.explanations.map((exp, idx) => (
-            <li key={idx}>
-              <p className="font-medium">{exp.title}</p>
-              <p className="text-xs text-muted-foreground">{exp.detail}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {data.missingItems.length > 0 && (
-        <section className="space-y-2">
-          <h3 className="text-xs font-semibold">Suggested missing-item checks</h3>
-          <ItemGroup className="gap-2">
-            {data.missingItems.map((sug, idx) => (
-              <Item key={idx} role="listitem" variant="outline" size="sm">
-                <ItemContent>
-                  <ItemTitle>{sug.title}</ItemTitle>
-                  <ItemDescription className="line-clamp-none text-xs">{sug.reason}</ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  {sug.targetCategoryId && onNavigateToTarget && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        onNavigateToTarget({
-                          stage: 'estimating',
-                          categoryId: sug.targetCategoryId,
-                          label: `Open ${sug.targetCategoryId?.replace(/_/g, ' ')}`,
-                        })
-                      }
-                    >
-                      <ArrowUpRight />
-                      Section
-                    </Button>
-                  )}
-                  <Button type="button" variant="outline" size="sm" onClick={() => onOpenCatalogForSuggestion(sug)}>
-                    <Search />
-                    Browse
-                  </Button>
-                </ItemActions>
-              </Item>
-            ))}
-          </ItemGroup>
-        </section>
-      )}
-
-      {data.citations && data.citations.length > 0 && (
-        <Trace>
-          <TraceCollapsible>
-            <TraceCollapsibleTrigger>
-              <TraceLine>
-                <TraceTitle>
-                  Used {data.citations.length} {data.citations.length === 1 ? 'source' : 'sources'}
-                </TraceTitle>
-              </TraceLine>
-            </TraceCollapsibleTrigger>
-            <TraceCollapsibleContent className="space-y-2">
-              {data.citations.map((cit, idx) => (
-                <div key={idx} className="text-xs">
-                  <p className="font-medium text-foreground">
-                    {cit.referenceCode} · {cit.title}
-                  </p>
-                  {cit.note && <p>{cit.note}</p>}
-                </div>
-              ))}
-            </TraceCollapsibleContent>
-          </TraceCollapsible>
-        </Trace>
-      )}
-
-      <p className="text-xs text-muted-foreground">{data.disclaimer}</p>
     </>
   );
 
@@ -1180,7 +1010,7 @@ export default function AiAssistantDrawer({
           <header className="flex items-center justify-between gap-2 border-b border-border px-5 py-3">
             <Sparkles aria-hidden="true" className="size-4 shrink-0 text-[var(--brand-chadwick)]" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-semibold">Estimating Assistant</h2>
+              <h2 className="text-sm font-semibold">ChadGPT</h2>
               <p className="text-xs text-muted-foreground tabular-nums">
                 {[
                   quoteNumber || 'Quote',
@@ -1196,7 +1026,7 @@ export default function AiAssistantDrawer({
                 <Trash2 />
               </MessageAction>
             )}
-            <MessageAction label="Hide assistant" onClick={onClose}>
+            <MessageAction label="Hide ChadGPT" onClick={onClose}>
               <XIcon />
             </MessageAction>
           </header>
@@ -1252,11 +1082,11 @@ export default function AiAssistantDrawer({
                     return (
                       <MessageScrollerItem key={m.id} messageId={m.id}>
                         <Message className="animate-in fade-in slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
-                          <MessageContent className="gap-3">
+                          <MessageContent className="gap-4">
                             {m.activities && m.activities.length > 0 ? (
                               <ActivityTrace steps={m.activities} running={Boolean(m.isStreaming)} />
                             ) : (
-                              m.isStreaming && !reply && <Spinner aria-label="Waiting for the assistant" />
+                              m.isStreaming && !reply && <Spinner aria-label="Waiting for ChadGPT" />
                             )}
 
                             {reply && (
@@ -1316,14 +1146,14 @@ export default function AiAssistantDrawer({
 
           <div className="space-y-2 px-4 pb-4 pt-2">
             {!isBusy && suggestions.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto scroll-fade-x scrollbar-none">
+              <div className="flex flex-wrap gap-1.5">
                 {suggestions.map((suggestion) => (
                   <Button
                     key={suggestion.label}
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="shrink-0"
+                    className="rounded-full font-normal"
                     onClick={() => sendPrompt(suggestion.prompt, suggestion.intent)}
                   >
                     {suggestion.label}
@@ -1374,7 +1204,7 @@ export default function AiAssistantDrawer({
                 <InputGroupTextarea
                   value={input}
                   disabled={!board}
-                  aria-label="Message the estimating assistant"
+                  aria-label="Message ChadGPT"
                   className="max-h-36 min-h-14"
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -1384,7 +1214,7 @@ export default function AiAssistantDrawer({
                     }
                   }}
                   placeholder={
-                    attachedFile ? 'Optional notes for SLD extraction' : 'Ask about this board or paste spec text'
+                    attachedFile ? 'Optional notes for SLD extraction' : 'Ask ChadGPT about this board'
                   }
                 />
                 <InputGroupAddon align="block-end">

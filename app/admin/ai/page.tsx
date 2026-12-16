@@ -221,7 +221,7 @@ export default function AdminAiSettingsPage() {
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-foreground tracking-tight flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-foreground" />
-            <span>AI Assistant &amp; OpenAI Settings</span>
+            <span>ChadGPT &amp; OpenAI Settings</span>
           </h1>
           <p className="text-sm text-muted-foreground">
             Configure OpenAI model, feature controls, and server-side connectivity. API credentials are read strictly from server environment variables.
@@ -383,7 +383,7 @@ export default function AdminAiSettingsPage() {
 
         <div className="flex items-center justify-between p-4 rounded-lg border border-border bg-muted/50">
           <div>
-            <div className="text-sm font-semibold text-foreground">Enable AI Assistant</div>
+            <div className="text-sm font-semibold text-foreground">Enable ChadGPT</div>
             <div className="text-xs text-muted-foreground">Master switch for OpenAI Responses API calls across New Workspace</div>
           </div>
           <Switch

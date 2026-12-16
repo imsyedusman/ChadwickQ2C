@@ -40,7 +40,7 @@ export const adminGroups: { label: string; items: AdminDestination[] }[] = [
     label: 'Integrations',
     items: [
       { href: '/admin/pipedrive', label: 'Pipedrive', icon: Plug },
-      { href: '/admin/ai', label: 'AI assistant', icon: Sparkles },
+      { href: '/admin/ai', label: 'ChadGPT', icon: Sparkles },
     ],
   },
   {

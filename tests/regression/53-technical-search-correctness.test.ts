@@ -231,7 +231,7 @@ test('SLD matching searches with every specification the drawing gave for a devi
 
 test('every screen that offers a product says when it needs review', () => {
   const source = (name: string) => fs.readFileSync(path.join(process.cwd(), 'components', 'QuoteBuilder', 'NewWorkspace', name), 'utf8');
-  for (const name of ['SmartCatalogDrawer.tsx', 'AiAssistantDrawer.tsx', 'SldExtractionReviewCard.tsx']) {
+  for (const name of ['SmartCatalogDrawer.tsx', 'ResponseBlocks.tsx', 'SldExtractionReviewCard.tsx']) {
     assert.match(source(name), /matchStatus === 'review'/, name);
   }
 });

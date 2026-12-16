@@ -21,7 +21,8 @@ This document describes the **current-state** architecture of Q2C (grounded in t
 - **AI Layer (Current):**
   - OpenAI Responses API (`lib/openai-responses.ts`) with `store: false`, structured JSON Schema outputs, SSE streaming (`/api/ai/assist`, `/api/ai/extract-sld`), routine vs reasoning model routing, and deterministic fallback when AI is disabled/unavailable.
   - Per-user/quote/board conversations (`AiConversation`, `AiMessage`); raw SQL tables `AiSettings`, `AiUsageLog`, `AiKnowledgeDoc`.
-  - AI chat UI composed from official shadcn AI Elements patterns: `AiAssistantDrawer.tsx` + `SldExtractionReviewCard.tsx`.
+  - ChadGPT chat UI composed from official shadcn AI Elements patterns: `AiAssistantDrawer.tsx` + `ResponseBlocks.tsx` + `SldExtractionReviewCard.tsx`.
+  - Structured responses (`lib/ai-blocks.ts`): see §3.1.
   - Stateless Streamable HTTP MCP server (`pages/api/mcp.ts`, Bearer `MCP_API_KEY`) exposing 4 tools (`search_catalog`, `search_projects`, `create_quote`, `create_board`).
 - **Drawing Engine (Current):**
   - `lib/visual-board-model.ts` (`isIndicative: true`), `lib/drawing-placement.ts`, `lib/drawing-export.ts` (SVG + A4/A3 PDF via `jspdf`), `BoardDrawingsView.tsx`, and runtime ETIM dimension overlay via `POST /api/catalog/drawing-metadata`.
@@ -106,6 +107,13 @@ flowchart TB
 ### 3.1 Workspace, Theme & Official AI Interface (Phase 2)
 - **Theme Management:** Introduce `next-themes` (`attribute="class"`, `defaultTheme="system"`, `enableSystem`) synchronised with a new `User.themePreference` (`"light" | "dark" | "system"`) column via `/api/user/preferences`. Remove hardcoded light-only text/background classes from `app/globals.css` and estimating/drawing components.
 - **Unified Workspace Shell:** Refactor `NewWorkspaceShell` to support three layout modes persisted per user (`manual`, `collaborative`, `ai_first`) via `react-resizable-panels`, all bound to the same `QuoteContext` and quote/board APIs.
+- **Generative UI (implemented, Phase 2C.1):**
+  - The model returns `summary` (Markdown) plus `blocks: [{ type, findingIds }]`, constrained by the Responses JSON Schema. It chooses views; it cannot supply values, rows or markup.
+  - The server validates blocks with `resolveBlocks` against deterministic data on the same response (`findings`, `costSummary`, `costBreakdown`, `groundedCatalogSuggestions`, `citations`). Unknown types and ids, empty blocks and duplicates are dropped; findings about the question itself and conflicts cannot be omitted from a findings view.
+  - The client renders through a fixed registry (`ResponseBlocks.tsx`). Stored replies without `blocks` are converted by `responseView`, and unknown severities never render as success.
+  - Findings carry a stable `id` and a `severity` (`conflict`, `warning`, `missing_info`, `info`, `pass`) separate from their proof `status`.
+  - Catalogue lookups run only for product requests, per term naming a device or part number; ranking and constraint enforcement are unchanged.
+  - Citations list only the Q2C rules behind what the reply shows.
 - **Official shadcn AI Elements (UI implemented):** Keep composing from the shadcn registry. Remaining: typed tool-call lifecycle events (`tool_start`, `tool_progress`, `tool_result`, `tool_error`, `approval_required`) over SSE.
 
 ### 3.2 Tender Document Intelligence & Evidence Pipeline (Phase 3)

@@ -1,5 +1,5 @@
 /**
- * Client-safe presentation rules for the estimating assistant. Model identifiers, API names,
+ * Client-safe presentation rules for ChadGPT. Model identifiers, API names,
  * token counts and timings stay in persisted telemetry and are never worded into conversations.
  */
 import type { AiActivityEvent, AiAssistIntent } from './ai-assistant';
@@ -39,7 +39,7 @@ export function activityDetail(step: AiActivityStep): string | undefined {
 
 export function friendlyAssistantError(message: string): string {
   return /openai|responses api|gpt-|\bHTTP \d{3}\b|api key/i.test(message)
-    ? 'The assistant could not complete this request. Please retry.'
+    ? 'ChadGPT could not complete this request. Please retry.'
     : message;
 }
 
@@ -93,6 +93,31 @@ export function retryPromptFor(
   return previous.text || undefined;
 }
 
+const PRODUCT_WORDS = /\b(recommend|suggest|find|search|show me|compare|alternatives?|options?|equivalent|replacement|which|need|looking for|select|add)\b/i;
+const DEVICE_WORDS = /\b(mccb|mcb|acb|ats|rcbo|rcd|isolator|main switch|changeover|meter|contactor|spd|surge|current transformer|cts?|fuse|busbar|enclosure|breaker|trip unit|nsx\w*|product|part)\b|\b\d+\s?(a|ka)\b/i;
+
+/** Whether the estimator is asking for a catalogue product, rather than about the board. */
+export function isProductRequest(prompt: string, intent: AiAssistIntent): boolean {
+  if (intent === 'cost_breakdown' || intent === 'explain') return false;
+  return PRODUCT_WORDS.test(prompt) && DEVICE_WORDS.test(prompt);
+}
+
+const SPEC_VALUES = [/\bIP\d{2}\b/i, /\bForm\s*\d/i, /\b\d+\s*kA\b/i, /\b\d+\s*A\b/i, /\b(outdoor|indoor)\b/i, /\b(cubic|custom)\b/i];
+
+/** Intent of a typed message. Suggestion buttons state theirs explicitly. */
+export function intentFor(prompt: string): AiAssistIntent {
+  if (/\b(extract|SLD)\b/i.test(prompt)) return 'extract_spec';
+  if (/\b(change|set|update|convert|switch|apply)\b.*\b(to|as)\b/i.test(prompt) && SPEC_VALUES.some((p) => p.test(prompt))) {
+    return 'extract_spec';
+  }
+  if (isProductRequest(prompt, 'general')) return 'general';
+  if (/\b(cost|price|pricing|margin|sell|total|how much|labour)\b/i.test(prompt)) return 'cost_breakdown';
+  if (/\b(review|check|compatib\w*|incompatib\w*|conflict\w*|missing|omission\w*)\b/i.test(prompt)) return 'compatibility';
+  // Several ratings and no question reads as pasted specification text.
+  if (!prompt.includes('?') && SPEC_VALUES.filter((p) => p.test(prompt)).length >= 3) return 'extract_spec';
+  return 'general';
+}
+
 export function buildSuggestions({
   boardName,
   itemCount,
@@ -104,42 +129,18 @@ export function buildSuggestions({
 }): Array<{ label: string; prompt: string; intent: AiAssistIntent }> {
   if (itemCount === 0) {
     return [
-      {
-        label: 'What does this board need?',
-        prompt: `What is needed to start estimating ${boardName}?`,
-        intent: 'missing_items',
-      },
-      {
-        label: 'Explain board setup',
-        prompt: `Explain the board setup on ${boardName}`,
-        intent: 'explain',
-      },
+      { label: "What's needed?", prompt: `What is needed to start estimating ${boardName}?`, intent: 'missing_items' },
+      { label: 'Explain setup', prompt: `Explain the board setup on ${boardName}`, intent: 'explain' },
     ];
   }
 
   const suggestions: Array<{ label: string; prompt: string; intent: AiAssistIntent }> = [
-    {
-      label: 'Review compatibility & omissions',
-      prompt: `Review ${boardName} configuration, compatibility and possible omissions`,
-      intent: 'compatibility',
-    },
-    {
-      label: 'Break down board cost',
-      prompt: `Break down the cost, uplift, labour and margin on ${boardName}`,
-      intent: 'cost_breakdown',
-    },
-    {
-      label: 'Explain auto rules',
-      prompt: `Explain the automatic items and dependencies on ${boardName}`,
-      intent: 'explain',
-    },
+    { label: 'Review board', prompt: `Review ${boardName} configuration, compatibility and possible omissions`, intent: 'compatibility' },
+    { label: 'Cost breakdown', prompt: `Break down the cost, uplift, labour and margin on ${boardName}`, intent: 'cost_breakdown' },
+    { label: 'Auto items', prompt: `Explain the automatic items and dependencies on ${boardName}`, intent: 'explain' },
   ];
   if (missingItemCount > 0) {
-    suggestions.unshift({
-      label: 'Explain the missing items',
-      prompt: `Explain the missing items on ${boardName}`,
-      intent: 'missing_items',
-    });
+    suggestions.unshift({ label: 'Missing items', prompt: `Explain the missing items on ${boardName}`, intent: 'missing_items' });
   }
-  return suggestions;
+  return suggestions.slice(0, 3);
 }

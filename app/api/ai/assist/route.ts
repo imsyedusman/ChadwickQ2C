@@ -87,7 +87,7 @@ export async function POST(request: Request) {
   const inFlightKey = `${userId}:${quoteId}:${boardId}`;
   if (!acquireInFlightAiRequest(inFlightKey)) {
     return NextResponse.json(
-      { error: 'An assistant request for this board is already in progress. Please wait or stop the active request.' },
+      { error: 'ChadGPT is already working on this board. Please wait or stop the active request.' },
       { status: 409 }
     );
   }
@@ -289,7 +289,7 @@ export async function POST(request: Request) {
       return NextResponse.json(result);
     } catch (error) {
       console.error('AI Assist route error:', error);
-      return NextResponse.json({ error: 'Assistant request failed' }, { status: 500 });
+      return NextResponse.json({ error: 'ChadGPT request failed' }, { status: 500 });
     } finally {
       releaseInFlightAiRequest(inFlightKey);
     }
@@ -396,7 +396,7 @@ export async function POST(request: Request) {
           safeEnqueue('cancelled', { message: 'Request stopped by estimator.' });
         } else {
           safeEnqueue('error', {
-            error: err?.message || 'Assistant request failed.',
+            error: err?.message || 'ChadGPT request failed.',
           });
         }
       } finally {

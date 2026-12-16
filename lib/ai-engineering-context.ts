@@ -39,7 +39,12 @@ export interface EstimatingNavigationTarget {
   label: string;
 }
 
+/** What the finding means for the estimator. `status` only says how well it is proven. */
+export type EngineeringFindingSeverity = 'conflict' | 'warning' | 'missing_info' | 'info' | 'pass';
+
 export interface AiEngineeringFinding {
+  id: string;
+  severity: EngineeringFindingSeverity;
   status: EngineeringFindingStatus;
   title: string;
   detail: string;
@@ -262,6 +267,8 @@ export function detectUnsupportedEngineeringQuestion(
   if (matchedTopics.length === 0) return null;
 
   return {
+    id: 'guard:unsupported',
+    severity: 'missing_info',
     status: 'insufficient_information',
     title: 'Engineering certification & standards verification not supported',
     detail: `Q2C cannot certify compliance, invent AS/NZS clause references, or perform ${matchedTopics.join(' or ')}. Findings below are limited to live board data, verified catalogue records, and documented Q2C estimating rules; a qualified electrical engineer must verify standards compliance and engineering calculations.`,
@@ -286,6 +293,8 @@ export function detectPromptConfigDiscrepancies(
 
   if (config.enclosureType === 'Custom' && /\bcubic\b/i.test(text) && !/\bcustom\b/i.test(text)) {
     findings.push({
+      id: 'guard:enclosure',
+      severity: 'conflict',
       status: 'confirmed',
       title: 'Board enclosure discrepancy',
       detail: `Your question mentions Cubic, but this board is currently configured as a Custom enclosure in Board Setup.`,
@@ -298,6 +307,8 @@ export function detectPromptConfigDiscrepancies(
     !/\bcubic\b/i.test(text)
   ) {
     findings.push({
+      id: 'guard:enclosure',
+      severity: 'conflict',
       status: 'confirmed',
       title: 'Board enclosure discrepancy',
       detail: `Your question mentions Custom, but this board is currently configured as a Cubic enclosure in Board Setup.`,
@@ -315,6 +326,8 @@ export function detectPromptConfigDiscrepancies(
       `${mentionedAmps[1]}A`.toUpperCase() !== config.currentRating.toUpperCase()
     ) {
       findings.push({
+        id: 'guard:current-rating',
+        severity: 'conflict',
         status: 'confirmed',
         title: 'Board current rating discrepancy',
         detail: `Your question refers to ${mentionedAmps[1]}A, whereas this board is configured as ${config.currentRating} in Board Setup.`,
@@ -333,6 +346,8 @@ export function detectPromptConfigDiscrepancies(
       `${mentionedKa[1]}kA`.toLowerCase() !== config.faultRating.toLowerCase()
     ) {
       findings.push({
+        id: 'guard:fault-rating',
+        severity: 'conflict',
         status: 'confirmed',
         title: 'Board fault rating discrepancy',
         detail: `Your question refers to ${mentionedKa[1]}kA, whereas this board is configured as ${config.faultRating} in Board Setup.`,
@@ -472,6 +487,8 @@ export function buildBoardEngineeringContext(params: {
   // 3c. Historical quotation guard vs Incomplete preselection
   if (isHistoricalQuotation) {
     findings.push({
+      id: 'setup:historical',
+      severity: 'missing_info',
       status: 'insufficient_information',
       title: 'Historical quotation without preselection metadata',
       detail: `${board.name} contains ${items.length} item(s) but has no saved Board Setup preselection configuration. Enclosure compatibility and rating checks cannot be assumed until preselection fields are populated.`,
@@ -488,6 +505,8 @@ export function buildBoardEngineeringContext(params: {
 
     if (missingSetupFields.length > 0) {
       findings.push({
+        id: 'setup:incomplete',
+        severity: 'missing_info',
         status: 'insufficient_information',
         title: 'Incomplete board setup specifications',
         detail: `${board.name} is missing ${missingSetupFields.join(', ')} in Board Setup. Complete these fields before relying on enclosure or rating checks.`,
@@ -497,9 +516,22 @@ export function buildBoardEngineeringContext(params: {
     }
   }
 
+  const pass = (id: string, title: string, detail: string, basis: EngineeringFindingBasis) =>
+    findings.push({ id, severity: 'pass', status: 'confirmed', title, detail, basis, navigation: null });
+
+  if (
+    parsedConfig.enclosureType && parsedConfig.currentRating && parsedConfig.faultRating &&
+    parsedConfig.ipRating && parsedConfig.form
+  ) {
+    pass('pass:board-setup', 'Board Setup complete',
+      'Enclosure type, current rating, fault rating, IP rating and form of segregation are recorded.', 'board_data');
+  }
+
   // 3d. Outdoor + Cubic rule check
   if (parsedConfig.location === 'Outdoor' && enclosureType === 'Cubic') {
     findings.push({
+      id: 'rule:outdoor-cubic',
+      severity: 'conflict',
       status: 'confirmed',
       title: 'Outdoor location conflicts with Cubic enclosure',
       detail: 'Q2C rules require Custom enclosures for Outdoor boards; Cubic modular enclosures are indoor-only.',
@@ -511,6 +543,8 @@ export function buildBoardEngineeringContext(params: {
   // 3e. Enclosure pricing rule (confirmed)
   if (enclosureType === 'Custom') {
     findings.push({
+      id: 'rule:custom-uplift',
+      severity: 'info',
       status: 'confirmed',
       title: 'Custom sheetmetal uplift (4.5%)',
       detail: `Q2C applies a deterministic 4.5% sheetmetal uplift on Custom 1B items (currently ${formatAud(rawTotals.sheetmetalUplift)} on ${formatAud(rawTotals.sheetmetalSubtotal)} sheetmetal).`,
@@ -524,6 +558,8 @@ export function buildBoardEngineeringContext(params: {
     });
   } else if (enclosureType === 'Cubic') {
     findings.push({
+      id: 'rule:cubic-pricing',
+      severity: 'info',
       status: 'confirmed',
       title: 'Cubic modular pricing (0% sheetmetal uplift)',
       detail: `Cubic enclosures carry 0% sheetmetal uplift (Cubic enclosure subtotal: ${formatAud(rawTotals.cubicSubtotal)}).`,
@@ -543,6 +579,8 @@ export function buildBoardEngineeringContext(params: {
       if (enclosureType === 'Cubic' && isCustomOnlyItem(item)) {
         const targetCat = classifyBoardItemToExcelCategory(item);
         findings.push({
+          id: `item:${item.id}`,
+          severity: 'conflict',
           status: 'confirmed',
           title: `Incompatible Custom item on Cubic board: ${item.partNumber || item.name}`,
           detail: `${item.description || item.name} belongs to Custom enclosure/busbar items, but ${board.name} is configured as Cubic.`,
@@ -558,6 +596,8 @@ export function buildBoardEngineeringContext(params: {
       } else if (enclosureType === 'Custom' && isCubicOnlyItem(item)) {
         const targetCat = classifyBoardItemToExcelCategory(item);
         findings.push({
+          id: `item:${item.id}`,
+          severity: 'conflict',
           status: 'confirmed',
           title: `Incompatible Cubic item on Custom board: ${item.partNumber || item.name}`,
           detail: `${item.description || item.name} belongs to Cubic enclosure/busbar items, but ${board.name} is configured as Custom.`,
@@ -574,9 +614,16 @@ export function buildBoardEngineeringContext(params: {
     }
   }
 
+  if (!isHistoricalQuotation && enclosureType && items.length > 0 && !findings.some((f) => f.id.startsWith('item:'))) {
+    pass('pass:enclosure-items', `No ${enclosureType === 'Cubic' ? 'Custom' : 'Cubic'}-only items on this ${enclosureType} board`,
+      'Checked enclosure and busbar part prefixes and subcategories only.', 'q2c_rule');
+  }
+
   // 3g. Price Adjustment & Low Margin alerts (confirmed)
   if (priceAdjustment !== 0) {
     findings.push({
+      id: 'pricing:adjustment',
+      severity: 'info',
       status: 'confirmed',
       title: 'Commercial Price Adjustment applied',
       detail: `Board includes a net Price Adjustment of ${formatAud(priceAdjustment)}, which bypasses material, labour, margin and rounding rules.`,
@@ -588,6 +635,8 @@ export function buildBoardEngineeringContext(params: {
   const minMargin = settings.minMarginAlertPct ?? 0.05;
   if (rawTotals.sellPriceRounded > 0 && effectiveMarginPct < minMargin) {
     findings.push({
+      id: 'pricing:low-margin',
+      severity: 'warning',
       status: 'confirmed',
       title: 'Effective margin below minimum alert threshold',
       detail: `Effective margin is ${(effectiveMarginPct * 100).toFixed(1)}%, below the ${(minMargin * 100).toFixed(1)}% commercial alert threshold.`,
@@ -608,6 +657,8 @@ export function buildBoardEngineeringContext(params: {
     }
     const targetCat = mapGuidedCategoryToEstimatingCategory(flag.targetCategoryId);
     findings.push({
+      id: `flag:${flag.code}`,
+      severity: flag.code === 'CT_EXCEEDS_BOARD_RATING' ? 'conflict' : 'warning',
       status: flag.code === 'SHIPPING_SPLIT_WIDTH' ? 'possible_omission' : 'confirmed',
       title: flag.title,
       detail: flag.detail,
@@ -623,6 +674,8 @@ export function buildBoardEngineeringContext(params: {
   for (const rec of evaluation.recommendations) {
     const targetCat = mapGuidedCategoryToEstimatingCategory(rec.targetCategoryId);
     findings.push({
+      id: rec.id,
+      severity: 'warning',
       status: 'possible_omission',
       title: rec.title,
       detail: rec.detail,
@@ -647,6 +700,8 @@ export function buildBoardEngineeringContext(params: {
     !findings.some((f) => /CT metering/i.test(f.title))
   ) {
     findings.push({
+      id: 'omission:ct',
+      severity: 'warning',
       status: 'possible_omission',
       title: 'CT Metering enabled without CT items',
       detail: 'Board Setup has CT Metering set to Yes, but no CT metering items are present on the board.',
@@ -666,6 +721,8 @@ export function buildBoardEngineeringContext(params: {
     !findings.some((f) => /surge|SPD/i.test(f.title))
   ) {
     findings.push({
+      id: 'omission:spd',
+      severity: 'warning',
       status: 'possible_omission',
       title: 'Surge Protection (SPD) enabled without SPD item',
       detail: 'Board Setup has Surge Protection set to Yes, but no surge diverter item is currently selected.',
@@ -679,6 +736,8 @@ export function buildBoardEngineeringContext(params: {
     const exp = getSystemItemExplanation(sysItem, items);
     if (!exp) continue;
     findings.push({
+      id: `auto:${sysItem.id}`,
+      severity: 'info',
       status: 'confirmed',
       title: `Auto-managed: ${sysItem.partNumber || sysItem.name}`,
       detail: `${exp.reason}${exp.calculation ? ` (${exp.calculation})` : ''}`,

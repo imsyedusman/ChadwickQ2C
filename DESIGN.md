@@ -70,6 +70,16 @@ All three layouts operate on the **same underlying quotation and board state** (
 - **State:** one mounted conversation per visited board. Hiding, resizing, switching boards or crossing the breakpoint never remounts it, so messages, draft text, attachment, scroll position and a running reply are kept. Leaving the quote or the New Workspace ends them; saved history reloads.
 - **Adaptive workspace:** estimating layouts respond to the width of their container (`@container`), not the viewport. Do not use viewport breakpoints for content inside the workspace panel.
 
+### ChadGPT Responses (Phase 2C.1)
+- **Name:** the assistant is **ChadGPT** in every user-facing string. File names, routes, storage keys and API identifiers keep their existing names.
+- **Type scale (Inter):** 14px body, lists, tables and product names; 16px section headings (Markdown headings included); 12px secondary metadata; 24px key metrics. Tabular numerals for figures.
+- **Lists:** markers sit outside the text so wrapped lines align.
+- **Views, only when the request needs them:** Markdown, financial metrics, cost breakdown bars (`--chart-1`, directly labelled), findings by severity, catalogue comparison table, sources and evidence. A short answer is Markdown alone. Prose never repeats what a view shows.
+- **Severity:** `Conflicts`, `To check`, `Missing information`, `Rules applied`, `Checks passed`, each with a heading, icon and semantic `--status-*` colour. A green tick only ever means a check ran and passed.
+- **Disclosure:** problems are open; passed checks and rules, largest items, match reasons and sources are collapsed. The "AI not available" notice appears on the latest reply only.
+- **Suggestions:** at most three short, wrapping buttons; hidden while the composer has text. No horizontal scrolling.
+- **Narrow panel:** metrics reflow with `auto-fit`; the product table keeps three columns at 360px with an icon Add button.
+
 ### Estimating Grid & Navigation Rules
 - Place material and labour totals alongside category titles.
 - Allocate numeric columns only the width their values and controls require, preserving maximum width for descriptions and part numbers.
@@ -88,9 +98,10 @@ All three layouts operate on the **same underlying quotation and board state** (
 | Prompt Input | `InputGroup`, `Attachment`, attach / send / stop buttons; Enter sends, Shift+Enter adds a line |
 | Reasoning and Tool | `Trace` of real server activity, open while running |
 | Sources | Collapsed `Trace` of rule references (no URLs, so no links) |
-| Suggestion | Scrollable row of outline buttons derived from board state |
+| Suggestion | Up to three wrapping outline buttons derived from board state |
 | Loading | `Spinner` |
-| Approvals and recommendations | `Item` rows |
+| Approvals | `Item` rows |
+| Product recommendations | Comparison table (`ResponseBlocks.tsx`) |
 
 - **Conversation content rules:** never show model identifiers, API names, token counts or timings. Wording lives in `lib/ai-presentation.ts`; telemetry stays persisted. Secondary message actions appear on hover or focus except on the latest reply.
 - **Not shown:** reasoning summaries. The backend does not request them, so only processing activity is displayed. Never synthesise reasoning or progress.

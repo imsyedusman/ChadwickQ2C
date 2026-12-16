@@ -266,8 +266,8 @@ test('Intelligent search API and UI contracts enforce auth, refinement, Inter-on
   assert.doesNotMatch(drawerSrc, /Schneider/);
 
   const assistantSrc = fs.readFileSync(
-    path.join(process.cwd(), 'components', 'QuoteBuilder', 'NewWorkspace', 'AiAssistantDrawer.tsx'),
+    path.join(process.cwd(), 'components', 'QuoteBuilder', 'NewWorkspace', 'ResponseBlocks.tsx'),
     'utf8'
   );
-  assert.match(assistantSrc, /catItem\.reason/);
+  assert.match(assistantSrc, /product\.reason/);
 });

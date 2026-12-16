@@ -38,7 +38,7 @@ test('Official shadcn primitives are installed and used by the AI Assistant Draw
   assert.match(drawerSrc, /AbortController/);
   assert.match(drawerSrc, /handleStop/);
   assert.match(drawerSrc, /handleRetry/);
-  assert.match(drawerSrc, /Catalogue matches/);
+  assert.match(readSrc('components/QuoteBuilder/NewWorkspace/ResponseBlocks.tsx'), /Catalogue matches/);
   assert.match(drawerSrc, /Apply to Board Setup/);
   assert.match(drawerSrc, /\/api\/ai\/assist/);
   assert.match(drawerSrc, /\/api\/ai\/extract-sld/);

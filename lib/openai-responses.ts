@@ -39,6 +39,7 @@ export interface ResponsesLifecycleEvent {
 
 export type StructuredJsonStreamSection =
   | 'summary'
+  | 'blocks'
   | 'findings'
   | 'explanations'
   | 'missingItems'
@@ -153,6 +154,7 @@ export function detectJsonStreamSection(
 ): StructuredJsonStreamSection | null {
   const keys: StructuredJsonStreamSection[] = [
     'summary',
+    'blocks',
     'findings',
     'explanations',
     'missingItems',

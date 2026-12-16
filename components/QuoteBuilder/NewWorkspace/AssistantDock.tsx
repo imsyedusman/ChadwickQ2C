@@ -155,7 +155,7 @@ export default function AssistantDock({
       </ResizablePanel>
       <ResizableHandle
         withHandle
-        aria-label="Resize assistant"
+        aria-label="Resize ChadGPT"
         disabled={!docked || !open}
         className={cn('print:hidden', (!docked || !open) && 'hidden')}
       />
@@ -179,7 +179,7 @@ export default function AssistantDock({
         )}
         <aside
           id={ASSISTANT_PANEL_ID}
-          aria-label="Estimating Assistant"
+          aria-label="ChadGPT"
           role={overlay ? 'dialog' : undefined}
           aria-modal={overlay || undefined}
           inert={!open}

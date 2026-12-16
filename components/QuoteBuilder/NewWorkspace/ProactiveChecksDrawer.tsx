@@ -21,6 +21,7 @@ import type {
   AiEngineeringFinding,
   EstimatingNavigationTarget,
 } from '@/lib/ai-engineering-context';
+import { isProblem, type ResponseBlock } from '@/lib/ai-blocks';
 import {
   getCachedAiReview,
   withCachedAiReview,
@@ -50,6 +51,12 @@ interface ProactiveChecksDrawerProps {
     boardId: string,
     descriptionOptions: Record<string, unknown>
   ) => Promise<void>;
+}
+
+function selectedProblems(data: { findings?: unknown; blocks?: ResponseBlock[] }): AiEngineeringFinding[] {
+  const ids = data.blocks?.flatMap((block) => (block.type === 'findings' ? block.findingIds : [])) ?? [];
+  const findings = Array.isArray(data.findings) ? (data.findings as AiEngineeringFinding[]) : [];
+  return findings.filter((finding) => ids.includes(finding.id) && isProblem(finding));
 }
 
 export default function ProactiveChecksDrawer({
@@ -219,7 +226,8 @@ export default function ProactiveChecksDrawer({
         generatedAt: new Date().toISOString(),
         model: data.model || 'reasoning',
         summary: data.summary || 'AI review completed.',
-        findings: Array.isArray(data.findings) ? (data.findings as AiEngineeringFinding[]) : [],
+        // Only the problems the review picked out; the full check list is already shown above the card.
+        findings: selectedProblems(data),
         disclaimer:
           data.disclaimer ||
           'Advisory only. Never modifies quotation data or certifies engineering compliance.',

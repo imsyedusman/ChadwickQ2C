@@ -417,7 +417,9 @@ test('Deterministic fallback and mocked OpenAI Responses API preserve findings, 
     assert.equal(res.mode, 'openai');
     assert.ok(res.findings && res.findings.length >= 2);
     assert.equal(res.findings[0].status, 'confirmed');
-    assert.equal(res.findings[1].navigation?.categoryId, 'busbars');
+    // Findings come from the deterministic checks only, never from model-authored rows.
+    assert.ok(!res.findings.some((f) => f.title === 'Main busbar not selected'));
+    assert.ok(res.findings.some((f) => f.severity === 'warning' && f.navigation?.categoryId === 'busbars'));
     assert.equal(res.missingItems[0].requiresConfirmation, true, 'Server must always enforce explicit confirmation');
     assert.equal(res.groundedCatalogSuggestions.length, 1);
     assert.equal(res.groundedCatalogSuggestions[0].partNumber, 'LV431630');
@@ -442,10 +444,15 @@ test('Contextual assist API and UI contracts enforce fresh quote context, findin
     path.join(process.cwd(), 'components', 'QuoteBuilder', 'NewWorkspace', 'AiAssistantDrawer.tsx'),
     'utf8'
   );
-  assert.match(drawerSrc, /Confirmed/);
-  assert.match(drawerSrc, /Possible Omission/);
-  assert.match(drawerSrc, /Insufficient Info/);
-  assert.match(drawerSrc, /Authoritative Board Pricing/);
+  const blocksSrc = fs.readFileSync(
+    path.join(process.cwd(), 'components', 'QuoteBuilder', 'NewWorkspace', 'ResponseBlocks.tsx'),
+    'utf8'
+  );
+  // Severity is stated in words, not by colour alone.
+  assert.match(blocksSrc, /Conflicts/);
+  assert.match(blocksSrc, /To check/);
+  assert.match(blocksSrc, /Missing information/);
+  assert.match(blocksSrc, /Sell, ex GST/);
   assert.match(drawerSrc, /onNavigateToTarget/);
   assert.doesNotMatch(drawerSrc, /font-mono/);
 

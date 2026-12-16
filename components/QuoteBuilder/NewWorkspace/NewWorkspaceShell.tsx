@@ -461,21 +461,33 @@ export default function NewWorkspaceShell({
 
   const handleAddGroundedCatalogItem = async (
     item: GroundedCatalogSuggestion,
-    quantity = 1
+    quantity?: number
   ) => {
     if (!activeBoard) return;
-    const safeQty = Math.max(1, Math.round(Number(quantity) || 1));
+    const name = item.partNumber || item.description;
+    // The items API sets the quantity of a matching line, so a plain "Add" has to include what is already there.
+    const existing = activeBoard.items.find(
+      (i) =>
+        i.name === name &&
+        i.category === item.category &&
+        (i.subcategory || null) === (item.subcategory || null) &&
+        (i.description || null) === (item.description || null)
+    );
+    const safeQty =
+      quantity === undefined
+        ? Number(existing?.quantity || 0) + 1
+        : Math.max(1, Math.round(Number(quantity) || 1));
     await addItemToBoard(activeBoard.id, {
       category: item.category,
       subcategory: item.subcategory,
-      name: item.partNumber || item.description,
+      name,
       description: item.description,
       quantity: safeQty,
       unitPrice: item.unitPrice,
       labourHours: item.labourHours,
       partNumber: item.partNumber,
     });
-    toast.success(`Added ${safeQty} × ${item.description}`);
+    toast.success(`${item.description}: quantity ${safeQty} on ${activeBoard.name}`);
   };
 
   const handleCreateRevision = async () => {
@@ -887,7 +899,7 @@ export default function NewWorkspaceShell({
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Assistant</span>
+            <span className="hidden sm:inline">ChadGPT</span>
           </button>
 
           <button

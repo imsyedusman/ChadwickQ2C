@@ -68,6 +68,13 @@ These run across **all 12 phases** rather than as isolated end-of-project gates:
   - Conversation, draft, attachment, scroll position and active generation survive hide, resize, board switching and breakpoint changes; width and visibility are remembered per device.
   - Estimating layouts adapt to available width; the hidden state keeps the centred layout.
   - Regression coverage in `tests/regression/61-assistant-panel.test.ts`.
+- **Phase 2C.1 Deliverables (Implemented):**
+  - Assistant renamed **ChadGPT**; consistent response typography and list alignment.
+  - Validated structured responses and component registry (metrics, cost breakdown, findings, product comparison, sources).
+  - Finding severity, so confirmed conflicts never appear as successes (also applied to Proactive Checks).
+  - Catalogue lookups limited to product requests; assistant **Add** increases the quantity on the board instead of replacing it.
+  - Regression coverage in `tests/regression/62-chadgpt-responses.test.ts`.
+  - Not included: autonomous estimating actions and the full-screen AI workspace.
 - **Outstanding for Phase 2B acceptance:** UAT on a signed-in quote with a live OpenAI key (browser checks used a scripted stream).
 - **Remaining Phase 2 Deliverables (Planned):**
   - **Phase 2D:** full-screen **AI-First** (expanded AI workspace) layout on the same underlying quotation.

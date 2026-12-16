@@ -249,17 +249,6 @@ export function withCachedAiReview(
   };
 }
 
-function isInformationalRuleNote(finding: AiEngineeringFinding): boolean {
-  // Purely informational pricing/auto-rule confirmations (uplift, price adjustment, auto-managed item)
-  // belong under Passed Checks rather than Confirmed Conflicts!
-  return (
-    finding.status === 'confirmed' &&
-    (/sheetmetal uplift|cubic modular pricing|price adjustment applied|auto-managed:/i.test(
-      finding.title
-    ))
-  );
-}
-
 function buildCheckIdAndFingerprint(
   finding: AiEngineeringFinding,
   board: Board,
@@ -316,7 +305,10 @@ export function evaluateProactiveBoardChecks(params: {
   const seenIds = new Set<string>();
 
   for (const f of engCtx.findings) {
-    const status: ProactiveCheckStatus = isInformationalRuleNote(f)
+    // Passed checks are listed separately below.
+    if (f.severity === 'pass') continue;
+    // Pricing and auto-rule notes belong under Passed Checks, not Confirmed Conflicts.
+    const status: ProactiveCheckStatus = f.severity === 'info'
       ? 'passed'
       : f.status === 'confirmed'
       ? 'confirmed_conflict'
