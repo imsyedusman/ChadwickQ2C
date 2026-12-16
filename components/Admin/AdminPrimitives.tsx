@@ -7,8 +7,8 @@ export function AdminPageHeader({ title, description, actions }: { title: string
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-2xl leading-8 font-semibold tracking-tight text-slate-950 sm:text-[28px] sm:leading-9">{title}</h1>
-        {description && <p className="mt-1 max-w-[65ch] text-sm leading-6 text-slate-600">{description}</p>}
+        <h1 className="text-2xl leading-8 font-semibold tracking-tight text-foreground sm:text-[28px] sm:leading-9">{title}</h1>
+        {description && <p className="mt-1 max-w-[65ch] text-sm leading-6 text-muted-foreground">{description}</p>}
       </div>
       {actions && <AdminToolbar>{actions}</AdminToolbar>}
     </header>
@@ -17,7 +17,7 @@ export function AdminPageHeader({ title, description, actions }: { title: string
 
 export function AdminTable(props: ComponentProps<typeof Table>) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       <Table {...props} />
     </div>
   );
@@ -30,8 +30,8 @@ export function AdminToolbar({ children }: { children: ReactNode }) {
 export function AdminEmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
     <div className="px-4 py-8 text-center">
-      <p className="text-sm font-semibold text-slate-900">{title}</p>
-      {description && <p className="mx-auto mt-1 max-w-md text-sm leading-5 text-slate-600">{description}</p>}
+      <p className="text-sm font-semibold text-foreground">{title}</p>
+      {description && <p className="mx-auto mt-1 max-w-md text-sm leading-5 text-muted-foreground">{description}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>
   );
@@ -41,9 +41,9 @@ export function AdminLoadingState({ label = 'Loading administration' }: { label?
   return (
     <div role="status" aria-busy="true" className="space-y-3 py-3">
       <span className="sr-only">{label}</span>
-      <div aria-hidden="true" className="h-6 w-2/5 max-w-56 rounded bg-slate-200 motion-safe:animate-pulse" />
-      <div aria-hidden="true" className="h-4 w-3/5 max-w-80 rounded bg-slate-200 motion-safe:animate-pulse" />
-      <div aria-hidden="true" className="h-16 rounded-lg bg-slate-100 motion-safe:animate-pulse" />
+      <div aria-hidden="true" className="h-6 w-2/5 max-w-56 rounded bg-muted motion-safe:animate-pulse" />
+      <div aria-hidden="true" className="h-4 w-3/5 max-w-80 rounded bg-muted motion-safe:animate-pulse" />
+      <div aria-hidden="true" className="h-16 rounded-lg bg-muted/70 motion-safe:animate-pulse" />
     </div>
   );
 }

@@ -34,12 +34,12 @@ export function ItemBadges({ item, boardItems, copperPricePerKg, showConsolidati
     return (
         <>
             {showConsolidationBadges && consolidatedItem.isConsolidated && (
-                <span className="inline-flex items-center rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 ring-1 ring-inset ring-indigo-600/10">
+                <span className="inline-flex items-center rounded-full bg-indigo-50 dark:bg-indigo-950/40 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:text-indigo-300 ring-1 ring-inset ring-indigo-600/10">
                     Aggregated
                 </span>
             )}
             {showConsolidationBadges && consolidatedItem.pricingWarning && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-medium text-red-700 ring-1 ring-inset ring-red-600/10" title="Warning: Multiple prices found for this part number. Showing price group.">
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950/40 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:text-red-300 ring-1 ring-inset ring-red-600/10" title="Warning: Multiple prices found for this part number. Showing price group.">
                     <Info size={8} />
                     Price Mismatch
                 </span>
@@ -55,8 +55,8 @@ export function ItemBadges({ item, boardItems, copperPricePerKg, showConsolidati
             {formulaPriced && !isCopper && (
                 <div className="flex items-center gap-1">
                     <SystemItemHoverCard item={{ ...item, isFormulaPriced: true } as any} boardItems={boardItems}>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20 hover:bg-amber-100 transition-colors cursor-help" title="">
-                            <LockIcon size={8} className="text-amber-700" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/20 hover:bg-amber-100 transition-colors cursor-help" title="">
+                            <LockIcon size={8} className="text-amber-700 dark:text-amber-300" />
                             Calculated
                         </span>
                     </SystemItemHoverCard>
@@ -65,8 +65,8 @@ export function ItemBadges({ item, boardItems, copperPricePerKg, showConsolidati
             {autoManaged && !formulaPriced && !isCopper && (
                 <div className="flex items-center gap-1">
                     <SystemItemHoverCard item={item} boardItems={boardItems}>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 ring-1 ring-inset ring-blue-600/20 hover:bg-blue-100 transition-colors">
-                            <LockIcon size={8} className="text-blue-700" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300 ring-1 ring-inset ring-blue-600/20 hover:bg-blue-100 transition-colors">
+                            <LockIcon size={8} className="text-blue-700 dark:text-blue-300" />
                             {item.subcategory?.includes('MCCB Base') ? 'Auto (Base)' : 'Auto'}
                         </span>
                     </SystemItemHoverCard>
@@ -77,7 +77,7 @@ export function ItemBadges({ item, boardItems, copperPricePerKg, showConsolidati
                     <span className={cn(
                         "inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset",
                         item.subcategory === 'Price Adjustment'
-                            ? "bg-slate-50 text-slate-700 ring-slate-600/20"
+                            ? "bg-muted/50 text-foreground/85 ring-slate-600/20"
                             : "bg-purple-50 text-purple-700 ring-purple-600/20"
                     )}>
                         {item.subcategory === 'Price Adjustment' ? 'Price Adjustment' : 'Manual Item'}

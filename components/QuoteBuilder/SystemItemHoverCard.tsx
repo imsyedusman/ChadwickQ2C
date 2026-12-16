@@ -46,11 +46,11 @@ export const SystemItemHoverCard: React.FC<SystemItemHoverCardProps> = ({
     }
 
     const title = isCalculated ? "Calculated Item" : "System Managed Item";
-    const icon = isCalculated ? <Calculator size={16} className="text-amber-600" /> : <ShieldCheck size={16} className="text-blue-600" />;
+    const icon = isCalculated ? <Calculator size={16} className="text-amber-600" /> : <ShieldCheck size={16} className="text-blue-600 dark:text-blue-400" />;
 
     // Header Style
-    const headerBg = isCalculated ? "bg-amber-50/50" : "bg-blue-50/50";
-    const titleColor = isCalculated ? "text-amber-800" : "text-blue-900";
+    const headerBg = isCalculated ? "bg-amber-50/50 dark:bg-amber-950/40" : "bg-blue-50/50 dark:bg-blue-950/40";
+    const titleColor = isCalculated ? "text-amber-800 dark:text-amber-300" : "text-blue-900 dark:text-blue-300";
 
     return (
         <HoverCard openDelay={200} closeDelay={100}>
@@ -60,24 +60,24 @@ export const SystemItemHoverCard: React.FC<SystemItemHoverCardProps> = ({
                 </div>
             </HoverCardTrigger>
             <HoverCardContent
-                className="w-80 p-0 overflow-hidden shadow-xl border-slate-200"
+                className="w-80 p-0 overflow-hidden shadow-xl border-border"
                 side="top"
                 align="start"
                 sideOffset={8}
             >
                 {/* Header */}
-                <div className={cn("px-4 py-3 border-b border-slate-100 flex items-center gap-2", headerBg)}>
+                <div className={cn("px-4 py-3 border-b border-border flex items-center gap-2", headerBg)}>
                     {icon}
                     <span className={cn("font-medium text-sm tracking-tight", titleColor)}>{title}</span>
                 </div>
 
                 {/* Body */}
-                <div className="p-4 space-y-4 bg-white">
+                <div className="p-4 space-y-4 bg-card">
 
                     {/* Reason Section */}
                     <div className="space-y-1">
-                        <h4 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Reason</h4>
-                        <p className="text-sm text-slate-800 font-medium leading-normal">
+                        <h4 className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Reason</h4>
+                        <p className="text-sm text-foreground font-medium leading-normal">
                             {explanation.reason}
                         </p>
                     </div>
@@ -85,8 +85,8 @@ export const SystemItemHoverCard: React.FC<SystemItemHoverCardProps> = ({
                     {/* Quantity Section - Only if specific calculation info exists */}
                     {explanation.calculation && (
                         <div className="space-y-1">
-                            <h4 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Quantity</h4>
-                            <p className="text-sm text-slate-600 leading-normal">
+                            <h4 className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Quantity</h4>
+                            <p className="text-sm text-muted-foreground leading-normal">
                                 {explanation.calculation}
                             </p>
                         </div>
@@ -97,16 +97,16 @@ export const SystemItemHoverCard: React.FC<SystemItemHoverCardProps> = ({
                         <div className="pt-3 mt-2 border-t border-slate-50 space-y-1">
                             {explanation.ruleName && (
                                 <div className="flex items-center gap-2">
-                                    <span className="text-[10px] text-slate-400 font-medium w-12">RULE:</span>
-                                    <code className="text-[10px] text-slate-500 font-mono tracking-tight">
+                                    <span className="text-[10px] text-muted-foreground font-medium w-12">RULE:</span>
+                                    <code className="text-[10px] text-muted-foreground font-mono tracking-tight">
                                         {explanation.ruleName}
                                     </code>
                                 </div>
                             )}
                             {explanation.handler && (
                                 <div className="flex items-center gap-2">
-                                    <span className="text-[10px] text-slate-400 font-medium w-12">HANDLER:</span>
-                                    <code className="text-[10px] text-slate-400 font-mono tracking-tight">
+                                    <span className="text-[10px] text-muted-foreground font-medium w-12">HANDLER:</span>
+                                    <code className="text-[10px] text-muted-foreground font-mono tracking-tight">
                                         {explanation.handler}
                                     </code>
                                 </div>

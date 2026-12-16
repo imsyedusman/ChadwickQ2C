@@ -25,26 +25,26 @@ interface Listing { rows: Row[]; ready: boolean; retentionApproved: boolean; aut
 interface Check { reference: string; status: string; code?: string; stored: boolean; netAmount?: number; comparison?: Row['comparison']; blockers?: Row['blockers'] }
 
 const filters = [['all', 'All'], ['changed', 'Changed'], ['approval', 'Needs approval'], ['stale', 'Stale'], ['blocked', 'Blocked']] as const;
-const freshnessStyle = { fresh: 'text-emerald-800', aging: 'text-amber-800', stale: 'text-red-800', unknown: 'text-slate-600' };
+const freshnessStyle = { fresh: 'text-emerald-800 dark:text-emerald-300', aging: 'text-amber-800 dark:text-amber-300', stale: 'text-red-800 dark:text-red-300', unknown: 'text-muted-foreground' };
 const sign = (value: number) => (value > 0 ? '+' : value < 0 ? '−' : '') ;
 
 export function SupplierPrice({ amount }: { amount: number | null | undefined }) {
   const state = supplierPriceState(amount);
-  if (state === 'missing') return <span className="text-slate-600">No price returned</span>;
-  if (state === 'zero') return <span className="text-amber-800">Supplier quoted $0.00</span>;
+  if (state === 'missing') return <span className="text-muted-foreground">No price returned</span>;
+  if (state === 'zero') return <span className="text-amber-800 dark:text-amber-300">Supplier quoted $0.00</span>;
   return <>{formatMoney(amount!)}</>;
 }
 
 export function ChangeIndicator({ comparison }: { comparison: Row['comparison'] }) {
-  if (!comparison?.comparable) return <span className="text-slate-600">Not comparable</span>;
-  if (comparison.noApprovedCost || comparison.delta === null || comparison.percent === null) return <span className="text-slate-600">No approved cost</span>;
-  if (comparison.direction === 'same') return <span className="text-slate-600">No change</span>;
+  if (!comparison?.comparable) return <span className="text-muted-foreground">Not comparable</span>;
+  if (comparison.noApprovedCost || comparison.delta === null || comparison.percent === null) return <span className="text-muted-foreground">No approved cost</span>;
+  if (comparison.direction === 'same') return <span className="text-muted-foreground">No change</span>;
   const up = comparison.direction === 'up';
   return (
-    <span className={cn('tabular-nums', up ? 'text-red-800' : 'text-emerald-800')}>
+    <span className={cn('tabular-nums', up ? 'text-red-800 dark:text-red-300' : 'text-emerald-800 dark:text-emerald-300')}>
       <span aria-hidden="true">{up ? '▲' : '▼'} </span>
       {sign(comparison.delta)}{formatMoney(Math.abs(comparison.delta))}
-      <span className="text-slate-600"> ({sign(comparison.percent)}{Math.abs(comparison.percent).toFixed(2)}%)</span>
+      <span className="text-muted-foreground"> ({sign(comparison.percent)}{Math.abs(comparison.percent).toFixed(2)}%)</span>
       <span className="sr-only">{up ? ' increase' : ' decrease'}</span>
     </span>
   );
@@ -110,8 +110,8 @@ export function PricingView({ request }: { request: { reference: string } | null
   return (
     <div className="space-y-5">
       <section aria-labelledby="price-check-heading" className="space-y-2">
-        <h2 id="price-check-heading" className="text-sm font-semibold text-slate-950">Check Schneider net prices</h2>
-        <p className="max-w-prose text-sm text-slate-600">
+        <h2 id="price-check-heading" className="text-sm font-semibold text-foreground">Check Schneider net prices</h2>
+        <p className="max-w-prose text-sm text-muted-foreground">
           Reads the net price for up to 20 exact part numbers at quantity one. Nothing changes in the catalogue until you approve it.
           {!data.retentionApproved && ' Storing prices is off on this server, so results are shown once and cannot be approved.'}
           {!data.configured && ' Schneider settings are missing on the server.'}
@@ -122,13 +122,13 @@ export function PricingView({ request }: { request: { reference: string } | null
             className={cn(control, 'h-auto min-h-16 w-full max-w-md py-2 font-mono')} />
           <Button size="sm" disabled={busy || !input.trim() || !data.configured} onClick={runCheck}>{busy ? 'Checking…' : 'Check prices'}</Button>
         </div>
-        {notice && <p role="status" className="text-sm text-slate-700">{notice}</p>}
+        {notice && <p role="status" className="text-sm text-foreground/85">{notice}</p>}
         {checks && (
-          <ul className={cn(panel, 'divide-y divide-slate-100 text-sm')} aria-label="Check results">
+          <ul className={cn(panel, 'divide-y divide-border text-sm')} aria-label="Check results">
             {checks.map(check => (
               <li key={check.reference} className="flex flex-wrap items-baseline justify-between gap-x-4 px-3 py-2">
                 <span className="font-mono">{check.reference}</span>
-                <span className="text-slate-700">
+                <span className="text-foreground/85">
                   {check.status === 'checked' ? <><SupplierPrice amount={check.netAmount} /> · <ChangeIndicator comparison={check.comparison ?? null} /></>
                     : check.status === 'unmatched' ? 'Not in the catalogue as an exact Schneider part number'
                       : check.status === 'unstarted' ? 'Not checked because an earlier request stopped the run'
@@ -142,7 +142,7 @@ export function PricingView({ request }: { request: { reference: string } | null
 
       <section aria-labelledby="price-review-heading" className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="price-review-heading" className="text-sm font-semibold text-slate-950">Approved cost and latest supplier price</h2>
+          <h2 id="price-review-heading" className="text-sm font-semibold text-foreground">Approved cost and latest supplier price</h2>
           <div className="flex flex-wrap items-center gap-2">
             <div role="group" aria-label="Filter" className="flex flex-wrap gap-1">
               {filters.map(([value, label]) => (
@@ -160,7 +160,7 @@ export function PricingView({ request }: { request: { reference: string } | null
           ) : (
             <Table aria-label="Supplier pricing">
               <TableHeader>
-                <TableRow className="border-slate-200">
+                <TableRow className="border-border">
                   <TableHead scope="col" className={cn(head, 'w-8')}><span className="sr-only">Select</span></TableHead>
                   <TableHead scope="col" className={head}>Part number</TableHead>
                   <TableHead scope="col" className={cn(head, 'text-right')}>Approved cost</TableHead>
@@ -173,30 +173,30 @@ export function PricingView({ request }: { request: { reference: string } | null
               </TableHeader>
               <TableBody>
                 {rows.map(row => (
-                  <TableRow key={row.catalogueId} className="border-slate-100">
+                  <TableRow key={row.catalogueId} className="border-border">
                     <TableCell className={cell}>
                       <input type="checkbox" aria-label={`Select ${row.reference}`} className="accent-blue-700" disabled={!approvable(row)} checked={selected.has(row.catalogueId)}
                         onChange={event => setSelected(prev => { const next = new Set(prev); if (event.target.checked) next.add(row.catalogueId); else next.delete(row.catalogueId); return next; })} />
                     </TableCell>
                     <TableCell className={cn(cell, 'max-w-0 whitespace-normal')}>
-                      <span className="block font-mono font-medium text-slate-900">{row.reference}</span>
-                      <span className="block truncate text-xs text-slate-600">{row.description}</span>
+                      <span className="block font-mono font-medium text-foreground">{row.reference}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{row.description}</span>
                     </TableCell>
                     <TableCell className={cn(cell, 'text-right tabular-nums')}>
-                      {row.approvedCost === null ? <span className="text-slate-600">No cost set</span> : row.approvedCost === 0 ? <span title="Priced from its components or approved at zero">Zero by design</span> : formatMoney(row.approvedCost)}
-                      {row.approvedAt && <span className="block text-xs text-slate-600">since {formatDateTime(row.approvedAt)}</span>}
+                      {row.approvedCost === null ? <span className="text-muted-foreground">No cost set</span> : row.approvedCost === 0 ? <span title="Priced from its components or approved at zero">Zero by design</span> : formatMoney(row.approvedCost)}
+                      {row.approvedAt && <span className="block text-xs text-muted-foreground">since {formatDateTime(row.approvedAt)}</span>}
                     </TableCell>
                     <TableCell className={cn(cell, 'text-right tabular-nums')}>{row.latest ? <SupplierPrice amount={row.latest.netAmount} /> : '—'}</TableCell>
                     <TableCell className={cell}><ChangeIndicator comparison={row.comparison} /></TableCell>
                     <TableCell className={cell}>
                       <span className={cn('font-medium', freshnessStyle[row.freshness.level])}>{freshnessLabels[row.freshness.level]}</span>
-                      {row.latest && <span className="block text-xs text-slate-600" title="Retrieved from Schneider">
+                      {row.latest && <span className="block text-xs text-muted-foreground" title="Retrieved from Schneider">
                         Retrieved {formatDateTime(row.latest.retrievedAt)}{row.latest.sourcePriceDate ? ` · priced ${formatDateTime(row.latest.sourcePriceDate)}` : ''}
                       </span>}
                     </TableCell>
                     <TableCell className={cn(cell, 'max-w-56 whitespace-normal text-xs')}>
-                      <span className="font-medium text-slate-900">{row.action ? actionLabels[row.action] : 'No price stored'}</span>
-                      {[...(row.blockers?.hard ?? []), ...(row.blockers?.unverified ?? [])].map(code => <span key={code} className="block text-slate-600">{blockerLabels[code]}</span>)}
+                      <span className="font-medium text-foreground">{row.action ? actionLabels[row.action] : 'No price stored'}</span>
+                      {[...(row.blockers?.hard ?? []), ...(row.blockers?.unverified ?? [])].map(code => <span key={code} className="block text-muted-foreground">{blockerLabels[code]}</span>)}
                     </TableCell>
                     <TableCell className={cell}><Button size="sm" variant="ghost" onClick={() => setEditing(row)}>Policy<span className="sr-only"> for {row.reference}</span></Button></TableCell>
                   </TableRow>
@@ -206,7 +206,7 @@ export function PricingView({ request }: { request: { reference: string } | null
           )}
         </div>
         {chosen.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 px-3 py-2 text-sm">
             <span>{plural(chosen.length, 'price')} selected</span>
             <Button size="sm" onClick={() => setApproving(true)}>Review and approve</Button>
           </div>
@@ -246,18 +246,18 @@ function ApproveDialog({ rows, post, onClose, onDone }: { rows: Row[]; post: (bo
           <DialogTitle>Approve {plural(rows.length, 'catalogue cost')}</DialogTitle>
           <DialogDescription>Future selections use the new cost. Existing quote lines keep their saved prices. You can roll the run back from History.</DialogDescription>
         </DialogHeader>
-        <ul className="max-h-48 divide-y divide-slate-100 overflow-y-auto text-sm">
+        <ul className="max-h-48 divide-y divide-border overflow-y-auto text-sm">
           {rows.map(row => (
             <li key={row.catalogueId} className="flex items-baseline justify-between gap-3 py-1.5">
               <span className="font-mono">{row.reference}</span>
-              <span className="tabular-nums text-slate-700">{row.approvedCost === null ? 'No cost set' : formatMoney(row.approvedCost)} → <SupplierPrice amount={row.latest!.netAmount} /></span>
+              <span className="tabular-nums text-foreground/85">{row.approvedCost === null ? 'No cost set' : formatMoney(row.approvedCost)} → <SupplierPrice amount={row.latest!.netAmount} /></span>
             </li>
           ))}
         </ul>
-        <p className="text-sm text-slate-700">Net change in catalogue cost per unit: <span className="font-medium tabular-nums">{sign(total)}{formatMoney(Math.abs(total))}</span></p>
+        <p className="text-sm text-foreground/85">Net change in catalogue cost per unit: <span className="font-medium tabular-nums">{sign(total)}{formatMoney(Math.abs(total))}</span></p>
         {unverified.length > 0 && (
           <fieldset className="space-y-1 text-sm">
-            <legend className="font-medium text-slate-900">Not confirmed by Schneider</legend>
+            <legend className="font-medium text-foreground">Not confirmed by Schneider</legend>
             {unverified.map(code => (
               <label key={code} className="flex items-start gap-2">
                 <input type="checkbox" className="mt-1 accent-blue-700" checked={confirmed.has(code)}
@@ -269,15 +269,15 @@ function ApproveDialog({ rows, post, onClose, onDone }: { rows: Row[]; post: (bo
         )}
         {unverified.length > 0 && (
           <div className="space-y-1 text-sm">
-            <label className="block font-medium text-slate-900" htmlFor="approval-verification">Documented verification</label>
+            <label className="block font-medium text-foreground" htmlFor="approval-verification">Documented verification</label>
             <input id="approval-verification" className={cn(control, 'w-full')} value={verification} maxLength={300} onChange={event => setVerification(event.target.value)}
               placeholder="e.g. Schneider email 10 Dec 2026 confirming AU prices exclude GST, per each" aria-describedby="approval-verification-help" />
-            <p id="approval-verification-help" className="text-xs text-slate-600">Cite the written confirmation. A tick box alone is not accepted.</p>
+            <p id="approval-verification-help" className="text-xs text-muted-foreground">Cite the written confirmation. A tick box alone is not accepted.</p>
           </div>
         )}
-        <label className="block text-sm font-medium text-slate-900" htmlFor="approval-reason">Reason</label>
+        <label className="block text-sm font-medium text-foreground" htmlFor="approval-reason">Reason</label>
         <input id="approval-reason" className={cn(control, 'w-full')} value={reason} maxLength={500} onChange={event => setReason(event.target.value)} />
-        {error && <p role="alert" className="text-sm font-medium text-red-800">{error}</p>}
+        {error && <p role="alert" className="text-sm font-medium text-red-800 dark:text-red-300">{error}</p>}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button onClick={submit} disabled={!ready || busy}>{busy ? 'Approving…' : 'Approve costs'}</Button>
@@ -335,7 +335,7 @@ function PolicyDialog({ row, post, onClose, onDone, defaults }: { row: Row; post
         <input id="policy-reason" className={cn(control, 'w-full')} value={reason} maxLength={500} onChange={event => setReason(event.target.value)} />
         {history.length > 0 && (
           <details className="text-sm"><summary className="cursor-pointer font-medium">Price history ({history.length})</summary>
-            <ul className="mt-1 max-h-40 divide-y divide-slate-100 overflow-y-auto">
+            <ul className="mt-1 max-h-40 divide-y divide-border overflow-y-auto">
               {history.map(item => (
                 <li key={item.id} className="flex justify-between gap-3 py-1 tabular-nums">
                   <span>{formatDateTime(item.retrievedAt)}</span>
@@ -344,7 +344,7 @@ function PolicyDialog({ row, post, onClose, onDone, defaults }: { row: Row; post
               ))}
             </ul></details>
         )}
-        {error && <p role="alert" className="text-sm font-medium text-red-800">{error}</p>}
+        {error && <p role="alert" className="text-sm font-medium text-red-800 dark:text-red-300">{error}</p>}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button onClick={submit} disabled={busy || !reason.trim()}>{busy ? 'Saving…' : 'Save policy'}</Button>

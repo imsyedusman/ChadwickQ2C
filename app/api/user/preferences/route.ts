@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { isValidWorkspaceMode } from '@/lib/workspace-preference';
+import { isValidWorkspaceMode, type WorkspaceMode } from '@/lib/workspace-preference';
+import { isValidThemePreference, type ThemePreference } from '@/lib/theme-preference';
 import {
-  getUserWorkspacePreference,
-  setUserWorkspacePreference,
+  getUserPreferences,
+  updateUserPreferences,
 } from '@/lib/user-preferences-service';
 
 const NO_STORE_HEADERS = {
@@ -19,12 +20,12 @@ export async function GET() {
   }
 
   try {
-    const workspacePreference = await getUserWorkspacePreference(userId);
-    return NextResponse.json({ workspacePreference }, { headers: NO_STORE_HEADERS });
+    const preferences = await getUserPreferences(userId);
+    return NextResponse.json(preferences, { headers: NO_STORE_HEADERS });
   } catch (err) {
-    console.error('[Preferences] Failed to load workspacePreference:', err);
+    console.error('[Preferences] Failed to load user preferences:', err);
     return NextResponse.json(
-      { error: 'Failed to load workspace preference' },
+      { error: 'Failed to load user preferences' },
       { status: 500, headers: NO_STORE_HEADERS }
     );
   }
@@ -44,27 +45,63 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400, headers: NO_STORE_HEADERS });
   }
 
-  const requested = (body as { workspacePreference?: unknown })?.workspacePreference;
-  if (!isValidWorkspaceMode(requested)) {
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400, headers: NO_STORE_HEADERS });
+  }
+
+  const payload = body as {
+    workspacePreference?: unknown;
+    themePreference?: unknown;
+  };
+
+  const hasWorkspace = Object.prototype.hasOwnProperty.call(payload, 'workspacePreference');
+  const hasTheme = Object.prototype.hasOwnProperty.call(payload, 'themePreference');
+
+  if (!hasWorkspace && !hasTheme) {
     return NextResponse.json(
-      { error: 'Invalid workspacePreference. Expected "classic" or "new".' },
+      { error: 'At least one preference ("workspacePreference" or "themePreference") must be provided.' },
       { status: 400, headers: NO_STORE_HEADERS }
     );
   }
 
+  const updates: {
+    workspacePreference?: WorkspaceMode;
+    themePreference?: ThemePreference;
+  } = {};
+
+  if (hasWorkspace) {
+    if (!isValidWorkspaceMode(payload.workspacePreference)) {
+      return NextResponse.json(
+        { error: 'Invalid workspacePreference. Expected "classic" or "new".' },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+    updates.workspacePreference = payload.workspacePreference;
+  }
+
+  if (hasTheme) {
+    if (!isValidThemePreference(payload.themePreference)) {
+      return NextResponse.json(
+        { error: 'Invalid themePreference. Expected "light", "dark", or "system".' },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+    updates.themePreference = payload.themePreference;
+  }
+
   try {
-    const saved = await setUserWorkspacePreference(userId, requested);
+    const saved = await updateUserPreferences(userId, updates);
     return NextResponse.json(
       {
-        workspacePreference: saved,
+        ...saved,
         persisted: true,
       },
       { headers: NO_STORE_HEADERS }
     );
   } catch (err) {
-    console.error('[Preferences] Failed to persist workspacePreference:', err);
+    console.error('[Preferences] Failed to persist user preferences:', err);
     return NextResponse.json(
-      { error: 'Failed to save workspace preference' },
+      { error: 'Failed to save user preferences' },
       { status: 500, headers: NO_STORE_HEADERS }
     );
   }

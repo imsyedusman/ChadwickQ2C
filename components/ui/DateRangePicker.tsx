@@ -188,28 +188,28 @@ export function DateRangePicker({
                                     months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
                                     month: "space-y-4",
                                     month_caption: "flex justify-center pt-1 relative items-center h-10 mb-4",
-                                    caption_label: "text-sm font-bold text-gray-900",
+                                    caption_label: "text-sm font-bold text-foreground",
                                     nav: "flex items-center gap-1",
                                     button_previous: cn(
-                                        "absolute left-1 h-7 w-7 bg-white border border-gray-100 flex items-center justify-center rounded-lg text-gray-500 hover:text-blue-600 hover:border-blue-100 transition-all shadow-sm z-10"
+                                        "absolute left-1 h-7 w-7 bg-card border border-border flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary hover:border-primary/40 transition-all shadow-xs z-10"
                                     ),
                                     button_next: cn(
-                                        "absolute right-1 h-7 w-7 bg-white border border-gray-100 flex items-center justify-center rounded-lg text-gray-500 hover:text-blue-600 hover:border-blue-100 transition-all shadow-sm z-10"
+                                        "absolute right-1 h-7 w-7 bg-card border border-border flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary hover:border-primary/40 transition-all shadow-xs z-10"
                                     ),
                                     month_grid: "w-full border-collapse space-y-1",
                                     weekdays: "flex",
-                                    weekday: "text-gray-400 rounded-md w-9 font-bold text-[10px] uppercase tracking-wider text-center",
+                                    weekday: "text-muted-foreground rounded-md w-9 font-bold text-[10px] uppercase tracking-wider text-center",
                                     week: "flex w-full mt-2",
                                     day: cn(
-                                        "h-9 w-9 p-0 font-bold aria-selected:opacity-100 hover:bg-blue-50 hover:text-blue-600 rounded-md transition-colors flex items-center justify-center"
+                                        "h-9 w-9 p-0 font-bold text-foreground aria-selected:opacity-100 hover:bg-accent hover:text-accent-foreground rounded-md transition-colors flex items-center justify-center"
                                     ),
-                                    range_start: "bg-blue-600 text-white rounded-l-md hover:bg-blue-700 hover:text-white",
-                                    range_end: "bg-blue-600 text-white rounded-r-md hover:bg-blue-700 hover:text-white",
-                                    selected: "bg-blue-600 text-white hover:bg-blue-600 hover:text-white focus:bg-blue-600 focus:text-white",
-                                    today: "bg-slate-100 text-blue-600",
-                                    outside: "text-gray-300 opacity-50",
-                                    disabled: "text-gray-300 opacity-50",
-                                    range_middle: "aria-selected:bg-blue-50 aria-selected:text-blue-600",
+                                    range_start: "bg-primary text-primary-foreground rounded-l-md hover:bg-primary hover:text-primary-foreground",
+                                    range_end: "bg-primary text-primary-foreground rounded-r-md hover:bg-primary hover:text-primary-foreground",
+                                    selected: "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
+                                    today: "bg-muted text-primary",
+                                    outside: "text-muted-foreground opacity-45",
+                                    disabled: "text-muted-foreground opacity-45",
+                                    range_middle: "aria-selected:bg-primary/15 aria-selected:text-foreground",
                                     hidden: "invisible",
                                 }}
                                 components={{

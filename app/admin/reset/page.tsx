@@ -98,17 +98,17 @@ export default function DataResetPage() {
                 {/* Header */}
                 <div className="mb-12">
                     <div className="flex items-center gap-4 mb-4">
-                        <div className="w-14 h-14 bg-red-50 rounded-2xl flex items-center justify-center shadow-sm border border-red-100">
-                            <ShieldAlert className="w-8 h-8 text-red-600" />
+                        <div className="w-14 h-14 bg-red-50 dark:bg-red-950/40 rounded-2xl flex items-center justify-center shadow-sm border border-red-100 dark:border-red-800/60">
+                            <ShieldAlert className="w-8 h-8 text-red-600 dark:text-red-300" />
                         </div>
                         <div>
-                            <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">Data Management & Reset</h1>
-                            <p className="text-slate-500 font-medium mt-1">Irreversible system-wide reset controls for testing and purification.</p>
+                            <h1 className="text-4xl font-extrabold text-foreground tracking-tight">Data Management & Reset</h1>
+                            <p className="text-muted-foreground font-medium mt-1">Irreversible system-wide reset controls for testing and purification.</p>
                         </div>
                     </div>
-                    <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex gap-3 items-start">
+                    <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl flex gap-3 items-start">
                         <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                        <p className="text-sm text-amber-800 font-medium leading-relaxed">
+                        <p className="text-sm text-amber-800 dark:text-amber-300 font-medium leading-relaxed">
                             <strong>Use with extreme caution:</strong> These actions bypass standard safety checks and will permanently purge data from the production database. Each execution is logged to the system audit trail.
                         </p>
                     </div>
@@ -116,19 +116,19 @@ export default function DataResetPage() {
 
                 <div className="grid grid-cols-1 gap-8">
                     {/* Reset Quotes Card */}
-                    <Card className="border-slate-200 shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden group hover:border-blue-200 transition-all duration-300">
-                        <CardHeader className="bg-white p-8 pb-4">
+                    <Card className="border-border shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden group hover:border-blue-200 dark:border-blue-800/60 transition-all duration-300">
+                        <CardHeader className="bg-card p-8 pb-4">
                             <div className="flex items-center gap-4 mb-2">
-                                <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
-                                    <Database className="w-5 h-5 text-blue-600" />
+                                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center">
+                                    <Database className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                                 </div>
-                                <CardTitle className="text-2xl font-bold text-slate-900">Quotes Reset</CardTitle>
+                                <CardTitle className="text-2xl font-bold text-foreground">Quotes Reset</CardTitle>
                             </div>
-                            <CardDescription className="text-slate-500 text-base">Wipe all quoting records, boards, and pricing snapshots while maintaining commercial context.</CardDescription>
+                            <CardDescription className="text-muted-foreground text-base">Wipe all quoting records, boards, and pricing snapshots while maintaining commercial context.</CardDescription>
                         </CardHeader>
                         <CardContent className="p-8 pt-4">
                             <div className="space-y-4">
-                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Entities to be purged</h4>
+                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Entities to be purged</h4>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-y-3 gap-x-6">
                                     {[
                                         'All Quotes & Revisions',
@@ -138,7 +138,7 @@ export default function DataResetPage() {
                                         'Active Share Links',
                                         'Historical Snapshots'
                                     ].map((item) => (
-                                        <div key={item} className="flex items-center text-sm text-slate-600 font-bold">
+                                        <div key={item} className="flex items-center text-sm text-muted-foreground font-bold">
                                             <div className="w-2 h-2 rounded-full bg-blue-500 mr-3 shadow-sm shadow-blue-500/40" />
                                             {item}
                                         </div>
@@ -146,7 +146,7 @@ export default function DataResetPage() {
                                 </div>
                             </div>
                         </CardContent>
-                        <CardFooter className="bg-slate-50/50 border-t border-slate-100 p-8 flex justify-end">
+                        <CardFooter className="bg-muted/50 border-t border-border p-8 flex justify-end">
                             <Dialog open={isQuoteDialogOpen} onOpenChange={setIsQuoteDialogOpen}>
                                 <DialogTrigger asChild>
                                     <Button variant="destructive" className="group h-12 rounded-xl px-8 font-black uppercase tracking-wider shadow-lg shadow-red-500/20 active:scale-95 transition-all">
@@ -164,20 +164,20 @@ export default function DataResetPage() {
                                         </DialogHeader>
                                     </div>
                                     <div className="p-8 space-y-6">
-                                        <div className="p-4 bg-red-50 border border-red-100 rounded-2xl flex gap-3">
-                                            <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
-                                            <div className="text-sm text-red-700 leading-relaxed font-medium">
+                                        <div className="p-4 bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-800/60 rounded-2xl flex gap-3">
+                                            <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-300 shrink-0" />
+                                            <div className="text-sm text-red-700 dark:text-red-300 leading-relaxed font-medium">
                                                 <strong>Irreversible Operation:</strong> This will delete everything related to Quotes. Projects, Clients, and Contacts will not be affected.
                                             </div>
                                         </div>
                                         <div className="space-y-4">
-                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] pl-1">Confirm with Keyphrase</label>
+                                            <label className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em] pl-1">Confirm with Keyphrase</label>
                                             <input 
                                                 type="text"
                                                 placeholder="Type 'DELETE QUOTES' to confirm"
                                                 value={quoteConfirmation}
                                                 onChange={(e) => setQuoteConfirmation(e.target.value)}
-                                                className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-4 px-6 text-base focus:outline-none focus:ring-4 focus:ring-red-500/10 focus:border-red-500 transition-all font-black placeholder:font-normal placeholder:text-slate-400"
+                                                className="w-full bg-muted/50 border border-border rounded-2xl py-4 px-6 text-base focus:outline-none focus:ring-4 focus:ring-red-500/10 focus:border-red-500 transition-all font-black placeholder:font-normal placeholder:text-muted-foreground"
                                             />
                                         </div>
                                         <DialogFooter>
@@ -207,19 +207,19 @@ export default function DataResetPage() {
                     </Card>
 
                     {/* Reset Projects Card */}
-                    <Card className="border-slate-200 shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden group hover:border-orange-200 transition-all duration-300">
-                        <CardHeader className="bg-white p-8 pb-4">
+                    <Card className="border-border shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden group hover:border-orange-200 transition-all duration-300">
+                        <CardHeader className="bg-card p-8 pb-4">
                             <div className="flex items-center gap-4 mb-2">
                                 <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center">
                                     <Briefcase className="w-5 h-5 text-orange-600" />
                                 </div>
-                                <CardTitle className="text-2xl font-bold text-slate-900">Commercial Sync Reset</CardTitle>
+                                <CardTitle className="text-2xl font-bold text-foreground">Commercial Sync Reset</CardTitle>
                             </div>
-                            <CardDescription className="text-slate-500 text-base">Purge synced commercial entities to allow for a fresh Pipedrive synchronization.</CardDescription>
+                            <CardDescription className="text-muted-foreground text-base">Purge synced commercial entities to allow for a fresh Pipedrive synchronization.</CardDescription>
                         </CardHeader>
                         <CardContent className="p-8 pt-4">
                             <div className="space-y-4">
-                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Entities to be purged</h4>
+                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Entities to be purged</h4>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-y-3 gap-x-6">
                                     {[
                                         'All Projects & References',
@@ -229,7 +229,7 @@ export default function DataResetPage() {
                                         'Import Batch Logs',
                                         'Entity Relationships'
                                     ].map((item) => (
-                                        <div key={item} className="flex items-center text-sm text-slate-600 font-bold">
+                                        <div key={item} className="flex items-center text-sm text-muted-foreground font-bold">
                                             <div className="w-2 h-2 rounded-full bg-orange-500 mr-3 shadow-sm shadow-orange-500/40" />
                                             {item}
                                         </div>
@@ -237,10 +237,10 @@ export default function DataResetPage() {
                                 </div>
                             </div>
                         </CardContent>
-                        <CardFooter className="bg-slate-50/50 border-t border-slate-100 p-8 flex justify-end">
+                        <CardFooter className="bg-muted/50 border-t border-border p-8 flex justify-end">
                             <Dialog open={isProjectDialogOpen} onOpenChange={setIsProjectDialogOpen}>
                                 <DialogTrigger asChild>
-                                    <Button variant="outline" className="h-12 border-2 border-red-200 text-red-600 bg-white hover:bg-red-50 rounded-xl px-8 font-black uppercase tracking-wider active:scale-95 transition-all">
+                                    <Button variant="outline" className="h-12 border-2 border-red-200 dark:border-red-800/60 text-red-600 dark:text-red-300 bg-card hover:bg-red-50 dark:bg-red-950/40 rounded-xl px-8 font-black uppercase tracking-wider active:scale-95 transition-all">
                                         <RefreshCcw className="w-4 h-4 mr-2" />
                                         Wipe Projects & Sycned Data
                                     </Button>
@@ -262,13 +262,13 @@ export default function DataResetPage() {
                                             </div>
                                         </div>
                                         <div className="space-y-4">
-                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] pl-1">Confirm with Keyphrase</label>
+                                            <label className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em] pl-1">Confirm with Keyphrase</label>
                                             <input 
                                                 type="text"
                                                 placeholder="Type 'DELETE PROJECTS' to confirm"
                                                 value={projectConfirmation}
                                                 onChange={(e) => setProjectConfirmation(e.target.value)}
-                                                className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-4 px-6 text-base focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 transition-all font-black placeholder:font-normal placeholder:text-slate-400"
+                                                className="w-full bg-muted/50 border border-border rounded-2xl py-4 px-6 text-base focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 transition-all font-black placeholder:font-normal placeholder:text-muted-foreground"
                                             />
                                         </div>
                                         <DialogFooter>

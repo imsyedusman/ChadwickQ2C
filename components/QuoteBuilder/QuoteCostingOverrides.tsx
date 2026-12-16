@@ -63,7 +63,7 @@ export default function QuoteCostingOverrides() {
         return (
             <div className="flex flex-col gap-1">
                 <div className="flex justify-between items-center">
-                    <label className="text-xs font-medium text-gray-600">{label}</label>
+                    <label className="text-xs font-medium text-muted-foreground">{label}</label>
                     {(isOverridden || isSnapshotted) && (
                         <button
                             onClick={() => {
@@ -71,7 +71,7 @@ export default function QuoteCostingOverrides() {
                                     updateOverrides({ [overrideKey]: null });
                                 }
                             }}
-                            className={`text-[10px] flex items-center gap-1 transition-colors ${isOverridden ? 'text-blue-600 hover:text-blue-800' : 'text-gray-400 cursor-default'
+                            className={`text-[10px] flex items-center gap-1 transition-colors ${isOverridden ? 'text-blue-600 hover:text-blue-800 dark:text-blue-300' : 'text-muted-foreground cursor-default'
                                 }`}
                             title={isOverridden ? "Clear override to use snapshot/global" : "Using snapshot value"}
                             disabled={!isOverridden}
@@ -91,14 +91,14 @@ export default function QuoteCostingOverrides() {
                         onChange={(e) => handleChange(overrideKey, e.target.value, isPercentage)}
                         placeholder={placeholderValue.toString()}
                         className={`w-full text-sm border rounded px-2 py-1.5 pr-7 focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors ${isOverridden
-                            ? 'border-blue-300 bg-blue-50 text-blue-900 font-medium'
+                            ? 'border-blue-300 bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-300 font-medium'
                             : isSnapshotted
-                                ? 'border-amber-200 bg-amber-50 text-amber-900'
-                                : 'border-gray-200 text-gray-900 placeholder:text-gray-400'
+                                ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300'
+                                : 'border-border text-foreground placeholder:text-muted-foreground'
                             }`}
                     />
                     {isPercentage && (
-                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-sm text-gray-600 font-medium pointer-events-none select-none">
+                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-sm text-muted-foreground font-medium pointer-events-none select-none">
                             %
                         </span>
                     )}
@@ -108,7 +108,7 @@ export default function QuoteCostingOverrides() {
                         Quote Default: {snapshotDisplayValue}{isPercentage ? '%' : ''}
                     </div>
                 )}
-                <div className="text-[10px] text-gray-400 text-right">
+                <div className="text-[10px] text-muted-foreground text-right">
                     Current Global: {placeholderValue}{isPercentage ? '%' : ''}
                 </div>
             </div>
@@ -116,29 +116,29 @@ export default function QuoteCostingOverrides() {
     };
 
     return (
-        <div className="border-b border-gray-200 bg-white">
+        <div className="border-b border-border bg-card">
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors"
+                className="w-full flex items-center justify-between p-4 hover:bg-muted/60 transition-colors"
             >
-                <div className="flex items-center gap-2 font-semibold text-gray-700 text-sm">
+                <div className="flex items-center gap-2 font-semibold text-foreground/85 text-sm">
                     <Settings size={16} />
                     <span>Management Settings</span>
                 </div>
-                {isOpen ? <ChevronDown size={16} className="text-gray-400" /> : <ChevronRight size={16} className="text-gray-400" />}
+                {isOpen ? <ChevronDown size={16} className="text-muted-foreground" /> : <ChevronRight size={16} className="text-muted-foreground" />}
             </button>
 
             {isOpen && (
                 <div className="p-4 pt-0 space-y-4 animate-in slide-in-from-top-2 duration-200">
                     <div className="flex flex-col gap-2 mb-2">
-                        <div className="p-3 bg-gray-50 rounded border border-gray-100 text-xs text-gray-500">
+                        <div className="p-3 bg-muted/50 rounded border border-border text-xs text-muted-foreground">
                             Values set here override global defaults for this quote only. Leave empty to use global settings.
                         </div>
                         <div className="flex justify-end">
                             <button
                                 onClick={resetToGlobalDefaults}
                                 disabled={saving}
-                                className="text-xs font-medium text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded border border-red-200 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                                className="text-xs font-medium text-red-600 dark:text-red-300 hover:text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 px-3 py-1.5 rounded border border-red-200 dark:border-red-800/60 transition-colors flex items-center gap-1.5 disabled:opacity-50"
                             >
                                 <RotateCcw size={12} />
                                 Reset All to Global Defaults

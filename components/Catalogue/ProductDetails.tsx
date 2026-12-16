@@ -10,17 +10,17 @@ import { cn } from '@/lib/utils';
 import { BrandLogo } from './BrandLogo';
 
 const lifecycleText = { CURRENT: 'Current', DISCONTINUED: 'Discontinued', UNVERIFIED: 'Status not verified' } as const;
-const lifecycleStyle = { CURRENT: 'text-emerald-800', DISCONTINUED: 'text-red-800', UNVERIFIED: 'text-slate-600' } as const;
+const lifecycleStyle = { CURRENT: 'text-emerald-800 dark:text-emerald-300', DISCONTINUED: 'text-red-800 dark:text-red-300', UNVERIFIED: 'text-muted-foreground' } as const;
 const relationshipText: Record<string, string> = {
   ACCESSORY: 'Accessory', REPLACEMENT: 'Replacement', SPARE_PART: 'Spare part', REQUIRED: 'Required', COMPONENT: 'Component', ALTERNATIVE: 'Alternative', RELATED: 'Related',
 };
-const costFreshnessStyle = { current: 'text-emerald-800', review: 'text-amber-800', unrecorded: 'text-slate-600' } as const;
-const priceFreshnessStyle = { fresh: 'text-emerald-800', aging: 'text-amber-800', stale: 'text-red-800', unknown: 'text-slate-600' } as const;
+const costFreshnessStyle = { current: 'text-emerald-800 dark:text-emerald-300', review: 'text-amber-800 dark:text-amber-300', unrecorded: 'text-muted-foreground' } as const;
+const priceFreshnessStyle = { fresh: 'text-emerald-800 dark:text-emerald-300', aging: 'text-amber-800 dark:text-amber-300', stale: 'text-red-800 dark:text-red-300', unknown: 'text-muted-foreground' } as const;
 
 function Section({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
   return (
-    <section className="border-b border-slate-100 px-4 py-3">
-      <h3 className="mb-1.5 flex items-baseline justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+    <section className="border-b border-border px-4 py-3">
+      <h3 className="mb-1.5 flex items-baseline justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {title}{note && <span className="font-normal normal-case tracking-normal">{note}</span>}
       </h3>
       {children}
@@ -33,8 +33,8 @@ function Facts({ rows }: { rows: { label: string; value: ReactNode }[] }) {
     <dl className="grid grid-cols-[minmax(0,10rem)_1fr] gap-x-3 gap-y-1 text-[13px]">
       {rows.map(row => (
         <div key={row.label} className="contents">
-          <dt className="text-slate-600">{row.label}</dt>
-          <dd className="min-w-0 break-words text-slate-900">{row.value}</dd>
+          <dt className="text-muted-foreground">{row.label}</dt>
+          <dd className="min-w-0 break-words text-foreground">{row.value}</dd>
         </div>
       ))}
     </dl>
@@ -54,21 +54,21 @@ export function ProductDetailsView({ details, onOpenProduct }: { details: Produc
   const amount = cost.amount;
 
   return (
-    <div className="text-slate-900">
+    <div className="text-foreground">
       <Section title="Status and cost">
         <Facts rows={[
           { label: 'Lifecycle', value: <span className={cn('font-medium', lifecycleStyle[details.lifecycle.status])}>{lifecycleText[details.lifecycle.status]}
-            {details.lifecycle.retrievedAt && <span className="font-normal text-slate-600"> · checked {formatDateTime(details.lifecycle.retrievedAt)}</span>}</span> },
+            {details.lifecycle.retrievedAt && <span className="font-normal text-muted-foreground"> · checked {formatDateTime(details.lifecycle.retrievedAt)}</span>}</span> },
           { label: 'Catalogue cost', value: cost.state === 'priced' ? <span className="font-medium tabular-nums">{formatMoney(amount!)}</span>
-            : cost.state === 'zero-by-design' ? <span className="font-medium">Zero cost by design <span className="font-normal text-slate-600">· priced from components or approved at $0</span></span>
-              : <span className="font-medium text-amber-800">No cost set</span> },
+            : cost.state === 'zero-by-design' ? <span className="font-medium">Zero cost by design <span className="font-normal text-muted-foreground">· priced from components or approved at $0</span></span>
+              : <span className="font-medium text-amber-800 dark:text-amber-300">No cost set</span> },
           { label: 'Cost currency', value: <span className={costFreshnessStyle[cost.freshness.level]}>{cost.freshness.label}</span> },
           ...(supplierPricing ? [{ label: 'Supplier price', value: (
             <span>
               {supplierPriceState(supplierPricing.netAmount) === 'priced' ? <span className="tabular-nums">{formatMoney(supplierPricing.netAmount!)} {supplierPricing.currency}</span>
-                : supplierPricing.state === 'zero' ? <span className="text-amber-800">Supplier quoted $0.00</span> : <span className="text-slate-600">No price returned</span>}
+                : supplierPricing.state === 'zero' ? <span className="text-amber-800 dark:text-amber-300">Supplier quoted $0.00</span> : <span className="text-muted-foreground">No price returned</span>}
               <span className={priceFreshnessStyle[supplierPricing.freshness.level]}> · {freshnessLabels[supplierPricing.freshness.level]}</span>
-              <span className="block text-xs text-slate-600">Evidence only. It is not the catalogue cost until approved. GST {supplierPricing.taxTreatment === 'UNVERIFIED' ? 'unconfirmed' : supplierPricing.taxTreatment.replace('_', ' ').toLowerCase()}.</span>
+              <span className="block text-xs text-muted-foreground">Evidence only. It is not the catalogue cost until approved. GST {supplierPricing.taxTreatment === 'UNVERIFIED' ? 'unconfirmed' : supplierPricing.taxTreatment.replace('_', ' ').toLowerCase()}.</span>
             </span>) }] : []),
         ]} />
       </Section>
@@ -76,14 +76,14 @@ export function ProductDetailsView({ details, onOpenProduct }: { details: Produc
       <Section title="Descriptions">
         <div className="space-y-2.5 text-[13px]">
           <div>
-            <div className="text-xs font-medium text-slate-600">Chadwick description</div>
+            <div className="text-xs font-medium text-muted-foreground">Chadwick description</div>
             <p className="whitespace-pre-wrap">{details.descriptions.chadwick}</p>
-            <p className="text-xs text-slate-600">{descriptionSource[details.descriptions.source]}</p>
+            <p className="text-xs text-muted-foreground">{descriptionSource[details.descriptions.source]}</p>
           </div>
           <div>
-            <div className="text-xs font-medium text-slate-600">Manufacturer description{details.descriptions.locale ? ` (${details.descriptions.locale})` : ''}</div>
+            <div className="text-xs font-medium text-muted-foreground">Manufacturer description{details.descriptions.locale ? ` (${details.descriptions.locale})` : ''}</div>
             {details.descriptions.manufacturer ? <p className="whitespace-pre-wrap">{details.descriptions.manufacturer}</p>
-              : <p className="text-slate-600">None recorded for this product.</p>}
+              : <p className="text-muted-foreground">None recorded for this product.</p>}
           </div>
         </div>
       </Section>
@@ -102,19 +102,19 @@ export function ProductDetailsView({ details, onOpenProduct }: { details: Produc
 
       {(details.relationships.length > 0 || details.unverifiedRelationships > 0) && (
         <Section title="Related products" note="Verified in this catalogue">
-          <ul className="divide-y divide-slate-100 text-[13px]">
+          <ul className="divide-y divide-border text-[13px]">
             {details.relationships.map(item => (
               <li key={item.kind + item.partNumber} className="flex items-baseline justify-between gap-3 py-1">
                 <button type="button" onClick={() => onOpenProduct(item.catalogueId)} className="min-w-0 text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
                   <span className="font-mono font-medium">{item.partNumber}</span>
-                  <span className="block truncate text-xs text-slate-600">{item.description}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{item.description}</span>
                 </button>
-                <span className="shrink-0 text-xs text-slate-600">{relationshipText[item.kind] ?? item.kind}{item.quantity ? ` × ${item.quantity}` : ''}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{relationshipText[item.kind] ?? item.kind}{item.quantity ? ` × ${item.quantity}` : ''}</span>
               </li>
             ))}
           </ul>
           {details.unverifiedRelationships > 0 && (
-            <p className="mt-1 text-xs text-slate-600">{details.unverifiedRelationships} more not shown. They are not confirmed products in this catalogue.</p>
+            <p className="mt-1 text-xs text-muted-foreground">{details.unverifiedRelationships} more not shown. They are not confirmed products in this catalogue.</p>
           )}
         </Section>
       )}
@@ -127,12 +127,12 @@ export function ProductDetailsView({ details, onOpenProduct }: { details: Produc
                 <li key={image.url}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={image.url} alt={`${details.partNumber ?? 'Product'}: ${image.label}`} loading="lazy" decoding="async" referrerPolicy="no-referrer"
-                    className="aspect-square w-full rounded border border-slate-200 bg-white object-contain" />
+                    className="aspect-square w-full rounded border border-border bg-card object-contain" />
                 </li>
               ))}
             </ul>
           ) : (
-            <button type="button" onClick={() => setShowImages(true)} className="text-[13px] font-medium text-blue-800 underline underline-offset-2 hover:text-blue-900">
+            <button type="button" onClick={() => setShowImages(true)} className="text-[13px] font-medium text-blue-800 dark:text-blue-300 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300">
               Show images ({details.images.length})
             </button>
           )}
@@ -144,10 +144,10 @@ export function ProductDetailsView({ details, onOpenProduct }: { details: Produc
           <ul className="space-y-1 text-[13px]">
             {details.documents.map(doc => (
               <li key={doc.url}>
-                <a href={doc.url} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-800 underline underline-offset-2 hover:text-blue-900">
+                <a href={doc.url} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-800 dark:text-blue-300 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300">
                   {doc.label}<span className="sr-only"> (opens in a new tab)</span>
                 </a>
-                {doc.locale && <span className="text-xs text-slate-600"> · {doc.locale}</span>}
+                {doc.locale && <span className="text-xs text-muted-foreground"> · {doc.locale}</span>}
               </li>
             ))}
           </ul>
@@ -182,16 +182,16 @@ export function ProductDetailsDrawer({ catalogueId, onClose, onOpenProduct, zInd
   const details = state.status === 'ready' ? state.details : null;
   return (
     <Sheet open={Boolean(catalogueId)} onOpenChange={open => { if (!open) onClose(); }}>
-      <SheetContent style={{ zIndex }} className="w-full gap-0 overflow-y-auto bg-white font-sans sm:max-w-md">
-        <SheetHeader className="border-b border-slate-200 pr-12">
+      <SheetContent style={{ zIndex }} className="w-full gap-0 overflow-y-auto bg-card font-sans sm:max-w-md">
+        <SheetHeader className="border-b border-border pr-12">
           <SheetTitle className="break-all font-mono text-base">{details?.partNumber ?? 'Product details'}</SheetTitle>
           <SheetDescription asChild>
-            <div className="text-[13px] text-slate-600">{details ? <BrandLogo brand={details.manufacturer} /> : 'Loading manufacturer data on demand.'}</div>
+            <div className="text-[13px] text-muted-foreground">{details ? <BrandLogo brand={details.manufacturer} /> : 'Loading manufacturer data on demand.'}</div>
           </SheetDescription>
         </SheetHeader>
         <div aria-live="polite">
-          {state.status === 'loading' && <p className="p-4 text-sm text-slate-600">Loading…</p>}
-          {state.status === 'error' && <p role="alert" className="p-4 text-sm text-red-800">{state.message}</p>}
+          {state.status === 'loading' && <p className="p-4 text-sm text-muted-foreground">Loading…</p>}
+          {state.status === 'error' && <p role="alert" className="p-4 text-sm text-red-800 dark:text-red-300">{state.message}</p>}
           {details && <ProductDetailsView details={details} onOpenProduct={id => onOpenProduct?.(id)} />}
         </div>
       </SheetContent>

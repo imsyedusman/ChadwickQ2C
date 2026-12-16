@@ -164,30 +164,30 @@ export default function BackupManager() {
 
     return (
         <div className="space-y-6">
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div className="bg-card rounded-xl shadow-sm border border-border p-6">
                 <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 bg-blue-50 rounded-lg">
-                        <Database className="text-blue-600" size={24} />
+                    <div className="p-2 bg-blue-50 dark:bg-blue-950/40 rounded-lg">
+                        <Database className="text-blue-600 dark:text-blue-400" size={24} />
                     </div>
                     <div>
-                        <h2 className="text-lg font-semibold text-gray-900">Catalogue Backup & Restore</h2>
-                        <p className="text-sm text-gray-600">Full system backup of Basics, Busbars, and Vendor Catalogues.</p>
+                        <h2 className="text-lg font-semibold text-foreground">Catalogue Backup & Restore</h2>
+                        <p className="text-sm text-muted-foreground">Full system backup of Basics, Busbars, and Vendor Catalogues.</p>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Export Section */}
-                    <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
-                        <h3 className="font-medium text-gray-900 mb-2 flex items-center gap-2">
-                            <Download size={18} className="text-gray-600" />
+                    <div className="p-6 bg-muted/50 rounded-lg border border-border">
+                        <h3 className="font-medium text-foreground mb-2 flex items-center gap-2">
+                            <Download size={18} className="text-muted-foreground" />
                             Export Catalogue
                         </h3>
-                        <p className="text-sm text-gray-600 mb-4">
+                        <p className="text-sm text-muted-foreground mb-4">
                             Download a JSON file containing your entire catalogue.
                         </p>
                         <button
                             onClick={handleDownloadBackup}
-                            className="w-full py-2 px-4 bg-white border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
+                            className="w-full py-2 px-4 bg-card border border-input text-foreground/85 font-medium rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2"
                         >
                             <FileJson size={18} />
                             Download Backup (.json)
@@ -195,12 +195,12 @@ export default function BackupManager() {
                     </div>
 
                     {/* Import Section */}
-                    <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
-                        <h3 className="font-medium text-gray-900 mb-2 flex items-center gap-2">
-                            <Upload size={18} className="text-gray-600" />
+                    <div className="p-6 bg-muted/50 rounded-lg border border-border">
+                        <h3 className="font-medium text-foreground mb-2 flex items-center gap-2">
+                            <Upload size={18} className="text-muted-foreground" />
                             Restore Catalogue
                         </h3>
-                        <p className="text-sm text-gray-600 mb-4">
+                        <p className="text-sm text-muted-foreground mb-4">
                             Upload a backup file to restore your catalogue.
                         </p>
 
@@ -243,30 +243,30 @@ export default function BackupManager() {
                 </div>
 
                 {/* Quotes Backup Section */}
-                <div className="mt-8 pt-8 border-t border-gray-200">
+                <div className="mt-8 pt-8 border-t border-border">
                     <div className="flex items-center gap-3 mb-4">
                         <div className="p-2 bg-purple-50 rounded-lg">
                             <FileText className="text-purple-600" size={24} />
                         </div>
                         <div>
-                            <h2 className="text-lg font-semibold text-gray-900">Quotes Backup & Restore</h2>
-                            <p className="text-sm text-gray-600">Transfer your created quotes between environments.</p>
+                            <h2 className="text-lg font-semibold text-foreground">Quotes Backup & Restore</h2>
+                            <p className="text-sm text-muted-foreground">Transfer your created quotes between environments.</p>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Export Quotes */}
-                        <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
-                            <h3 className="font-medium text-gray-900 mb-2 flex items-center gap-2">
-                                <Download size={18} className="text-gray-600" />
+                        <div className="p-6 bg-muted/50 rounded-lg border border-border">
+                            <h3 className="font-medium text-foreground mb-2 flex items-center gap-2">
+                                <Download size={18} className="text-muted-foreground" />
                                 Export Quotes
                             </h3>
-                            <p className="text-sm text-gray-600 mb-4">
+                            <p className="text-sm text-muted-foreground mb-4">
                                 Download a JSON file containing all your Quotes, Boards, and Items.
                             </p>
                             <button
                                 onClick={handleDownloadQuotesBackup}
-                                className="w-full py-2 px-4 bg-white border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
+                                className="w-full py-2 px-4 bg-card border border-input text-foreground/85 font-medium rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2"
                             >
                                 <FileJson size={18} />
                                 Download Quotes (.json)
@@ -274,12 +274,12 @@ export default function BackupManager() {
                         </div>
 
                         {/* Import Quotes */}
-                        <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
-                            <h3 className="font-medium text-gray-900 mb-2 flex items-center gap-2">
-                                <Upload size={18} className="text-gray-600" />
+                        <div className="p-6 bg-muted/50 rounded-lg border border-border">
+                            <h3 className="font-medium text-foreground mb-2 flex items-center gap-2">
+                                <Upload size={18} className="text-muted-foreground" />
                                 Restore Quotes
                             </h3>
-                            <p className="text-sm text-gray-600 mb-4">
+                            <p className="text-sm text-muted-foreground mb-4">
                                 Upload a quotes backup file. Existing quotes (by Quote Number) will be updated.
                             </p>
 
@@ -304,7 +304,7 @@ export default function BackupManager() {
                 </div>
 
                 {restoreStatus && (
-                    <div className={`mt-4 p-4 rounded-lg flex items-center gap-3 ${restoreStatus.type === 'success' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'
+                    <div className={`mt-4 p-4 rounded-lg flex items-center gap-3 ${restoreStatus.type === 'success' ? 'bg-green-50 dark:bg-emerald-950/40 text-green-700 dark:text-emerald-300 border border-green-200 dark:border-emerald-800/60' : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60'
                         }`}>
                         {restoreStatus.type === 'success' ? <Check size={20} /> : <AlertTriangle size={20} />}
                         <span className="text-sm font-medium">{restoreStatus.message}</span>

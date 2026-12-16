@@ -4,26 +4,180 @@
 
 @custom-variant dark (&:is(.dark *));
 
- :root {
+/*
+ * Chadwick Q2C Semantic Design Tokens (Operate Mode)
+ * - Official Chadwick blue: #2B95FF
+ * - Light mode primary action: #0062b8 (WCAG AA with white text)
+ * - Dark mode primary action: #2B95FF (WCAG AA with deep navy text #071324)
+ * - Cube Group brand seam: override --brand-primary / --brand-action per company
+ */
+:root {
+  color-scheme: light;
   --brand-chadwick: #2B95FF;
+  --brand-primary: var(--brand-chadwick);
+  --brand-action: #0062b8;
+  --brand-action-hover: #00549f;
+  --brand-action-foreground: #ffffff;
+
   --motion-fast: 140ms;
   --motion-base: 220ms;
   --motion-slow: 300ms;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --radius: 0.625rem;
+
+  /* Core semantic surfaces & ink */
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+
+  /* Action & emphasis */
+  --primary: var(--brand-action);
+  --primary-foreground: var(--brand-action-foreground);
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #eff6ff;
+  --accent-foreground: #0f172a;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  /* Borders, inputs, focus & selection */
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: var(--brand-action);
+  --selection-bg: color-mix(in srgb, var(--brand-chadwick) 18%, white);
+  --selection-fg: #0f172a;
+
+  /* Status tokens (accessible on light surfaces) */
+  --status-success-bg: #ecfdf5;
+  --status-success-border: #a7f3d0;
+  --status-success-fg: #047857;
+  --status-warning-bg: #fffbeb;
+  --status-warning-border: #fde68a;
+  --status-warning-fg: #b45309;
+  --status-danger-bg: #fef2f2;
+  --status-danger-border: #fecaca;
+  --status-danger-fg: #b91c1c;
+  --status-info-bg: #eff8ff;
+  --status-info-border: #bfdbfe;
+  --status-info-fg: #00549f;
+
+  /* Data & chart tokens */
+  --chart-1: #0062b8;
+  --chart-2: #0d9488;
+  --chart-3: #d97706;
+  --chart-4: #2563eb;
+  --chart-5: #475569;
+
+  /* Sidebar tokens */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: var(--brand-action);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f5f9;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: var(--brand-action);
+
+  /* Workspace aliases (single source of truth for estimating & projects) */
+  --q2c-surface: var(--card);
+  --q2c-canvas: var(--background);
+  --q2c-text: var(--foreground);
+  --q2c-text-muted: var(--muted-foreground);
+  --q2c-border: var(--border);
+  --q2c-action: var(--brand-action);
+  --q2c-action-hover: var(--brand-action-hover);
+  --q2c-action-text: var(--brand-action-foreground);
+  --q2c-focus: var(--ring);
 }
 
-/* Scoped roles for the estimating and projects workspaces; dark values are defined below for future theme switching. */
+.dark {
+  color-scheme: dark;
+  --brand-action: #2B95FF;
+  --brand-action-hover: #53a9ff;
+  --brand-action-foreground: #071324;
+
+  /* Calm, low-glare cool slate elevation tiers */
+  --background: #0b111b;
+  --foreground: #f1f5f9;
+  --card: #111827;
+  --card-foreground: #f1f5f9;
+  --popover: #162032;
+  --popover-foreground: #f1f5f9;
+
+  /* Action & emphasis */
+  --primary: var(--brand-action);
+  --primary-foreground: var(--brand-action-foreground);
+  --secondary: #1e293b;
+  --secondary-foreground: #f1f5f9;
+  --muted: #182234;
+  --muted-foreground: #94a3b8;
+  --accent: #1e293b;
+  --accent-foreground: #f8fafc;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+
+  /* Borders, inputs, focus & selection */
+  --border: #243044;
+  --input: #334155;
+  --ring: #2B95FF;
+  --selection-bg: color-mix(in srgb, var(--brand-chadwick) 32%, #0b111b);
+  --selection-fg: #f8fafc;
+
+  /* Status tokens (accessible on dark surfaces) */
+  --status-success-bg: color-mix(in srgb, #10b981 14%, #111827);
+  --status-success-border: color-mix(in srgb, #10b981 36%, #111827);
+  --status-success-fg: #6ee7b7;
+  --status-warning-bg: color-mix(in srgb, #f59e0b 14%, #111827);
+  --status-warning-border: color-mix(in srgb, #f59e0b 36%, #111827);
+  --status-warning-fg: #fcd34d;
+  --status-danger-bg: color-mix(in srgb, #ef4444 15%, #111827);
+  --status-danger-border: color-mix(in srgb, #ef4444 38%, #111827);
+  --status-danger-fg: #fca5a5;
+  --status-info-bg: color-mix(in srgb, #2B95FF 16%, #111827);
+  --status-info-border: color-mix(in srgb, #2B95FF 38%, #111827);
+  --status-info-fg: #7cc4ff;
+
+  /* Data & chart tokens */
+  --chart-1: #2B95FF;
+  --chart-2: #2dd4bf;
+  --chart-3: #fbbf24;
+  --chart-4: #60a5fa;
+  --chart-5: #94a3b8;
+
+  /* Sidebar tokens */
+  --sidebar: #0f172a;
+  --sidebar-foreground: #f1f5f9;
+  --sidebar-primary: var(--brand-action);
+  --sidebar-primary-foreground: #071324;
+  --sidebar-accent: #1e293b;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: #243044;
+  --sidebar-ring: #2B95FF;
+
+  /* Workspace aliases */
+  --q2c-surface: var(--card);
+  --q2c-canvas: var(--background);
+  --q2c-text: var(--foreground);
+  --q2c-text-muted: var(--muted-foreground);
+  --q2c-border: var(--border);
+  --q2c-action: var(--brand-action);
+  --q2c-action-hover: var(--brand-action-hover);
+  --q2c-action-text: var(--brand-action-foreground);
+  --q2c-focus: var(--ring);
+}
+
+/* Scoped Chadwick blue scale for estimating and projects workspaces */
 .q2c-estimating,
 .q2c-projects {
-  --q2c-surface: #ffffff;
-  --q2c-canvas: #f8fafc;
-  --q2c-text: #0f172a;
-  --q2c-text-muted: #475569;
-  --q2c-border: #e2e8f0;
   --q2c-action: #0062b8;
   --q2c-action-hover: #00549f;
   --q2c-action-text: #ffffff;
-  --q2c-focus: #0062b8;
   --color-blue-50: color-mix(in srgb, var(--brand-chadwick) 7%, white);
   --color-blue-100: color-mix(in srgb, var(--brand-chadwick) 14%, white);
   --color-blue-200: color-mix(in srgb, var(--brand-chadwick) 25%, white);
@@ -35,16 +189,20 @@
   --color-blue-800: #00437e;
 }
 
+.dark .q2c-estimating,
 .dark .q2c-projects {
-  --q2c-surface: var(--card);
-  --q2c-canvas: var(--background);
-  --q2c-text: var(--foreground);
-  --q2c-text-muted: var(--muted-foreground);
-  --q2c-border: var(--border);
   --q2c-action: #2B95FF;
   --q2c-action-hover: #53a9ff;
-  --q2c-action-text: #0b1220;
-  --q2c-focus: #2B95FF;
+  --q2c-action-text: #071324;
+  --color-blue-50: color-mix(in srgb, var(--brand-chadwick) 14%, #0b111b);
+  --color-blue-100: color-mix(in srgb, var(--brand-chadwick) 22%, #0b111b);
+  --color-blue-200: color-mix(in srgb, var(--brand-chadwick) 34%, #0b111b);
+  --color-blue-300: #7cc4ff;
+  --color-blue-400: #53a9ff;
+  --color-blue-500: var(--brand-chadwick);
+  --color-blue-600: #2B95FF;
+  --color-blue-700: #53a9ff;
+  --color-blue-800: #7cc4ff;
 }
 
 [data-slot="dialog-overlay"], [data-slot="dialog-content"],
@@ -53,13 +211,18 @@
   animation-duration: var(--motion-base);
   animation-timing-function: var(--motion-ease);
 }
+
 .q2c-estimating button,
 .q2c-projects button {
   transition-duration: var(--motion-fast);
   transition-timing-function: var(--motion-ease);
 }
+
 .q2c-estimating button:active:not(:disabled),
-.q2c-projects button:active:not(:disabled) { transform: scale(0.98); }
+.q2c-projects button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-slot="dialog-overlay"], [data-slot="dialog-content"],
   [data-slot="sheet-overlay"], [data-slot="sheet-content"],
@@ -78,8 +241,25 @@
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 
-  /* Brand Colors */
-  --color-primary: var(--brand-chadwick);
+  /* Brand & semantic tokens */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
   --color-blue-50: #eff8ff;
   --color-blue-100: #dbeafe;
   --color-blue-200: #bfdbfe;
@@ -87,9 +267,7 @@
   --color-blue-400: #60a5fa;
   --color-blue-500: #3b82f6;
   --color-blue-600: var(--brand-chadwick);
-  --foreground: #111827;
-  /* Darker gray (gray-900) for better readability */
-  --primary: var(--brand-chadwick);
+
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -103,21 +281,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -134,100 +298,76 @@ body {
 }
 
 @layer base {
+  ::selection {
+    background-color: var(--selection-bg);
+    color: var(--selection-fg);
+  }
 
   input,
   textarea,
   select {
     color: var(--foreground);
-    /* Ensure high contrast for user entered text */
-    @apply text-gray-900;
+    caret-color: var(--ring);
   }
 
   input::placeholder,
   textarea::placeholder {
-    /* Darker placeholder for better visibility */
-    @apply text-gray-500;
+    color: var(--muted-foreground);
   }
 
-  /* Specific fix for disabled inputs to remain readable */
   input:disabled,
   textarea:disabled,
   select:disabled {
-    @apply text-gray-600 bg-gray-100;
+    color: var(--muted-foreground);
+    background-color: var(--muted);
   }
+
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
 }
 
-:root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+/* react-day-picker dark theme alignment */
+.dark .rdp-root {
+  --rdp-accent-color: #2B95FF;
+  --rdp-accent-background-color: color-mix(in srgb, #2B95FF 20%, #111827);
+  --rdp-range_middle-background-color: color-mix(in srgb, #2B95FF 18%, #111827);
+  --rdp-range_middle-color: #f1f5f9;
+  --rdp-day_button-border-radius: 0.375rem;
+  color: var(--foreground);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/* Preserve crisp light document appearance when printing regardless of active UI theme */
+@media print {
+  :root,
+  .dark {
+    color-scheme: light !important;
+    --background: #ffffff !important;
+    --foreground: #0f172a !important;
+    --card: #ffffff !important;
+    --card-foreground: #0f172a !important;
+    --popover: #ffffff !important;
+    --popover-foreground: #0f172a !important;
+    --muted: #f8fafc !important;
+    --muted-foreground: #475569 !important;
+    --border: #cbd5e1 !important;
+    --input: #cbd5e1 !important;
+    --q2c-surface: #ffffff !important;
+    --q2c-canvas: #ffffff !important;
+    --q2c-text: #0f172a !important;
+    --q2c-text-muted: #475569 !important;
+    --q2c-border: #cbd5e1 !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

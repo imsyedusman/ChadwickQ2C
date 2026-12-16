@@ -44,55 +44,55 @@ export function TechnicalComparison({ ids, onClose, zIndex = 70 }: { ids: string
 
   return (
     <Sheet open={Boolean(ids)} onOpenChange={open => { if (!open) onClose(); }}>
-      <SheetContent style={{ zIndex }} className="w-full gap-0 overflow-y-auto bg-white font-sans sm:max-w-2xl">
-        <SheetHeader className="border-b border-slate-200 pr-12">
-          <SheetTitle className="text-sm font-semibold text-slate-900">Compare technical data</SheetTitle>
-          <SheetDescription className="text-xs text-slate-600">Manufacturer data only. This does not check compatibility.</SheetDescription>
+      <SheetContent style={{ zIndex }} className="w-full gap-0 overflow-y-auto bg-card font-sans sm:max-w-2xl">
+        <SheetHeader className="border-b border-border pr-12">
+          <SheetTitle className="text-sm font-semibold text-foreground">Compare technical data</SheetTitle>
+          <SheetDescription className="text-xs text-muted-foreground">Manufacturer data only. This does not check compatibility.</SheetDescription>
         </SheetHeader>
         <div className="px-4 py-3 text-[13px]">
-          {!current && <p role="status" className="text-slate-600">Loading comparison…</p>}
-          {current && 'error' in current && <p role="alert" className="text-red-800">{current.error}</p>}
+          {!current && <p role="status" className="text-muted-foreground">Loading comparison…</p>}
+          {current && 'error' in current && <p role="alert" className="text-red-800 dark:text-red-300">{current.error}</p>}
           {comparison && (
             <>
               {without.length > 0 && (
-                <p className="mb-2 text-amber-800">No synchronised manufacturer data for {without.map(product => product.partNumber ?? 'a product').join(', ')}.</p>
+                <p className="mb-2 text-amber-800 dark:text-amber-300">No synchronised manufacturer data for {without.map(product => product.partNumber ?? 'a product').join(', ')}.</p>
               )}
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-slate-200 align-bottom">
-                      <th scope="col" className="py-1.5 pr-3 font-medium text-slate-600">Specification</th>
+                    <tr className="border-b border-border align-bottom">
+                      <th scope="col" className="py-1.5 pr-3 font-medium text-muted-foreground">Specification</th>
                       {comparison.products.map(product => (
-                        <th key={product.id} scope="col" className="px-2 py-1.5 font-semibold text-slate-900">
+                        <th key={product.id} scope="col" className="px-2 py-1.5 font-semibold text-foreground">
                           <span className="block break-all">{product.partNumber ?? 'No part number'}</span>
-                          {product.deviceType && <span className="block text-[11px] font-normal text-slate-600">{product.deviceType}</span>}
+                          {product.deviceType && <span className="block text-[11px] font-normal text-muted-foreground">{product.deviceType}</span>}
                         </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map(row => (
-                      <tr key={row.code} className={cn('border-b border-slate-100', row.status === 'different' && 'bg-amber-50/60')}>
-                        <th scope="row" className="py-1.5 pr-3 font-normal text-slate-700">{row.name ?? row.code}</th>
+                      <tr key={row.code} className={cn('border-b border-border', row.status === 'different' && 'bg-amber-50/60 dark:bg-amber-950/40')}>
+                        <th scope="row" className="py-1.5 pr-3 font-normal text-foreground/85">{row.name ?? row.code}</th>
                         {row.values.map((value, index) => (
-                          <td key={comparison.products[index].id} className={cn('px-2 py-1.5 tabular-nums', value === null ? 'text-slate-500' : 'text-slate-900')}>
+                          <td key={comparison.products[index].id} className={cn('px-2 py-1.5 tabular-nums', value === null ? 'text-muted-foreground' : 'text-foreground')}>
                             {value ?? 'Not stated'}
                           </td>
                         ))}
                       </tr>
                     ))}
                     {rows.length === 0 && (
-                      <tr><td colSpan={comparison.products.length + 1} className="py-3 text-slate-600">No differences in the data the manufacturer states.</td></tr>
+                      <tr><td colSpan={comparison.products.length + 1} className="py-3 text-muted-foreground">No differences in the data the manufacturer states.</td></tr>
                     )}
                   </tbody>
                 </table>
               </div>
               {identical > 0 && (
-                <button type="button" onClick={() => setShowSame(value => !value)} className="mt-2 text-xs text-slate-700 underline hover:text-slate-900">
+                <button type="button" onClick={() => setShowSame(value => !value)} className="mt-2 text-xs text-foreground/85 underline hover:text-foreground">
                   {showSame ? 'Hide identical rows' : `Show ${identical} identical row${identical === 1 ? '' : 's'}`}
                 </button>
               )}
-              <p className="mt-3 text-xs text-slate-600">{comparison.note}</p>
+              <p className="mt-3 text-xs text-muted-foreground">{comparison.note}</p>
             </>
           )}
         </div>

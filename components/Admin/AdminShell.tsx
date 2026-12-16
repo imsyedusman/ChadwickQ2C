@@ -14,17 +14,17 @@ function MobileAdminNavigation({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="sticky top-16 z-30 border-b border-slate-200 bg-white lg:hidden">
+    <div className="sticky top-16 z-30 border-b border-border bg-card lg:hidden">
       <div className={cn(adminContainer, 'flex h-12 items-center gap-2')}>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
-          <Button variant="ghost" size="icon" className="-ml-3 size-11 text-slate-700" aria-label="Open administration navigation">
+          <Button variant="ghost" size="icon" className="-ml-3 size-11 text-muted-foreground hover:text-foreground" aria-label="Open administration navigation">
             <PanelLeftOpen aria-hidden="true" />
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="z-[60] w-[min(18rem,calc(100%_-_2rem))] gap-0 bg-slate-50 font-sans data-[state=closed]:duration-150 data-[state=open]:duration-200 motion-reduce:animate-none motion-reduce:transition-none" showCloseButton={false}>
-          <SheetHeader className="flex h-14 shrink-0 flex-row items-center justify-between border-b border-slate-200 px-4 py-1">
-            <SheetTitle className="text-sm font-semibold text-slate-950">Administration</SheetTitle>
+        <SheetContent side="left" className="z-[60] w-[min(18rem,calc(100%_-_2rem))] gap-0 bg-background font-sans data-[state=closed]:duration-150 data-[state=open]:duration-200 motion-reduce:animate-none motion-reduce:transition-none" showCloseButton={false}>
+          <SheetHeader className="flex h-14 shrink-0 flex-row items-center justify-between border-b border-border px-4 py-1">
+            <SheetTitle className="text-sm font-semibold text-foreground">Administration</SheetTitle>
             <SheetDescription className="sr-only">Choose an administration page.</SheetDescription>
             <SheetClose asChild>
               <Button variant="ghost" size="icon" aria-label="Close administration navigation" className="size-11">
@@ -37,7 +37,7 @@ function MobileAdminNavigation({ pathname }: { pathname: string }) {
           </div>
         </SheetContent>
       </Sheet>
-      <span className="truncate text-sm font-medium text-slate-700">{getAdminLocation(pathname).label}</span>
+      <span className="truncate text-sm font-medium text-muted-foreground">{getAdminLocation(pathname).label}</span>
       </div>
     </div>
   );
@@ -55,7 +55,7 @@ export function AdminShell({ children, initiallyCollapsed }: { children: ReactNo
   }
 
   return (
-    <div className="min-h-[calc(100dvh-4rem)] bg-slate-50 font-sans text-slate-900 selection:bg-blue-100 selection:text-blue-950">
+    <div className="min-h-[calc(100dvh-4rem)] bg-background font-sans text-foreground">
       <a
         href="#admin-content"
         onClick={event => {
@@ -65,7 +65,7 @@ export function AdminShell({ children, initiallyCollapsed }: { children: ReactNo
             content.focus();
           }
         }}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-[70] focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:text-blue-900 focus:outline-2 focus:outline-blue-700"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-[70] focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-primary focus:outline-2 focus:outline-ring"
       >
         Skip to administration content
       </a>
@@ -76,10 +76,10 @@ export function AdminShell({ children, initiallyCollapsed }: { children: ReactNo
           collapsed ? 'lg:grid-cols-[3.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[clamp(14rem,22%,18rem)_minmax(0,1fr)]',
         )}
       >
-        <aside className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:flex">
-          <div className={cn('flex h-12 shrink-0 items-center border-b border-slate-200 px-2', collapsed ? 'justify-center' : 'justify-between pl-4')}>
-            {!collapsed && <span className="text-sm font-semibold text-slate-950">Administration</span>}
-            <Button variant="ghost" size="icon-sm" type="button" onClick={toggleSidebar} aria-controls="admin-navigation-desktop" aria-expanded={!collapsed} aria-label={toggleLabel} title={toggleLabel} className="text-slate-600">
+        <aside className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] flex-col overflow-hidden rounded-xl border border-border bg-card lg:flex">
+          <div className={cn('flex h-12 shrink-0 items-center border-b border-border px-2', collapsed ? 'justify-center' : 'justify-between pl-4')}>
+            {!collapsed && <span className="text-sm font-semibold text-foreground">Administration</span>}
+            <Button variant="ghost" size="icon-sm" type="button" onClick={toggleSidebar} aria-controls="admin-navigation-desktop" aria-expanded={!collapsed} aria-label={toggleLabel} title={toggleLabel} className="text-muted-foreground hover:text-foreground">
               {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
             </Button>
           </div>

@@ -204,25 +204,25 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="sync-heading" className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 text-sm">
+      <section aria-labelledby="sync-heading" className="space-y-4 rounded-xl border border-border bg-card p-5 text-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 id="sync-heading" className="flex items-center gap-2 text-base font-semibold text-slate-950">
+            <h2 id="sync-heading" className="flex items-center gap-2 text-base font-semibold text-foreground">
               <BrandLogo brand="Schneider Electric" />
             </h2>
             {data ? (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-600">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
                 {!data.connection.configured ? (
-                  <span className="font-medium text-red-700">
+                  <span className="font-medium text-red-700 dark:text-red-300">
                     Not configured ({plural(data.connection.missing.length, 'server setting')} missing)
                   </span>
                 ) : connectionCheck && connectionCheck !== 'testing' && connectionCheck.ok ? (
-                  <span className="inline-flex items-center gap-1 font-medium text-emerald-800">
+                  <span className="inline-flex items-center gap-1 font-medium text-emerald-800 dark:text-emerald-300">
                     <CheckCircle2 className="size-3.5" />
                     Connection verified ({data.connection.environment})
                   </span>
                 ) : connectionCheck && connectionCheck !== 'testing' && !connectionCheck.ok ? (
-                  <span className="font-medium text-red-700">
+                  <span className="font-medium text-red-700 dark:text-red-300">
                     Connection check failed ({data.connection.environment})
                   </span>
                 ) : (
@@ -233,12 +233,12 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
                 <span className="text-slate-300">·</span>
                 <span>
                   Last successful sync:{' '}
-                  <span className="font-medium text-slate-800">
+                  <span className="font-medium text-foreground">
                     {data.lastSuccessAt ? formatDateTime(data.lastSuccessAt) : 'never'}
                   </span>
                 </span>
               </div>
-            ) : !failed && <p role="status" className="text-slate-600">Loading synchronisation status…</p>}
+            ) : !failed && <p role="status" className="text-muted-foreground">Loading synchronisation status…</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -264,28 +264,28 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
         </div>
 
         {connectionCheck && connectionCheck !== 'testing' && (
-          <p role="status" className={cn('text-xs', connectionCheck.ok ? 'text-emerald-800' : 'text-red-700')}>
+          <p role="status" className={cn('text-xs', connectionCheck.ok ? 'text-emerald-800 dark:text-emerald-300' : 'text-red-700 dark:text-red-300')}>
             {connectionCheck.text}
           </p>
         )}
 
         {data?.coverage && (
-          <dl className="grid grid-cols-2 gap-3 rounded-lg border border-slate-100 bg-slate-50/70 px-4 py-3 sm:grid-cols-4 tabular-nums">
+          <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-muted/50 px-4 py-3 sm:grid-cols-4 tabular-nums">
             <div>
-              <dt className="text-xs text-slate-600">Schneider products</dt>
-              <dd className="text-base font-semibold text-slate-950">{formatNumber(data.coverage.existing)}</dd>
+              <dt className="text-xs text-muted-foreground">Schneider products</dt>
+              <dd className="text-base font-semibold text-foreground">{formatNumber(data.coverage.existing)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-600">Synchronised</dt>
-              <dd className="text-base font-semibold text-slate-950">{formatNumber(data.coverage.synchronised)}</dd>
+              <dt className="text-xs text-muted-foreground">Synchronised</dt>
+              <dd className="text-base font-semibold text-foreground">{formatNumber(data.coverage.synchronised)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-600">Pending</dt>
-              <dd className="text-base font-semibold text-slate-950">{formatNumber(data.coverage.pending)}</dd>
+              <dt className="text-xs text-muted-foreground">Pending</dt>
+              <dd className="text-base font-semibold text-foreground">{formatNumber(data.coverage.pending)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-600">Requiring review</dt>
-              <dd className={cn('text-base font-semibold', data.coverage.requiringReview > 0 ? 'text-amber-800' : 'text-slate-950')}>
+              <dt className="text-xs text-muted-foreground">Requiring review</dt>
+              <dd className={cn('text-base font-semibold', data.coverage.requiringReview > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-foreground')}>
                 {formatNumber(data.coverage.requiringReview)}
               </dd>
             </div>
@@ -293,9 +293,9 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
         )}
 
         {data && blockers.length === 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
             <div className="space-y-1">
-              <div role="radiogroup" aria-label="Synchronisation mode" className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+              <div role="radiogroup" aria-label="Synchronisation mode" className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5">
                 <button
                   type="button"
                   role="radio"
@@ -304,7 +304,7 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
                   onClick={() => setMode('changes')}
                   className={cn(
                     'rounded-md px-3 py-1 text-xs font-medium transition-colors',
-                    effectiveMode === 'changes' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-600 hover:text-slate-900',
+                    effectiveMode === 'changes' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
                     (!changesOnlyAvailable || holdsSlot) && 'cursor-not-allowed opacity-50',
                   )}
                 >
@@ -318,14 +318,14 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
                   onClick={() => setMode('full')}
                   className={cn(
                     'rounded-md px-3 py-1 text-xs font-medium transition-colors',
-                    effectiveMode === 'full' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-600 hover:text-slate-900',
+                    effectiveMode === 'full' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
                     holdsSlot && 'cursor-not-allowed opacity-50',
                   )}
                 >
                   Full sync
                 </button>
               </div>
-              <p id="sync-explanation" className="max-w-prose text-xs text-slate-600">
+              <p id="sync-explanation" className="max-w-prose text-xs text-muted-foreground">
                 {effectiveMode === 'full'
                   ? (data.nextIsFull
                     ? 'Full sync is required until a completed sync with metadata retention establishes a checkpoint.'
@@ -334,7 +334,7 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
               </p>
             </div>
             {onShowHistory && (
-              <Button type="button" variant="ghost" size="sm" className="text-slate-600" onClick={onShowHistory}>
+              <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={onShowHistory}>
                 <History className="size-3.5" />
                 View history &amp; rollback
               </Button>
@@ -344,10 +344,10 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
 
         <div id={blockers.length > 0 ? 'sync-explanation' : undefined} className="space-y-2">
           {blockers.length > 0 ? (
-            <Alert className="border-amber-200 bg-amber-50/70 text-amber-950 [&>svg]:text-amber-700">
+            <Alert className="border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/40 text-amber-950 [&>svg]:text-amber-700 dark:text-amber-300">
               <AlertTriangle className="size-4" />
               <AlertTitle>Sync now is unavailable</AlertTitle>
-              <AlertDescription className="text-amber-900">
+              <AlertDescription className="text-amber-900 dark:text-amber-300">
                 <ul className="list-disc space-y-1 pl-4">
                   {blockers.map(reason => <li key={reason}>{reason}</li>)}
                 </ul>
@@ -359,10 +359,10 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
               </AlertDescription>
             </Alert>
           ) : gateNotes.length > 0 && (
-            <Alert className="border-slate-200 bg-slate-50/80 text-slate-800 [&>svg]:text-slate-500">
+            <Alert className="border-border bg-muted/50 text-foreground [&>svg]:text-muted-foreground">
               <Info className="size-4" />
-              <AlertTitle className="text-xs font-medium uppercase tracking-wide text-slate-700">Approval gates active</AlertTitle>
-              <AlertDescription className="text-slate-600">
+              <AlertTitle className="text-xs font-medium uppercase tracking-wide text-foreground/85">Approval gates active</AlertTitle>
+              <AlertDescription className="text-muted-foreground">
                 <ul className="list-disc space-y-0.5 pl-4">
                   {gateNotes.map(note => <li key={note}>{note}</li>)}
                 </ul>
@@ -371,7 +371,7 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
           )}
           {blockers.length > 0 && onShowHistory && data && data.history.length > 0 && (
             <div>
-              <Button type="button" variant="ghost" size="sm" className="text-slate-600" onClick={onShowHistory}>
+              <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={onShowHistory}>
                 <History className="size-3.5" />
                 View synchronisation history &amp; rollback
               </Button>
@@ -380,7 +380,7 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
         </div>
 
         {failed && (
-          <Alert variant="destructive" className="border-red-200 bg-red-50/70">
+          <Alert variant="destructive" className="border-red-200 dark:border-red-800/60 bg-red-50/70 dark:bg-red-950/40">
             <AlertTriangle className="size-4" />
             <AlertTitle>Status couldn’t be loaded</AlertTitle>
             <AlertDescription>
@@ -390,9 +390,9 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
         )}
 
         {job && (
-          <div className="space-y-3 border-t border-slate-100 pt-4">
+          <div className="space-y-3 border-t border-border pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p role="status" className="flex flex-wrap items-center gap-2 font-medium text-slate-900">
+              <p role="status" className="flex flex-wrap items-center gap-2 font-medium text-foreground">
                 <span>
                   {job.interrupted
                     ? `${job.full ? 'Full' : 'Changes only'} sync interrupted by a server restart`
@@ -427,27 +427,27 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
             </div>
 
             {((job.reasonCode && !job.interrupted) || (job.waitUntil && working)) && (
-              <p className="max-w-prose text-slate-600">
+              <p className="max-w-prose text-muted-foreground">
                 {job.reasonCode && !job.interrupted ? (reasons[job.reasonCode] ?? job.reasonCode) : null}
                 {job.waitUntil && working ? ` Waiting until ${formatDateTime(job.waitUntil)}.` : null}
               </p>
             )}
 
             {job.phase === 'LISTING' && working ? (
-              <p className="text-slate-600">Retrieving Schneider’s {job.full ? 'product list' : 'changes'}…</p>
+              <p className="text-muted-foreground">Retrieving Schneider’s {job.full ? 'product list' : 'changes'}…</p>
             ) : job.phase === 'PRODUCTS' && progress && (
               <div className="space-y-2.5">
                 <progress
                   aria-label="Synchronisation progress"
                   max={progress.max}
                   value={progress.value}
-                  className="h-2 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-slate-200 [&::-webkit-progress-value]:bg-blue-600"
+                  className="h-2 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-blue-600"
                 />
                 <dl className="flex flex-wrap gap-x-6 gap-y-1.5 tabular-nums">
                   {metrics.map(([label, value, isError]) => (
                     <div key={label} className="flex items-baseline gap-1.5">
-                      <dt className="text-slate-600">{label}</dt>
-                      <dd className={cn('font-semibold', isError ? 'text-red-700' : 'text-slate-950')}>
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className={cn('font-semibold', isError ? 'text-red-700 dark:text-red-300' : 'text-foreground')}>
                         {formatNumber(value)}
                       </dd>
                     </div>
@@ -457,29 +457,29 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
             )}
 
             {job.phase === 'PRODUCTS' && !job.listed && (
-              <Alert className="border-amber-200 bg-amber-50/70 text-amber-950 [&>svg]:text-amber-700">
+              <Alert className="border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/40 text-amber-950 [&>svg]:text-amber-700 dark:text-amber-300">
                 <AlertTriangle className="size-4" />
-                <AlertDescription className="text-amber-900">
+                <AlertDescription className="text-amber-900 dark:text-amber-300">
                   {listIssues[job.listIssue ?? ''] ?? listIssues.UNREADABLE}
                 </AlertDescription>
               </Alert>
             )}
           </div>
         )}
-        <p role="status" className="text-slate-700 empty:hidden">{message}</p>
+        <p role="status" className="text-foreground/85 empty:hidden">{message}</p>
       </section>
 
       <section aria-labelledby="review-heading" className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="review-heading" className="text-sm font-semibold text-slate-950">
+          <h2 id="review-heading" className="text-sm font-semibold text-foreground">
             Review queue{' '}
-            <span className="font-normal text-slate-600">
+            <span className="font-normal text-muted-foreground">
               ({plural(reviewTotal, 'exception')}{newProducts ? `, ${plural(newProducts, 'new product')}` : ''})
             </span>
           </h2>
           {reviewTotal + newProducts > 0 && (
             <Select value={kind || 'ALL'} onValueChange={value => setKind(value === 'ALL' ? '' : value as Kind)}>
-              <SelectTrigger aria-label="Filter review queue" size="sm" className="w-56 bg-white">
+              <SelectTrigger aria-label="Filter review queue" size="sm" className="w-56 bg-card">
                 <SelectValue placeholder="Most urgent first" />
               </SelectTrigger>
               <SelectContent>
@@ -495,13 +495,13 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
         </div>
         <div className={panel}>
           {!reviews.length ? (
-            <p className="p-4 text-sm text-slate-600">
+            <p className="p-4 text-sm text-muted-foreground">
               Nothing needs a decision. Description conflicts, lifecycle changes, price approvals and new Schneider products appear here.
             </p>
           ) : (
             <Table aria-label="Review queue">
               <TableHeader>
-                <TableRow className="border-slate-200">
+                <TableRow className="border-border">
                   <TableHead scope="col" className={head}>Reference</TableHead>
                   <TableHead scope="col" className={head}>What needs a decision</TableHead>
                   <TableHead scope="col" className={head}><span className="sr-only">Actions</span></TableHead>
@@ -509,9 +509,9 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
               </TableHeader>
               <TableBody>
                 {reviews.map(item => (
-                  <TableRow key={item.id} className="border-slate-100">
-                    <TableCell className={cn(cell, 'font-mono text-xs font-semibold text-slate-900')}>{item.reference}</TableCell>
-                    <TableCell className={cn(cell, 'w-full whitespace-normal text-slate-700')}>
+                  <TableRow key={item.id} className="border-border">
+                    <TableCell className={cn(cell, 'font-mono text-xs font-semibold text-foreground')}>{item.reference}</TableCell>
+                    <TableCell className={cn(cell, 'w-full whitespace-normal text-foreground/85')}>
                       <Badge variant="outline" className="mr-2 font-medium">{kinds[item.kind]}</Badge>
                       {item.detail}
                     </TableCell>
@@ -532,13 +532,13 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
           )}
         </div>
         {reviewTotal + newProducts > (data?.reviews.length ?? 0) && (
-          <p className="text-sm text-slate-600">Showing the first {formatNumber(data!.reviews.length)}. More appear as these are cleared.</p>
+          <p className="text-sm text-muted-foreground">Showing the first {formatNumber(data!.reviews.length)}. More appear as these are cleared.</p>
         )}
       </section>
 
       <Collapsible open={advanced} onOpenChange={setAdvanced} className="space-y-4">
         <CollapsibleTrigger asChild>
-          <Button variant="ghost" size="sm" aria-expanded={advanced} className="text-slate-700">
+          <Button variant="ghost" size="sm" aria-expanded={advanced} className="text-foreground/85">
             <SlidersHorizontal className="size-4" />
             {advanced ? 'Hide' : 'Show'} advanced settings and targeted checks
             {advanced ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
@@ -547,14 +547,14 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
         {/* Kept mounted so a preview in progress survives closing the section. */}
         <CollapsibleContent forceMount className="space-y-6 data-[state=closed]:hidden">
           {settings && (
-            <form onSubmit={saveSettings} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 text-sm">
+            <form onSubmit={saveSettings} className="space-y-4 rounded-xl border border-border bg-card p-5 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-semibold text-slate-950">API limits</h2>
-                <p className="text-xs text-slate-600 tabular-nums">
-                  Requests used today: <span className="font-semibold text-slate-900">{formatNumber(data!.requestsToday)}</span> / {formatNumber(settings.requestBudget)}
+                <h2 className="font-semibold text-foreground">API limits</h2>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  Requests used today: <span className="font-semibold text-foreground">{formatNumber(data!.requestsToday)}</span> / {formatNumber(settings.requestBudget)}
                 </p>
               </div>
-              <p className="max-w-prose text-slate-600">
+              <p className="max-w-prose text-muted-foreground">
                 These are Q2C’s own local limits, not Schneider quotas. They apply across bulk syncs, targeted checks and price checks; a bulk sync reserves a tenth of the daily allowance for administrator checks.
               </p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -562,7 +562,7 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
                   const raw = settings[field.key];
                   const displayValue = Number.isNaN(raw) ? '' : (field.seconds ? msToSeconds(raw) : raw);
                   return (
-                    <label key={field.key} className="grid content-between gap-1.5 text-xs font-medium text-slate-700">
+                    <label key={field.key} className="grid content-between gap-1.5 text-xs font-medium text-foreground/85">
                       {field.label}
                       <Input
                         type="number"
@@ -578,13 +578,13 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
                             [field.key]: Number.isNaN(parsed) ? Number.NaN : (field.seconds ? secondsToMs(parsed) : parsed),
                           });
                         }}
-                        className="bg-white tabular-nums"
+                        className="bg-card tabular-nums"
                       />
                     </label>
                   );
                 })}
               </div>
-              <div className="flex justify-end border-t border-slate-100 pt-3">
+              <div className="flex justify-end border-t border-border pt-3">
                 <Button type="submit" variant="outline" size="sm" disabled={!draft || busy}>
                   Save limits
                 </Button>

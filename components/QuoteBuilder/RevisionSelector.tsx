@@ -57,9 +57,9 @@ export default function RevisionSelector({ currentId, revisionGroupId }: Revisio
     
     if (loading) {
         return (
-            <div className="h-10 flex items-center px-6 border-b border-gray-100 bg-gray-50/50">
-                <Loader2 className="w-4 h-4 animate-spin text-gray-400 mr-2" />
-                <span className="text-xs text-gray-400">Loading versions...</span>
+            <div className="h-10 flex items-center px-6 border-b border-border bg-muted/50">
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground mr-2" />
+                <span className="text-xs text-muted-foreground">Loading versions...</span>
             </div>
         );
     }
@@ -73,8 +73,8 @@ export default function RevisionSelector({ currentId, revisionGroupId }: Revisio
     if (!loading && displayRevisions.length === 0) return null;
 
     return (
-        <div className="bg-white border-b border-gray-200 py-1 px-6 flex items-center gap-2 overflow-x-auto no-scrollbar shadow-sm">
-            <span className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mr-2 whitespace-nowrap">
+        <div className="bg-card border-b border-border py-1 px-6 flex items-center gap-2 overflow-x-auto no-scrollbar shadow-sm">
+            <span className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground mr-2 whitespace-nowrap">
                 Quote Versions
             </span>
             <div className="flex items-center gap-1">
@@ -90,7 +90,7 @@ export default function RevisionSelector({ currentId, revisionGroupId }: Revisio
                                     "px-3 py-1 rounded-md text-xs font-medium transition-all cursor-pointer",
                                     isActive
                                         ? "bg-blue-600 text-white shadow-sm scale-105"
-                                        : "text-gray-600 hover:bg-gray-200 hover:text-gray-900"
+                                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
                                 )}
                             >
                                 {formattedDisplay}

@@ -893,12 +893,12 @@ export default function BoardDrawingsView({
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-50 bg-slate-100 flex flex-col font-sans'
-          : 'flex flex-col bg-white border border-slate-200 rounded-xl overflow-hidden font-sans'
+          ? 'fixed inset-0 z-50 bg-muted flex flex-col font-sans'
+          : 'flex flex-col bg-card border border-border rounded-xl overflow-hidden font-sans'
       }
     >
       {/* Compact Single-Row Drawing Toolbar */}
-      <div className="px-3 py-2 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="px-3 py-2 border-b border-border bg-card flex flex-wrap items-center justify-between gap-2 shrink-0">
         {/* Left: Navigation & Drawing Mode */}
         <div className="flex items-center gap-1.5 flex-wrap">
           {!isFullscreen && onToggleSidebar && (
@@ -908,7 +908,7 @@ export default function BoardDrawingsView({
               size="sm"
               onClick={onToggleSidebar}
               title={sidebarCollapsed ? 'Show workspace sidebar' : 'Collapse sidebar for full canvas'}
-              className="h-7 px-2 text-xs text-slate-700 border-slate-200 hover:bg-slate-50"
+              className="h-7 px-2 text-xs text-foreground/85 border-border hover:bg-muted/60"
             >
               {sidebarCollapsed ? (
                 <PanelLeftOpen className="w-3.5 h-3.5 mr-1" />
@@ -928,7 +928,7 @@ export default function BoardDrawingsView({
                 setIsFullscreen(false);
                 onBackToEstimating();
               }}
-              className="h-7 px-2 text-xs font-medium text-slate-700 hover:text-blue-700 hover:bg-blue-50"
+              className="h-7 px-2 text-xs font-medium text-foreground/85 hover:text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:bg-blue-950/40"
             >
               <ArrowLeft className="w-3.5 h-3.5 mr-1" />
               <span>Estimating</span>
@@ -940,14 +940,14 @@ export default function BoardDrawingsView({
           )}
 
           {/* Segmented View Switcher: Enclosure Layout, SLD, BOM */}
-          <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200/80">
+          <div className="inline-flex bg-muted p-0.5 rounded-lg border border-border">
             <button
               type="button"
               onClick={() => setDrawingType('elevation')}
               className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md text-xs font-medium transition-colors ${
                 drawingType === 'elevation'
-                  ? 'bg-white text-blue-700 shadow-xs font-semibold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-card text-blue-700 dark:text-blue-300 shadow-xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -958,8 +958,8 @@ export default function BoardDrawingsView({
               onClick={() => setDrawingType('sld')}
               className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md text-xs font-medium transition-colors ${
                 drawingType === 'sld'
-                  ? 'bg-white text-blue-700 shadow-xs font-semibold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-card text-blue-700 dark:text-blue-300 shadow-xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <GitBranch className="w-3.5 h-3.5" />
@@ -972,7 +972,7 @@ export default function BoardDrawingsView({
                   setIsFullscreen(false);
                   onOpenBom();
                 }}
-                className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors"
+                className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
               >
                 <List className="w-3.5 h-3.5" />
                 <span>BOM</span>
@@ -983,7 +983,7 @@ export default function BoardDrawingsView({
 
         {/* Right: Viewport Controls & Exports */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+          <div className="inline-flex items-center rounded-lg border border-border bg-muted/50 p-0.5">
             <Button
               type="button"
               variant="ghost"
@@ -991,12 +991,12 @@ export default function BoardDrawingsView({
               onClick={() => stepZoom(-ZOOM_BUTTON_STEP)}
               aria-label="Zoom out"
               title="Zoom out (-)"
-              className="h-6 w-6 p-0 text-slate-700 hover:bg-white"
+              className="h-6 w-6 p-0 text-foreground/85 hover:bg-card"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </Button>
             <span
-              className="px-1.5 text-[11px] font-semibold text-slate-700 tabular-nums min-w-[42px] text-center"
+              className="px-1.5 text-[11px] font-semibold text-foreground/85 tabular-nums min-w-[42px] text-center"
               aria-label="Zoom level"
             >
               {zoomPercent}%
@@ -1008,7 +1008,7 @@ export default function BoardDrawingsView({
               onClick={() => stepZoom(ZOOM_BUTTON_STEP)}
               aria-label="Zoom in"
               title="Zoom in (+)"
-              className="h-6 w-6 p-0 text-slate-700 hover:bg-white"
+              className="h-6 w-6 p-0 text-foreground/85 hover:bg-card"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </Button>
@@ -1019,7 +1019,7 @@ export default function BoardDrawingsView({
               size="sm"
               onClick={fitToScreen}
               title="Fit to screen (F)"
-              className="h-6 px-2 text-[11px] font-medium text-slate-700 hover:bg-white"
+              className="h-6 px-2 text-[11px] font-medium text-foreground/85 hover:bg-card"
             >
               <Scan className="w-3 h-3 mr-1" />
               <span>Fit</span>
@@ -1030,7 +1030,7 @@ export default function BoardDrawingsView({
               size="sm"
               onClick={resetZoom}
               title="Reset to 100% (0)"
-              className="h-6 w-6 p-0 text-slate-700 hover:bg-white"
+              className="h-6 w-6 p-0 text-foreground/85 hover:bg-card"
               aria-label="Reset zoom"
             >
               <RotateCcw className="w-3 h-3" />
@@ -1043,7 +1043,7 @@ export default function BoardDrawingsView({
             size="sm"
             onClick={() => setIsFullscreen((v) => !v)}
             title={isFullscreen ? 'Exit fullscreen (Esc)' : 'Fullscreen canvas'}
-            className="h-7 px-2 text-xs text-slate-700 border-slate-200 hover:bg-slate-50"
+            className="h-7 px-2 text-xs text-foreground/85 border-border hover:bg-muted/60"
           >
             {isFullscreen ? (
               <>
@@ -1064,7 +1064,7 @@ export default function BoardDrawingsView({
             aria-label="PDF paper size"
             value={paperSize}
             onChange={(e) => setPaperSize(e.target.value as DrawingPaperSize)}
-            className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-700"
+            className="h-7 px-2 rounded-md border border-input bg-card text-xs font-medium text-foreground/85"
             title="Select PDF sheet size"
           >
             <option value="a4">A4</option>
@@ -1078,7 +1078,7 @@ export default function BoardDrawingsView({
             onClick={handleDownloadSvg}
             title="Download SVG"
             aria-label="Download SVG"
-            className="h-7 px-2.5 text-xs font-medium text-slate-800 border-slate-300 bg-white hover:bg-slate-50"
+            className="h-7 px-2.5 text-xs font-medium text-foreground border-input bg-card hover:bg-muted/60"
           >
             <Download className="w-3.5 h-3.5 mr-1" />
             <span>SVG</span>
@@ -1118,7 +1118,7 @@ export default function BoardDrawingsView({
             : 'h-[calc(100vh-205px)] min-h-[540px]'
         }`}
         style={{
-          backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+          backgroundImage: 'radial-gradient(var(--border) 1px, transparent 1px)',
           backgroundSize: '20px 20px',
         }}
       >
@@ -1134,8 +1134,8 @@ export default function BoardDrawingsView({
 
         {/* Non-Intrusive Bottom Canvas HUD */}
         <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50/95 border border-amber-200/90 text-[11px] text-amber-900 shadow-xs">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50/95 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-800/60 text-[11px] text-amber-900 dark:text-amber-300 shadow-xs">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
             <span>
               <strong className="font-semibold">Estimate drawing. Not for fabrication.</strong>
               {model.placement.unallocatedDevices.length > 0
@@ -1143,14 +1143,14 @@ export default function BoardDrawingsView({
                 : ''}
             </span>
           </div>
-          <div className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-white/90 border border-slate-200 text-[11px] text-slate-500 shadow-xs">
+          <div className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-card/90 border border-border text-[11px] text-muted-foreground shadow-xs">
             Scroll to zoom · Drag to pan · F fit · 0 reset · Arrows pan
           </div>
         </div>
       </div>
       {drawingType === 'elevation' && basisLines.length > 0 && (
-        <details className="border-t border-slate-200 bg-white px-4 py-2 text-xs text-slate-700">
-          <summary className="cursor-pointer font-medium text-slate-900">
+        <details className="border-t border-border bg-card px-4 py-2 text-xs text-foreground/85">
+          <summary className="cursor-pointer font-medium text-foreground">
             Dimension basis and unresolved constraints
           </summary>
           <ul className="mt-1.5 max-h-48 space-y-0.5 overflow-y-auto tabular-nums">

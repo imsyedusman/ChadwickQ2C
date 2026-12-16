@@ -70,7 +70,7 @@ export function ProductsView({ query, onQuery, onPreview }: Props) {
     const Arrow = query.direction === 'asc' ? ArrowUp : ArrowDown;
     return (
       <TableHead scope="col" className={cn(head, className)} aria-sort={active ? (query.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
-        <button type="button" onClick={() => sortBy(field)} className={cn('inline-flex items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700', active && 'text-blue-700')}>
+        <button type="button" onClick={() => sortBy(field)} className={cn('inline-flex items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700', active && 'text-blue-700 dark:text-blue-300')}>
           {label}
           {active && <Arrow aria-hidden="true" className="size-3" />}
         </button>
@@ -90,9 +90,9 @@ export function ProductsView({ query, onQuery, onPreview }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600 tabular-nums">
+        <p className="text-sm text-muted-foreground tabular-nums">
           {plural(data.summary.products, 'product')} from {plural(data.summary.manufacturers, 'manufacturer')}
-          {filtered && <span className="font-semibold text-slate-900"> · {formatNumber(data.total)} matching</span>}
+          {filtered && <span className="font-semibold text-foreground"> · {formatNumber(data.total)} matching</span>}
         </p>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => downloadExport(exportAll ? {} : { manufacturer: query.brand }).catch(() => toast.error('The export could not be downloaded'))}>
@@ -109,7 +109,7 @@ export function ProductsView({ query, onQuery, onPreview }: Props) {
       <div role="search" className="grid gap-2 sm:grid-cols-3">
         <label className="relative sm:col-span-3">
           <span className="sr-only">Search products</span>
-          <Search aria-hidden="true" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" />
+          <Search aria-hidden="true" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search part number or description" className={cn(control, 'w-full pl-9')} />
         </label>
         <select aria-label="Brand" value={query.brand} onChange={event => filter({ brand: event.target.value })} className={control}>
@@ -133,7 +133,7 @@ export function ProductsView({ query, onQuery, onPreview }: Props) {
           Clear filters
         </button>
       )}
-      {failed && <p role="alert" className="text-sm text-red-700">The latest search failed. Showing the previous results. <button type="button" className={textLink} onClick={reload}>Try again</button></p>}
+      {failed && <p role="alert" className="text-sm text-red-700 dark:text-red-300">The latest search failed. Showing the previous results. <button type="button" className={textLink} onClick={reload}>Try again</button></p>}
 
       <div className={cn(panel, loading && 'opacity-60')} aria-busy={loading}>
         {data.items.length === 0 ? (
@@ -141,7 +141,7 @@ export function ProductsView({ query, onQuery, onPreview }: Props) {
         ) : (
           <Table aria-label="Products">
             <TableHeader>
-              <TableRow className="border-slate-200">
+              <TableRow className="border-border">
                 {column('partNumber', 'Product')}
                 {column('brand', 'Brand', 'hidden md:table-cell')}
                 {column('category', 'Category', 'hidden xl:table-cell')}
@@ -151,21 +151,21 @@ export function ProductsView({ query, onQuery, onPreview }: Props) {
             </TableHeader>
             <TableBody>
               {data.items.map(item => (
-                <TableRow key={item.id} className="border-slate-100">
+                <TableRow key={item.id} className="border-border">
                   <TableCell className={cn(cell, 'w-full max-w-0 whitespace-normal')}>
                     <button type="button" onClick={() => setSelected(item)} className={cn(textLink, 'max-w-full text-left font-mono text-xs break-all')}>
                       {item.partNumber || 'No part number'}
                     </button>
-                    <span className="line-clamp-2 text-slate-700">{item.description}</span>
-                    <BrandLogo brand={item.brand} className="mt-1 flex text-xs text-slate-600 md:hidden" />
+                    <span className="line-clamp-2 text-foreground/85">{item.description}</span>
+                    <BrandLogo brand={item.brand} className="mt-1 flex text-xs text-muted-foreground md:hidden" />
                   </TableCell>
-                  <TableCell className={cn(cell, 'hidden text-slate-700 md:table-cell')}><BrandLogo brand={item.brand} /></TableCell>
-                  <TableCell className={cn(cell, 'hidden max-w-52 text-slate-600 xl:table-cell')}>
+                  <TableCell className={cn(cell, 'hidden text-foreground/85 md:table-cell')}><BrandLogo brand={item.brand} /></TableCell>
+                  <TableCell className={cn(cell, 'hidden max-w-52 text-muted-foreground xl:table-cell')}>
                     <span className="block truncate">{item.category}</span>
                     <span className="block truncate text-xs" title={item.subcategory ?? undefined}>{item.subcategory}</span>
                   </TableCell>
                   <TableCell className={cn(cell, 'text-right tabular-nums')}>{formatMoney(item.unitPrice)}</TableCell>
-                  <TableCell className={cn(cell, 'hidden text-right text-slate-600 tabular-nums sm:table-cell')}>{item.labourHours} h</TableCell>
+                  <TableCell className={cn(cell, 'hidden text-right text-muted-foreground tabular-nums sm:table-cell')}>{item.labourHours} h</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -173,7 +173,7 @@ export function ProductsView({ query, onQuery, onPreview }: Props) {
         )}
       </div>
 
-      <nav aria-label="Product pages" className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+      <nav aria-label="Product pages" className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <p role="status" className="tabular-nums">{formatNumber(first)}–{formatNumber(first ? first + data.items.length - 1 : 0)} of {formatNumber(data.total)}</p>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" disabled={loading || data.page <= 1} onClick={() => onQuery({ ...query, page: data.page - 1 })}>Previous</Button>

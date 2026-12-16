@@ -70,8 +70,8 @@ export default function AnalyticsPage() {
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-                <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-                <p className="text-gray-500 font-medium animate-pulse">Analyzing system performance...</p>
+                <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                <p className="text-muted-foreground font-medium animate-pulse">Analyzing system performance...</p>
             </div>
         );
     }
@@ -91,8 +91,8 @@ export default function AnalyticsPage() {
         <div className="animate-in fade-in duration-700">
             {/* Header section */}
             <div className="mb-8">
-                <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Performance Analytics</h1>
-                <p className="text-gray-500 mt-1">Real-time overview of your quoting pipeline and team performance.</p>
+                <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Performance Analytics</h1>
+                <p className="text-muted-foreground mt-1">Real-time overview of your quoting pipeline and team performance.</p>
             </div>
 
             {/* Metric Grid */}
@@ -101,7 +101,7 @@ export default function AnalyticsPage() {
                     title="Total Pipeline Value" 
                     value={formatter.format(data.totalValueWon)} 
                     subvalue="Closed Won Revenue"
-                    icon={<DollarSign className="w-6 h-6 text-blue-600" />}
+                    icon={<DollarSign className="w-6 h-6 text-primary" />}
                     trend="+12% vs last month"
                     trendUp={true}
                 />
@@ -109,53 +109,53 @@ export default function AnalyticsPage() {
                     title="Success Rate" 
                     value={`${data.winRate.toFixed(1)}%`} 
                     subvalue="Won vs Lost Ratio"
-                    icon={<Target className="w-6 h-6 text-purple-600" />}
+                    icon={<Target className="w-6 h-6 text-sky-600 dark:text-sky-400" />}
                 />
                 <MetricCard 
                     title="Created This Week" 
                     value={data.createdThisWeek.toString()} 
                     subvalue="New quotes added"
-                    icon={<Calendar className="w-6 h-6 text-amber-600" />}
+                    icon={<Calendar className="w-6 h-6 text-amber-600 dark:text-amber-400" />}
                 />
                 <MetricCard 
                     title="Created Today" 
                     value={data.createdToday.toString()} 
                     subvalue="Recent activity"
-                    icon={<TrendingUp className="w-6 h-6 text-green-600" />}
+                    icon={<TrendingUp className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />}
                 />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Revenue Trend Chart */}
-                <Card className="lg:col-span-2 border-none shadow-xl shadow-gray-200/50 rounded-3xl overflow-hidden">
-                    <CardHeader className="bg-white border-b border-gray-100 p-6">
+                <Card className="lg:col-span-2 border border-border shadow-sm rounded-3xl overflow-hidden bg-card">
+                    <CardHeader className="bg-card border-b border-border p-6">
                         <div className="flex justify-between items-center">
                             <div>
-                                <CardTitle className="text-xl font-bold text-gray-900">Revenue Trajectory</CardTitle>
+                                <CardTitle className="text-xl font-bold text-foreground">Revenue Trajectory</CardTitle>
                                 <CardDescription>Monthly value of finalized contracts</CardDescription>
                             </div>
-                            <Calendar className="w-5 h-5 text-gray-400" />
+                            <Calendar className="w-5 h-5 text-muted-foreground" />
                         </div>
                     </CardHeader>
                     <CardContent className="p-8">
-                        <div className="h-64 flex items-end justify-between gap-4">
+                        <div className="h-64 flex items-end justify-between gap-4 border-b border-border/70 pb-3">
                             {Object.entries(data.monthlyWon).map(([month, val]) => (
-                                <div key={month} className="flex-1 flex flex-col items-center gap-4 group">
-                                    <div className="relative w-full">
+                                <div key={month} className="flex-1 h-full flex flex-col justify-end items-center gap-3 group">
+                                    <div className="relative w-full flex-1 flex items-end">
                                         <div 
-                                            className="w-full bg-blue-600 rounded-t-xl transition-all duration-1000 ease-out group-hover:bg-blue-500 shadow-lg shadow-blue-500/20"
-                                            style={{ height: `${(val / maxRevenue) * 100}%` }}
+                                            className="w-full bg-[var(--chart-1)] rounded-t-xl transition-all duration-700 ease-out group-hover:opacity-90"
+                                            style={{ height: `${Math.max(4, (val / maxRevenue) * 100)}%` }}
                                         >
-                                            <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] font-bold py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+                                            <div className="absolute -top-9 left-1/2 -translate-x-1/2 bg-popover text-popover-foreground border border-border shadow-md text-[10px] font-bold py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 tabular-nums">
                                                 {formatter.format(val)}
                                             </div>
                                         </div>
                                     </div>
-                                    <span className="text-xs font-bold text-gray-500 uppercase tracking-tighter">{month}</span>
+                                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-tighter">{month}</span>
                                 </div>
                             ))}
                             {Object.entries(data.monthlyWon).length === 0 && (
-                                <div className="w-full h-full flex items-center justify-center text-gray-400 italic">
+                                <div className="w-full h-full flex items-center justify-center text-muted-foreground italic">
                                     No finalized quotes recorded yet
                                 </div>
                             )}
@@ -164,37 +164,37 @@ export default function AnalyticsPage() {
                 </Card>
 
                 {/* Team Leaderboard */}
-                <Card className="border-none shadow-xl shadow-gray-200/50 rounded-3xl overflow-hidden">
-                    <CardHeader className="bg-white border-b border-gray-100 p-6">
+                <Card className="border border-border shadow-sm rounded-3xl overflow-hidden bg-card">
+                    <CardHeader className="bg-card border-b border-border p-6">
                         <div className="flex justify-between items-center">
                             <div>
-                                <CardTitle className="text-xl font-bold text-gray-900">Top Estimators</CardTitle>
+                                <CardTitle className="text-xl font-bold text-foreground">Top Estimators</CardTitle>
                                 <CardDescription>Performance by revenue</CardDescription>
                             </div>
                             <Trophy className="w-5 h-5 text-amber-500" />
                         </div>
                     </CardHeader>
                     <CardContent className="p-0">
-                        <div className="divide-y divide-gray-50">
+                        <div className="divide-y divide-border">
                             {estimatorArray.map((est, i) => (
-                                <div key={est.name} className="p-5 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                                <div key={est.name} className="p-5 flex items-center justify-between hover:bg-muted/50 transition-colors">
                                     <div className="flex items-center gap-3">
                                         <div className={cn(
                                             "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold",
-                                            i === 0 ? "bg-amber-100 text-amber-600" : "bg-gray-100 text-gray-500"
+                                            i === 0 ? "bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] border border-[var(--status-warning-border)]" : "bg-muted text-muted-foreground"
                                         )}>
                                             #{i + 1}
                                         </div>
                                         <div>
-                                            <p className="text-sm font-bold text-gray-900">{est.name}</p>
-                                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{est.won} Won / {est.sent} Sent</p>
+                                            <p className="text-sm font-bold text-foreground">{est.name}</p>
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest tabular-nums">{est.won} Won / {est.sent} Sent</p>
                                         </div>
                                     </div>
-                                    <p className="text-sm font-extrabold text-blue-600">{formatter.format(est.value)}</p>
+                                    <p className="text-sm font-extrabold text-primary tabular-nums">{formatter.format(est.value)}</p>
                                 </div>
                             ))}
                             {estimatorArray.length === 0 && (
-                                <div className="p-12 text-center text-gray-400 italic">
+                                <div className="p-12 text-center text-muted-foreground italic">
                                     No data available
                                 </div>
                             )}
@@ -205,31 +205,31 @@ export default function AnalyticsPage() {
 
             {/* Secondary Stats */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-8">
-                <Card className="border-none shadow-lg shadow-gray-200/40 rounded-3xl p-6 flex flex-col items-center text-center">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center mb-4">
-                        <Briefcase className="w-6 h-6 text-blue-600" />
+                <Card className="border border-border shadow-sm rounded-3xl p-6 flex flex-col items-center text-center bg-card">
+                    <div className="w-12 h-12 rounded-2xl bg-[var(--status-info-bg)] flex items-center justify-center mb-4">
+                        <Briefcase className="w-6 h-6 text-[var(--status-info-fg)]" />
                     </div>
-                    <h3 className="text-gray-900 font-bold mb-1">Pipeline Volume</h3>
-                    <p className="text-3xl font-black text-gray-900">{data.total}</p>
-                    <p className="text-xs text-gray-500 font-medium">Total registered quotes</p>
+                    <h3 className="text-foreground font-bold mb-1">Pipeline Volume</h3>
+                    <p className="text-3xl font-black text-foreground tabular-nums">{data.total}</p>
+                    <p className="text-xs text-muted-foreground font-medium">Total registered quotes</p>
                 </Card>
-                <Card className="border-none shadow-lg shadow-gray-200/40 rounded-3xl p-6 flex flex-col items-center text-center">
-                    <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center mb-4">
-                        <TrendingUp className="w-6 h-6 text-amber-600" />
+                <Card className="border border-border shadow-sm rounded-3xl p-6 flex flex-col items-center text-center bg-card">
+                    <div className="w-12 h-12 rounded-2xl bg-[var(--status-warning-bg)] flex items-center justify-center mb-4">
+                        <TrendingUp className="w-6 h-6 text-[var(--status-warning-fg)]" />
                     </div>
-                    <h3 className="text-gray-900 font-bold mb-1">Avg. Quote Value</h3>
-                    <p className="text-3xl font-black text-gray-900">
+                    <h3 className="text-foreground font-bold mb-1">Avg. Quote Value</h3>
+                    <p className="text-3xl font-black text-foreground tabular-nums">
                         {data.won > 0 ? formatter.format(data.totalValueWon / data.won) : '$0'}
                     </p>
-                    <p className="text-xs text-gray-500 font-medium">Based on won deals</p>
+                    <p className="text-xs text-muted-foreground font-medium">Based on won deals</p>
                 </Card>
-                <Card className="border-none shadow-lg shadow-gray-200/40 rounded-3xl p-6 flex flex-col items-center text-center">
-                    <div className="w-12 h-12 rounded-2xl bg-red-50 flex items-center justify-center mb-4">
-                        <XCircle className="w-6 h-6 text-red-600" />
+                <Card className="border border-border shadow-sm rounded-3xl p-6 flex flex-col items-center text-center bg-card">
+                    <div className="w-12 h-12 rounded-2xl bg-[var(--status-danger-bg)] flex items-center justify-center mb-4">
+                        <XCircle className="w-6 h-6 text-[var(--status-danger-fg)]" />
                     </div>
-                    <h3 className="text-gray-900 font-bold mb-1">Draft Quotes</h3>
-                    <p className="text-3xl font-black text-gray-900">{data.draft}</p>
-                    <p className="text-xs text-gray-500 font-medium">In-progress work</p>
+                    <h3 className="text-foreground font-bold mb-1">Draft Quotes</h3>
+                    <p className="text-3xl font-black text-foreground tabular-nums">{data.draft}</p>
+                    <p className="text-xs text-muted-foreground font-medium">In-progress work</p>
                 </Card>
             </div>
         </div>
@@ -238,25 +238,25 @@ export default function AnalyticsPage() {
 
 function MetricCard({ title, value, subvalue, icon, trend, trendUp }: any) {
     return (
-        <Card className="border-none shadow-xl shadow-gray-200/50 rounded-3xl overflow-hidden group hover:scale-[1.02] transition-transform">
+        <Card className="border border-border shadow-sm rounded-3xl overflow-hidden group hover:border-primary/40 transition-colors bg-card">
             <CardContent className="p-6">
                 <div className="flex justify-between items-start mb-4">
-                    <div className="w-12 h-12 rounded-2xl bg-gray-50 flex items-center justify-center group-hover:bg-white transition-colors">
+                    <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center">
                         {icon}
                     </div>
                     {trend && (
                         <div className={cn(
                             "flex items-center text-[10px] font-bold px-2 py-1 rounded-full",
-                            trendUp ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600"
+                            trendUp ? "bg-[var(--status-success-bg)] text-[var(--status-success-fg)]" : "bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]"
                         )}>
                             {trendUp ? <ArrowUpRight className="w-3 h-3 mr-0.5" /> : <ArrowDownRight className="w-3 h-3 mr-0.5" />}
                             {trend}
                         </div>
                     )}
                 </div>
-                <h3 className="text-gray-500 text-xs font-bold uppercase tracking-widest mb-1">{title}</h3>
-                <p className="text-3xl font-black text-gray-900 mb-1">{value}</p>
-                <p className="text-xs text-gray-400 font-bold tracking-tight">{subvalue}</p>
+                <h3 className="text-muted-foreground text-xs font-bold uppercase tracking-widest mb-1">{title}</h3>
+                <p className="text-3xl font-black text-foreground mb-1 tabular-nums">{value}</p>
+                <p className="text-xs text-muted-foreground font-bold tracking-tight">{subvalue}</p>
             </CardContent>
         </Card>
     );

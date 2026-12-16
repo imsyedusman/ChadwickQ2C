@@ -306,25 +306,25 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
 
                     {!isNewProject ? (
                         <div className="space-y-3">
-                            <label className="text-sm font-semibold text-gray-700">Search Project</label>
+                            <label className="text-sm font-semibold text-foreground/85">Search Project</label>
                             <Popover open={isComboboxOpen} onOpenChange={setIsComboboxOpen}>
                                 <PopoverTrigger asChild>
                                     <Button
                                         variant="outline"
                                         role="combobox"
                                         aria-expanded={isComboboxOpen}
-                                        className="w-full justify-between bg-white border-gray-200 h-12 text-left font-normal hover:bg-white hover:border-blue-300 transition-all"
+                                        className="w-full justify-between bg-card border-border h-12 text-left font-normal hover:bg-card hover:border-blue-300 transition-all"
                                     >
                                         <div className="flex flex-col items-start truncate overflow-hidden">
                                             {selectedProject ? (
                                                 <>
-                                                    <span className="font-semibold text-gray-900">{selectedProject.projectName}</span>
-                                                    <span className="text-[10px] text-gray-500 uppercase tracking-tighter">
+                                                    <span className="font-semibold text-foreground">{selectedProject.projectName}</span>
+                                                    <span className="text-[10px] text-muted-foreground uppercase tracking-tighter">
                                                         {selectedProject.companyName || selectedProject.clientName || "Unknown Client"}
                                                     </span>
                                                 </>
                                             ) : (
-                                                <span className="text-gray-400">Search by project, client, or company...</span>
+                                                <span className="text-muted-foreground">Search by project, client, or company...</span>
                                             )}
                                         </div>
                                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -356,7 +356,7 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                                                 handleSync();
                                                             }}
                                                             className={cn(
-                                                                "h-8 px-2 ml-2 hover:bg-blue-50 text-blue-600 gap-1 border border-blue-100 rounded-lg",
+                                                                "h-8 px-2 ml-2 hover:bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 gap-1 border border-blue-100 dark:border-blue-800/60 rounded-lg",
                                                                 !isPipedriveConfigured && "opacity-50 grayscale cursor-not-allowed"
                                                             )}
                                                         >
@@ -398,10 +398,10 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                                             setSelectedProject(project);
                                                             setIsComboboxOpen(false);
                                                         }}
-                                                        className="flex flex-col items-start py-3 px-4 aria-selected:bg-blue-50 cursor-pointer"
+                                                        className="flex flex-col items-start py-3 px-4 aria-selected:bg-blue-50 dark:bg-blue-950/40 cursor-pointer"
                                                     >
                                                         <div className="flex items-center justify-between w-full">
-                                                            <span className="font-bold text-gray-900 group-aria-selected:text-blue-700">
+                                                            <span className="font-bold text-foreground group-aria-selected:text-blue-700 dark:text-blue-300">
                                                                 {project.projectName}
                                                             </span>
                                                             <span className={cn(
@@ -428,7 +428,7 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                         <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-700">Project Name</label>
+                                    <label className="text-sm font-semibold text-foreground/85">Project Name</label>
                                     <PipedriveSearchableDropdown
                                         type="deal"
                                         value={projectName}
@@ -443,12 +443,12 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-700">Project Reference</label>
+                                    <label className="text-sm font-semibold text-foreground/85">Project Reference</label>
                                     <input
                                         type="text"
                                         value={projectReference}
                                         onChange={(e) => setProjectReference(e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                                         placeholder="Internal Ref / Job #"
                                     />
                                 </div>
@@ -456,7 +456,7 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-700">Client Name</label>
+                                    <label className="text-sm font-semibold text-foreground/85">Client Name</label>
                                     <PipedriveSearchableDropdown
                                         type="person"
                                         value={clientName}
@@ -468,7 +468,7 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-700">Company Name</label>
+                                    <label className="text-sm font-semibold text-foreground/85">Company Name</label>
                                     <PipedriveSearchableDropdown
                                         type="organization"
                                         value={companyName}
@@ -482,9 +482,9 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-700">Project Status</label>
+                                <label className="text-sm font-semibold text-foreground/85">Project Status</label>
                                 <Select value={projectStatus} onValueChange={setProjectStatus}>
-                                    <SelectTrigger className="w-full bg-white border-gray-200 rounded-lg h-10">
+                                    <SelectTrigger className="w-full bg-card border-border rounded-lg h-10">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -496,11 +496,11 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-700">Project Description</label>
+                                <label className="text-sm font-semibold text-foreground/85">Project Description</label>
                                 <textarea
                                     value={projectDescription}
                                     onChange={(e) => setProjectDescription(e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm min-h-[80px]"
+                                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm min-h-[80px]"
                                     placeholder="High-level project scope..."
                                 />
                             </div>
@@ -532,8 +532,8 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
 
                 {/* Soft Duplicate Warning Dialog/Overlay */}
                 {showDuplicateWarning && (
-                    <div className="absolute inset-0 bg-white/95 backdrop-blur-sm z-50 flex items-center justify-center p-6 animate-in fade-in duration-200">
-                        <div className="bg-white border border-yellow-200 rounded-2xl shadow-2xl p-6 max-w-[400px] space-y-4">
+                    <div className="absolute inset-0 bg-card/95 backdrop-blur-sm z-50 flex items-center justify-center p-6 animate-in fade-in duration-200">
+                        <div className="bg-card border border-yellow-200 rounded-2xl shadow-2xl p-6 max-w-[400px] space-y-4">
                             <div className="flex items-center gap-3 text-yellow-700">
                                 <div className="p-2 bg-yellow-100 rounded-full">
                                     <AlertCircle size={24} />
@@ -541,11 +541,11 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                 <h3 className="text-lg font-bold">Possible Duplicate Project</h3>
                             </div>
                             
-                            <div className="space-y-2 text-sm text-gray-600">
+                            <div className="space-y-2 text-sm text-muted-foreground">
                                 <p>A project with the same name and client already exists:</p>
-                                <div className="p-3 bg-gray-50 rounded-lg border border-gray-100 font-medium text-gray-900">
+                                <div className="p-3 bg-muted/50 rounded-lg border border-border font-medium text-foreground">
                                     <p>{foundDuplicateProject?.projectName}</p>
-                                    <p className="text-xs text-gray-500">{foundDuplicateProject?.clientName}</p>
+                                    <p className="text-xs text-muted-foreground">{foundDuplicateProject?.clientName}</p>
                                 </div>
                                 <p>Do you want to continue creating a new project or cancel and use the existing one?</p>
                             </div>
@@ -563,7 +563,7 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                 </Button>
                                 <Button 
                                     variant="ghost" 
-                                    className="w-full text-gray-500 rounded-xl h-11"
+                                    className="w-full text-muted-foreground rounded-xl h-11"
                                     onClick={() => {
                                         setShowDuplicateWarning(false);
                                         setFoundDuplicateProject(null);

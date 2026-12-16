@@ -47,7 +47,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-100/40 via-gray-50 to-gray-50 px-4 font-sans">
+    <div className="min-h-screen flex items-center justify-center bg-background bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-500/10 via-background to-background px-4 font-sans text-foreground">
       <div className="w-full max-w-md">
         {/* Logo / Brand */}
         <div className="text-center mb-10">
@@ -61,35 +61,35 @@ export default function LoginPage() {
               priority
             />
           </div>
-          <div className="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 border border-blue-100 mb-4">
-            <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Enterprise Quoting</span>
+          <div className="inline-flex items-center px-3 py-1 rounded-full bg-[var(--status-info-bg)] border border-[var(--status-info-border)] mb-4">
+            <span className="text-[10px] font-bold text-[var(--status-info-fg)] uppercase tracking-widest">Enterprise Quoting</span>
           </div>
-          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Q2C Portal</h1>
-          <p className="text-gray-500 mt-2 font-medium">Management & Estimating System</p>
+          <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Q2C Portal</h1>
+          <p className="text-muted-foreground mt-2 font-medium">Management & Estimating System</p>
         </div>
 
         {/* Login Card */}
-        <div className="bg-white border border-gray-200 p-8 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.05)]">
+        <div className="bg-card border border-border p-8 rounded-3xl shadow-lg">
           <form onSubmit={handleSubmit} className="space-y-6">
             {error && (
-              <div className="flex items-center gap-3 p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 text-sm animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="flex items-center gap-3 p-4 rounded-2xl bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger-fg)] text-sm animate-in fade-in slide-in-from-top-2 duration-300">
                 <AlertCircle className="w-5 h-5 flex-shrink-0" />
                 <p className="font-medium">{error}</p>
               </div>
             )}
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-gray-700 ml-1" htmlFor="email">
+              <label className="text-sm font-semibold text-foreground ml-1" htmlFor="email">
                 Email Address
               </label>
               <div className="relative group">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-blue-600 transition-colors" />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <input
                   id="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-3 pl-12 pr-4 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium"
+                  className="w-full bg-muted/50 border border-input rounded-2xl py-3 pl-12 pr-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-4 focus:ring-ring/20 focus:border-ring transition-all font-medium"
                   placeholder="name@chadwickswitchboards.com.au"
                   required
                   autoComplete="email"
@@ -98,17 +98,17 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-gray-700 ml-1" htmlFor="password">
+              <label className="text-sm font-semibold text-foreground ml-1" htmlFor="password">
                 Password
               </label>
               <div className="relative group">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-blue-600 transition-colors" />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <input
                   id="password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-3 pl-12 pr-4 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium"
+                  className="w-full bg-muted/50 border border-input rounded-2xl py-3 pl-12 pr-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-4 focus:ring-ring/20 focus:border-ring transition-all font-medium"
                   placeholder="••••••••"
                   required
                   autoComplete="current-password"
@@ -119,7 +119,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-blue-500/20 active:scale-[0.98] flex items-center justify-center gap-2"
+              className="w-full bg-[var(--q2c-action)] hover:bg-[var(--q2c-action-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-[var(--q2c-action-text)] font-bold py-4 rounded-2xl transition-all shadow-lg active:scale-[0.98] flex items-center justify-center gap-2"
             >
               {isLoading ? (
                 <>
@@ -132,15 +132,15 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-gray-50 text-center">
-            <p className="text-[10px] text-gray-400 uppercase tracking-[0.2em] font-bold">
+          <div className="mt-8 pt-6 border-t border-border text-center">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em] font-bold">
               Secure Estimating Environment
             </p>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col items-center gap-4">
-          <p className="text-gray-400 text-xs font-medium">
+          <p className="text-muted-foreground text-xs font-medium">
             &copy; {new Date().getFullYear()} Chadwick Switchboards. All rights reserved.
           </p>
         </div>

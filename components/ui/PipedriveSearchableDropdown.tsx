@@ -171,7 +171,7 @@ export function PipedriveSearchableDropdown({
                         {(isLoadingLocal || isLoadingRemote) && <Loader2 className="h-4 w-4 animate-spin text-blue-500 ml-2" />}
                     </div>
                     <CommandList className="max-h-[300px]">
-                        <CommandEmpty className="py-2 px-4 text-sm text-gray-500">
+                        <CommandEmpty className="py-2 px-4 text-sm text-muted-foreground">
                             No matching {typeLabel.toLowerCase()}s found.
                         </CommandEmpty>
                         <CommandGroup>
@@ -186,21 +186,21 @@ export function PipedriveSearchableDropdown({
                                     className="flex items-center justify-between py-2 px-3 cursor-pointer"
                                 >
                                     <div className="flex items-center gap-2 flex-1 truncate">
-                                        <Icon size={14} className="text-gray-400 shrink-0" />
+                                        <Icon size={14} className="text-muted-foreground shrink-0" />
                                         <span className="truncate">{item.name}</span>
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                         {item.pipedriveId ? (
-                                            <div className="flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 text-blue-600 rounded text-[9px] font-bold border border-blue-100 uppercase tracking-tighter shrink-0">
+                                            <div className="flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 rounded text-[9px] font-bold border border-blue-200/70 dark:border-blue-800/60 uppercase tracking-tighter shrink-0">
                                                 <img src="/pipedrive.jpeg" alt="PD" className="w-2.5 h-2.5 rounded-sm" />
                                                 Pipedrive
                                             </div>
                                         ) : (
-                                            <div className="px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded text-[9px] font-bold border border-gray-200 uppercase tracking-tighter shrink-0">
+                                            <div className="px-1.5 py-0.5 bg-muted text-muted-foreground rounded text-[9px] font-bold border border-border uppercase tracking-tighter shrink-0">
                                                 Local
                                             </div>
                                         )}
-                                        {value === item.name && <Check className="h-4 w-4 text-blue-600" />}
+                                        {value === item.name && <Check className="h-4 w-4 text-primary" />}
                                     </div>
                                 </CommandItem>
                             ))}
@@ -211,7 +211,7 @@ export function PipedriveSearchableDropdown({
                                         onSelect({ name: search, type: 'manual' });
                                         setOpen(false);
                                     }}
-                                    className="flex items-center gap-2 py-2 px-3 cursor-pointer text-blue-600 font-medium"
+                                    className="flex items-center gap-2 py-2 px-3 cursor-pointer text-primary font-medium"
                                 >
                                     <Plus size={14} />
                                     <span>Use &quot;{search}&quot;</span>

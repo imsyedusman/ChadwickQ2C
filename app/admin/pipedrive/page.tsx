@@ -96,7 +96,7 @@ export default function PipedriveSettingsPage() {
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[400px]">
-                <Loader2 className="animate-spin text-blue-600" size={32} />
+                <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={32} />
             </div>
         );
     }
@@ -105,19 +105,19 @@ export default function PipedriveSettingsPage() {
         <div className="max-w-4xl">
             <div className="mb-10 flex items-center justify-between">
                 <div>
-                    <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
+                    <h1 className="text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-3">
                         <img src="/pipedrive.jpeg" alt="Pipedrive" className="w-10 h-10 rounded-xl shadow-sm" />
                         Pipedrive Integration
                     </h1>
-                    <p className="text-slate-500 mt-2">
+                    <p className="text-muted-foreground mt-2">
                         Connect your Chadwick Quotes account with Pipedrive to sync deals and customer data.
                     </p>
                 </div>
                 <div className={cn(
                     "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold border transition-all",
                     isTokenSet 
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-100" 
-                        : "bg-slate-50 text-slate-500 border-slate-100"
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-100 dark:border-emerald-800/60" 
+                        : "bg-muted/50 text-muted-foreground border-border"
                 )}>
                     {isTokenSet ? (
                         <>
@@ -135,14 +135,14 @@ export default function PipedriveSettingsPage() {
 
             <div className="space-y-8">
                 {/* Token Configuration Card */}
-                <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm">
+                <div className="bg-card rounded-3xl p-8 border border-border shadow-sm">
                     <div className="flex items-start justify-between mb-8">
                         <div>
-                            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                                <ShieldCheck className="text-blue-600" size={20} />
+                            <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+                                <ShieldCheck className="text-blue-600 dark:text-blue-400" size={20} />
                                 API Authentication
                             </h2>
-                            <p className="text-slate-500 text-sm mt-1">
+                            <p className="text-muted-foreground text-sm mt-1">
                                 Securely store your Pipedrive API token to enable data syncing.
                             </p>
                         </div>
@@ -150,7 +150,7 @@ export default function PipedriveSettingsPage() {
                             href="https://app.pipedrive.com/settings/api" 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="flex items-center gap-1.5 text-sm font-bold text-blue-600 hover:text-blue-700 transition-colors"
+                            className="flex items-center gap-1.5 text-sm font-bold text-blue-600 hover:text-blue-700 dark:text-blue-300 transition-colors"
                         >
                             Get API Token
                             <ExternalLink size={14} />
@@ -159,22 +159,22 @@ export default function PipedriveSettingsPage() {
 
                     <div className="space-y-6">
                         <div className="space-y-2">
-                            <label className="text-sm font-bold text-slate-700">Personal API Token</label>
+                            <label className="text-sm font-bold text-foreground/85">Personal API Token</label>
                             <div className="relative">
                                 <input
                                     type="password"
                                     value={token}
                                     onChange={(e) => setToken(e.target.value)}
                                     placeholder={isTokenSet ? "••••••••••••••••••••••••••••" : "Paste your Pipedrive API token here"}
-                                    className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-900"
+                                    className="w-full px-5 py-4 bg-muted/50 border border-border rounded-2xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
                                 />
                                 {isTokenSet && !token && (
-                                    <span className="absolute right-5 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded">
+                                    <span className="absolute right-5 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded">
                                         Token Stored
                                     </span>
                                 )}
                             </div>
-                            <p className="text-[11px] text-slate-400 mt-2 italic px-1">
+                            <p className="text-[11px] text-muted-foreground mt-2 italic px-1">
                                 Your token is encrypted and stored securely in our database. It is never exposed to the frontend.
                             </p>
                         </div>
@@ -183,11 +183,11 @@ export default function PipedriveSettingsPage() {
                             <button
                                 onClick={handleTestConnection}
                                 disabled={testing || (!token && !isTokenSet)}
-                                className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-white border-2 border-slate-200 text-slate-700 rounded-2xl font-bold hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                                className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-card border-2 border-border text-foreground/85 rounded-2xl font-bold hover:bg-muted/60 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                             >
                                 {testing ? (
                                     <>
-                                        <Loader2 className="animate-spin text-slate-400" size={20} />
+                                        <Loader2 className="animate-spin text-muted-foreground" size={20} />
                                         Testing...
                                     </>
                                 ) : (
@@ -217,13 +217,13 @@ export default function PipedriveSettingsPage() {
                             <div className={cn(
                                 "flex items-start gap-3 p-5 rounded-2xl border animate-in fade-in slide-in-from-top-2 duration-300",
                                 testResult.success 
-                                    ? "bg-emerald-50 border-emerald-100 text-emerald-800" 
-                                    : "bg-rose-50 border-rose-100 text-rose-800"
+                                    ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-100 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300" 
+                                    : "bg-rose-50 dark:bg-red-950/40 border-rose-100 dark:border-red-800/60 text-rose-800 dark:text-red-300"
                             )}>
                                 {testResult.success ? (
                                     <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-600" size={20} />
                                 ) : (
-                                    <XCircle className="mt-0.5 shrink-0 text-rose-600" size={20} />
+                                    <XCircle className="mt-0.5 shrink-0 text-rose-600 dark:text-red-300" size={20} />
                                 )}
                                 <div>
                                     <p className="font-bold text-sm">{testResult.success ? 'Success' : 'Connection Failed'}</p>

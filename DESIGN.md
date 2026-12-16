@@ -31,9 +31,15 @@ rounded:
   - **Dark mode:** Use dark neutral canvas/surface elevation tiers with `#2B95FF` / `#53a9ff` accents and high-contrast foreground tokens verified to WCAG AA (≥ 4.5:1 text, ≥ 3:1 UI/focus indicators).
 - **Cube Group theming seam:** Centralise company brand tokens (`--brand-primary`, `--brand-action`, logo assets) so future Cube Group tenants (Bovara, Integra, Reagle, T&G Sheetmetal) can override brand identity without changing component styles.
 
-### Current State (Baseline)
-- **Light mode:** Implemented across Classic, New Estimating Workspace, Projects, and Admin.
-- **Dark mode:** Partially implemented — `.dark` base tokens and `.dark .q2c-projects` exist in [app/globals.css](app/globals.css), but `.dark .q2c-estimating` is unmapped, `input`/`textarea`/`select` hardcode `@apply text-gray-900`, and no theme provider, toggle, or persistent user theme preference exists.
+### Current State (Phase 2A Implemented)
+- **Light, Dark, and System themes:** Implemented application-wide across shared primitives, Projects, Settings, Profile, Login, Shared Quote, Administration, Analytics charts, Smart Catalogue, Classic and New Estimating Workspaces, Interactive Drawings, AI assistant drawer, and WorkGuru.
+- **Persistence & early initialisation:** Persisted per user account via `User.themePreference` (`"light" | "dark" | "system"`, default `"system"`, migration `20261219_add_user_theme_preference`) and `GET`/`PATCH /api/user/preferences` (`Cache-Control: no-store`). `app/layout.tsx` renders server-loaded `data-theme-preference` with a static early-initialisation script (`THEME_INIT_SCRIPT`) before first paint, paired with `ThemeProvider` (`prefers-color-scheme` live listener, cross-tab `BroadcastChannel` sync, and auth session resync) and `ThemedToaster`.
+- **Appearance controls:** Settings includes an **Appearance** tab (`components/Settings/AppearanceSelector.tsx`) with accessible Light, Dark, and System visual previews; the `Navbar` user menu also provides a compact quick switcher.
+- **Semantic tokens, portals, media & print:** `app/globals.css` defines unified Light/Dark semantic tokens (including `.dark .q2c-estimating`, `.dark .q2c-projects`, status, chart, focus, selection, and `color-scheme`), removes hardcoded `@apply text-gray-900` input rules, and preserves existing microanimations and `prefers-reduced-motion: reduce`. Portaled overlays (`Dialog`, `DropdownMenu`, `Sheet`, `Tooltip`, `Popover`, `HoverCard`, `Select`, `Command`) inherit the active theme. `BrandLogo` preserves true manufacturer mark colours via a subtle dark-mode plate; `BoardDrawingsView` keeps crisp white engineering sheets inside themed chrome; `@media print` forces light readable document styling independently of active theme.
+- **Remaining gaps:**
+  - Phase 2B (replacing `components/ui/ai/index.tsx` with official shadcn AI Elements and implementing Manual / Collaborative / AI-First resizable layouts) is not yet implemented.
+  - Live browser visual QA on populated authenticated quotes/projects/admin screens in both Light and Dark themes (plus 125–200% zoom) remains recommended as a human UAT pass, as no headless browser screenshot harness was executed against populated production data.
+  - Cube Group per-company brand token overrides (`--brand-primary`, `--brand-action`, logos) are exposed as CSS seams and remain wired for Chadwick until Phase 12.
 
 ## Typography
 

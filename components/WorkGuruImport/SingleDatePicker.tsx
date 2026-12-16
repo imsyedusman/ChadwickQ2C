@@ -70,14 +70,14 @@ export default function SingleDatePicker({
                     type="button"
                     disabled={disabled}
                     className={cn(
-                        "w-full h-9 px-3 flex items-center justify-between text-left text-sm rounded-lg border border-gray-300 bg-white transition-colors hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500",
-                        !selectedDate && "text-gray-400",
-                        disabled && "opacity-50 cursor-not-allowed bg-gray-50",
+                        "w-full h-9 px-3 flex items-center justify-between text-left text-sm rounded-lg border border-input bg-card transition-colors hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500",
+                        !selectedDate && "text-muted-foreground",
+                        disabled && "opacity-50 cursor-not-allowed bg-muted/50",
                         className
                     )}
                 >
                     <span className="flex items-center gap-2 truncate">
-                        <CalendarIcon className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                        <CalendarIcon className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                         <span className="truncate">
                             {selectedDate ? format(selectedDate, 'dd/MM/yyyy') : placeholder}
                         </span>
@@ -86,14 +86,14 @@ export default function SingleDatePicker({
                         <button
                             type="button"
                             onClick={handleClear}
-                            className="p-0.5 text-gray-400 hover:text-gray-600 rounded transition-colors"
+                            className="p-0.5 text-muted-foreground hover:text-muted-foreground rounded transition-colors"
                         >
                             <X className="h-3.5 w-3.5" />
                         </button>
                     )}
                 </button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-3 rounded-xl border border-gray-200 bg-white shadow-xl" align="start">
+            <PopoverContent className="w-auto p-3 rounded-xl border border-border bg-card shadow-xl" align="start">
                 <DayPicker
                     mode="single"
                     selected={selectedDate}
@@ -105,23 +105,23 @@ export default function SingleDatePicker({
                         months: "flex flex-col space-y-3",
                         month: "space-y-3",
                         month_caption: "flex justify-center pt-1 relative items-center h-8 mb-2",
-                        caption_label: "text-sm font-semibold text-gray-900",
+                        caption_label: "text-sm font-semibold text-foreground",
                         nav: "flex items-center gap-1",
                         button_previous: cn(
-                            "absolute left-1 h-7 w-7 bg-white border border-gray-200 flex items-center justify-center rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors shadow-sm z-10"
+                            "absolute left-1 h-7 w-7 bg-card border border-border flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors shadow-sm z-10"
                         ),
                         button_next: cn(
-                            "absolute right-1 h-7 w-7 bg-white border border-gray-200 flex items-center justify-center rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors shadow-sm z-10"
+                            "absolute right-1 h-7 w-7 bg-card border border-border flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors shadow-sm z-10"
                         ),
                         month_grid: "w-full border-collapse space-y-1",
                         weekdays: "flex",
-                        weekday: "text-gray-400 rounded-md w-8 font-medium text-xs text-center",
+                        weekday: "text-muted-foreground rounded-md w-8 font-medium text-xs text-center",
                         week: "flex w-full mt-1",
                         day: cn(
-                            "h-8 w-8 p-0 text-sm font-normal aria-selected:opacity-100 hover:bg-blue-50 hover:text-blue-600 rounded-md transition-colors flex items-center justify-center"
+                            "h-8 w-8 p-0 text-sm font-normal aria-selected:opacity-100 hover:bg-blue-50 dark:bg-blue-950/40 hover:text-blue-600 dark:text-blue-400 rounded-md transition-colors flex items-center justify-center"
                         ),
                         selected: "bg-blue-600 text-white font-medium hover:bg-blue-700 hover:text-white focus:bg-blue-600 focus:text-white",
-                        today: "bg-gray-100 font-semibold text-blue-600",
+                        today: "bg-muted font-semibold text-blue-600 dark:text-blue-400",
                         outside: "text-gray-300 opacity-50",
                         disabled: "text-gray-300 opacity-40 cursor-not-allowed",
                         hidden: "invisible",

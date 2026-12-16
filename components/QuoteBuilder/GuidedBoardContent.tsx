@@ -225,13 +225,13 @@ export default function GuidedBoardContent({
   };
 
   return (
-    <div className="flex flex-col h-full bg-white text-slate-900">
+    <div className="flex flex-col h-full bg-card text-foreground">
       {/* Top Toolbar */}
-      <div className="px-5 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3 border-b border-border bg-muted/50 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Compass size={18} className="text-[#0066CC] shrink-0" aria-hidden="true" />
-          <h2 className="text-sm font-bold text-slate-900 truncate">{selectedBoard.name}</h2>
-          <span className="text-xs font-medium text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
+          <h2 className="text-sm font-bold text-foreground truncate">{selectedBoard.name}</h2>
+          <span className="text-xs font-medium text-muted-foreground bg-card border border-border px-2 py-0.5 rounded-full">
             {selectedBoard.type || 'Switchboard'}
           </span>
         </div>
@@ -253,20 +253,20 @@ export default function GuidedBoardContent({
         {/* Spec Summary + Live Board Costing + Completeness */}
         <section
           aria-label="Board completeness and live summary"
-          className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+          className="rounded-lg border border-border bg-muted/50 p-4 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700">
-              <span className="bg-white border border-slate-200 rounded px-2 py-1">
-                <strong className="text-slate-500 font-medium mr-1">Env</strong>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/85">
+              <span className="bg-card border border-border rounded px-2 py-1">
+                <strong className="text-muted-foreground font-medium mr-1">Env</strong>
                 {String(cfg.location || 'Unset')} · {String(cfg.ipRating || 'IP—')}
               </span>
-              <span className="bg-white border border-slate-200 rounded px-2 py-1">
-                <strong className="text-slate-500 font-medium mr-1">Enclosure</strong>
+              <span className="bg-card border border-border rounded px-2 py-1">
+                <strong className="text-muted-foreground font-medium mr-1">Enclosure</strong>
                 {String(cfg.enclosureType || 'Unset')}
               </span>
-              <span className="bg-white border border-slate-200 rounded px-2 py-1 font-mono tabular-nums">
-                <strong className="font-sans text-slate-500 font-medium mr-1">Rating</strong>
+              <span className="bg-card border border-border rounded px-2 py-1 font-mono tabular-nums">
+                <strong className="font-sans text-muted-foreground font-medium mr-1">Rating</strong>
                 {String(cfg.currentRating || '—')} · {String(cfg.faultRating || '—')} · {String(cfg.form || cfg.formRating || '—')}
               </span>
             </div>
@@ -274,16 +274,16 @@ export default function GuidedBoardContent({
             {boardTotals && (
               <div className="flex items-center gap-4 text-xs font-mono tabular-nums">
                 <div>
-                  <span className="font-sans text-slate-500 mr-1.5">Board Ex GST</span>
-                  <strong className="text-sm text-slate-900">{formatCurrency(boardTotals.sellPriceRounded)}</strong>
+                  <span className="font-sans text-muted-foreground mr-1.5">Board Ex GST</span>
+                  <strong className="text-sm text-foreground">{formatCurrency(boardTotals.sellPriceRounded)}</strong>
                 </div>
                 <div>
-                  <span className="font-sans text-slate-500 mr-1.5">Labour</span>
-                  <strong className="text-slate-900">{boardTotals.labourHours.toFixed(1)}h</strong>
+                  <span className="font-sans text-muted-foreground mr-1.5">Labour</span>
+                  <strong className="text-foreground">{boardTotals.labourHours.toFixed(1)}h</strong>
                 </div>
                 <div>
-                  <span className="font-sans text-slate-500 mr-1.5">Margin</span>
-                  <strong className="text-slate-900">{grossMarginPct.toFixed(1)}%</strong>
+                  <span className="font-sans text-muted-foreground mr-1.5">Margin</span>
+                  <strong className="text-foreground">{grossMarginPct.toFixed(1)}%</strong>
                 </div>
               </div>
             )}
@@ -291,15 +291,15 @@ export default function GuidedBoardContent({
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-700">
+              <span className="font-medium text-foreground/85">
                 Category checklist progress: {evaluation.completeness.addressedCount} of {evaluation.completeness.totalCount} addressed
               </span>
-              <span className="font-mono font-semibold text-slate-900 tabular-nums">
+              <span className="font-mono font-semibold text-foreground tabular-nums">
                 {evaluation.completeness.percent}%
               </span>
             </div>
             <div
-              className="h-2 w-full rounded-full bg-slate-200 overflow-hidden"
+              className="h-2 w-full rounded-full bg-muted overflow-hidden"
               role="progressbar"
               aria-valuenow={evaluation.completeness.percent}
               aria-valuemin={0}
@@ -317,7 +317,7 @@ export default function GuidedBoardContent({
         {/* Engineering Review Flags */}
         {evaluation.reviewFlags.length > 0 && (
           <section aria-label="Engineering review flags" className="space-y-2">
-            <h3 className="text-xs font-semibold text-slate-700">
+            <h3 className="text-xs font-semibold text-foreground/85">
               Engineering Review Flags ({evaluation.reviewFlags.length})
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -331,18 +331,18 @@ export default function GuidedBoardContent({
                   className={cn(
                     'text-left rounded-lg border px-3 py-2.5 text-xs transition-colors flex items-start gap-2.5',
                     flag.severity === 'warning'
-                      ? 'bg-amber-50 border-amber-200 text-amber-950 hover:bg-amber-100/70'
-                      : 'bg-blue-50/70 border-blue-200 text-slate-900 hover:bg-blue-100/60'
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-950 hover:bg-amber-100/70'
+                      : 'bg-blue-50/70 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/60 text-foreground hover:bg-blue-100/60'
                   )}
                 >
                   {flag.severity === 'warning' ? (
-                    <AlertTriangle size={15} className="text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                    <AlertTriangle size={15} className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
                   ) : (
                     <Info size={15} className="text-[#0066CC] shrink-0 mt-0.5" aria-hidden="true" />
                   )}
                   <span className="min-w-0">
                     <span className="font-semibold block">{flag.title}</span>
-                    <span className="text-slate-700 block mt-0.5">{flag.detail}</span>
+                    <span className="text-foreground/85 block mt-0.5">{flag.detail}</span>
                   </span>
                 </button>
               ))}
@@ -356,14 +356,14 @@ export default function GuidedBoardContent({
             {evaluation.recommendations.map((rec) => (
               <div
                 key={rec.id}
-                className="flex-1 min-w-[240px] rounded-lg border border-blue-200 bg-blue-50/50 px-3.5 py-2.5 flex items-center justify-between gap-3"
+                className="flex-1 min-w-[240px] rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/40 px-3.5 py-2.5 flex items-center justify-between gap-3"
               >
                 <div className="text-xs">
-                  <p className="font-semibold text-slate-900 flex items-center gap-1.5">
+                  <p className="font-semibold text-foreground flex items-center gap-1.5">
                     <Sparkles size={13} className="text-[#0066CC]" aria-hidden="true" />
                     {rec.title}
                   </p>
-                  <p className="text-slate-600 mt-0.5">{rec.detail}</p>
+                  <p className="text-muted-foreground mt-0.5">{rec.detail}</p>
                 </div>
                 <button
                   type="button"
@@ -394,32 +394,32 @@ export default function GuidedBoardContent({
                 className={cn(
                   'text-left rounded-lg border p-2.5 transition-colors flex flex-col gap-1.5',
                   isActive
-                    ? 'border-[#2b95ff] bg-blue-50/40 ring-1 ring-[#2b95ff]'
-                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                    ? 'border-[#2b95ff] bg-blue-50/40 dark:bg-blue-950/40 ring-1 ring-[#2b95ff]'
+                    : 'border-border bg-card hover:bg-muted/60'
                 )}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-semibold text-slate-900 truncate">{cat.label}</span>
-                  <span className="text-xs font-mono text-slate-600 tabular-nums">{cat.itemCount}</span>
+                  <span className="text-xs font-semibold text-foreground truncate">{cat.label}</span>
+                  <span className="text-xs font-mono text-muted-foreground tabular-nums">{cat.itemCount}</span>
                 </div>
                 <div>
                   {cat.status === 'reviewed' && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-2 py-0.5 rounded-full">
                       <CheckCircle2 size={11} aria-hidden="true" /> Reviewed
                     </span>
                   )}
                   {cat.status === 'needs_review' && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-2 py-0.5 rounded-full">
                       Needs Review
                     </span>
                   )}
                   {cat.status === 'not_applicable' && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-foreground/85 bg-muted border border-border px-2 py-0.5 rounded-full">
                       <MinusCircle size={11} aria-hidden="true" /> N/A
                     </span>
                   )}
                   {cat.status === 'empty' && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground bg-muted/50 border border-border px-2 py-0.5 rounded-full">
                       No Items
                     </span>
                   )}
@@ -432,19 +432,19 @@ export default function GuidedBoardContent({
         {/* Active Category Workspace */}
         <section
           aria-label={activeCategory.label}
-          className="rounded-lg border border-slate-200 bg-white overflow-hidden"
+          className="rounded-lg border border-border bg-card overflow-hidden"
         >
-          <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 py-3 bg-muted/50 border-b border-border flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">{activeCategory.label}</h3>
-              <p className="text-xs text-slate-600 mt-0.5">{activeCategory.description}</p>
+              <h3 className="text-sm font-bold text-foreground">{activeCategory.label}</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">{activeCategory.description}</p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               {onAddItems && activeCategory.catalogCategory && (
                 <button
                   type="button"
                   onClick={() => onAddItems(activeCategory.catalogCategory, activeCategory.catalogL1)}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+                  className="px-3 py-1.5 text-xs font-semibold rounded-md border border-input bg-card text-foreground hover:bg-muted/60"
                 >
                   Browse Full Catalog
                 </button>
@@ -454,7 +454,7 @@ export default function GuidedBoardContent({
                 <button
                   type="button"
                   onClick={() => setNaInputOpen((prev) => !prev)}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+                  className="px-3 py-1.5 text-xs font-semibold rounded-md border border-input bg-card text-foreground hover:bg-muted/60"
                 >
                   Mark N/A
                 </button>
@@ -465,7 +465,7 @@ export default function GuidedBoardContent({
                   type="button"
                   disabled={savingNa}
                   onClick={handleClearNa}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+                  className="px-3 py-1.5 text-xs font-semibold rounded-md border border-input bg-card text-foreground hover:bg-muted/60"
                 >
                   Clear N/A
                 </button>
@@ -490,13 +490,13 @@ export default function GuidedBoardContent({
 
           {/* Explicit N/A Reason Banner / Form */}
           {activeCategory.status === 'not_applicable' && activeCategory.naReason && (
-            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs text-slate-700">
-              <strong className="text-slate-900">Marked Not Applicable:</strong> {activeCategory.naReason}
+            <div className="px-4 py-3 bg-muted/50 border-b border-border text-xs text-foreground/85">
+              <strong className="text-foreground">Marked Not Applicable:</strong> {activeCategory.naReason}
             </div>
           )}
 
           {naInputOpen && (
-            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2">
+            <div className="px-4 py-3 bg-muted/50 border-b border-border flex flex-wrap items-center gap-2">
               <label htmlFor="guided-na-reason" className="sr-only">
                 Reason this category is not applicable
               </label>
@@ -506,7 +506,7 @@ export default function GuidedBoardContent({
                 value={naReasonDraft}
                 onChange={(e) => setNaReasonDraft(e.target.value)}
                 placeholder="Reason (e.g. Client supplying free-issue metering)..."
-                className="flex-1 min-w-[220px] px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                className="flex-1 min-w-[220px] px-3 py-1.5 text-xs bg-card border border-input rounded-md"
               />
               <button
                 type="button"
@@ -519,7 +519,7 @@ export default function GuidedBoardContent({
               <button
                 type="button"
                 onClick={() => setNaInputOpen(false)}
-                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+                className="px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
               >
                 Cancel
               </button>
@@ -529,9 +529,9 @@ export default function GuidedBoardContent({
           {/* Inline Catalog Search & Quick Add */}
           <form
             onSubmit={handleCatalogSearch}
-            className="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center gap-2"
+            className="px-4 py-2.5 border-b border-border bg-card flex items-center gap-2"
           >
-            <Search size={14} className="text-slate-500 shrink-0" aria-hidden="true" />
+            <Search size={14} className="text-muted-foreground shrink-0" aria-hidden="true" />
             <label htmlFor="guided-catalog-search" className="sr-only">
               Search catalog to add item to {activeCategory.label}
             </label>
@@ -541,7 +541,7 @@ export default function GuidedBoardContent({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Search catalog by part number or keyword to add to ${activeCategory.label}...`}
-              className="flex-1 text-xs py-1.5 px-2 border border-slate-200 rounded-md focus:border-[#2b95ff]"
+              className="flex-1 text-xs py-1.5 px-2 border border-border rounded-md focus:border-[#2b95ff]"
             />
             <button
               type="submit"
@@ -554,18 +554,18 @@ export default function GuidedBoardContent({
           </form>
 
           {searchResults.length > 0 && (
-            <div className="border-b border-slate-200 bg-blue-50/30 divide-y divide-slate-200 max-h-52 overflow-y-auto">
+            <div className="border-b border-border bg-blue-50/30 dark:bg-blue-950/40 divide-y divide-border max-h-52 overflow-y-auto">
               {searchResults.map((hit) => (
                 <div key={hit.id} className="px-4 py-2 flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
-                    <span className="font-mono font-semibold text-slate-900 mr-2">
+                    <span className="font-mono font-semibold text-foreground mr-2">
                       {hit.partNumber || 'NO-PN'}
                     </span>
-                    <span className="text-slate-700">{hit.description}</span>
-                    {hit.brand && <span className="ml-2 text-slate-500">({hit.brand})</span>}
+                    <span className="text-foreground/85">{hit.description}</span>
+                    {hit.brand && <span className="ml-2 text-muted-foreground">({hit.brand})</span>}
                   </div>
                   <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
-                    <span className="text-slate-700">{formatCurrency(hit.unitPrice || 0)}</span>
+                    <span className="text-foreground/85">{formatCurrency(hit.unitPrice || 0)}</span>
                     <button
                       type="button"
                       onClick={() => handleQuickAdd(hit)}
@@ -581,8 +581,8 @@ export default function GuidedBoardContent({
 
           {/* Category Items Table */}
           {activeCategory.items.length === 0 ? (
-            <div className="px-4 py-8 text-center text-xs text-slate-600">
-              <p className="font-medium text-slate-800">No items in {activeCategory.label} yet.</p>
+            <div className="px-4 py-8 text-center text-xs text-muted-foreground">
+              <p className="font-medium text-foreground">No items in {activeCategory.label} yet.</p>
               <p className="mt-1">
                 Use the search bar above to add catalog parts, browse the full catalog, or mark this category Not Applicable.
               </p>
@@ -591,7 +591,7 @@ export default function GuidedBoardContent({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-600">
+                  <tr className="border-b border-border bg-muted/50 text-muted-foreground">
                     <th className="py-2 px-4 font-semibold">Part &amp; Description</th>
                     <th className="py-2 px-3 font-semibold text-right w-24">Qty</th>
                     <th className="py-2 px-3 font-semibold text-right w-28">Ext ($)</th>
@@ -599,7 +599,7 @@ export default function GuidedBoardContent({
                     <th className="py-2 px-3 font-semibold text-right w-14">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-border">
                   {activeCategory.items.map((item) => {
                     const exp = getGuidedItemExplanation(item, items);
                     const extCost = getGuidedItemEffectiveCost(item, effectiveSettings.copperPricePerKg);
@@ -611,10 +611,10 @@ export default function GuidedBoardContent({
                     const isExpanded = expandedItemId === item.id;
 
                     return (
-                      <tr key={item.id} className="hover:bg-slate-50/60">
+                      <tr key={item.id} className="hover:bg-muted/60">
                         <td className="py-2.5 px-4 align-top">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono font-semibold text-slate-900">
+                            <span className="font-mono font-semibold text-foreground">
                               {item.partNumber || item.name}
                             </span>
                             {exp.isAuto && (
@@ -622,19 +622,19 @@ export default function GuidedBoardContent({
                                 type="button"
                                 onClick={() => setExpandedItemId(isExpanded ? null : item.id)}
                                 aria-expanded={isExpanded}
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0066CC] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full hover:bg-blue-100"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0066CC] bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 px-2 py-0.5 rounded-full hover:bg-blue-100"
                               >
                                 {exp.badgeLabel} · Why?
                               </button>
                             )}
                           </div>
                           {item.description && item.description !== item.name && (
-                            <p className="text-slate-600 mt-0.5">{item.description}</p>
+                            <p className="text-muted-foreground mt-0.5">{item.description}</p>
                           )}
                           {isExpanded && (
-                            <div className="mt-2 rounded-md border border-blue-200 bg-blue-50/60 px-3 py-2 text-slate-800 space-y-0.5">
+                            <div className="mt-2 rounded-md border border-blue-200 dark:border-blue-800/60 bg-blue-50/60 dark:bg-blue-950/40 px-3 py-2 text-foreground space-y-0.5">
                               <p className="font-medium">{exp.reason}</p>
-                              {exp.calculation && <p className="text-slate-600">{exp.calculation}</p>}
+                              {exp.calculation && <p className="text-muted-foreground">{exp.calculation}</p>}
                             </div>
                           )}
                         </td>
@@ -653,13 +653,13 @@ export default function GuidedBoardContent({
                                 onQuantityChange(item.id, parsed);
                               }
                             }}
-                            className="w-20 px-2 py-1 text-right font-mono tabular-nums border border-slate-300 rounded-md disabled:bg-slate-100 disabled:text-slate-600"
+                            className="w-20 px-2 py-1 text-right font-mono tabular-nums border border-input rounded-md disabled:bg-muted disabled:text-muted-foreground"
                           />
                         </td>
-                        <td className="py-2.5 px-3 text-right align-top font-mono tabular-nums font-medium text-slate-900">
+                        <td className="py-2.5 px-3 text-right align-top font-mono tabular-nums font-medium text-foreground">
                           {formatCurrency(extCost)}
                         </td>
-                        <td className="py-2.5 px-3 text-right align-top font-mono tabular-nums text-slate-700">
+                        <td className="py-2.5 px-3 text-right align-top font-mono tabular-nums text-foreground/85">
                           {formatQuantity(Number(totalHrs.toFixed(2)))}
                         </td>
                         <td className="py-2.5 px-3 text-right align-top">
@@ -667,7 +667,7 @@ export default function GuidedBoardContent({
                             type="button"
                             onClick={() => onRemoveItem(item.id)}
                             aria-label={`Remove ${item.partNumber || item.name}`}
-                            className="p-1.5 rounded text-slate-500 hover:text-red-700 hover:bg-red-50"
+                            className="p-1.5 rounded text-muted-foreground hover:text-red-700 dark:text-red-300 hover:bg-red-50 dark:bg-red-950/40"
                           >
                             <Trash2 size={14} aria-hidden="true" />
                           </button>
@@ -682,21 +682,21 @@ export default function GuidedBoardContent({
         </section>
 
         {/* Progressive Disclosure: Advanced Options & Final Review */}
-        <section className="rounded-lg border border-slate-200 bg-slate-50/60">
+        <section className="rounded-lg border border-border bg-muted/50">
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
             aria-expanded={showAdvanced}
-            className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-slate-800 hover:bg-slate-100/70 rounded-lg"
+            className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-foreground hover:bg-muted rounded-lg"
           >
             <span>Advanced Options &amp; Tender Description Preview</span>
             {showAdvanced ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
           </button>
 
           {showAdvanced && (
-            <div className="px-4 pb-4 pt-1 border-t border-slate-200 space-y-3 text-xs">
+            <div className="px-4 pb-4 pt-1 border-t border-border space-y-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-700">Generated Tender Bullets ({descriptionPreview.length})</span>
+                <span className="font-semibold text-foreground/85">Generated Tender Bullets ({descriptionPreview.length})</span>
                 <button
                   type="button"
                   onClick={onOpenDocxDescription}
@@ -706,13 +706,13 @@ export default function GuidedBoardContent({
                 </button>
               </div>
               {descriptionPreview.length > 0 ? (
-                <ul className="list-disc pl-5 space-y-1 text-slate-700">
+                <ul className="list-disc pl-5 space-y-1 text-foreground/85">
                   {descriptionPreview.slice(0, 8).map((b) => (
                     <li key={b.id}>{b.text}</li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-slate-600">Configure board settings to generate tender description bullets.</p>
+                <p className="text-muted-foreground">Configure board settings to generate tender description bullets.</p>
               )}
             </div>
           )}

@@ -13,14 +13,14 @@ export function ManufacturerFilter({ options, value, onChange, className }: {
   return (
     <div role="group" aria-label="Manufacturer" className={cn('flex flex-wrap items-center gap-1.5', className)}>
       <button type="button" aria-pressed={value === 'All'} onClick={() => onChange('All')}
-        className={cn(chip, value === 'All' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')}>
+        className={cn(chip, value === 'All' ? 'border-slate-900 bg-slate-900 text-white' : 'border-border bg-card text-foreground/85 hover:bg-muted/60')}>
         All manufacturers
       </button>
       {options.map(option => (
         <button key={option.name} type="button" aria-pressed={value === option.name} onClick={() => onChange(value === option.name ? 'All' : option.name)}
-          className={cn(chip, value === option.name ? 'border-slate-900 bg-slate-100 text-slate-900' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')}>
+          className={cn(chip, value === option.name ? 'border-slate-900 bg-muted text-foreground' : 'border-border bg-card text-foreground/85 hover:bg-muted/60')}>
           <BrandLogo brand={option.name} />
-          <span className="tabular-nums text-slate-500">{option.count}</span>
+          <span className="tabular-nums text-muted-foreground">{option.count}</span>
         </button>
       ))}
     </div>

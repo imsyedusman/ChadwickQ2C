@@ -98,13 +98,13 @@ export function Message({
           'w-7 h-7 rounded-full flex items-center justify-center shrink-0 border mt-0.5',
           from === 'user'
             ? 'bg-blue-600 text-white border-blue-600'
-            : 'bg-slate-100 text-slate-700 border-slate-200'
+            : 'bg-muted text-foreground/85 border-border'
         )}
       >
         {from === 'user' ? (
           <User className="w-3.5 h-3.5" />
         ) : (
-          <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+          <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
         )}
       </div>
       <div
@@ -112,7 +112,7 @@ export function Message({
           'rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed max-w-[88%] min-w-0',
           from === 'user'
             ? 'bg-blue-600 text-white'
-            : 'bg-slate-50 text-slate-900 border border-slate-200'
+            : 'bg-muted/50 text-foreground border border-border'
         )}
       >
         {children}
@@ -152,7 +152,7 @@ export function MessageAction({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="h-6 px-2 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-200/60"
+      className="h-6 px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted"
     >
       {children}
     </Button>
@@ -185,7 +185,7 @@ export function Suggestion({
       disabled={disabled}
       onClick={() => onClick(suggestion)}
       className={cn(
-        'h-7 px-2.5 text-xs font-medium rounded-full border-slate-200 bg-white text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200',
+        'h-7 px-2.5 text-xs font-medium rounded-full border-border bg-card text-foreground/85 hover:bg-blue-50 dark:bg-blue-950/40 hover:text-blue-700 dark:text-blue-300 hover:border-blue-200 dark:border-blue-800/60',
         className
       )}
     >
@@ -205,7 +205,7 @@ export function PromptInput({
 }) {
   return (
     <form onSubmit={onSubmit} className={cn('font-sans', className)}>
-      <InputGroup className="flex-col items-stretch rounded-xl border-slate-300 bg-white shadow-xs focus-within:border-blue-500">
+      <InputGroup className="flex-col items-stretch rounded-xl border-input bg-card shadow-xs focus-within:border-blue-500">
         {children}
       </InputGroup>
     </form>
@@ -240,19 +240,19 @@ export function PromptInputAttachment({
   return (
     <Badge
       variant="secondary"
-      className="gap-1.5 py-1 pl-2 pr-1 rounded-md bg-blue-50 text-blue-800 border border-blue-200 font-normal"
+      className="gap-1.5 py-1 pl-2 pr-1 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 font-normal"
     >
-      <Paperclip className="w-3 h-3 shrink-0 text-blue-600" />
+      <Paperclip className="w-3 h-3 shrink-0 text-blue-600 dark:text-blue-400" />
       <span className="max-w-[200px] truncate text-xs font-medium">{name}</span>
       {sizeLabel && (
-        <span className="text-[10px] text-blue-600/80 tabular-nums">{sizeLabel}</span>
+        <span className="text-[10px] text-blue-600 dark:text-blue-400/80 tabular-nums">{sizeLabel}</span>
       )}
       <button
         type="button"
         disabled={disabled}
         onClick={onRemove}
         aria-label={`Remove attachment ${name}`}
-        className="ml-0.5 rounded p-0.5 text-blue-600 hover:bg-blue-100 hover:text-blue-900 disabled:opacity-40"
+        className="ml-0.5 rounded p-0.5 text-blue-600 hover:bg-blue-100 dark:bg-blue-950/60 hover:text-blue-900 dark:text-blue-300 disabled:opacity-40"
       >
         <X className="w-3 h-3" />
       </button>
@@ -268,7 +268,7 @@ export function PromptInputTextarea({
     <InputGroupTextarea
       rows={2}
       className={cn(
-        'min-h-[56px] max-h-[140px] px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400',
+        'min-h-[56px] max-h-[140px] px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground',
         className
       )}
       {...props}
@@ -283,7 +283,7 @@ export function PromptInputToolbar({
   return (
     <InputGroupAddon
       align="block-end"
-      className={cn('justify-between px-2.5 pb-2 pt-1 border-t border-slate-100', className)}
+      className={cn('justify-between px-2.5 pb-2 pt-1 border-t border-border', className)}
     >
       {children}
     </InputGroupAddon>
@@ -308,7 +308,7 @@ export function PromptInputSubmit({
         variant="outline"
         size="sm"
         onClick={onStop}
-        className="h-7 px-2.5 rounded-lg border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-medium"
+        className="h-7 px-2.5 rounded-lg border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 text-xs font-medium"
       >
         <Square className="w-3 h-3 fill-current" />
         <span>Stop</span>
@@ -362,10 +362,10 @@ function ActivityKindIcon({
     return <Loader2 className="w-3.5 h-3.5 text-[#2B95FF] animate-spin shrink-0" />;
   }
   if (state === 'error') {
-    return <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />;
+    return <AlertCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-300 shrink-0" />;
   }
   if (state === 'aborted') {
-    return <Square className="w-3 h-3 text-slate-400 shrink-0" />;
+    return <Square className="w-3 h-3 text-muted-foreground shrink-0" />;
   }
   if (kind === 'catalog_search') {
     return <Database className="w-3.5 h-3.5 text-emerald-600 shrink-0" />;
@@ -400,37 +400,37 @@ export function ToolActivity({
 
   const badgeProps =
     state === 'running'
-      ? { label: 'In progress', className: 'bg-blue-50 text-blue-700 border-blue-200' }
+      ? { label: 'In progress', className: 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60' }
       : state === 'completed'
-      ? { label: 'Completed', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+      ? { label: 'Completed', className: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60' }
       : state === 'aborted'
-      ? { label: 'Stopped', className: 'bg-slate-100 text-slate-600 border-slate-200' }
-      : { label: 'Failed', className: 'bg-red-50 text-red-700 border-red-200' };
+      ? { label: 'Stopped', className: 'bg-muted text-muted-foreground border-border' }
+      : { label: 'Failed', className: 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60' };
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <div
         className={cn(
-          'rounded-lg border bg-white overflow-hidden transition-colors',
-          state === 'running' ? 'border-[#2B95FF]/40' : 'border-slate-200'
+          'rounded-lg border bg-card overflow-hidden transition-colors',
+          state === 'running' ? 'border-[#2B95FF]/40' : 'border-border'
         )}
       >
         <CollapsibleTrigger asChild>
           <button
             type="button"
-            className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition-colors"
+            className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-muted/60 transition-colors"
           >
             <span className="inline-flex items-center gap-2 min-w-0">
               {state === 'running' ? (
                 <Loader2 className="w-3.5 h-3.5 text-[#2B95FF] animate-spin shrink-0" />
               ) : state === 'error' ? (
-                <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                <AlertCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-300 shrink-0" />
               ) : (
-                <Wrench className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <Wrench className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               )}
-              <span className="text-xs font-medium text-slate-800 truncate">{name}</span>
+              <span className="text-xs font-medium text-foreground truncate">{name}</span>
               {hasSteps && (
-                <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
+                <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
                   ({activities.length} {activities.length === 1 ? 'step' : 'steps'})
                 </span>
               )}
@@ -445,7 +445,7 @@ export function ToolActivity({
               {hasBody && (
                 <ChevronDown
                   className={cn(
-                    'w-3.5 h-3.5 text-slate-400 transition-transform duration-150',
+                    'w-3.5 h-3.5 text-muted-foreground transition-transform duration-150',
                     open && 'rotate-180'
                   )}
                 />
@@ -456,7 +456,7 @@ export function ToolActivity({
         {hasBody && (
           <CollapsibleContent>
             <Separator />
-            <div className="px-3 py-2.5 text-[11px] text-slate-600 space-y-2 bg-slate-50/70">
+            <div className="px-3 py-2.5 text-[11px] text-muted-foreground space-y-2 bg-muted/50">
               {hasSteps ? (
                 <ol className="space-y-2">
                   {activities.map((step) => (
@@ -465,9 +465,9 @@ export function ToolActivity({
                         <ActivityKindIcon kind={step.kind} state={step.state} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="font-medium text-slate-800 leading-snug">{step.label}</div>
+                        <div className="font-medium text-foreground leading-snug">{step.label}</div>
                         {step.detail && (
-                          <p className="text-[11px] text-slate-500 leading-snug mt-0.5 tabular-nums">
+                          <p className="text-[11px] text-muted-foreground leading-snug mt-0.5 tabular-nums">
                             {step.detail}
                           </p>
                         )}
@@ -476,7 +476,7 @@ export function ToolActivity({
                             {step.items.slice(0, 6).map((item, idx) => (
                               <span
                                 key={`${step.id}-item-${idx}`}
-                                className="inline-block max-w-full truncate px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] text-slate-700"
+                                className="inline-block max-w-full truncate px-1.5 py-0.5 rounded bg-card border border-border text-[10px] text-foreground/85"
                                 title={item}
                               >
                                 {item}
@@ -502,7 +502,7 @@ export function ToolActivity({
 export function StreamingPlaceholder({ label }: { label?: string }) {
   return (
     <div
-      className="flex items-center gap-2 py-1 text-xs text-slate-500"
+      className="flex items-center gap-2 py-1 text-xs text-muted-foreground"
       role="status"
       aria-live="polite"
     >
@@ -531,7 +531,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
     const token = match[0];
     if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(
-        <strong key={`b-${keyIdx++}`} className="font-semibold text-slate-900">
+        <strong key={`b-${keyIdx++}`} className="font-semibold text-foreground">
           {token.slice(2, -2)}
         </strong>
       );
@@ -539,7 +539,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
       nodes.push(
         <code
           key={`c-${keyIdx++}`}
-          className="px-1 py-0.5 rounded bg-slate-200/70 text-slate-900 text-[12px] font-medium tabular-nums"
+          className="px-1 py-0.5 rounded bg-muted text-foreground text-[12px] font-medium tabular-nums"
         >
           {token.slice(1, -1)}
         </code>
@@ -557,7 +557,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
           href={match[3]}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-blue-700 underline underline-offset-2 hover:text-blue-900"
+          className="text-blue-700 dark:text-blue-300 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300"
         >
           {match[2]}
         </a>
@@ -611,7 +611,7 @@ export function AiMarkdown({
       blocks.push(
         <pre
           key={`pre-${blockKey++}`}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12px] text-slate-800 overflow-x-auto whitespace-pre-wrap tabular-nums"
+          className="rounded-lg border border-border bg-card px-3 py-2 text-[12px] text-foreground overflow-x-auto whitespace-pre-wrap tabular-nums"
         >
           <code>{codeLines.join('\n')}</code>
         </pre>
@@ -628,7 +628,7 @@ export function AiMarkdown({
         <div
           key={`h-${blockKey++}`}
           className={cn(
-            'font-semibold text-slate-900 tracking-tight',
+            'font-semibold text-foreground tracking-tight',
             level === 1 ? 'text-sm mt-2' : level === 2 ? 'text-[13px] mt-1.5' : 'text-xs mt-1'
           )}
         >
@@ -663,11 +663,11 @@ export function AiMarkdown({
       blocks.push(
         <div
           key={`tbl-${blockKey++}`}
-          className="overflow-x-auto rounded-lg border border-slate-200 bg-white"
+          className="overflow-x-auto rounded-lg border border-border bg-card"
         >
           <table className="w-full text-left border-collapse text-xs tabular-nums">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+              <tr className="border-b border-border bg-muted/50 text-muted-foreground">
                 {headers.map((h, idx) => (
                   <th key={idx} className="px-2.5 py-1.5 font-semibold">
                     {renderInlineMarkdown(h)}
@@ -675,11 +675,11 @@ export function AiMarkdown({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((r, rIdx) => (
                 <tr key={rIdx}>
                   {r.map((cell, cIdx) => (
-                    <td key={cIdx} className="px-2.5 py-1.5 text-slate-700">
+                    <td key={cIdx} className="px-2.5 py-1.5 text-foreground/85">
                       {renderInlineMarkdown(cell)}
                     </td>
                   ))}
@@ -700,7 +700,7 @@ export function AiMarkdown({
         i += 1;
       }
       blocks.push(
-        <ul key={`ul-${blockKey++}`} className="list-disc pl-4 space-y-1 text-slate-800">
+        <ul key={`ul-${blockKey++}`} className="list-disc pl-4 space-y-1 text-foreground">
           {items.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
               {renderInlineMarkdown(item)}
@@ -719,7 +719,7 @@ export function AiMarkdown({
         i += 1;
       }
       blocks.push(
-        <ol key={`ol-${blockKey++}`} className="list-decimal pl-4 space-y-1 text-slate-800">
+        <ol key={`ol-${blockKey++}`} className="list-decimal pl-4 space-y-1 text-foreground">
           {items.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
               {renderInlineMarkdown(item)}
@@ -745,7 +745,7 @@ export function AiMarkdown({
       i += 1;
     }
     blocks.push(
-      <p key={`p-${blockKey++}`} className="leading-relaxed text-slate-800">
+      <p key={`p-${blockKey++}`} className="leading-relaxed text-foreground">
         {renderInlineMarkdown(paraLines.join(' '))}
       </p>
     );
@@ -779,15 +779,15 @@ export function Sources({
       <CollapsibleTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 hover:text-slate-900 transition-colors"
+          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
-          <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+          <BookOpen className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
           <span className="tabular-nums">
             Used {count} {count === 1 ? 'source' : 'sources'}
           </span>
           <ChevronDown
             className={cn(
-              'w-3 h-3 text-slate-400 transition-transform duration-150',
+              'w-3 h-3 text-muted-foreground transition-transform duration-150',
               open && 'rotate-180'
             )}
           />
@@ -808,17 +808,17 @@ export function Source({
   note?: string;
 }) {
   return (
-    <div className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-[11px] space-y-0.5">
+    <div className="rounded-md border border-border bg-card px-2.5 py-2 text-[11px] space-y-0.5">
       <div className="flex items-center gap-1.5 flex-wrap">
         <Badge
           variant="outline"
-          className="text-[10px] font-semibold px-1.5 py-0 border-slate-200 bg-slate-50 text-slate-700"
+          className="text-[10px] font-semibold px-1.5 py-0 border-border bg-muted/50 text-foreground/85"
         >
           {referenceCode}
         </Badge>
-        <span className="font-medium text-slate-800">{title}</span>
+        <span className="font-medium text-foreground">{title}</span>
       </div>
-      {note && <p className="text-slate-500 leading-snug">{note}</p>}
+      {note && <p className="text-muted-foreground leading-snug">{note}</p>}
     </div>
   );
 }
@@ -845,15 +845,15 @@ export function ToolConfirmation({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-amber-200/90 bg-white p-3 space-y-2.5">
+    <div className="rounded-lg border border-amber-200/90 dark:border-amber-800/60 bg-card p-3 space-y-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-slate-900">{title}</div>
-          {description && <p className="text-[11px] text-slate-600 mt-0.5">{description}</p>}
+          <div className="text-xs font-semibold text-foreground">{title}</div>
+          {description && <p className="text-[11px] text-muted-foreground mt-0.5">{description}</p>}
         </div>
         <Badge
           variant="outline"
-          className="text-[10px] font-medium px-1.5 py-0 border-amber-200 bg-amber-50 text-amber-800 shrink-0"
+          className="text-[10px] font-medium px-1.5 py-0 border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 shrink-0"
         >
           {badgeLabel}
         </Badge>
@@ -868,7 +868,7 @@ export function ToolConfirmation({
             size="sm"
             disabled={busy}
             onClick={onDismiss}
-            className="h-7 px-2.5 text-xs text-slate-600 hover:text-slate-900"
+            className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <X className="w-3 h-3 mr-1" />
             Dismiss
@@ -908,10 +908,10 @@ export function AiErrorAlert({
   onRetry?: () => void;
 }) {
   return (
-    <Alert variant="destructive" className="bg-red-50/70 border-red-200 text-red-900 py-2.5">
-      <AlertCircle className="w-4 h-4 text-red-600" />
-      <AlertTitle className="text-xs font-semibold text-red-900">{title}</AlertTitle>
-      <AlertDescription className="text-xs text-red-800/90 space-y-2">
+    <Alert variant="destructive" className="bg-red-50/70 dark:bg-red-950/40 border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-300 py-2.5">
+      <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-300" />
+      <AlertTitle className="text-xs font-semibold text-red-900 dark:text-red-300">{title}</AlertTitle>
+      <AlertDescription className="text-xs text-red-800 dark:text-red-300/90 space-y-2">
         <p>{message}</p>
         {onRetry && (
           <Button
@@ -919,7 +919,7 @@ export function AiErrorAlert({
             variant="outline"
             size="sm"
             onClick={onRetry}
-            className="h-7 px-2.5 text-xs border-red-200 bg-white text-red-800 hover:bg-red-50"
+            className="h-7 px-2.5 text-xs border-red-200 dark:border-red-800/60 bg-card text-red-800 dark:text-red-300 hover:bg-red-50 dark:bg-red-950/40"
           >
             <RotateCcw className="w-3 h-3 mr-1" />
             Retry

@@ -129,26 +129,26 @@ export default function ProjectCard({
 
     return (
         <div className={cn(
-            "rounded-xl border bg-white shadow-sm transition-all overflow-hidden",
-            isDuplicate ? "border-rose-300 ring-2 ring-rose-500/20" : "border-gray-200 hover:border-gray-300"
+            "rounded-xl border bg-card shadow-sm transition-all overflow-hidden",
+            isDuplicate ? "border-rose-300 ring-2 ring-rose-500/20" : "border-border hover:border-input"
         )}>
             {/* Header / Summary Bar */}
-            <div className="p-4 sm:p-5 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gray-50/40">
+            <div className="p-4 sm:p-5 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4 bg-muted/50">
                 <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-2">
-                        <span className="px-2 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">
+                        <span className="px-2 py-0.5 rounded text-xs font-semibold bg-muted text-foreground/85 border border-border">
                             {project.formattedQuoteNumber}
                         </span>
-                        <span className="text-xs text-gray-500 font-normal">
-                            Board: <strong className="text-gray-900">{project.boardId}</strong>
+                        <span className="text-xs text-muted-foreground font-normal">
+                            Board: <strong className="text-foreground">{project.boardId}</strong>
                         </span>
                         {project.enclosureType && (
-                            <span className="px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                            <span className="px-2 py-0.5 rounded text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
                                 {project.enclosureType} Enclosure
                             </span>
                         )}
                         {isDuplicate && (
-                            <span className="px-2 py-0.5 rounded text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1">
+                            <span className="px-2 py-0.5 rounded text-xs font-semibold bg-rose-100 dark:bg-red-950/60 text-rose-800 dark:text-red-300 border border-rose-300 flex items-center gap-1">
                                 <AlertCircle className="h-3.5 w-3.5" />
                                 Duplicate Project Number
                             </span>
@@ -157,7 +157,7 @@ export default function ProjectCard({
 
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                         <div className="w-full sm:w-44 flex-shrink-0">
-                            <label className="text-[11px] font-medium text-gray-500 uppercase tracking-wide block mb-1">
+                            <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide block mb-1">
                                 Project Number
                             </label>
                             <input
@@ -168,14 +168,14 @@ export default function ProjectCard({
                                 className={cn(
                                     "w-full h-9 px-3 text-sm rounded-lg border font-semibold transition-colors focus:outline-none focus:ring-2",
                                     isDuplicate 
-                                        ? "border-rose-400 bg-rose-50/30 text-rose-900 focus:ring-rose-500/20"
-                                        : "border-gray-300 bg-white text-gray-900 focus:border-blue-500 focus:ring-blue-500/20"
+                                        ? "border-rose-400 bg-rose-50/30 dark:bg-red-950/40 text-rose-900 dark:text-red-300 focus:ring-rose-500/20"
+                                        : "border-input bg-card text-foreground focus:border-blue-500 focus:ring-blue-500/20"
                                 )}
                             />
                         </div>
 
                         <div className="flex-1 min-w-0">
-                            <label className="text-[11px] font-medium text-gray-500 uppercase tracking-wide block mb-1">
+                            <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide block mb-1">
                                 Project Name
                             </label>
                             <input
@@ -183,29 +183,29 @@ export default function ProjectCard({
                                 value={project.projectName}
                                 onChange={e => handleFieldChange('projectName', e.target.value)}
                                 placeholder="Project Name"
-                                className="w-full h-9 px-3 text-sm rounded-lg border border-gray-300 bg-white text-gray-900 font-medium transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-medium transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                             />
                         </div>
                     </div>
                 </div>
 
                 {/* Key Metrics Quick Ribbon */}
-                <div className="flex items-center gap-4 sm:gap-6 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 flex-shrink-0 tabular-nums">
+                <div className="flex items-center gap-4 sm:gap-6 pt-3 md:pt-0 border-t md:border-t-0 border-border flex-shrink-0 tabular-nums">
                     <div className="text-right">
-                        <div className="text-[11px] text-slate-500 font-medium">Selling Price</div>
-                        <div className="text-base font-bold text-slate-900">
+                        <div className="text-[11px] text-muted-foreground font-medium">Selling Price</div>
+                        <div className="text-base font-bold text-foreground">
                             {formatCurrency(project.financials.sellingPrice)}
                         </div>
                     </div>
                     <div className="text-right">
-                        <div className="text-[11px] text-slate-500 font-medium">Material Cost</div>
-                        <div className="text-sm font-semibold text-slate-700">
+                        <div className="text-[11px] text-muted-foreground font-medium">Material Cost</div>
+                        <div className="text-sm font-semibold text-foreground/85">
                             {formatCurrency(project.financials.estimatedMaterialCost)}
                         </div>
                     </div>
                     <div className="text-right">
-                        <div className="text-[11px] text-slate-500 font-medium">Labour Hours</div>
-                        <div className="text-sm font-semibold text-blue-700">
+                        <div className="text-[11px] text-muted-foreground font-medium">Labour Hours</div>
+                        <div className="text-sm font-semibold text-blue-700 dark:text-blue-300">
                             {project.financials.totalLabourHours} hrs
                         </div>
                     </div>
@@ -213,7 +213,7 @@ export default function ProjectCard({
                     <button
                         type="button"
                         onClick={() => setIsExpanded(!isExpanded)}
-                        className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
+                        className="p-2 text-muted-foreground hover:text-muted-foreground rounded-lg hover:bg-muted transition-colors"
                         title={isExpanded ? "Collapse project details" : "Expand project details"}
                     >
                         {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
@@ -228,13 +228,13 @@ export default function ProjectCard({
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         {/* Template */}
                         <div>
-                            <label className="text-xs font-semibold text-gray-700 block mb-1.5">
+                            <label className="text-xs font-semibold text-foreground/85 block mb-1.5">
                                 WorkGuru Template
                             </label>
                             <select
                                 value={project.templateId}
                                 onChange={e => handleFieldChange('templateId', e.target.value as WorkGuruTemplateId)}
-                                className="w-full h-9 px-3 text-sm rounded-lg border border-gray-300 bg-white text-gray-900 font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                             >
                                 {templateOptions.map(t => (
                                     <option key={t} value={t}>
@@ -247,11 +247,11 @@ export default function ProjectCard({
                         {/* Customer */}
                         <div>
                             <div className="flex items-center justify-between mb-1.5">
-                                <label className="text-xs font-semibold text-gray-700">
+                                <label className="text-xs font-semibold text-foreground/85">
                                     Customer
                                 </label>
                                 {project.clientMatchStatus === 'MATCHED' && (
-                                    <span className="text-[10px] text-emerald-700 font-medium flex items-center gap-1">
+                                    <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-medium flex items-center gap-1">
                                         <Check className="h-3 w-3" /> Matched
                                     </span>
                                 )}
@@ -279,7 +279,7 @@ export default function ProjectCard({
                         {/* Billing Customer */}
                         <div>
                             <div className="flex items-center justify-between mb-1.5">
-                                <label className="text-xs font-semibold text-gray-700">
+                                <label className="text-xs font-semibold text-foreground/85">
                                     Billing Customer
                                 </label>
                                 {project.clientName && project.billingCustomerName !== project.clientName && (
@@ -289,7 +289,7 @@ export default function ProjectCard({
                                             handleFieldChange('billingCustomerName', project.clientName);
                                             handleFieldChange('billingClientId', project.clientId);
                                         }}
-                                        className="text-[10px] text-blue-600 hover:text-blue-700 font-medium"
+                                        className="text-[10px] text-blue-600 hover:text-blue-700 dark:text-blue-300 font-medium"
                                     >
                                         Same as Customer
                                     </button>
@@ -312,7 +312,7 @@ export default function ProjectCard({
 
                         {/* Project Manager */}
                         <div>
-                            <label className="text-xs font-semibold text-gray-700 block mb-1.5">
+                            <label className="text-xs font-semibold text-foreground/85 block mb-1.5">
                                 Project Manager
                             </label>
                             <WorkGuruCombobox
@@ -332,7 +332,7 @@ export default function ProjectCard({
 
                         {/* Due Date */}
                         <div>
-                            <label className="text-xs font-semibold text-gray-700 block mb-1.5">
+                            <label className="text-xs font-semibold text-foreground/85 block mb-1.5">
                                 Due Date (DD/MM/YYYY)
                             </label>
                             <SingleDatePicker
@@ -344,7 +344,7 @@ export default function ProjectCard({
 
                         {/* Short Project Description */}
                         <div className="sm:col-span-2 lg:col-span-3">
-                            <label className="text-xs font-semibold text-gray-700 block mb-1.5">
+                            <label className="text-xs font-semibold text-foreground/85 block mb-1.5">
                                 Project Description
                             </label>
                             <input
@@ -352,7 +352,7 @@ export default function ProjectCard({
                                 value={project.projectDescription}
                                 onChange={e => handleFieldChange('projectDescription', e.target.value)}
                                 placeholder="Short description for WorkGuru"
-                                className="w-full h-9 px-3 text-sm rounded-lg border border-gray-300 bg-white text-gray-900 font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                             />
                         </div>
                     </div>
@@ -365,16 +365,16 @@ export default function ProjectCard({
                     />
 
                     {/* Tabs: Tasks / Product Lines / Estimate Breakdown */}
-                    <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
-                        <div className="flex border-b border-gray-200 bg-gray-50/70 px-4 pt-2">
+                    <div className="border border-border rounded-xl overflow-hidden bg-card">
+                        <div className="flex border-b border-border bg-muted/50 px-4 pt-2">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('tasks')}
                                 className={cn(
                                     "pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5",
                                     activeTab === 'tasks'
-                                        ? "border-blue-600 text-blue-600"
-                                        : "border-transparent text-gray-500 hover:text-gray-900"
+                                        ? "border-blue-600 text-blue-600 dark:text-blue-400"
+                                        : "border-transparent text-muted-foreground hover:text-foreground"
                                 )}
                             >
                                 <Wrench className="h-3.5 w-3.5" />
@@ -386,8 +386,8 @@ export default function ProjectCard({
                                 className={cn(
                                     "pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5",
                                     activeTab === 'products'
-                                        ? "border-blue-600 text-blue-600"
-                                        : "border-transparent text-gray-500 hover:text-gray-900"
+                                        ? "border-blue-600 text-blue-600 dark:text-blue-400"
+                                        : "border-transparent text-muted-foreground hover:text-foreground"
                                 )}
                             >
                                 <Package className="h-3.5 w-3.5" />
@@ -399,8 +399,8 @@ export default function ProjectCard({
                                 className={cn(
                                     "pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5",
                                     activeTab === 'estimate'
-                                        ? "border-blue-600 text-blue-600"
-                                        : "border-transparent text-gray-500 hover:text-gray-900"
+                                        ? "border-blue-600 text-blue-600 dark:text-blue-400"
+                                        : "border-transparent text-muted-foreground hover:text-foreground"
                                 )}
                             >
                                 <DollarSign className="h-3.5 w-3.5" />
@@ -411,18 +411,18 @@ export default function ProjectCard({
                         {/* Tasks Tab Content */}
                         {activeTab === 'tasks' && (
                             <div className="p-4 overflow-x-auto">
-                                <div className="text-xs text-gray-500 mb-3 flex items-center justify-between">
+                                <div className="text-xs text-muted-foreground mb-3 flex items-center justify-between">
                                     <span>
                                         Tasks for template <strong>{WORKGURU_TEMPLATES[project.templateId].name}</strong>. Hours mapped from Q2C workshop activities:
                                     </span>
-                                    <span className="text-gray-600">
-                                        Total Budgeted: <strong className="text-gray-900">{project.financials.totalLabourHours} hrs</strong>
+                                    <span className="text-muted-foreground">
+                                        Total Budgeted: <strong className="text-foreground">{project.financials.totalLabourHours} hrs</strong>
                                     </span>
                                 </div>
 
                                 <table className="w-full text-left border-collapse text-xs">
                                     <thead>
-                                        <tr className="border-b border-gray-200 text-gray-500 bg-gray-50/50">
+                                        <tr className="border-b border-border text-muted-foreground bg-muted/50">
                                             <th className="py-2 px-3 font-semibold">Task Name</th>
                                             <th className="py-2 px-3 font-semibold text-right w-28">Budget Hours</th>
                                             <th className="py-2 px-3 font-semibold text-right w-32">WorkGuru Cost Rate</th>
@@ -430,18 +430,18 @@ export default function ProjectCard({
                                             <th className="py-2 px-3 font-semibold text-center w-32">Status</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-100">
+                                    <tbody className="divide-y divide-border">
                                         {project.tasks.map((task) => (
-                                            <tr key={task.name} className="hover:bg-gray-50/60 transition-colors">
+                                            <tr key={task.name} className="hover:bg-muted/60 transition-colors">
                                                 <td className="py-2 px-3">
-                                                    <div className="font-medium text-gray-900">{task.name}</div>
+                                                    <div className="font-medium text-foreground">{task.name}</div>
                                                     {task.workshopActivityLabel && (
-                                                        <div className="text-[11px] text-gray-400">
+                                                        <div className="text-[11px] text-muted-foreground">
                                                             Source: {task.workshopActivityLabel}
                                                         </div>
                                                     )}
                                                     {task.notes && (
-                                                        <div className="text-[11px] text-gray-400">
+                                                        <div className="text-[11px] text-muted-foreground">
                                                             {task.notes}
                                                         </div>
                                                     )}
@@ -453,12 +453,12 @@ export default function ProjectCard({
                                                         min="0"
                                                         value={task.budgetHours}
                                                         onChange={e => handleTaskHoursChange(task.name, Math.max(0, parseFloat(e.target.value) || 0))}
-                                                        className="w-20 h-7 text-right px-2 rounded border border-gray-200 text-xs font-medium text-gray-900 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                                        className="w-20 h-7 text-right px-2 rounded border border-border text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                                     />
                                                 </td>
                                                 <td className="py-2 px-3 text-right">
                                                     <div className="flex items-center justify-end gap-1">
-                                                        <span className="text-gray-400">$</span>
+                                                        <span className="text-muted-foreground">$</span>
                                                         <input
                                                             type="number"
                                                             step="1"
@@ -466,25 +466,25 @@ export default function ProjectCard({
                                                             value={task.taskCostRate}
                                                             onChange={e => handleTaskCostRateChange(task.name, Math.max(0, parseFloat(e.target.value) || 0))}
                                                             placeholder="0"
-                                                            className="w-16 h-7 text-right px-2 rounded border border-gray-200 text-xs font-normal text-gray-900 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                                            className="w-16 h-7 text-right px-2 rounded border border-border text-xs font-normal text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                                         />
-                                                        <span className="text-gray-400">/h</span>
+                                                        <span className="text-muted-foreground">/h</span>
                                                     </div>
                                                 </td>
-                                                <td className="py-2 px-3 text-right font-medium text-gray-900">
+                                                <td className="py-2 px-3 text-right font-medium text-foreground">
                                                     {formatCurrency(task.calculatedCost)}
                                                 </td>
                                                 <td className="py-2 px-3 text-center">
                                                     {task.requiresReview ? (
-                                                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
                                                             Requires Review
                                                         </span>
                                                     ) : task.isQ2cCalculated ? (
-                                                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
                                                             Calculated
                                                         </span>
                                                     ) : (
-                                                        <span className="px-2 py-0.5 rounded text-[11px] font-normal text-gray-400">
+                                                        <span className="px-2 py-0.5 rounded text-[11px] font-normal text-muted-foreground">
                                                             Template Task
                                                         </span>
                                                     )}
@@ -499,40 +499,40 @@ export default function ProjectCard({
                         {/* Product Lines Tab Content */}
                         {activeTab === 'products' && (
                             <div className="p-4">
-                                <div className="text-xs text-gray-500 mb-3">
-                                    WorkGuru standard lines: 1 billable switchboard item for invoicing and 1 non-billable <span className="font-semibold text-slate-700">Mat-Est</span> item for tracking estimated procurement cost:
+                                <div className="text-xs text-muted-foreground mb-3">
+                                    WorkGuru standard lines: 1 billable switchboard item for invoicing and 1 non-billable <span className="font-semibold text-foreground/85">Mat-Est</span> item for tracking estimated procurement cost:
                                 </div>
 
                                 <table className="w-full text-left border-collapse text-xs">
                                     <thead>
-                                        <tr className="border-b border-gray-200 text-gray-500 bg-gray-50/50">
+                                        <tr className="border-b border-border text-muted-foreground bg-muted/50">
                                             <th className="py-2 px-3 font-semibold">Product Code</th>
                                             <th className="py-2 px-3 font-semibold">Description</th>
                                             <th className="py-2 px-3 font-semibold text-center w-20">Billable</th>
                                             <th className="py-2 px-3 font-semibold text-right w-28">Amount</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-100">
+                                    <tbody className="divide-y divide-border">
                                         {project.productLines.map(line => (
-                                            <tr key={line.productCode} className="hover:bg-gray-50/60 transition-colors">
-                                                <td className="py-2 px-3 font-semibold text-gray-900">
+                                            <tr key={line.productCode} className="hover:bg-muted/60 transition-colors">
+                                                <td className="py-2 px-3 font-semibold text-foreground">
                                                     {line.productCode}
                                                 </td>
-                                                <td className="py-2 px-3 text-gray-700">
+                                                <td className="py-2 px-3 text-foreground/85">
                                                     {line.description}
                                                 </td>
                                                 <td className="py-2 px-3 text-center">
                                                     {line.isBillable ? (
-                                                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
                                                             Yes
                                                         </span>
                                                     ) : (
-                                                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
+                                                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-muted text-muted-foreground border border-border">
                                                             No
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="py-2 px-3 text-right font-semibold text-gray-900">
+                                                <td className="py-2 px-3 text-right font-semibold text-foreground">
                                                     {formatCurrency(line.totalPrice)}
                                                 </td>
                                             </tr>
@@ -546,17 +546,17 @@ export default function ProjectCard({
                         {activeTab === 'estimate' && (
                             <div className="p-4">
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
-                                        <div className="text-[11px] text-gray-500 font-medium">Selling Price</div>
-                                        <div className="text-base font-bold text-gray-900 mt-0.5">
+                                    <div className="p-3 bg-muted/50 rounded-lg border border-border">
+                                        <div className="text-[11px] text-muted-foreground font-medium">Selling Price</div>
+                                        <div className="text-base font-bold text-foreground mt-0.5">
                                             {formatCurrency(project.financials.sellingPrice)}
                                         </div>
-                                        <div className="text-[10px] text-gray-400 mt-1">Rounded to target margin</div>
+                                        <div className="text-[10px] text-muted-foreground mt-1">Rounded to target margin</div>
                                     </div>
 
-                                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
-                                        <div className="text-[11px] text-gray-500 font-medium">Material Cost</div>
-                                        <div className="text-base font-bold text-gray-900 mt-0.5">
+                                    <div className="p-3 bg-muted/50 rounded-lg border border-border">
+                                        <div className="text-[11px] text-muted-foreground font-medium">Material Cost</div>
+                                        <div className="text-base font-bold text-foreground mt-0.5">
                                             {formatCurrency(project.financials.estimatedMaterialCost)}
                                         </div>
                                         {project.financials.sheetmetalUplift > 0 && (
@@ -566,22 +566,22 @@ export default function ProjectCard({
                                         )}
                                     </div>
 
-                                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
-                                        <div className="text-[11px] text-gray-500 font-medium">Labour (Q2C Estimate)</div>
-                                        <div className="text-base font-bold text-blue-700 mt-0.5">
+                                    <div className="p-3 bg-muted/50 rounded-lg border border-border">
+                                        <div className="text-[11px] text-muted-foreground font-medium">Labour (Q2C Estimate)</div>
+                                        <div className="text-base font-bold text-blue-700 dark:text-blue-300 mt-0.5">
                                             {formatCurrency(project.financials.calculatedLabourCost)}
                                         </div>
-                                        <div className="text-[10px] text-gray-500 mt-1">
+                                        <div className="text-[10px] text-muted-foreground mt-1">
                                             {project.financials.totalLabourHours}h @ ${project.financials.effectiveLabourRate}/h
                                         </div>
                                     </div>
 
-                                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
-                                        <div className="text-[11px] text-gray-500 font-medium">Target Margin</div>
-                                        <div className="text-base font-bold text-gray-900 mt-0.5">
+                                    <div className="p-3 bg-muted/50 rounded-lg border border-border">
+                                        <div className="text-[11px] text-muted-foreground font-medium">Target Margin</div>
+                                        <div className="text-base font-bold text-foreground mt-0.5">
                                             {(project.financials.targetMarginPct * 100).toFixed(1)}%
                                         </div>
-                                        <div className="text-[10px] text-gray-400 mt-1">From quote settings</div>
+                                        <div className="text-[10px] text-muted-foreground mt-1">From quote settings</div>
                                     </div>
                                 </div>
                             </div>
@@ -589,21 +589,21 @@ export default function ProjectCard({
                     </div>
 
                     {/* Collapsible "More details" Section */}
-                    <div className="border-t border-gray-100 pt-4">
+                    <div className="border-t border-border pt-4">
                         <button
                             type="button"
                             onClick={() => setShowMoreDetails(!showMoreDetails)}
-                            className="text-xs font-semibold text-gray-600 hover:text-gray-900 flex items-center gap-1.5 transition-colors"
+                            className="text-xs font-semibold text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
                         >
                             {showMoreDetails ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                             <span>More details (Customer PO, Warehouse, Schedule & Technical Specs)</span>
                         </button>
 
                         {showMoreDetails && (
-                            <div className="mt-4 p-4 rounded-xl bg-gray-50/70 border border-gray-200 space-y-4">
+                            <div className="mt-4 p-4 rounded-xl bg-muted/50 border border-border space-y-4">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     <div>
-                                        <label className="text-xs font-semibold text-gray-700 block mb-1">
+                                        <label className="text-xs font-semibold text-foreground/85 block mb-1">
                                             Customer PO Number
                                         </label>
                                         <input
@@ -611,17 +611,17 @@ export default function ProjectCard({
                                             value={project.customerPurchaseOrder}
                                             onChange={e => handleFieldChange('customerPurchaseOrder', e.target.value)}
                                             placeholder="e.g. PO-987654"
-                                            className="w-full h-9 px-3 text-sm rounded-lg border border-gray-300 bg-white text-gray-900 font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                            className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                                         />
                                     </div>
 
                                     <div>
                                         <div className="flex items-center justify-between mb-1">
-                                            <label className="text-xs font-semibold text-gray-700">
+                                            <label className="text-xs font-semibold text-foreground/85">
                                                 Warehouse
                                             </label>
                                             {project.warehouseWarning && (
-                                                <span className="text-[10px] text-amber-700 font-medium">
+                                                <span className="text-[10px] text-amber-700 dark:text-amber-300 font-medium">
                                                     Unverified
                                                 </span>
                                             )}
@@ -630,17 +630,17 @@ export default function ProjectCard({
                                             type="text"
                                             value={project.warehouseName}
                                             onChange={e => handleFieldChange('warehouseName', e.target.value)}
-                                            className="w-full h-9 px-3 text-sm rounded-lg border border-gray-300 bg-white text-gray-900 font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                            className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                                         />
                                         {project.warehouseWarning && (
-                                            <p className="text-[11px] text-amber-700 mt-1">
+                                            <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">
                                                 {project.warehouseWarning}
                                             </p>
                                         )}
                                     </div>
 
                                     <div>
-                                        <label className="text-xs font-semibold text-gray-700 block mb-1">
+                                        <label className="text-xs font-semibold text-foreground/85 block mb-1">
                                             Start Date
                                         </label>
                                         <SingleDatePicker
@@ -653,15 +653,15 @@ export default function ProjectCard({
 
                                 {/* Original Technical Quotation Description (Collapsible Viewer) */}
                                 {project.technicalDescriptionBullets && project.technicalDescriptionBullets.length > 0 && (
-                                    <div className="mt-3 pt-3 border-t border-gray-200">
-                                        <div className="text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
-                                            <FileText className="h-3.5 w-3.5 text-gray-500" />
+                                    <div className="mt-3 pt-3 border-t border-border">
+                                        <div className="text-xs font-semibold text-foreground/85 mb-2 flex items-center gap-1.5">
+                                            <FileText className="h-3.5 w-3.5 text-muted-foreground" />
                                             Technical Quotation Specifications (Reference)
                                         </div>
-                                        <div className="p-3 bg-white rounded-lg border border-gray-200 text-xs text-gray-600 max-h-40 overflow-y-auto space-y-1">
+                                        <div className="p-3 bg-card rounded-lg border border-border text-xs text-muted-foreground max-h-40 overflow-y-auto space-y-1">
                                             {project.technicalDescriptionBullets.map((bullet, idx) => (
                                                 <div key={idx} className="flex items-start gap-1.5">
-                                                    <span className="text-gray-400">•</span>
+                                                    <span className="text-muted-foreground">•</span>
                                                     <span>{bullet}</span>
                                                 </div>
                                             ))}

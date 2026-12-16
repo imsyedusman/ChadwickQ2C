@@ -21,7 +21,7 @@ function Evidence({ observation }: { observation: LifecycleObservation }) {
   const { source, replacements } = observation;
   const successors = [...new Set(replacements.map(item => item.targetReference))];
   return (
-    <div className="space-y-1 text-xs text-slate-600">
+    <div className="space-y-1 text-xs text-muted-foreground">
       <p>{[source.code, ...source.commercialStatuses.map(status => status.text)].filter(Boolean).join(' · ') || 'No explicit status supplied'}</p>
       {source.validFrom && <p>Supplier valid from {source.validFrom}</p>}
       {source.expirationDate && <p>Supplier expiry {source.expirationDate}</p>}
@@ -49,7 +49,7 @@ export function LifecycleRegister({ active, revision, onReview }: { active: bool
     return () => abort.abort();
   }, [active, query, revision]);
   return (
-    <section aria-labelledby="lifecycle-register" className="space-y-3 border-t border-slate-200 pt-4">
+    <section aria-labelledby="lifecycle-register" className="space-y-3 border-t border-border pt-4">
       <h2 id="lifecycle-register" className="text-sm font-semibold">Reviewed supplier products</h2>
       <form className="flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); setQuery({ ...filter }); }}>
         <label className="grid gap-1 text-sm">Reference or description
@@ -63,10 +63,10 @@ export function LifecycleRegister({ active, revision, onReview }: { active: bool
         </label>
         <Button type="submit" size="sm" variant="outline">Filter</Button>
       </form>
-      {failed ? <p role="alert" className="text-sm text-red-700">Supplier history couldn’t load. Retry the filter.</p> :
-        rows === null ? <p role="status" className="text-sm text-slate-600">Loading supplier products…</p> :
-        rows.length === 0 ? <p className="text-sm text-slate-600">No reviewed products match these filters.</p> : (
-          <ul className={panel + ' divide-y divide-slate-100'}>
+      {failed ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">Supplier history couldn’t load. Retry the filter.</p> :
+        rows === null ? <p role="status" className="text-sm text-muted-foreground">Loading supplier products…</p> :
+        rows.length === 0 ? <p className="text-sm text-muted-foreground">No reviewed products match these filters.</p> : (
+          <ul className={panel + ' divide-y divide-border'}>
             {rows.map(row => (
               <li key={row.id} className="flex flex-wrap justify-between gap-2 p-3 text-sm">
                 <div className="min-w-0 space-y-1">
@@ -104,7 +104,7 @@ function ActivationForm({ entry, disabled, submit }: {
   }
   return (
     <details className="mt-2">
-      <summary className="w-fit cursor-pointer font-medium text-blue-700">Configure activation</summary>
+      <summary className="w-fit cursor-pointer font-medium text-blue-700 dark:text-blue-300">Configure activation</summary>
       <form onSubmit={activate} className="mt-3 space-y-3">
         <fieldset disabled={disabled} className="grid gap-2 sm:grid-cols-2">
           <label className="grid gap-1">Category
@@ -186,7 +186,7 @@ export function LifecycleReview({ preview, ticket, onSaved }: { preview: Preview
     <section className="space-y-3" aria-labelledby="discovery-results">
       <h3 id="discovery-results" className="text-sm font-semibold">Discovery and lifecycle review</h3>
       <Input aria-label="Search preview by reference or description" value={filter} onChange={event => setFilter(event.target.value)} placeholder="Search preview by reference or description" className="max-w-sm" />
-      <ul className={panel + ' divide-y divide-slate-100'}>
+      <ul className={panel + ' divide-y divide-border'}>
         {visible.map(entry => (
           <li key={entry.reference} className="space-y-1 p-3 text-sm">
             <div className="flex items-start gap-2">
@@ -204,7 +204,7 @@ export function LifecycleReview({ preview, ticket, onSaved }: { preview: Preview
           </li>
         ))}
       </ul>
-      {!visible.length && <p className="text-sm text-slate-600">No preview results match your search.</p>}
+      {!visible.length && <p className="text-sm text-muted-foreground">No preview results match your search.</p>}
       {ticket && <div className="flex flex-wrap items-end gap-2">
         <label className="grid gap-1 text-sm">Bulk review reason<Input value={reason} maxLength={500} onChange={event => setReason(event.target.value)} disabled={busy || saved} /></label>
         <Button type="button" size="sm" variant="outline" disabled={!selected.length || !reason.trim() || busy || saved}

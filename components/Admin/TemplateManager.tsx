@@ -106,13 +106,13 @@ export default function TemplateManager() {
         <div className="space-y-8">
             {/* Header */}
             <div>
-                <h2 className="text-xl font-bold text-gray-900">Template Management</h2>
-                <p className="text-sm text-gray-500 mt-1">Manage DOCX templates for Quote Exports.</p>
+                <h2 className="text-xl font-bold text-foreground">Template Management</h2>
+                <p className="text-sm text-muted-foreground mt-1">Manage DOCX templates for Quote Exports.</p>
             </div>
 
             {/* Upload Section */}
-            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-                <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
+            <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
+                <h3 className="text-sm font-semibold text-foreground/85 mb-4 flex items-center gap-2">
                     <Upload size={18} />
                     Upload New Template
                 </h3>
@@ -129,11 +129,11 @@ export default function TemplateManager() {
                             className="hidden"
                         />
                     </label>
-                    <span className="text-xs text-gray-400">Max size: 5MB</span>
+                    <span className="text-xs text-muted-foreground">Max size: 5MB</span>
                 </div>
 
                 {error && (
-                    <div className="mt-3 text-sm text-red-600 flex items-center gap-2 bg-red-50 p-2 rounded">
+                    <div className="mt-3 text-sm text-red-600 dark:text-red-300 flex items-center gap-2 bg-red-50 dark:bg-red-950/40 p-2 rounded">
                         <AlertCircle size={16} />
                         {error}
                     </div>
@@ -141,18 +141,18 @@ export default function TemplateManager() {
             </div>
 
             {/* Template List */}
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
-                <div className="p-4 border-b border-gray-200 bg-gray-50">
-                    <h3 className="text-sm font-semibold text-gray-700">Available Templates</h3>
+            <div className="bg-card rounded-xl border border-border shadow-sm overflow-x-auto">
+                <div className="p-4 border-b border-border bg-muted/50">
+                    <h3 className="text-sm font-semibold text-foreground/85">Available Templates</h3>
                 </div>
 
                 {loading ? (
-                    <div className="p-8 text-center text-gray-400">Loading...</div>
+                    <div className="p-8 text-center text-muted-foreground">Loading...</div>
                 ) : templates.length === 0 ? (
-                    <div className="p-8 text-center text-gray-400">No templates found. Upload one to get started.</div>
+                    <div className="p-8 text-center text-muted-foreground">No templates found. Upload one to get started.</div>
                 ) : (
                     <table className="w-full text-sm text-left">
-                        <thead className="bg-gray-50 text-gray-500 font-medium border-b border-gray-200">
+                        <thead className="bg-muted/50 text-muted-foreground font-medium border-b border-border">
                             <tr>
                                 <th className="px-4 py-3">Name</th>
                                 <th className="px-4 py-3">Date</th>
@@ -160,26 +160,26 @@ export default function TemplateManager() {
                                 <th className="px-4 py-3 text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100">
+                        <tbody className="divide-y divide-border">
                             {templates.map((template) => (
-                                <tr key={template.id} className="hover:bg-gray-50 transition-colors">
-                                    <td className="px-4 py-3 font-medium text-gray-900 flex items-center gap-2">
+                                <tr key={template.id} className="hover:bg-muted/60 transition-colors">
+                                    <td className="px-4 py-3 font-medium text-foreground flex items-center gap-2">
                                         <FileText size={16} className="text-blue-500" />
                                         {template.id === 'system-default' ? (
                                             <div>
-                                                <span className="font-bold text-gray-800">Default (System)</span>
-                                                <span className="block text-xs text-gray-400 font-normal">{template.originalName}</span>
+                                                <span className="font-bold text-foreground">Default (System)</span>
+                                                <span className="block text-xs text-muted-foreground font-normal">{template.originalName}</span>
                                             </div>
                                         ) : (
                                             template.originalName
                                         )}
                                     </td>
-                                    <td className="px-4 py-3 text-gray-500">
+                                    <td className="px-4 py-3 text-muted-foreground">
                                         {new Date(template.createdAt).toLocaleDateString()}
                                     </td>
                                     <td className="px-4 py-3 text-center">
                                         {template.isDefault && (
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs font-medium">
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 dark:bg-emerald-950/60 text-green-700 dark:text-emerald-300 rounded-full text-xs font-medium">
                                                 <Check size={12} /> Default
                                             </span>
                                         )}
@@ -188,7 +188,7 @@ export default function TemplateManager() {
                                         {!template.isDefault && (
                                             <button
                                                 onClick={() => handleSetDefault(template.id)}
-                                                className="text-xs text-blue-600 hover:text-blue-800 font-medium"
+                                                className="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-300 font-medium"
                                             >
                                                 Make Default
                                             </button>
@@ -196,7 +196,7 @@ export default function TemplateManager() {
                                         {template.id !== 'system-default' && (
                                             <button
                                                 onClick={() => handleDelete(template.id)}
-                                                className="text-gray-400 hover:text-red-600 transition-colors"
+                                                className="text-muted-foreground hover:text-red-600 dark:text-red-300 transition-colors"
                                                 title="Delete"
                                             >
                                                 <Trash2 size={16} />
@@ -211,16 +211,16 @@ export default function TemplateManager() {
             </div>
 
             {/* Placeholder Guide */}
-            <div className="bg-blue-50 p-6 rounded-xl border border-blue-100">
-                <h3 className="text-sm font-semibold text-blue-900 mb-4 flex items-center gap-2">
+            <div className="bg-blue-50 dark:bg-blue-950/40 p-6 rounded-xl border border-blue-100 dark:border-blue-800/60">
+                <h3 className="text-sm font-semibold text-blue-900 dark:text-blue-300 mb-4 flex items-center gap-2">
                     <Info size={18} />
                     Placeholder Guide
                 </h3>
-                <p className="text-xs text-blue-600 mb-4">Click any placeholder to copy it to your clipboard.</p>
+                <p className="text-xs text-blue-600 dark:text-blue-400 mb-4">Click any placeholder to copy it to your clipboard.</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
                     <div>
-                        <h4 className="font-medium text-blue-800 mb-2">Header & Footer</h4>
-                        <ul className="space-y-1 text-blue-700">
+                        <h4 className="font-medium text-blue-800 dark:text-blue-300 mb-2">Header & Footer</h4>
+                        <ul className="space-y-1 text-blue-700 dark:text-blue-300">
                             <PlaceholderItem code="{clientName}" label="Client Name" />
                             <PlaceholderItem code="{companyName}" label="Client Company" />
                             <PlaceholderItem code="{projectName}" label="Project Name" />
@@ -235,8 +235,8 @@ export default function TemplateManager() {
                         </ul>
                     </div>
                     <div>
-                        <h4 className="font-medium text-blue-800 mb-2">Switchboard Table Loop</h4>
-                        <ul className="space-y-1 text-blue-700">
+                        <h4 className="font-medium text-blue-800 dark:text-blue-300 mb-2">Switchboard Table Loop</h4>
+                        <ul className="space-y-1 text-blue-700 dark:text-blue-300">
                             <PlaceholderItem code="{#boards}...{/boards}" label="Start/End Board Loop" />
                             <PlaceholderItem code="{itemNo}" label="Item Number (1, 2...)" />
                             <PlaceholderItem code="{boardTitle}" label="Board Name + Type" />
@@ -263,10 +263,10 @@ function PlaceholderItem({ code, label }: { code: string; label: string }) {
 
     return (
         <li className="flex items-center gap-2 group cursor-pointer" onClick={copyToClipboard} title="Click to copy">
-            <code className="bg-white px-1.5 py-0.5 rounded border border-blue-200 text-blue-800 font-mono text-xs group-hover:border-blue-400 group-hover:bg-blue-50 transition-colors">
+            <code className="bg-card px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800/60 text-blue-800 dark:text-blue-300 font-mono text-xs group-hover:border-blue-400 group-hover:bg-blue-50 dark:bg-blue-950/40 transition-colors">
                 {code}
             </code>
-            <span className="text-xs text-blue-600/80 group-hover:text-blue-800">- {label}</span>
+            <span className="text-xs text-blue-600/80 group-hover:text-blue-800 dark:text-blue-300">- {label}</span>
         </li>
     );
 }

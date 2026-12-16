@@ -25,7 +25,7 @@ export function ProductSheet({ product, ...props }: Props) {
   return (
     <>
       <Sheet open={Boolean(product)} onOpenChange={open => { if (!open) props.onClose(); }}>
-        <SheetContent className="z-[60] w-full gap-0 overflow-y-auto bg-white font-sans sm:max-w-lg">
+        <SheetContent className="z-[60] w-full gap-0 overflow-y-auto bg-card font-sans sm:max-w-lg">
           {product && <ProductForm key={product.id} product={product} {...props} onDetails={() => setDetailsId(product.id)} />}
         </SheetContent>
       </Sheet>
@@ -50,15 +50,15 @@ function ZeroCostReview({ product, onChanged }: { product: Product; onChanged: (
     finally { setBusy(false); }
   };
   return (
-    <fieldset className="grid gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
-      <legend className="px-1 font-medium text-amber-900">Zero cost</legend>
-      <p className="text-slate-700">This cost is $0. Estimating treats it as free until you say whether that is deliberate. Quote prices are not affected.</p>
-      <input aria-label="Reason for the decision" placeholder="Reason, e.g. customer-supplied item" value={reason} maxLength={500} onChange={event => setReason(event.target.value)} className={cn(control, 'bg-white')} />
+    <fieldset className="grid gap-2 rounded-md border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm">
+      <legend className="px-1 font-medium text-amber-900 dark:text-amber-300">Zero cost</legend>
+      <p className="text-foreground/85">This cost is $0. Estimating treats it as free until you say whether that is deliberate. Quote prices are not affected.</p>
+      <input aria-label="Reason for the decision" placeholder="Reason, e.g. customer-supplied item" value={reason} maxLength={500} onChange={event => setReason(event.target.value)} className={cn(control, 'bg-card')} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="outline" disabled={busy || !reason.trim()} onClick={() => decide(true)}>Zero is intentional</Button>
         <Button type="button" size="sm" variant="outline" disabled={busy || !reason.trim()} onClick={() => decide(false)}>Cost is missing</Button>
       </div>
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
     </fieldset>
   );
 }
@@ -97,7 +97,7 @@ function ProductForm({ product, categories, onChanged, onPreview, onDetails }: O
 
   const set = (name: keyof ProductDraft, value: string) => setDraft(current => ({ ...current, [name]: value }));
   const field = (name: keyof ProductDraft, label: string, type = 'text') => (
-    <label className="grid gap-1 text-sm font-medium text-slate-700">
+    <label className="grid gap-1 text-sm font-medium text-foreground/85">
       {label}
       <input type={type} step={type === 'number' ? 'any' : undefined} value={draft[name]} onChange={event => set(name, event.target.value)} className={cn(control, 'font-normal')} />
     </label>
@@ -105,7 +105,7 @@ function ProductForm({ product, categories, onChanged, onPreview, onDetails }: O
 
   return (
     <form onSubmit={save} noValidate className="flex min-h-full flex-col">
-      <SheetHeader className="border-b border-slate-200 pr-12">
+      <SheetHeader className="border-b border-border pr-12">
         <SheetTitle className="font-mono text-base break-all">{product.partNumber || 'No part number'}</SheetTitle>
         <SheetDescription>
           {manufacturer ?? 'No brand'}
@@ -113,11 +113,11 @@ function ProductForm({ product, categories, onChanged, onPreview, onDetails }: O
         </SheetDescription>
       </SheetHeader>
       <div className="grid gap-3 p-4">
-        <label className="grid gap-1 text-sm font-medium text-slate-700">
+        <label className="grid gap-1 text-sm font-medium text-foreground/85">
           Description
           <textarea rows={3} value={draft.description} onChange={event => set('description', event.target.value)} className={cn(control, 'h-auto py-2 font-normal')} />
         </label>
-        <label className="grid gap-1 text-sm font-medium text-slate-700">
+        <label className="grid gap-1 text-sm font-medium text-foreground/85">
           Category
           <select value={draft.category} onChange={event => set('category', event.target.value)} className={cn(control, 'font-normal')}>
             {[...new Set(['', product.category ?? '', ...categories])].map(value => <option key={value} value={value}>{value || 'None'}</option>)}
@@ -131,15 +131,15 @@ function ProductForm({ product, categories, onChanged, onPreview, onDetails }: O
         {product.unitPrice === 0 && <ZeroCostReview product={product} onChanged={onChanged} />}
         {field('meterType', 'Meter type')}
         {field('notes', 'Notes')}
-        {(invalid || error) && <p role="alert" className="text-sm text-red-700">{invalid || error}</p>}
+        {(invalid || error) && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{invalid || error}</p>}
       </div>
-      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-slate-200 p-4">
+      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border p-4">
         <Button type="submit" disabled={busy || !dirty || Boolean(invalid)} className="bg-blue-700 hover:bg-blue-800">{busy ? 'Saving…' : 'Save changes'}</Button>
         <Button type="button" variant="outline" onClick={onDetails}>Product details</Button>
         {manufacturer === 'Schneider Electric' && product.partNumber && (
           <Button type="button" variant="outline" onClick={() => onPreview(product.partNumber!)}>Check with Schneider</Button>
         )}
-        <Button type="button" variant="ghost" disabled={busy} onClick={remove} className="ml-auto text-red-700 hover:bg-red-50 hover:text-red-800">Delete product</Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={remove} className="ml-auto text-red-700 dark:text-red-300 hover:bg-red-50 dark:bg-red-950/40 hover:text-red-800 dark:text-red-300">Delete product</Button>
       </div>
     </form>
   );

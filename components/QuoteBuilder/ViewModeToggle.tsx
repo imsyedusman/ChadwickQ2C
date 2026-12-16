@@ -13,7 +13,7 @@ export function ViewModeToggle({ presentationMode, setPresentationMode }: ViewMo
         <div
             role="radiogroup"
             aria-label="Estimating view mode"
-            className="flex bg-gray-100/80 p-0.5 rounded-lg border border-gray-200 shadow-inner shrink-0"
+            className="flex bg-muted p-0.5 rounded-lg border border-border shadow-inner shrink-0"
         >
             <button
                 type="button"
@@ -23,8 +23,8 @@ export function ViewModeToggle({ presentationMode, setPresentationMode }: ViewMo
                 className={cn(
                     "px-3 py-1.5 text-xs font-semibold rounded-md transition-all duration-200 flex items-center gap-1.5",
                     presentationMode === 'standard'
-                        ? "bg-white text-gray-900 shadow-sm ring-1 ring-black/5"
-                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-200/50"
+                        ? "bg-card text-foreground shadow-sm ring-1 ring-black/5"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 )}
             >
                 Standard
@@ -37,14 +37,14 @@ export function ViewModeToggle({ presentationMode, setPresentationMode }: ViewMo
                 className={cn(
                     "px-3 py-1.5 text-xs font-semibold rounded-md transition-all duration-200 flex items-center gap-1.5",
                     presentationMode === 'estimator'
-                        ? "bg-white text-gray-900 shadow-sm ring-1 ring-black/5"
-                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-200/50"
+                        ? "bg-card text-foreground shadow-sm ring-1 ring-black/5"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 )}
             >
                 <FileSpreadsheet
                     size={14}
                     aria-hidden="true"
-                    className={presentationMode === 'estimator' ? "text-green-600" : "text-gray-500"}
+                    className={presentationMode === 'estimator' ? "text-green-600" : "text-muted-foreground"}
                 />
                 Estimator
             </button>

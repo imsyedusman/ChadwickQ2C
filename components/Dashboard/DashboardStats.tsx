@@ -58,8 +58,8 @@ export default function DashboardStats() {
             label: 'Active Quotes',
             value: stats?.activeQuotes || 0,
             icon: FileText,
-            color: 'text-blue-600',
-            bgColor: 'bg-blue-50',
+            color: 'text-blue-600 dark:text-blue-400',
+            bgColor: 'bg-blue-50 dark:bg-blue-950/40',
             trend: stats?.trends.activeQuotes || 0,
             description: 'Total number of quotes currently in the system (excluding Trash).',
             format: (v: number) => v.toString()
@@ -69,7 +69,7 @@ export default function DashboardStats() {
             value: stats?.pendingValue || 0,
             icon: DollarSign,
             color: 'text-emerald-600',
-            bgColor: 'bg-emerald-50',
+            bgColor: 'bg-emerald-50 dark:bg-emerald-950/40',
             trend: stats?.trends.totalValue || 0,
             description: 'Aggregated Sell Price (Ex-GST) of all Draft and Sent quotes.',
             format: (v: number) => formatCurrency(v, 0)
@@ -89,7 +89,7 @@ export default function DashboardStats() {
             value: stats?.avgTurnaround || 0,
             icon: Clock,
             color: 'text-amber-600',
-            bgColor: 'bg-amber-50',
+            bgColor: 'bg-amber-50 dark:bg-amber-950/40',
             trend: 0,
             description: 'Average number of days between a quote being created and being marked as "Won".',
             format: (v: number) => v === 0 ? '—' : `${v} days`
@@ -100,7 +100,7 @@ export default function DashboardStats() {
         return (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
                 {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="h-24 bg-gray-100 animate-pulse rounded-2xl" />
+                    <div key={i} className="h-24 bg-muted animate-pulse rounded-2xl" />
                 ))}
             </div>
         );
@@ -112,7 +112,7 @@ export default function DashboardStats() {
                 {statCards.map((card, idx) => (
                     <div 
                         key={idx} 
-                        className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow"
+                        className="bg-card p-4 rounded-2xl border border-border shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow"
                     >
                         <div className="flex items-center justify-between mb-2">
                             <div className="flex items-center gap-2">
@@ -121,7 +121,7 @@ export default function DashboardStats() {
                                 </div>
                                 <Tooltip>
                                     <TooltipTrigger asChild>
-                                        <button className="text-gray-300 hover:text-gray-400 transition-colors">
+                                        <button className="text-gray-300 hover:text-muted-foreground transition-colors">
                                             <Info size={14} />
                                         </button>
                                     </TooltipTrigger>
@@ -133,7 +133,7 @@ export default function DashboardStats() {
                             {card.trend !== 0 && (
                                 <div className={cn(
                                     "flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded-full",
-                                    card.trend > 0 ? "text-emerald-600 bg-emerald-50" : "text-rose-600 bg-rose-50"
+                                    card.trend > 0 ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40" : "text-rose-600 dark:text-red-300 bg-rose-50 dark:bg-red-950/40"
                                 )}>
                                     {card.trend > 0 ? <ArrowUpRight size={10} className="mr-0.5" /> : <ArrowDownRight size={10} className="mr-0.5" />}
                                     {Math.abs(card.trend)}%
@@ -141,8 +141,8 @@ export default function DashboardStats() {
                             )}
                         </div>
                         <div>
-                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{card.label}</p>
-                            <p className="text-xl font-extrabold text-gray-900 leading-tight">
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{card.label}</p>
+                            <p className="text-xl font-extrabold text-foreground leading-tight">
                                 {card.format(card.value)}
                             </p>
                         </div>

@@ -155,8 +155,8 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
     return (
         <div
             className={cn(
-                "bg-white border-b border-gray-100 transition-all duration-300 ease-in-out relative z-10 origin-top overflow-hidden",
-                isExpanded ? "shadow-md pb-4" : "hover:bg-gray-50/50 cursor-pointer"
+                "bg-card border-b border-border transition-all duration-300 ease-in-out relative z-10 origin-top overflow-hidden",
+                isExpanded ? "shadow-md pb-4" : "hover:bg-muted/60 cursor-pointer"
             )}
             onClick={() => !isExpanded && setActiveView('composition')}
         >
@@ -180,8 +180,8 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                     <button
                         onClick={() => handleToggle('composition')}
                         className={cn(
-                            "font-mono text-[10px] uppercase tracking-wider flex items-center gap-1 hover:text-gray-600 transition-colors",
-                            activeView === 'composition' ? "text-blue-600 font-bold" : "text-gray-400"
+                            "font-mono text-[10px] uppercase tracking-wider flex items-center gap-1 hover:text-muted-foreground transition-colors",
+                            activeView === 'composition' ? "text-blue-600 dark:text-blue-400 font-bold" : "text-muted-foreground"
                         )}
                     >
                         <span>Composition</span>
@@ -192,8 +192,8 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                     <button
                         onClick={() => handleToggle('workshop')}
                         className={cn(
-                            "font-mono text-[10px] uppercase tracking-wider flex items-center gap-1 hover:text-gray-600 transition-colors",
-                            activeView === 'workshop' ? "text-blue-600 font-bold" : "text-gray-400"
+                            "font-mono text-[10px] uppercase tracking-wider flex items-center gap-1 hover:text-muted-foreground transition-colors",
+                            activeView === 'workshop' ? "text-blue-600 dark:text-blue-400 font-bold" : "text-muted-foreground"
                         )}
                     >
                         <span>Workshop Activities</span>
@@ -208,10 +208,10 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
             )}>
                 {activeView === 'composition' && (
                     <>
-                        <div className="mb-4 text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center justify-between border-b border-gray-100 pb-2">
+                        <div className="mb-4 text-xs font-bold text-foreground/85 uppercase tracking-wider flex items-center justify-between border-b border-border pb-2">
                             <div className="flex items-center gap-2">
                                 Composition Details
-                                <span className="text-gray-400 font-mono text-[10px] normal-case bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
+                                <span className="text-muted-foreground font-mono text-[10px] normal-case bg-muted/50 px-2 py-0.5 rounded border border-border">
                                     Total Items: {items.length}
                                 </span>
                             </div>
@@ -223,43 +223,43 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                                 const labPct = safePercentNum(group.bucket.labour, totalBoardLabour);
 
                                 return (
-                                    <div key={`expanded-comp-${group.key}`} className="bg-white p-3 rounded-lg border border-gray-100 hover:border-blue-200/60 transition-colors shadow-sm">
+                                    <div key={`expanded-comp-${group.key}`} className="bg-card p-3 rounded-lg border border-border hover:border-blue-200/60 dark:border-blue-800/60 transition-colors shadow-sm">
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
                                                 <div className={cn("w-2 h-2 rounded-full", group.color)}></div>
-                                                <span className="font-semibold text-gray-800 text-xs">{group.label}</span>
+                                                <span className="font-semibold text-foreground text-xs">{group.label}</span>
                                             </div>
-                                            <span className="text-[10px] text-gray-500 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100">
+                                            <span className="text-[10px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border">
                                                 {group.bucket.items.length} items
                                             </span>
                                         </div>
 
                                         <div className="space-y-2 mt-3">
                                             <div className="flex items-center justify-between text-[11px]">
-                                                <span className="text-gray-500">Material</span>
+                                                <span className="text-muted-foreground">Material</span>
                                                 <div className="flex items-center gap-2">
-                                                    <span className="font-mono text-gray-900 font-medium">{formatCurrency(group.bucket.cost)}</span>
+                                                    <span className="font-mono text-foreground font-medium">{formatCurrency(group.bucket.cost)}</span>
                                                     <span className={cn(
                                                         "font-mono text-[10px] w-9 text-right",
-                                                        costPct > 30 ? "text-red-600 font-bold" : costPct > 10 ? "text-amber-600" : "text-gray-400"
+                                                        costPct > 30 ? "text-red-600 dark:text-red-300 font-bold" : costPct > 10 ? "text-amber-600" : "text-muted-foreground"
                                                     )}>{costPct.toFixed(1)}%</span>
                                                 </div>
                                             </div>
-                                            <div className="w-full h-1 bg-gray-100 rounded-full overflow-hidden">
+                                            <div className="w-full h-1 bg-muted rounded-full overflow-hidden">
                                                 <div className={cn("h-full", group.color)} style={{ width: `${costPct}%` }}></div>
                                             </div>
 
                                             <div className="flex items-center justify-between text-[11px] pt-1.5">
-                                                <span className="text-gray-500">Labour</span>
+                                                <span className="text-muted-foreground">Labour</span>
                                                 <div className="flex items-center gap-2">
-                                                    <span className="font-mono text-gray-900 font-medium">{group.bucket.labour.toFixed(1)} hrs</span>
+                                                    <span className="font-mono text-foreground font-medium">{group.bucket.labour.toFixed(1)} hrs</span>
                                                     <span className={cn(
                                                         "font-mono text-[10px] w-9 text-right",
-                                                        labPct > 30 ? "text-red-600 font-bold" : labPct > 10 ? "text-amber-600" : "text-gray-400"
+                                                        labPct > 30 ? "text-red-600 dark:text-red-300 font-bold" : labPct > 10 ? "text-amber-600" : "text-muted-foreground"
                                                     )}>{labPct.toFixed(1)}%</span>
                                                 </div>
                                             </div>
-                                            <div className="w-full h-1 bg-gray-100 rounded-full overflow-hidden">
+                                            <div className="w-full h-1 bg-muted rounded-full overflow-hidden">
                                                 <div className={cn("h-full", group.color)} style={{ width: `${labPct}%` }}></div>
                                             </div>
                                         </div>
@@ -272,10 +272,10 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
 
                 {activeView === 'workshop' && (
                     <>
-                        <div className="mb-4 text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center justify-between border-b border-gray-100 pb-2">
+                        <div className="mb-4 text-xs font-bold text-foreground/85 uppercase tracking-wider flex items-center justify-between border-b border-border pb-2">
                             <div className="flex items-center gap-2">
                                 Workshop Activities
-                                <span className="text-gray-400 font-mono text-[10px] normal-case bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
+                                <span className="text-muted-foreground font-mono text-[10px] normal-case bg-muted/50 px-2 py-0.5 rounded border border-border">
                                     Total Items: {items.length}
                                 </span>
                             </div>
@@ -287,43 +287,43 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                                 const labPct = safePercentNum(group.bucket.labour, totalBoardLabour);
 
                                 return (
-                                    <div key={`expanded-ws-${group.key}`} className="bg-white p-3 rounded-lg border border-gray-100 hover:border-blue-200/60 transition-colors shadow-sm">
+                                    <div key={`expanded-ws-${group.key}`} className="bg-card p-3 rounded-lg border border-border hover:border-blue-200/60 dark:border-blue-800/60 transition-colors shadow-sm">
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
                                                 <div className={cn("w-2 h-2 rounded-full", group.color)}></div>
-                                                <span className="font-semibold text-gray-800 text-xs">{group.label}</span>
+                                                <span className="font-semibold text-foreground text-xs">{group.label}</span>
                                             </div>
-                                            <span className="text-[10px] text-gray-500 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100">
+                                            <span className="text-[10px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border">
                                                 {group.bucket.items.length} items
                                             </span>
                                         </div>
 
                                         <div className="space-y-2 mt-3">
                                             <div className="flex items-center justify-between text-[11px]">
-                                                <span className="text-gray-500">Material</span>
+                                                <span className="text-muted-foreground">Material</span>
                                                 <div className="flex items-center gap-2">
-                                                    <span className="font-mono text-gray-900 font-medium">{formatCurrency(group.bucket.cost)}</span>
+                                                    <span className="font-mono text-foreground font-medium">{formatCurrency(group.bucket.cost)}</span>
                                                     <span className={cn(
                                                         "font-mono text-[10px] w-9 text-right",
-                                                        costPct > 30 ? "text-red-600 font-bold" : costPct > 10 ? "text-amber-600" : "text-gray-400"
+                                                        costPct > 30 ? "text-red-600 dark:text-red-300 font-bold" : costPct > 10 ? "text-amber-600" : "text-muted-foreground"
                                                     )}>{costPct.toFixed(1)}%</span>
                                                 </div>
                                             </div>
-                                            <div className="w-full h-1 bg-gray-100 rounded-full overflow-hidden">
+                                            <div className="w-full h-1 bg-muted rounded-full overflow-hidden">
                                                 <div className={cn("h-full", group.color)} style={{ width: `${costPct}%` }}></div>
                                             </div>
 
                                             <div className="flex items-center justify-between text-[11px] pt-1.5">
-                                                <span className="text-gray-500">Labour</span>
+                                                <span className="text-muted-foreground">Labour</span>
                                                 <div className="flex items-center gap-2">
-                                                    <span className="font-mono text-gray-900 font-medium">{group.bucket.labour.toFixed(1)} hrs</span>
+                                                    <span className="font-mono text-foreground font-medium">{group.bucket.labour.toFixed(1)} hrs</span>
                                                     <span className={cn(
                                                         "font-mono text-[10px] w-9 text-right",
-                                                        labPct > 30 ? "text-red-600 font-bold" : labPct > 10 ? "text-amber-600" : "text-gray-400"
+                                                        labPct > 30 ? "text-red-600 dark:text-red-300 font-bold" : labPct > 10 ? "text-amber-600" : "text-muted-foreground"
                                                     )}>{labPct.toFixed(1)}%</span>
                                                 </div>
                                             </div>
-                                            <div className="w-full h-1 bg-gray-100 rounded-full overflow-hidden">
+                                            <div className="w-full h-1 bg-muted rounded-full overflow-hidden">
                                                 <div className={cn("h-full", group.color)} style={{ width: `${labPct}%` }}></div>
                                             </div>
                                         </div>
@@ -334,9 +334,9 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                     </>
                 )}
 
-                <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
+                <div className="mt-4 pt-3 border-t border-border flex items-center justify-between">
                     <div
-                        className="text-[11px] text-gray-400 flex items-center gap-1.5 transition-colors hover:text-gray-600 cursor-pointer"
+                        className="text-[11px] text-muted-foreground flex items-center gap-1.5 transition-colors hover:text-muted-foreground cursor-pointer"
                         onClick={() => setActiveView(null)}
                     >
                         <ChevronUp size={14} className="opacity-60" />
@@ -344,12 +344,12 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                     </div>
                     <div className="flex items-center gap-6">
                         <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-gray-500 uppercase tracking-wide">Total Labour:</span>
-                            <span className="font-mono text-xs font-bold text-gray-800">{totalBoardLabour.toFixed(1)} hrs</span>
+                            <span className="text-[11px] text-muted-foreground uppercase tracking-wide">Total Labour:</span>
+                            <span className="font-mono text-xs font-bold text-foreground">{totalBoardLabour.toFixed(1)} hrs</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-gray-500 uppercase tracking-wide">Total Material:</span>
-                            <span className="font-mono text-xs font-bold text-gray-800">{formatCurrency(totalBoardCost)}</span>
+                            <span className="text-[11px] text-muted-foreground uppercase tracking-wide">Total Material:</span>
+                            <span className="font-mono text-xs font-bold text-foreground">{formatCurrency(totalBoardCost)}</span>
                         </div>
                     </div>
                 </div>

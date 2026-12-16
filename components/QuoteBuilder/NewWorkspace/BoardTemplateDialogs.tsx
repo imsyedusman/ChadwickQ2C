@@ -77,7 +77,7 @@ export function SaveBoardTemplateDialog({
       <DialogContent className="q2c-estimating sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <BookmarkPlus className="w-4 h-4 text-blue-600" />
+            <BookmarkPlus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             <span>Save board as reusable template</span>
           </DialogTitle>
           <DialogDescription className="text-xs">
@@ -88,7 +88,7 @@ export function SaveBoardTemplateDialog({
 
         <div className="space-y-3">
           <div>
-            <label htmlFor="tpl-name" className="block text-[11px] font-medium text-slate-700 mb-1">
+            <label htmlFor="tpl-name" className="block text-[11px] font-medium text-foreground/85 mb-1">
               Template name
             </label>
             <input
@@ -97,11 +97,11 @@ export function SaveBoardTemplateDialog({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Standard 800A Custom MSB"
-              className="w-full h-8 px-2.5 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+              className="w-full h-8 px-2.5 rounded-lg border border-input text-xs text-foreground focus:outline-none focus:border-blue-500"
             />
           </div>
           <div>
-            <label htmlFor="tpl-desc" className="block text-[11px] font-medium text-slate-700 mb-1">
+            <label htmlFor="tpl-desc" className="block text-[11px] font-medium text-foreground/85 mb-1">
               Notes (optional)
             </label>
             <input
@@ -110,7 +110,7 @@ export function SaveBoardTemplateDialog({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. 2-tier indoor custom, CT metering, 36kA"
-              className="w-full h-8 px-2.5 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+              className="w-full h-8 px-2.5 rounded-lg border border-input text-xs text-foreground focus:outline-none focus:border-blue-500"
             />
           </div>
         </div>
@@ -119,7 +119,7 @@ export function SaveBoardTemplateDialog({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-8 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="h-8 px-3 rounded-lg border border-input bg-card text-xs font-medium text-foreground/85 hover:bg-muted/60"
           >
             Cancel
           </button>
@@ -233,7 +233,7 @@ export function AddFromTemplateDialog({
       <DialogContent className="q2c-estimating sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <Layers className="w-4 h-4 text-blue-600" />
+            <Layers className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             <span>New board from template</span>
           </DialogTitle>
           <DialogDescription className="text-xs">
@@ -242,18 +242,18 @@ export function AddFromTemplateDialog({
         </DialogHeader>
 
         {loading ? (
-          <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
-            <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+          <div className="py-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400" />
             <span>Loading templates…</span>
           </div>
         ) : templates.length === 0 ? (
-          <div className="py-6 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg">
+          <div className="py-6 text-center text-xs text-muted-foreground border border-dashed border-border rounded-lg">
             No saved board templates yet. Open any board&apos;s actions menu and choose{' '}
             <strong>Save as template</strong>.
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="max-h-56 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100">
+            <div className="max-h-56 overflow-y-auto border border-border rounded-lg divide-y divide-border">
               {templates.map((tpl) => {
                 const active = tpl.id === selectedId;
                 return (
@@ -261,14 +261,14 @@ export function AddFromTemplateDialog({
                     key={tpl.id}
                     onClick={() => handleSelect(tpl)}
                     className={`flex items-center justify-between gap-2 px-3 py-2.5 cursor-pointer text-xs transition-colors ${
-                      active ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                      active ? 'bg-blue-50/70 dark:bg-blue-950/40' : 'hover:bg-muted/60'
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="font-medium text-slate-900 truncate">{tpl.name}</div>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
+                      <div className="font-medium text-foreground truncate">{tpl.name}</div>
+                      <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
                         {tpl.enclosureType && (
-                          <span className="px-1.5 py-0.25 rounded bg-slate-100 text-slate-700 font-medium">
+                          <span className="px-1.5 py-0.25 rounded bg-muted text-foreground/85 font-medium">
                             {tpl.enclosureType}
                           </span>
                         )}
@@ -276,7 +276,7 @@ export function AddFromTemplateDialog({
                         <span>· {tpl.itemCount} items</span>
                       </div>
                       {tpl.description && (
-                        <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                        <div className="text-[11px] text-muted-foreground truncate mt-0.5">
                           {tpl.description}
                         </div>
                       )}
@@ -285,7 +285,7 @@ export function AddFromTemplateDialog({
                       type="button"
                       onClick={(e) => handleDelete(e, tpl)}
                       title="Delete template"
-                      className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 shrink-0"
+                      className="p-1.5 rounded-md text-muted-foreground hover:text-red-600 dark:text-red-300 hover:bg-red-50 dark:bg-red-950/40 shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -295,7 +295,7 @@ export function AddFromTemplateDialog({
             </div>
 
             <div>
-              <label htmlFor="new-board-tpl-name" className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="new-board-tpl-name" className="block text-[11px] font-medium text-foreground/85 mb-1">
                 New board name
               </label>
               <input
@@ -304,7 +304,7 @@ export function AddFromTemplateDialog({
                 value={boardName}
                 onChange={(e) => setBoardName(e.target.value)}
                 placeholder="e.g. MSB-2"
-                className="w-full h-8 px-2.5 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                className="w-full h-8 px-2.5 rounded-lg border border-input text-xs text-foreground focus:outline-none focus:border-blue-500"
               />
             </div>
           </div>
@@ -314,7 +314,7 @@ export function AddFromTemplateDialog({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-8 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="h-8 px-3 rounded-lg border border-input bg-card text-xs font-medium text-foreground/85 hover:bg-muted/60"
           >
             Cancel
           </button>

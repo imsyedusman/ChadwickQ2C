@@ -36,7 +36,7 @@ export default function BoardSummary() {
         <div className="flex items-center w-full text-xs pr-8">
             {/* Group 1: Identity Information (Left) */}
             <div className="flex-1 flex justify-start">
-                <div className="flex items-center gap-1.5 text-gray-700 font-mono tracking-tight">
+                <div className="flex items-center gap-1.5 text-foreground/85 font-mono tracking-tight">
                 {hasIdentityProps ? (
                     <>
                         <Zap size={14} className="text-amber-500 shrink-0 mr-1" />
@@ -48,7 +48,7 @@ export default function BoardSummary() {
                         ))}
                     </>
                 ) : (
-                    <span className="text-gray-400 italic">No Identity Info</span>
+                    <span className="text-muted-foreground italic">No Identity Info</span>
                 )}
                 </div>
             </div>
@@ -56,24 +56,24 @@ export default function BoardSummary() {
             {/* Group 2: Pricing Summary (Center) */}
             <div className="flex-1 flex justify-center pr-8">
                 {enclosureType === 'Custom' && (
-                    <div className="flex items-center gap-1.5 text-blue-900 font-medium whitespace-nowrap">
-                        <Info size={14} className="text-blue-700 shrink-0" />
+                    <div className="flex items-center gap-1.5 text-blue-900 dark:text-blue-300 font-medium whitespace-nowrap">
+                        <Info size={14} className="text-blue-700 dark:text-blue-300 shrink-0" />
                         <span>Sheetmetal Summary</span>
                         <span className="text-gray-300 mx-1">|</span>
-                        <span className="text-gray-600 font-normal">Base: <span className="font-semibold text-gray-900">{formatCurrency(totals.sheetmetalSubtotal)}</span></span>
+                        <span className="text-muted-foreground font-normal">Base: <span className="font-semibold text-foreground">{formatCurrency(totals.sheetmetalSubtotal)}</span></span>
                         <span className="text-gray-300 mx-1">|</span>
-                        <span className="text-blue-700 font-semibold">Quoted: {formatCurrency(totals.sheetmetalSubtotal + totals.sheetmetalUplift)}</span>
+                        <span className="text-blue-700 dark:text-blue-300 font-semibold">Quoted: {formatCurrency(totals.sheetmetalSubtotal + totals.sheetmetalUplift)}</span>
                     </div>
                 )}
 
                 {enclosureType === 'Cubic' && (
                     <div className="flex items-center gap-1.5 text-indigo-900 font-medium whitespace-nowrap">
-                        <Info size={14} className="text-indigo-700 shrink-0" />
+                        <Info size={14} className="text-indigo-700 dark:text-indigo-300 shrink-0" />
                         <span>Cubic Summary</span>
                         <span className="text-gray-300 mx-1">|</span>
-                        <span className="text-gray-600 font-normal">Base: <span className="font-semibold text-indigo-900">{formatCurrency(totals.cubicSubtotal)}</span></span>
+                        <span className="text-muted-foreground font-normal">Base: <span className="font-semibold text-indigo-900">{formatCurrency(totals.cubicSubtotal)}</span></span>
                         <span className="text-gray-300 mx-1">|</span>
-                        <span className="text-indigo-700 font-semibold">Quoted: {formatCurrency(totals.cubicSubtotal)}</span>
+                        <span className="text-indigo-700 dark:text-indigo-300 font-semibold">Quoted: {formatCurrency(totals.cubicSubtotal)}</span>
                     </div>
                 )}
             </div>

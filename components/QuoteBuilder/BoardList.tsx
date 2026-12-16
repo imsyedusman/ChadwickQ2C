@@ -153,12 +153,12 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
         <div className="flex flex-col h-full w-full">
             {/* Header */}
             {!collapsed ? (
-                <div className="p-4 border-b border-gray-200 flex items-center justify-between bg-gray-50 shrink-0 h-[60px] pr-14">
-                    <h2 className="font-semibold text-gray-700">Switchboards</h2>
+                <div className="p-4 border-b border-border flex items-center justify-between bg-muted/50 shrink-0 h-[60px] pr-14">
+                    <h2 className="font-semibold text-foreground/85">Switchboards</h2>
                     <div className="flex items-center gap-1">
                         <button
                             onClick={() => setIsComparisonOpen(true)}
-                            className="p-1.5 hover:bg-gray-200 rounded-md text-gray-600 transition-colors"
+                            className="p-1.5 hover:bg-muted rounded-md text-muted-foreground transition-colors"
                             title="Compare Boards"
                             disabled={boards.length < 2}
                         >
@@ -169,7 +169,7 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                                 setEditingBoard(null);
                                 setIsWizardOpen(true);
                             }}
-                            className="p-1.5 hover:bg-gray-200 rounded-md text-gray-600 transition-colors"
+                            className="p-1.5 hover:bg-muted rounded-md text-muted-foreground transition-colors"
                             title="Add Board"
                         >
                             <Plus size={18} />
@@ -177,13 +177,13 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                     </div>
                 </div>
             ) : (
-                <div className="flex flex-col items-center py-3 border-b border-gray-200 bg-gray-50 shrink-0 h-[80px] justify-end pb-2">
+                <div className="flex flex-col items-center py-3 border-b border-border bg-muted/50 shrink-0 h-[80px] justify-end pb-2">
                     <button
                         onClick={() => {
                             setEditingBoard(null);
                             setIsWizardOpen(true);
                         }}
-                        className="p-1.5 hover:bg-blue-100 hover:text-blue-600 rounded-md text-gray-500 transition-colors"
+                        className="p-1.5 hover:bg-blue-100 dark:bg-blue-950/60 hover:text-blue-600 dark:text-blue-400 rounded-md text-muted-foreground transition-colors"
                         title="Add Board"
                     >
                         <Plus size={20} />
@@ -207,8 +207,8 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                                 className={cn(
                                     "group flex flex-col items-center justify-center p-2 rounded-lg cursor-pointer transition-all relative w-full aspect-square",
                                     isSelected
-                                        ? "bg-blue-50 text-blue-900 shadow-sm ring-1 ring-blue-500"
-                                        : "hover:bg-gray-100 text-gray-700 hover:shadow-sm"
+                                        ? "bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-300 shadow-sm ring-1 ring-blue-500"
+                                        : "hover:bg-muted text-foreground/85 hover:shadow-sm"
                                 )}
                                 title={board.name} // Native Tooltip
                             >
@@ -232,8 +232,8 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                             className={cn(
                                 "group flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all border-l-4",
                                 isSelected
-                                    ? "bg-blue-50 border-blue-500 text-blue-900 shadow-sm"
-                                    : "hover:bg-gray-100 border-transparent text-gray-700"
+                                    ? "bg-blue-50 dark:bg-blue-950/40 border-blue-500 text-blue-900 dark:text-blue-300 shadow-sm"
+                                    : "hover:bg-muted border-transparent text-foreground/85"
                             )}
                         >
                             <div className="flex flex-col min-w-0 flex-1 mr-2">
@@ -248,13 +248,13 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                                         )}
                                         title={status === 'orange' ? "Has Warnings" : (status === 'gray' ? "Empty" : "Ready")}
                                     />
-                                    <span className={cn("font-medium truncate", isSelected ? "text-blue-900" : "text-gray-900")}>
+                                    <span className={cn("font-medium truncate", isSelected ? "text-blue-900 dark:text-blue-300" : "text-foreground")}>
                                         {board.name}
                                     </span>
                                 </div>
                                 <div className="pl-4 flex flex-col">
                                     <span className="text-xs opacity-70 truncate">{board.type || 'Generic'}</span>
-                                    <span className={cn("text-xs font-medium mt-0.5", isSelected ? "text-blue-700" : "text-gray-500")}>
+                                    <span className={cn("text-xs font-medium mt-0.5", isSelected ? "text-blue-700 dark:text-blue-300" : "text-muted-foreground")}>
                                         Sell: {new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 }).format(boardTotal?.sellPriceRounded || 0)} (ex GST)
                                     </span>
                                 </div>
@@ -271,21 +271,21 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                                 )}
                                 <button
                                     onClick={(e) => handleEditBoard(e, board)}
-                                    className="p-1.5 hover:bg-blue-100 hover:text-blue-600 rounded-md"
+                                    className="p-1.5 hover:bg-blue-100 dark:bg-blue-950/60 hover:text-blue-600 dark:text-blue-400 rounded-md"
                                     title="Edit Configuration"
                                 >
                                     <Settings size={14} />
                                 </button>
                                 <button
                                     onClick={(e) => handleDuplicateBoard(e, board.id)}
-                                    className="p-1.5 hover:bg-green-100 hover:text-green-600 rounded-md"
+                                    className="p-1.5 hover:bg-green-100 dark:bg-emerald-950/60 hover:text-green-600 rounded-md"
                                     title="Duplicate Board"
                                 >
                                     <Copy size={14} />
                                 </button>
                                 <button
                                     onClick={(e) => handleDeleteBoard(e, board.id)}
-                                    className="p-1.5 hover:bg-red-100 hover:text-red-600 rounded-md"
+                                    className="p-1.5 hover:bg-red-100 dark:bg-red-950/60 hover:text-red-600 dark:text-red-300 rounded-md"
                                     title="Delete Board"
                                 >
                                     <Trash2 size={14} />
@@ -296,7 +296,7 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                 })}
 
                 {boards.length === 0 && (
-                    <div className="text-center py-8 text-xs text-gray-400 italic">
+                    <div className="text-center py-8 text-xs text-muted-foreground italic">
                         {!collapsed ? "No boards yet. Click + to add one." : ""}
                     </div>
                 )}

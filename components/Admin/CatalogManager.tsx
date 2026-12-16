@@ -233,21 +233,21 @@ export default function CatalogManager({ category, title, description }: Catalog
     const sortedSubcategories = Object.keys(groupedItems).sort();
 
     return (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="p-6 border-b border-gray-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gray-50">
+        <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+            <div className="p-6 border-b border-border flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-muted/50">
                 <div className="flex flex-col gap-1">
-                    <h2 className="font-semibold text-gray-800 text-lg">{title}</h2>
-                    <p className="text-sm text-gray-500">{description || `Manage ${category} items`}</p>
+                    <h2 className="font-semibold text-foreground text-lg">{title}</h2>
+                    <p className="text-sm text-muted-foreground">{description || `Manage ${category} items`}</p>
                 </div>
                 <div className="flex items-center gap-3 w-full md:w-auto">
                     <div className="relative flex-1 md:w-80">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
                         <input
                             type="text"
                             placeholder="Search..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-9 pr-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                            className="w-full pl-9 pr-4 py-2 bg-card border border-input rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                         />
                     </div>
                     <button
@@ -262,82 +262,82 @@ export default function CatalogManager({ category, title, description }: Catalog
 
             {/* Create Form */}
             {isCreating && (
-                <div className="p-6 bg-blue-50 border-b border-blue-100">
-                    <h3 className="font-medium text-blue-900 mb-4">Add New Item</h3>
+                <div className="p-6 bg-blue-50 dark:bg-blue-950/40 border-b border-blue-100 dark:border-blue-800/60">
+                    <h3 className="font-medium text-blue-900 dark:text-blue-300 mb-4">Add New Item</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                         <input
                             placeholder="Part Number"
                             value={createForm.partNumber || ''}
                             onChange={e => setCreateForm({ ...createForm, partNumber: e.target.value })}
-                            className="px-3 py-2 border border-blue-200 rounded text-sm w-full"
+                            className="px-3 py-2 border border-blue-200 dark:border-blue-800/60 rounded text-sm w-full"
                         />
                         <input
                             placeholder="Description"
                             value={createForm.description || ''}
                             onChange={e => setCreateForm({ ...createForm, description: e.target.value })}
-                            className="px-3 py-2 border border-blue-200 rounded text-sm w-full lg:col-span-2"
+                            className="px-3 py-2 border border-blue-200 dark:border-blue-800/60 rounded text-sm w-full lg:col-span-2"
                         />
                         <input
                             placeholder="Subcategory"
                             value={createForm.subcategory || ''}
                             onChange={e => setCreateForm({ ...createForm, subcategory: e.target.value })}
-                            className="px-3 py-2 border border-blue-200 rounded text-sm w-full"
+                            className="px-3 py-2 border border-blue-200 dark:border-blue-800/60 rounded text-sm w-full"
                         />
                         <div className="flex items-center gap-2">
-                            <span className="text-xs text-blue-700 font-medium w-16">Price $</span>
+                            <span className="text-xs text-blue-700 dark:text-blue-300 font-medium w-16">Price $</span>
                             <input
                                 type="number"
                                 placeholder="0.00"
                                 value={createForm.unitPrice || 0}
                                 onChange={e => setCreateForm({ ...createForm, unitPrice: parseFloat(e.target.value) })}
-                                className="px-3 py-2 border border-blue-200 rounded text-sm w-full"
+                                className="px-3 py-2 border border-blue-200 dark:border-blue-800/60 rounded text-sm w-full"
                             />
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-xs text-blue-700 font-medium w-16">Labour (h)</span>
+                            <span className="text-xs text-blue-700 dark:text-blue-300 font-medium w-16">Labour (h)</span>
                             <input
                                 type="number"
                                 placeholder="0.00"
                                 value={createForm.labourHours || 0}
                                 onChange={e => setCreateForm({ ...createForm, labourHours: parseFloat(e.target.value) })}
-                                className="px-3 py-2 border border-blue-200 rounded text-sm w-full"
+                                className="px-3 py-2 border border-blue-200 dark:border-blue-800/60 rounded text-sm w-full"
                             />
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-xs text-blue-700 font-medium w-16">Def. Qty</span>
+                            <span className="text-xs text-blue-700 dark:text-blue-300 font-medium w-16">Def. Qty</span>
                             <input
                                 type="number"
                                 placeholder="1"
                                 value={createForm.defaultQuantity || 1}
                                 onChange={e => setCreateForm({ ...createForm, defaultQuantity: parseInt(e.target.value) })}
-                                className="px-3 py-2 border border-blue-200 rounded text-sm w-full"
+                                className="px-3 py-2 border border-blue-200 dark:border-blue-800/60 rounded text-sm w-full"
                             />
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-xs text-blue-700 font-medium w-16">Notes</span>
+                            <span className="text-xs text-blue-700 dark:text-blue-300 font-medium w-16">Notes</span>
                             <input
                                 placeholder="Notes..."
                                 value={createForm.notes || ''}
                                 onChange={e => setCreateForm({ ...createForm, notes: e.target.value })}
-                                className="px-3 py-2 border border-blue-200 rounded text-sm w-full"
+                                className="px-3 py-2 border border-blue-200 dark:border-blue-800/60 rounded text-sm w-full"
                             />
                         </div>
                         <div className="flex items-center gap-4">
-                            <label className="flex items-center gap-2 text-sm text-blue-800">
+                            <label className="flex items-center gap-2 text-sm text-blue-800 dark:text-blue-300">
                                 <input
                                     type="checkbox"
                                     checked={createForm.isAutoAdd || false}
                                     onChange={(e) => setCreateForm({ ...createForm, isAutoAdd: e.target.checked })}
-                                    className="w-4 h-4 text-blue-600 rounded"
+                                    className="w-4 h-4 text-blue-600 dark:text-blue-400 rounded"
                                 />
                                 Auto-Add
                             </label>
-                            <label className="flex items-center gap-2 text-sm text-blue-800">
+                            <label className="flex items-center gap-2 text-sm text-blue-800 dark:text-blue-300">
                                 <input
                                     type="checkbox"
                                     checked={createForm.isSheetmetal || false}
                                     onChange={(e) => setCreateForm({ ...createForm, isSheetmetal: e.target.checked })}
-                                    className="w-4 h-4 text-blue-600 rounded"
+                                    className="w-4 h-4 text-blue-600 dark:text-blue-400 rounded"
                                 />
                                 Sheetmetal
                             </label>
@@ -346,7 +346,7 @@ export default function CatalogManager({ category, title, description }: Catalog
                     <div className="flex justify-end gap-3">
                         <button
                             onClick={() => setIsCreating(false)}
-                            className="px-3 py-1.5 text-blue-700 hover:bg-blue-100 rounded text-sm font-medium"
+                            className="px-3 py-1.5 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:bg-blue-950/60 rounded text-sm font-medium"
                         >
                             Cancel
                         </button>
@@ -363,20 +363,20 @@ export default function CatalogManager({ category, title, description }: Catalog
             <div className="overflow-x-auto max-h-[calc(100vh-300px)] overflow-y-auto">
                 {loading ? (
                     <div className="flex items-center justify-center py-12">
-                        <Loader2 className="animate-spin text-blue-600" size={32} />
+                        <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={32} />
                     </div>
                 ) : items.length === 0 ? (
-                    <div className="text-center py-12 text-gray-500">
+                    <div className="text-center py-12 text-muted-foreground">
                         No items found.
                     </div>
                 ) : (
                     sortedSubcategories.map(subcategory => (
-                        <div key={subcategory} className="border-b border-gray-100 last:border-b-0">
-                            <div className="bg-gray-50 px-6 py-2 font-semibold text-sm text-gray-700 sticky top-0 border-y border-gray-100">
+                        <div key={subcategory} className="border-b border-border last:border-b-0">
+                            <div className="bg-muted/50 px-6 py-2 font-semibold text-sm text-foreground/85 sticky top-0 border-y border-border">
                                 {subcategory} ({groupedItems[subcategory].length})
                             </div>
                             <table className="w-full text-sm">
-                                <thead className="text-xs text-gray-500 uppercase bg-white border-b border-gray-100">
+                                <thead className="text-xs text-muted-foreground uppercase bg-card border-b border-border">
                                     <tr>
                                         <th className="px-4 py-3 text-left font-medium w-32">Part Number</th>
                                         <th className="px-4 py-3 text-left font-medium">Description</th>
@@ -391,7 +391,7 @@ export default function CatalogManager({ category, title, description }: Catalog
                                 </thead>
                                 <tbody className="divide-y divide-gray-50">
                                     {groupedItems[subcategory].map(item => (
-                                        <tr key={item.id} className="hover:bg-blue-50/50 transition-colors group">
+                                        <tr key={item.id} className="hover:bg-blue-50/50 dark:bg-blue-950/40 transition-colors group">
                                             {editingId === item.id ? (
                                                 <>
                                                     <td className="px-4 py-3">
@@ -450,7 +450,7 @@ export default function CatalogManager({ category, title, description }: Catalog
                                                                 type="checkbox"
                                                                 checked={editForm.isAutoAdd || false}
                                                                 onChange={(e) => setEditForm({ ...editForm, isAutoAdd: e.target.checked })}
-                                                                className="w-4 h-4 text-blue-600 rounded"
+                                                                className="w-4 h-4 text-blue-600 dark:text-blue-400 rounded"
                                                             />
                                                         </div>
                                                     </td>
@@ -460,7 +460,7 @@ export default function CatalogManager({ category, title, description }: Catalog
                                                                 type="checkbox"
                                                                 checked={editForm.isSheetmetal || false}
                                                                 onChange={(e) => setEditForm({ ...editForm, isSheetmetal: e.target.checked })}
-                                                                className="w-4 h-4 text-blue-600 rounded"
+                                                                className="w-4 h-4 text-blue-600 dark:text-blue-400 rounded"
                                                             />
                                                         </div>
                                                     </td>
@@ -468,14 +468,14 @@ export default function CatalogManager({ category, title, description }: Catalog
                                                         <div className="flex items-center justify-center gap-1">
                                                             <button
                                                                 onClick={handleSaveEdit}
-                                                                className="p-1.5 text-green-600 hover:bg-green-100 rounded transition-colors"
+                                                                className="p-1.5 text-green-600 hover:bg-green-100 dark:bg-emerald-950/60 rounded transition-colors"
                                                                 title="Save"
                                                             >
                                                                 <Save size={16} />
                                                             </button>
                                                             <button
                                                                 onClick={handleCancelEdit}
-                                                                className="p-1.5 text-gray-400 hover:bg-gray-100 rounded transition-colors"
+                                                                className="p-1.5 text-muted-foreground hover:bg-muted rounded transition-colors"
                                                                 title="Cancel"
                                                             >
                                                                 <X size={16} />
@@ -485,24 +485,24 @@ export default function CatalogManager({ category, title, description }: Catalog
                                                 </>
                                             ) : (
                                                 <>
-                                                    <td className="px-4 py-3 font-medium text-gray-900 group-hover:text-blue-700">{item.partNumber}</td>
-                                                    <td className="px-4 py-3 text-gray-600">{item.description}</td>
-                                                    <td className="px-4 py-3 text-gray-400 text-xs italic truncate max-w-[12rem]">{item.notes}</td>
-                                                    <td className="px-4 py-3 text-right text-gray-900 font-medium">${item.unitPrice.toFixed(2)}</td>
-                                                    <td className="px-4 py-3 text-right text-gray-600">{item.labourHours.toFixed(2)}</td>
-                                                    <td className="px-4 py-3 text-center text-gray-600">{item.defaultQuantity}</td>
+                                                    <td className="px-4 py-3 font-medium text-foreground group-hover:text-blue-700 dark:text-blue-300">{item.partNumber}</td>
+                                                    <td className="px-4 py-3 text-muted-foreground">{item.description}</td>
+                                                    <td className="px-4 py-3 text-muted-foreground text-xs italic truncate max-w-[12rem]">{item.notes}</td>
+                                                    <td className="px-4 py-3 text-right text-foreground font-medium">${item.unitPrice.toFixed(2)}</td>
+                                                    <td className="px-4 py-3 text-right text-muted-foreground">{item.labourHours.toFixed(2)}</td>
+                                                    <td className="px-4 py-3 text-center text-muted-foreground">{item.defaultQuantity}</td>
                                                     <td className="px-4 py-3 text-center">
                                                         <button
                                                             onClick={() => toggleAutoAdd(item)}
                                                             className={cn(
                                                                 "relative inline-flex h-4 w-8 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
-                                                                item.isAutoAdd ? "bg-blue-600" : "bg-gray-200"
+                                                                item.isAutoAdd ? "bg-blue-600" : "bg-muted"
                                                             )}
                                                             title="Toggle Auto-Add"
                                                         >
                                                             <span
                                                                 className={cn(
-                                                                    "inline-block h-3 w-3 transform rounded-full bg-white transition-transform",
+                                                                    "inline-block h-3 w-3 transform rounded-full bg-card transition-transform",
                                                                     item.isAutoAdd ? "translate-x-4" : "translate-x-1"
                                                                 )}
                                                             />
@@ -513,13 +513,13 @@ export default function CatalogManager({ category, title, description }: Catalog
                                                             onClick={() => toggleSheetmetal(item)}
                                                             className={cn(
                                                                 "relative inline-flex h-4 w-8 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
-                                                                item.isSheetmetal ? "bg-blue-600" : "bg-gray-200"
+                                                                item.isSheetmetal ? "bg-blue-600" : "bg-muted"
                                                             )}
                                                             title="Toggle Sheetmetal Inclusion"
                                                         >
                                                             <span
                                                                 className={cn(
-                                                                    "inline-block h-3 w-3 transform rounded-full bg-white transition-transform",
+                                                                    "inline-block h-3 w-3 transform rounded-full bg-card transition-transform",
                                                                     item.isSheetmetal ? "translate-x-4" : "translate-x-1"
                                                                 )}
                                                             />
@@ -529,14 +529,14 @@ export default function CatalogManager({ category, title, description }: Catalog
                                                         <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                                             <button
                                                                 onClick={() => handleEdit(item)}
-                                                                className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                                                                className="p-1.5 text-muted-foreground hover:text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:bg-blue-950/40 rounded transition-colors"
                                                                 title="Edit"
                                                             >
                                                                 <Edit2 size={16} />
                                                             </button>
                                                             <button
                                                                 onClick={() => handleDelete(item.id, item.partNumber)}
-                                                                className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                                                                className="p-1.5 text-muted-foreground hover:text-red-600 dark:text-red-300 hover:bg-red-50 dark:bg-red-950/40 rounded transition-colors"
                                                                 title="Delete"
                                                             >
                                                                 <Trash2 size={16} />

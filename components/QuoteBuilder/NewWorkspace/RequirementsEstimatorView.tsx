@@ -786,23 +786,23 @@ export default function RequirementsEstimatorView({
   };
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl font-sans min-w-0 overflow-hidden">
+    <section className="bg-card border border-border rounded-xl font-sans min-w-0 overflow-hidden">
       {/* Category Header, Explicit Review Controls & Catalogue Trigger */}
-      <div className="px-5 py-4 border-b border-slate-200 space-y-4">
+      <div className="px-5 py-4 border-b border-border space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-xl tracking-tight font-semibold text-slate-900">{activeViewSummary.heading}</h2>
-              <span className="text-xs text-slate-500 tabular-nums">
+              <h2 className="text-xl tracking-tight font-semibold text-foreground">{activeViewSummary.heading}</h2>
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {activeViewSummary.selectedCount} selected
               </span>
             </div>
             <div
-              className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums"
+              className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums"
               aria-label={boardSelectedMode ? 'Board selected totals' : 'Category totals'}
             >
-              <span>Material <strong className="font-semibold text-slate-900">{formatCurrency(activeViewSummary.materialTotal)}</strong></span>
-              <span>Labour <strong className="font-semibold text-slate-900">{formatHours(activeViewSummary.labourTotal)}</strong></span>
+              <span>Material <strong className="font-semibold text-foreground">{formatCurrency(activeViewSummary.materialTotal)}</strong></span>
+              <span>Labour <strong className="font-semibold text-foreground">{formatHours(activeViewSummary.labourTotal)}</strong></span>
             </div>
           </div>
 
@@ -812,7 +812,7 @@ export default function RequirementsEstimatorView({
               <button
                 type="button"
                 onClick={onOpenChecks}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-amber-200 bg-amber-50 text-xs font-medium text-amber-800 hover:bg-amber-100/70"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-xs font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-100/70"
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>
@@ -825,7 +825,7 @@ export default function RequirementsEstimatorView({
                 disabled={savingReview}
                 onClick={() => handleReviewAction(null)}
                 title="Click to clear review status"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-medium text-emerald-700 hover:bg-emerald-100/70 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 disabled:opacity-50"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>Reviewed</span>
@@ -836,7 +836,7 @@ export default function RequirementsEstimatorView({
                 disabled={savingReview}
                 onClick={() => handleReviewAction(null)}
                 title="Click to clear status"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-slate-100 text-xs font-medium text-slate-700 hover:bg-slate-200/70 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border bg-muted text-xs font-medium text-foreground/85 hover:bg-muted disabled:opacity-50"
               >
                 <MinusCircle className="w-3.5 h-3.5" />
                 <span>Not required</span>
@@ -847,7 +847,7 @@ export default function RequirementsEstimatorView({
                   type="button"
                   disabled={savingReview}
                   onClick={() => handleReviewAction('reviewed')}
-                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-input bg-card text-xs font-medium text-foreground/85 hover:bg-emerald-50 dark:bg-emerald-950/40 hover:border-emerald-300 hover:text-emerald-700 dark:text-emerald-300 disabled:opacity-50"
                 >
                   <Circle className="w-3.5 h-3.5" />
                   <span>Mark reviewed</span>
@@ -857,7 +857,7 @@ export default function RequirementsEstimatorView({
                     type="button"
                     disabled={savingReview}
                     onClick={() => handleReviewAction('not_required')}
-                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-border bg-card text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-50"
                   >
                     <MinusCircle className="w-3.5 h-3.5" />
                     <span>Not required</span>
@@ -871,8 +871,8 @@ export default function RequirementsEstimatorView({
               onClick={() => setShowManualForm((v) => !v)}
               className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border text-xs font-medium transition-colors ${
                 showManualForm
-                  ? 'border-blue-300 bg-blue-50 text-blue-700'
-                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                  ? 'border-blue-300 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
+                  : 'border-input bg-card text-foreground hover:bg-muted/60'
               }`}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -900,7 +900,7 @@ export default function RequirementsEstimatorView({
         {/* Search + 3-Way Scope Filter + Undo + Expand/Collapse + Shortcuts Help + Busbar Insulation */}
         <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={searchInputRef}
               type="text"
@@ -911,28 +911,28 @@ export default function RequirementsEstimatorView({
                   ? 'Search all selected items across this board... (press /)'
                   : `Filter ${activeCategoryDef.label.toLowerCase()} by description or part number... (press /)`
               }
-              className="w-full h-9 pl-8 pr-7 rounded-md border border-slate-300 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-2 focus:outline-blue-700"
+              className="w-full h-9 pl-8 pr-7 rounded-md border border-input bg-muted/50 text-xs text-foreground placeholder:text-muted-foreground focus:bg-card focus:outline-2 focus:outline-blue-700"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Clear filter"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
+          <div className="inline-flex bg-muted p-0.5 rounded-lg border border-border shrink-0">
             <button
               type="button"
               onClick={() => setViewFilter('all')}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                 viewFilter === 'all'
-                  ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-card text-foreground shadow-xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               All
@@ -942,8 +942,8 @@ export default function RequirementsEstimatorView({
               onClick={() => setViewFilter('selected')}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors tabular-nums ${
                 viewFilter === 'selected'
-                  ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-card text-foreground shadow-xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               Selected ({activeCategorySelectedCount})
@@ -953,8 +953,8 @@ export default function RequirementsEstimatorView({
               onClick={() => setViewFilter('board_selected')}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors tabular-nums ${
                 viewFilter === 'board_selected'
-                  ? 'bg-white text-blue-700 shadow-xs font-semibold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-card text-blue-700 dark:text-blue-300 shadow-xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               Board selected ({totalBoardSelectedCount})
@@ -966,7 +966,7 @@ export default function RequirementsEstimatorView({
               aria-label="Filter board selected by category"
               value={boardCategoryFilter}
               onChange={(e) => setBoardCategoryFilter(e.target.value as EstimatingCategoryId | 'all')}
-              className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 shrink-0"
+              className="h-8 px-2.5 rounded-lg border border-input bg-card text-xs text-foreground shrink-0"
             >
               <option value="all">All categories</option>
               {ESTIMATING_CATEGORIES.map((c) => (
@@ -983,7 +983,7 @@ export default function RequirementsEstimatorView({
               disabled={undoBusy}
               onClick={handleUndo}
               title={`Undo: ${boardUndoStack[boardUndoStack.length - 1].label} (Ctrl+Z)`}
-              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-blue-200 bg-blue-50 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50 shrink-0"
+              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-xs font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-100 disabled:opacity-50 shrink-0"
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>Undo</span>
@@ -994,7 +994,7 @@ export default function RequirementsEstimatorView({
             <button
               type="button"
               onClick={handleToggleAllGroups}
-              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shrink-0"
+              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-border bg-card text-xs font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground shrink-0"
             >
               {allVisibleExpanded ? (
                 <>
@@ -1017,8 +1017,8 @@ export default function RequirementsEstimatorView({
             aria-label="Keyboard shortcuts"
             className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border text-xs transition-colors shrink-0 ${
               shortcutsHelpOpen
-                ? 'border-blue-300 bg-blue-50 text-blue-700'
-                : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                ? 'border-blue-300 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
+                : 'border-border bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground'
             }`}
           >
             <Keyboard className="w-3.5 h-3.5" />
@@ -1026,7 +1026,7 @@ export default function RequirementsEstimatorView({
 
           {activeCategoryDef.id === 'busbars' && !boardSelectedMode && (
             <div className="flex items-center gap-2 ml-auto shrink-0">
-              <label htmlFor="est-busbar-insulation" className="text-xs font-medium text-slate-600">
+              <label htmlFor="est-busbar-insulation" className="text-xs font-medium text-muted-foreground">
                 Insulation
               </label>
               <select
@@ -1038,7 +1038,7 @@ export default function RequirementsEstimatorView({
                     insulationLevel: e.target.value,
                   })
                 }
-                className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900"
+                className="h-8 px-2.5 rounded-lg border border-input bg-card text-xs font-medium text-foreground"
               >
                 <option value="none">None</option>
                 <option value="air">Air Insulated (0.25)</option>
@@ -1050,18 +1050,18 @@ export default function RequirementsEstimatorView({
 
         {/* Compact Keyboard Shortcuts Strip (Toggled via ? or button) */}
         {shortcutsHelpOpen && (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border text-[11px] text-muted-foreground">
             <div className="flex flex-wrap items-center gap-3">
-              <span><strong className="text-slate-800">/</strong> Focus filter</span>
-              <span><strong className="text-slate-800">Enter / ↓</strong> Next quantity</span>
-              <span><strong className="text-slate-800">↑</strong> Previous quantity</span>
-              <span><strong className="text-slate-800">Ctrl+Z</strong> Undo manual change</span>
-              <span><strong className="text-slate-800">?</strong> Toggle shortcuts</span>
+              <span><strong className="text-foreground">/</strong> Focus filter</span>
+              <span><strong className="text-foreground">Enter / ↓</strong> Next quantity</span>
+              <span><strong className="text-foreground">↑</strong> Previous quantity</span>
+              <span><strong className="text-foreground">Ctrl+Z</strong> Undo manual change</span>
+              <span><strong className="text-foreground">?</strong> Toggle shortcuts</span>
             </div>
             <button
               type="button"
               onClick={() => setShortcutsHelpOpen(false)}
-              className="text-slate-400 hover:text-slate-700"
+              className="text-muted-foreground hover:text-foreground"
               aria-label="Close shortcuts help"
             >
               <X className="w-3.5 h-3.5" />
@@ -1071,8 +1071,8 @@ export default function RequirementsEstimatorView({
 
         {/* Contextual Bulk Action Bar (Only appears when 1+ manual selected items are ticked) */}
         {checkedItems.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-blue-50/80 border border-blue-200 text-xs">
-            <span className="font-semibold text-blue-900 tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-xs">
+            <span className="font-semibold text-blue-900 dark:text-blue-300 tabular-nums">
               {checkedItems.length} selected
             </span>
             <div className="flex items-center gap-1.5 ml-1">
@@ -1084,7 +1084,7 @@ export default function RequirementsEstimatorView({
                 onChange={(e) => setBulkQtyValue(e.target.value)}
                 placeholder="Set qty"
                 aria-label="Bulk quantity value"
-                className="w-20 h-7 px-2 rounded-md border border-blue-300 bg-white text-xs text-slate-900 tabular-nums"
+                className="w-20 h-7 px-2 rounded-md border border-blue-300 bg-card text-xs text-foreground tabular-nums"
               />
               <button
                 type="button"
@@ -1100,7 +1100,7 @@ export default function RequirementsEstimatorView({
                 type="button"
                 disabled={bulkBusy}
                 onClick={() => onRequestCopyItems(checkedItems)}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-blue-300 bg-white hover:bg-blue-50 text-xs font-medium text-blue-800"
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-blue-300 bg-card hover:bg-blue-50 dark:bg-blue-950/40 text-xs font-medium text-blue-800 dark:text-blue-300"
               >
                 <Copy className="w-3 h-3" />
                 <span>Copy to board</span>
@@ -1110,7 +1110,7 @@ export default function RequirementsEstimatorView({
               type="button"
               disabled={bulkBusy}
               onClick={() => setBulkRemoveConfirmOpen(true)}
-              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-red-200 bg-white hover:bg-red-50 text-xs font-medium text-red-700"
+              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-red-200 dark:border-red-800/60 bg-card hover:bg-red-50 dark:bg-red-950/40 text-xs font-medium text-red-700 dark:text-red-300"
             >
               <Trash2 className="w-3 h-3" />
               <span>Remove selected</span>
@@ -1118,7 +1118,7 @@ export default function RequirementsEstimatorView({
             <button
               type="button"
               onClick={() => setCheckedItemIds({})}
-              className="ml-auto text-xs text-slate-500 hover:text-slate-800"
+              className="ml-auto text-xs text-muted-foreground hover:text-foreground"
             >
               Clear
             </button>
@@ -1128,7 +1128,7 @@ export default function RequirementsEstimatorView({
 
       {/* Inline Manual Item Creation Form (reuses Classic ManualItemForm & Other category contract) */}
       {showManualForm && (
-        <div className="px-5 pt-4 pb-1 bg-slate-50/70 border-b border-slate-200">
+        <div className="px-5 pt-4 pb-1 bg-muted/50 border-b border-border">
           <ManualItemForm
             onSave={async (data) => {
               await onAddPrelistedItem({
@@ -1155,7 +1155,7 @@ export default function RequirementsEstimatorView({
 
       {/* Incompatible Preselection Review Notice (Never hides existing selected items) */}
       {incompatibleRowsCount > 0 && (
-        <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center gap-2 text-xs text-amber-900">
+        <div className="px-5 py-2.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/60 flex items-center gap-2 text-xs text-amber-900 dark:text-amber-300">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
           <span>
             {incompatibleRowsCount} selected item{incompatibleRowsCount === 1 ? '' : 's'} do not match the current{' '}
@@ -1166,8 +1166,8 @@ export default function RequirementsEstimatorView({
 
       {/* Sticky Table Header with Dedicated Labour Column */}
       <div className="max-h-[calc(100vh-270px)] overflow-y-auto">
-        <div className="sticky top-0 z-10 bg-white">
-        <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_75px_80px_96px_90px] gap-2 px-5 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600">
+        <div className="sticky top-0 z-10 bg-card">
+        <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_75px_80px_96px_90px] gap-2 px-5 py-2 bg-muted/50 border-b border-border text-[11px] font-semibold text-muted-foreground">
           <div>Component / part number</div>
           <div className="text-right">Labour</div>
           <div className="text-right">Unit cost</div>
@@ -1180,30 +1180,30 @@ export default function RequirementsEstimatorView({
         {boardSelectedMode ? (
           boardSelectedGroups.length === 0 ? (
             <div className="py-14 px-5 text-center space-y-2">
-              <p className="text-sm font-medium text-slate-700">No matching selected items on this board</p>
-              <p className="text-xs text-slate-500">
+              <p className="text-sm font-medium text-foreground/85">No matching selected items on this board</p>
+              <p className="text-xs text-muted-foreground">
                 Clear the search or switch to All to add components.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-border">
               {(() => {
                 let qtyInputIdx = 0;
                 return boardSelectedGroups.map((catGroup) => (
                   <div key={catGroup.categoryId}>
-                    <div className="px-5 py-2 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-800">
+                    <div className="px-5 py-2 bg-muted/50 border-b border-border flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-foreground">
                         {catGroup.categoryLabel}
                       </span>
-                      <div className="flex items-center gap-3 shrink-0 text-[11px] text-slate-600 tabular-nums">
-                        <span className="font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 rounded">
+                      <div className="flex items-center gap-3 shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                        <span className="font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 px-1.5 py-0.5 rounded">
                           {catGroup.items.length} selected
                         </span>
                         <span>{formatCurrency(catGroup.materialTotal)}</span>
                         <span>{formatHours(catGroup.labourTotal)}</span>
                       </div>
                     </div>
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-border">
                       {catGroup.items.map((match) => {
                         const it = match.item;
                         const qty = Number(it.quantity || 0);
@@ -1216,7 +1216,7 @@ export default function RequirementsEstimatorView({
                         return (
                           <div
                             key={it.id}
-                            className="px-5 py-2.5 bg-blue-50/30 hover:bg-blue-50/50 transition-colors"
+                            className="px-5 py-2.5 bg-blue-50/30 dark:bg-blue-950/40 hover:bg-blue-50/50 dark:bg-blue-950/40 transition-colors"
                           >
                             <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_75px_80px_96px_90px] gap-2 items-center">
                               <div className="min-w-0 flex items-start gap-2">
@@ -1231,25 +1231,25 @@ export default function RequirementsEstimatorView({
                                       }))
                                     }
                                     aria-label={`Select ${it.description || it.name} for bulk action`}
-                                    className="mt-1 rounded border-slate-300 text-blue-600 shrink-0"
+                                    className="mt-1 rounded border-input text-blue-600 dark:text-blue-400 shrink-0"
                                   />
                                 ) : (
                                   <span className="w-3.5 shrink-0" />
                                 )}
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="text-[13px] font-semibold text-slate-900 break-words min-w-0">
+                                    <span className="text-[13px] font-semibold text-foreground break-words min-w-0">
                                       {it.description || it.name}
                                     </span>
                                     {match.isAutoGenerated && (
-                                      <span title="Automatically managed" className="text-[11px] text-slate-600 shrink-0">
+                                      <span title="Automatically managed" className="text-[11px] text-muted-foreground shrink-0">
                                         Auto
                                       </span>
                                     )}
                                     {match.incompatibleReason && (
                                       <span
                                         title={match.incompatibleReason}
-                                        className="inline-flex items-center gap-0.5 text-[10px] font-medium text-amber-800 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded shrink-0"
+                                        className="inline-flex items-center gap-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded shrink-0"
                                       >
                                         <AlertTriangle className="w-2.5 h-2.5" />
                                         Review
@@ -1257,12 +1257,12 @@ export default function RequirementsEstimatorView({
                                     )}
                                   </div>
                                   {(displayPart && displayPart !== (it.description || it.name)) || it.isCopperPriced ? (
-                                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 mt-0.5 tabular-nums">
+                                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground mt-0.5 tabular-nums">
                                       {displayPart && displayPart !== (it.description || it.name) && (
                                         <span>{displayPart}</span>
                                       )}
                                       {it.isCopperPriced && (
-                                        <span className="text-amber-700 font-medium">· Copper rate</span>
+                                        <span className="text-amber-700 dark:text-amber-300 font-medium">· Copper rate</span>
                                       )}
                                     </div>
                                   ) : null}
@@ -1273,28 +1273,28 @@ export default function RequirementsEstimatorView({
                                   <span className="text-xs text-slate-300">—</span>
                                 ) : qty !== 1 ? (
                                   <div className="leading-tight">
-                                    <div className="text-xs font-semibold text-slate-900">
+                                    <div className="text-xs font-semibold text-foreground">
                                       {formatHours(totalLabour)}
                                     </div>
-                                    <div className="text-[11px] text-slate-600">
+                                    <div className="text-[11px] text-muted-foreground">
                                       {formatHours(unitLabour)}/ea
                                     </div>
                                   </div>
                                 ) : (
-                                  <span className="text-xs font-semibold text-slate-900">
+                                  <span className="text-xs font-semibold text-foreground">
                                     {formatHours(unitLabour)}
                                   </span>
                                 )}
                               </div>
-                              <div className="text-right text-xs tabular-nums text-slate-600">
+                              <div className="text-right text-xs tabular-nums text-muted-foreground">
                                 {formatCurrency(unitPrice)}
                                 {it.isCopperPriced ? (
-                                  <span className="text-[10px] text-slate-400">/m</span>
+                                  <span className="text-[10px] text-muted-foreground">/m</span>
                                 ) : null}
                               </div>
                               <div className="flex justify-start sm:justify-center">
                                 {match.isAutoGenerated ? (
-                                  <span className="text-xs font-semibold text-slate-700 tabular-nums">{qty}</span>
+                                  <span className="text-xs font-semibold text-foreground/85 tabular-nums">{qty}</span>
                                 ) : (
                                   <input
                                     type="number"
@@ -1311,11 +1311,11 @@ export default function RequirementsEstimatorView({
                                     }}
                                     onKeyDown={(e) => handleQtyKeyDown(e, inputIdx)}
                                     aria-label={`Quantity for ${it.description || it.name}`}
-                                    className="w-14 h-7 text-center text-xs font-semibold rounded-md border border-blue-300 bg-white tabular-nums"
+                                    className="w-14 h-7 text-center text-xs font-semibold rounded-md border border-blue-300 bg-card tabular-nums"
                                   />
                                 )}
                               </div>
-                              <div className="text-right text-xs font-semibold text-slate-900 tabular-nums">
+                              <div className="text-right text-xs font-semibold text-foreground tabular-nums">
                                 {formatCurrency(unitPrice * qty)}
                               </div>
                             </div>
@@ -1331,17 +1331,17 @@ export default function RequirementsEstimatorView({
         ) : loadingCategory && activeCatalogRows.length === 0 ? (
           <div className="p-5 space-y-2.5">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-10 rounded-lg bg-slate-100 animate-pulse" />
+              <div key={i} className="h-10 rounded-lg bg-muted animate-pulse" />
             ))}
           </div>
         ) : loadError && filteredGroups.length === 0 ? (
           <div className="py-12 px-5 text-center space-y-3">
             <AlertCircle className="w-5 h-5 text-amber-600 mx-auto" />
-            <p className="text-xs text-slate-700">{loadError}</p>
+            <p className="text-xs text-foreground/85">{loadError}</p>
             <button
               type="button"
               onClick={() => setRetryTick((t) => t + 1)}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-input bg-card text-xs font-medium text-foreground hover:bg-muted/60"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Retry</span>
@@ -1349,19 +1349,19 @@ export default function RequirementsEstimatorView({
           </div>
         ) : filteredGroups.length === 0 ? (
           <div className="py-14 px-5 text-center space-y-2">
-            <p className="text-sm font-medium text-slate-700">
+            <p className="text-sm font-medium text-foreground/85">
               {selectedOnly
                 ? `No ${activeCategoryDef.label.toLowerCase()} selected yet`
                 : 'No matching components'}
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted-foreground">
               {selectedOnly
                 ? 'Switch to All to enter quantities directly, or open the full catalogue.'
                 : 'Try a different filter term or open the full catalogue.'}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-200">
+          <div className="divide-y divide-border">
             {filteredGroups.map((group) => {
               const groupKey = `${activeCategoryDef.id}:${group.label}`;
               // Collapsed by default; auto-expands during search without mutating manual state
@@ -1375,32 +1375,32 @@ export default function RequirementsEstimatorView({
                     onClick={() =>
                       persistExpandedGroups(toggleEstimatingGroupExpanded(expandedGroups, groupKey))
                     }
-                    className="w-full px-5 py-2 bg-slate-50/90 hover:bg-slate-100/80 flex items-center justify-between gap-2 text-left transition-colors"
+                    className="w-full px-5 py-2 bg-muted/50 hover:bg-muted flex items-center justify-between gap-2 text-left transition-colors"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       {isExpanded ? (
-                        <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       ) : (
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       )}
-                      <span className="text-xs font-semibold text-slate-800 truncate">
+                      <span className="text-xs font-semibold text-foreground truncate">
                         {group.label}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0 tabular-nums">
                       {group.selectedCount > 0 && (
-                        <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 rounded">
+                        <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 px-1.5 py-0.5 rounded">
                           {group.selectedCount} selected
                         </span>
                       )}
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-[11px] text-muted-foreground">
                         {group.rows.length} items
                       </span>
                     </div>
                   </button>
 
                   {isExpanded && (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-border">
                       {group.rows.map((row, rowIdx) => {
                         const unitPrice = getEffectiveUnitPrice(row);
                         const lineTotal = unitPrice * row.quantity;
@@ -1429,10 +1429,10 @@ export default function RequirementsEstimatorView({
                             id={row.boardItem ? `est-row-${row.boardItem.id}` : undefined}
                             className={`px-5 py-2.5 transition-colors ${
                               isFocused
-                                ? 'bg-blue-50 ring-1 ring-inset ring-blue-400'
+                                ? 'bg-blue-50 dark:bg-blue-950/40 ring-1 ring-inset ring-blue-400'
                                 : isSelected
-                                ? 'bg-blue-50/40 hover:bg-blue-50/60'
-                                : 'bg-white hover:bg-slate-50/60'
+                                ? 'bg-blue-50/40 dark:bg-blue-950/40 hover:bg-blue-50/60 dark:bg-blue-950/40'
+                                : 'bg-card hover:bg-muted/60'
                             }`}
                           >
                             <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_75px_80px_96px_90px] gap-2 items-center">
@@ -1450,7 +1450,7 @@ export default function RequirementsEstimatorView({
                                         }))
                                       }
                                       aria-label={`Select ${row.description} for bulk action`}
-                                      className="rounded border-slate-300 text-blue-600 shrink-0"
+                                      className="rounded border-input text-blue-600 dark:text-blue-400 shrink-0"
                                     />
                                   )}
                                   <button
@@ -1479,8 +1479,8 @@ export default function RequirementsEstimatorView({
                                   <span
                                     className={`text-[13px] leading-snug break-words min-w-0 ${
                                       isSelected
-                                        ? 'font-semibold text-slate-900'
-                                        : 'font-medium text-slate-800'
+                                        ? 'font-semibold text-foreground'
+                                        : 'font-medium text-foreground'
                                     }`}
                                     title={row.description}
                                   >
@@ -1489,7 +1489,7 @@ export default function RequirementsEstimatorView({
                                   {row.incompatibleReason && (
                                     <span
                                       title={row.incompatibleReason}
-                                      className="inline-flex items-center gap-0.5 text-[10px] font-medium text-amber-800 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded shrink-0"
+                                      className="inline-flex items-center gap-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded shrink-0"
                                     >
                                       <AlertTriangle className="w-2.5 h-2.5" />
                                       Review
@@ -1501,7 +1501,7 @@ export default function RequirementsEstimatorView({
                                         autoNote ||
                                         'Automatically added by Preselection or estimating rules'
                                       }
-                                      className="inline-flex items-center gap-0.5 text-[11px] text-slate-600 shrink-0"
+                                      className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground shrink-0"
                                     >
                                       <Info className="w-2.5 h-2.5" />
                                       Auto
@@ -1516,7 +1516,7 @@ export default function RequirementsEstimatorView({
                                           [row.rowKey]: !prev[row.rowKey],
                                         }))
                                       }
-                                      className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded shrink-0"
+                                      className="inline-flex items-center gap-1 text-[10px] font-medium text-foreground/85 bg-muted hover:bg-muted px-1.5 py-0.5 rounded shrink-0"
                                     >
                                       <Layers className="w-2.5 h-2.5" />
                                       <span>Assembly ({row.compositeComponents.length})</span>
@@ -1524,12 +1524,12 @@ export default function RequirementsEstimatorView({
                                   )}
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 mt-0.5 tabular-nums">
+                                <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground mt-0.5 tabular-nums">
                                   {displayPart && displayPart !== row.description && (
                                     <span>{displayPart}</span>
                                   )}
                                   {row.isCopperPriced && (
-                                    <span className="text-amber-700 font-medium">· Copper rate</span>
+                                    <span className="text-amber-700 dark:text-amber-300 font-medium">· Copper rate</span>
                                   )}
                                 </div>
                               </div>
@@ -1540,17 +1540,17 @@ export default function RequirementsEstimatorView({
                                   <span className="text-xs text-slate-300">—</span>
                                 ) : isSelected && row.quantity !== 1 ? (
                                   <div className="leading-tight">
-                                    <div className="text-xs font-semibold text-slate-900">
+                                    <div className="text-xs font-semibold text-foreground">
                                       {formatHours(totalLabour)}
                                     </div>
-                                    <div className="text-[11px] text-slate-600">
+                                    <div className="text-[11px] text-muted-foreground">
                                       {formatHours(unitLabour)}/ea
                                     </div>
                                   </div>
                                 ) : (
                                   <span
                                     className={`text-xs ${
-                                      isSelected ? 'font-semibold text-slate-900' : 'text-slate-500'
+                                      isSelected ? 'font-semibold text-foreground' : 'text-muted-foreground'
                                     }`}
                                   >
                                     {formatHours(unitLabour)}
@@ -1559,10 +1559,10 @@ export default function RequirementsEstimatorView({
                               </div>
 
                               {/* Unit Price */}
-                              <div className="text-right text-xs text-slate-600 tabular-nums">
+                              <div className="text-right text-xs text-muted-foreground tabular-nums">
                                 {formatCurrency(unitPrice)}
                                 {row.isCopperPriced ? (
-                                  <span className="text-[10px] text-slate-400">/m</span>
+                                  <span className="text-[10px] text-muted-foreground">/m</span>
                                 ) : null}
                               </div>
 
@@ -1571,14 +1571,14 @@ export default function RequirementsEstimatorView({
                                 {locked ? (
                                   <span
                                     title="Managed automatically from Preselection"
-                                    className="text-xs font-semibold text-slate-700 tabular-nums px-2 py-1"
+                                    className="text-xs font-semibold text-foreground/85 tabular-nums px-2 py-1"
                                   >
                                     {row.quantity}
                                   </span>
                                 ) : (
                                   <div
                                     className={`inline-flex items-center border rounded-md bg-white overflow-hidden ${
-                                      isSelected ? 'border-blue-300' : 'border-slate-200'
+                                      isSelected ? 'border-blue-300' : 'border-border'
                                     } ${isBusy ? 'opacity-50 pointer-events-none' : ''}`}
                                   >
                                     <button
@@ -1586,7 +1586,7 @@ export default function RequirementsEstimatorView({
                                       disabled={row.quantity <= 0}
                                       onClick={() => handleQuantityChange(row, row.quantity - 1)}
                                       aria-label={`Decrease quantity for ${row.description}`}
-                                      className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                                      className="w-6 h-6 flex items-center justify-center text-muted-foreground hover:bg-muted disabled:opacity-30"
                                     >
                                       <Minus className="w-3 h-3" />
                                     </button>
@@ -1607,15 +1607,15 @@ export default function RequirementsEstimatorView({
                                       aria-label={`Quantity for ${row.description}`}
                                       className={`w-10 h-6 text-center text-xs tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
                                         isSelected
-                                          ? 'font-semibold text-slate-900'
-                                          : 'font-normal text-slate-400'
+                                          ? 'font-semibold text-foreground'
+                                          : 'font-normal text-muted-foreground'
                                       }`}
                                     />
                                     <button
                                       type="button"
                                       onClick={() => handleQuantityChange(row, row.quantity + 1)}
                                       aria-label={`Increase quantity for ${row.description}`}
-                                      className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100"
+                                      className="w-6 h-6 flex items-center justify-center text-muted-foreground hover:bg-muted"
                                     >
                                       <Plus className="w-3 h-3" />
                                     </button>
@@ -1626,7 +1626,7 @@ export default function RequirementsEstimatorView({
                               {/* Line Total */}
                               <div
                                 className={`text-right text-xs tabular-nums ${
-                                  isSelected ? 'font-semibold text-slate-900' : 'text-slate-300'
+                                  isSelected ? 'font-semibold text-foreground' : 'text-slate-300'
                                 }`}
                               >
                                 {isSelected ? formatCurrency(lineTotal) : '—'}
@@ -1635,18 +1635,18 @@ export default function RequirementsEstimatorView({
 
                             {/* Expandable Composite Component Details */}
                             {row.isComposite && isExpanded && (
-                              <div className="mt-2 ml-1 px-3 py-2 rounded-md bg-white border border-slate-200">
-                                <div className="text-[11px] font-medium text-slate-600 mb-1">
+                              <div className="mt-2 ml-1 px-3 py-2 rounded-md bg-card border border-border">
+                                <div className="text-[11px] font-medium text-muted-foreground mb-1">
                                   Composite components (added automatically)
                                 </div>
                                 <ul className="space-y-0.5">
                                   {row.compositeComponents.map((comp) => (
                                     <li
                                       key={comp.partNumber}
-                                      className="flex items-center justify-between text-xs text-slate-700 tabular-nums"
+                                      className="flex items-center justify-between text-xs text-foreground/85 tabular-nums"
                                     >
                                       <span>{comp.partNumber}</span>
-                                      <span className="text-slate-500">
+                                      <span className="text-muted-foreground">
                                         {row.quantity > 0
                                           ? `${comp.quantity * row.quantity} total`
                                           : `${comp.quantity} per unit`}
@@ -1682,7 +1682,7 @@ export default function RequirementsEstimatorView({
             <button
               type="button"
               onClick={() => setBulkRemoveConfirmOpen(false)}
-              className="h-8 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="h-8 px-3 rounded-lg border border-input bg-card text-xs font-medium text-foreground/85 hover:bg-muted/60"
             >
               Cancel
             </button>

@@ -26,15 +26,15 @@ function ManufacturerRelationships({ data }: { data: CrossCheck }) {
         { status: 'manufacturer-only' as const, title: 'Manufacturer pairs with no automation rule', count: data.counts.manufacturerOnly },
     ];
     return (
-        <div className="mt-6 border-t border-gray-100 pt-4">
-            <h4 className="text-sm font-semibold text-gray-800">Manufacturer relationships</h4>
-            <p className="text-xs text-gray-500 mb-2">{data.counts.confirmed} automation pairs confirmed by the manufacturer. Automation rules are never changed here.</p>
+        <div className="mt-6 border-t border-border pt-4">
+            <h4 className="text-sm font-semibold text-foreground">Manufacturer relationships</h4>
+            <p className="text-xs text-muted-foreground mb-2">{data.counts.confirmed} automation pairs confirmed by the manufacturer. Automation rules are never changed here.</p>
             {groups.map(group => {
                 const rows = data.rows.filter(row => row.status === group.status);
                 return (
                     <details key={group.status} className="mb-1 text-xs" open={false}>
-                        <summary className="cursor-pointer py-1 text-gray-700">{group.title}: <span className="tabular-nums font-medium">{group.count}</span></summary>
-                        <ul className="ml-4 list-disc font-mono text-gray-600">
+                        <summary className="cursor-pointer py-1 text-foreground/85">{group.title}: <span className="tabular-nums font-medium">{group.count}</span></summary>
+                        <ul className="ml-4 list-disc font-mono text-muted-foreground">
                             {rows.slice(0, crossCheckListLimit).map(row => (
                                 <li key={row.parent + '>' + row.accessory}>{row.parent} → {row.accessory}{row.rule ? ` (${row.rule})` : ''}{row.manufacturerKind ? ` [${row.manufacturerKind}]` : ''}</li>
                             ))}
@@ -44,7 +44,7 @@ function ManufacturerRelationships({ data }: { data: CrossCheck }) {
                     </details>
                 );
             })}
-            <p className="text-xs text-gray-500 mt-1">{data.note}</p>
+            <p className="text-xs text-muted-foreground mt-1">{data.note}</p>
         </div>
     );
 }
@@ -146,16 +146,16 @@ export default function IntegrityReport() {
     };
 
     return (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+        <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+            <div className="p-6 border-b border-border flex justify-between items-center bg-muted/50">
                 <div>
-                    <h3 className="font-semibold text-gray-800">Integrity report</h3>
-                    <p className="text-xs text-gray-500">Run checks to identify data quality issues.</p>
+                    <h3 className="font-semibold text-foreground">Integrity report</h3>
+                    <p className="text-xs text-muted-foreground">Run checks to identify data quality issues.</p>
                 </div>
                 <button
                     onClick={checkIntegrity}
                     disabled={loading}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors disabled:opacity-50"
+                    className="flex items-center gap-2 px-3 py-1.5 bg-card border border-border text-foreground/85 rounded-lg text-sm font-medium hover:bg-muted/60 transition-colors disabled:opacity-50"
                 >
                     {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
                     Run Report
@@ -164,7 +164,7 @@ export default function IntegrityReport() {
 
             <div className="p-6">
                 {!lastRun && (
-                    <div className="text-center py-8 text-gray-400 text-sm">
+                    <div className="text-center py-8 text-muted-foreground text-sm">
                         Click &quot;Run Report&quot; to scan the catalogue.
                     </div>
                 )}
@@ -179,16 +179,16 @@ export default function IntegrityReport() {
                 {issues.length > 0 && (
                     <div className="space-y-4">
                         {issues.map((issue, idx) => (
-                            <div key={idx} className={`p-4 rounded-lg border flex gap-3 ${issue.severity === 'critical' ? 'bg-red-50 border-red-100' : 'bg-yellow-50 border-yellow-100'}`}>
-                                <div className={`mt-0.5 ${issue.severity === 'critical' ? 'text-red-600' : 'text-yellow-600'}`}>
+                            <div key={idx} className={`p-4 rounded-lg border flex gap-3 ${issue.severity === 'critical' ? 'bg-red-50 dark:bg-red-950/40 border-red-100 dark:border-red-800/60' : 'bg-yellow-50 border-yellow-100'}`}>
+                                <div className={`mt-0.5 ${issue.severity === 'critical' ? 'text-red-600 dark:text-red-300' : 'text-yellow-600'}`}>
                                     {issue.severity === 'critical' ? <AlertOctagon size={20} /> : <AlertTriangle size={20} />}
                                 </div>
                                 <div>
-                                    <h4 className={`text-sm font-bold ${issue.severity === 'critical' ? 'text-red-800' : 'text-yellow-800'}`}>
+                                    <h4 className={`text-sm font-bold ${issue.severity === 'critical' ? 'text-red-800 dark:text-red-300' : 'text-yellow-800'}`}>
                                         {issue.message}
                                     </h4>
                                     {issue.details && (
-                                        <p className="text-xs text-gray-600 mt-1 font-mono bg-white/50 p-1 rounded inline-block">
+                                        <p className="text-xs text-muted-foreground mt-1 font-mono bg-card/50 p-1 rounded inline-block">
                                             {issue.details}
                                         </p>
                                     )}

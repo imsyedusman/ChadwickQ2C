@@ -113,7 +113,7 @@ export default function CopyComponentsDialog({
       <DialogContent className="q2c-estimating sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <Copy className="w-4 h-4 text-blue-600" />
+            <Copy className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             <span>Copy components to another board</span>
           </DialogTitle>
           <DialogDescription className="text-xs">
@@ -123,21 +123,21 @@ export default function CopyComponentsDialog({
         </DialogHeader>
 
         {candidateTargets.length === 0 ? (
-          <div className="py-6 text-center text-xs text-slate-500">
+          <div className="py-6 text-center text-xs text-muted-foreground">
             Add another board to this quotation before copying components between boards.
           </div>
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-[200px]">
-                <label htmlFor="copy-target-board" className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label htmlFor="copy-target-board" className="block text-[11px] font-medium text-muted-foreground mb-1">
                   Target board
                 </label>
                 <select
                   id="copy-target-board"
                   value={targetBoardId}
                   onChange={(e) => setTargetBoardId(e.target.value)}
-                  className="w-full h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900"
+                  className="w-full h-8 px-2.5 rounded-lg border border-input bg-card text-xs font-medium text-foreground"
                 >
                   {candidateTargets.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -146,12 +146,12 @@ export default function CopyComponentsDialog({
                   ))}
                 </select>
               </div>
-              <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 pt-4 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-xs text-foreground/85 pt-4 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={mergeExisting}
                   onChange={(e) => setMergeExisting(e.target.checked)}
-                  className="rounded border-slate-300 text-blue-600"
+                  className="rounded border-input text-blue-600 dark:text-blue-400"
                 />
                 <span>Merge quantities if already on target</span>
               </label>
@@ -160,39 +160,39 @@ export default function CopyComponentsDialog({
             {plan && (
               <>
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-medium">
                     {plan.compatibleCount} compatible
                   </span>
                   {plan.warningCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-medium">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 font-medium">
                       {plan.warningCount} compatibility warning{plan.warningCount === 1 ? '' : 's'}
                     </span>
                   )}
                   {plan.duplicateCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium">
+                    <span className="px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 font-medium">
                       {plan.duplicateCount} already on target
                     </span>
                   )}
                   {plan.skippedAutoCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                    <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
                       {plan.skippedAutoCount} auto-managed skipped
                     </span>
                   )}
                 </div>
 
                 {plan.items.length === 0 ? (
-                  <div className="py-5 text-center text-xs text-slate-500 border border-slate-200 rounded-lg bg-slate-50">
+                  <div className="py-5 text-center text-xs text-muted-foreground border border-border rounded-lg bg-muted/50">
                     No manual items available to copy from the current selection.
                   </div>
                 ) : (
-                  <div className="max-h-64 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100">
+                  <div className="max-h-64 overflow-y-auto border border-border rounded-lg divide-y divide-border">
                     {plan.items.map((entry) => {
                       const checked = Boolean(checkedIds[entry.sourceItemId]);
                       return (
                         <label
                           key={entry.sourceItemId}
                           className={`flex items-start gap-2.5 px-3 py-2 text-xs cursor-pointer hover:bg-slate-50 ${
-                            entry.compatibilityWarning ? 'bg-amber-50/40' : ''
+                            entry.compatibilityWarning ? 'bg-amber-50/40 dark:bg-amber-950/40' : ''
                           }`}
                         >
                           <input
@@ -204,23 +204,23 @@ export default function CopyComponentsDialog({
                                 [entry.sourceItemId]: e.target.checked,
                               }))
                             }
-                            className="mt-0.5 rounded border-slate-300 text-blue-600"
+                            className="mt-0.5 rounded border-input text-blue-600 dark:text-blue-400"
                           />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-medium text-slate-900 truncate">
+                              <span className="font-medium text-foreground truncate">
                                 {entry.description}
                               </span>
-                              <span className="text-[11px] font-semibold text-slate-700 tabular-nums shrink-0">
+                              <span className="text-[11px] font-semibold text-foreground/85 tabular-nums shrink-0">
                                 Qty {entry.quantity}
                               </span>
                             </div>
-                            <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-2 mt-0.5">
+                            <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-2 mt-0.5">
                               <span>{getDisplayPartNumber(entry.partNumber) || entry.partNumber}</span>
                               <span>·</span>
                               <span>{entry.groupLabel}</span>
                               {entry.existingTargetQuantity > 0 && (
-                                <span className="inline-flex items-center gap-1 text-blue-700 font-medium">
+                                <span className="inline-flex items-center gap-1 text-blue-700 dark:text-blue-300 font-medium">
                                   <Info className="w-3 h-3" />
                                   {mergeExisting
                                     ? `Will merge with existing qty ${entry.existingTargetQuantity}`
@@ -229,7 +229,7 @@ export default function CopyComponentsDialog({
                               )}
                             </div>
                             {entry.compatibilityWarning && (
-                              <div className="mt-1 inline-flex items-center gap-1 text-[11px] text-amber-800">
+                              <div className="mt-1 inline-flex items-center gap-1 text-[11px] text-amber-800 dark:text-amber-300">
                                 <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
                                 <span>{entry.compatibilityWarning}</span>
                               </div>
@@ -249,7 +249,7 @@ export default function CopyComponentsDialog({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-8 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="h-8 px-3 rounded-lg border border-input bg-card text-xs font-medium text-foreground/85 hover:bg-muted/60"
           >
             Cancel
           </button>

@@ -7,7 +7,7 @@ import type { CatalogueLifecycleNotice } from '@/lib/catalogue-lifecycle';
 export function SupplierLifecycleNotice({ notice }: { notice?: CatalogueLifecycleNotice }) {
   if (!notice) return null;
   return (
-    <span className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 text-xs text-amber-800">
+    <span className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 text-xs text-amber-800 dark:text-amber-300">
       <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="font-medium">Discontinued</span>
       {notice.replacements.length > 0 && <span className="break-words">Supplier suggests {notice.replacements.join(', ')}</span>}
@@ -38,7 +38,7 @@ export function BoardSupplierWarnings({ items }: { items: readonly { partNumber?
   }, [key]);
   if (data?.key !== key || !data.notices.length) return null;
   return (
-    <details className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+    <details className="rounded-md border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-900 dark:text-amber-300">
       <summary className="cursor-pointer font-medium">{data.notices.length} discontinued {data.notices.length === 1 ? 'product' : 'products'} on this board</summary>
       <ul className="mt-2 space-y-1">
         {data.notices.map(notice => <li key={notice.reference} className="flex flex-wrap gap-x-2">

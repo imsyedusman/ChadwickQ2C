@@ -29,10 +29,10 @@ export function CatalogueWorkspace({ initialView, initialQuery }: { initialView:
 
   return (
     <Tabs value={view} onValueChange={show} className="gap-4">
-      <div className="border-b border-slate-200 pb-1">
+      <div className="border-b border-border pb-1">
         <TabsList variant="line" aria-label="Catalogue views" className="h-auto! w-full flex-wrap justify-start gap-x-5 gap-y-2 p-0">
           {catalogueViews.map(value => (
-            <TabsTrigger key={value} value={value} className="h-8 flex-none px-0.5 text-[13px] after:bg-blue-600 data-[state=active]:font-semibold data-[state=active]:text-blue-700">
+            <TabsTrigger key={value} value={value} className="h-8 flex-none px-0.5 text-[13px] after:bg-blue-600 data-[state=active]:font-semibold data-[state=active]:text-blue-700 dark:text-blue-300">
               {labels[value]}
             </TabsTrigger>
           ))}

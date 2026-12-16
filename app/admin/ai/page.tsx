@@ -210,7 +210,7 @@ export default function AdminAiSettingsPage() {
   if (loading) {
     return (
       <div className="max-w-5xl mx-auto p-8 flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="w-6 h-6 animate-spin text-slate-600" />
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -219,11 +219,11 @@ export default function AdminAiSettingsPage() {
     <div className="max-w-5xl space-y-6 font-sans">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-slate-800" />
+          <h1 className="text-2xl font-bold text-foreground tracking-tight flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-foreground" />
             <span>AI Assistant &amp; OpenAI Settings</span>
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             Configure OpenAI model, feature controls, and server-side connectivity. API credentials are read strictly from server environment variables.
           </p>
         </div>
@@ -234,24 +234,24 @@ export default function AdminAiSettingsPage() {
       </div>
 
       {/* Credential Status */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <section className="bg-card border border-border rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <Shield className="w-5 h-5 text-slate-700 mt-0.5 shrink-0" />
+          <Shield className="w-5 h-5 text-foreground/85 mt-0.5 shrink-0" />
           <div>
-            <div className="text-sm font-semibold text-slate-900">Server Environment Credential</div>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <div className="text-sm font-semibold text-foreground">Server Environment Credential</div>
+            <p className="text-xs text-muted-foreground mt-0.5">
               <code>OPENAI_API_KEY</code> is never stored in the database or exposed to browser bundles.
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {hasApiKey ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
               <CheckCircle2 className="w-3.5 h-3.5" />
               Configured via environment
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
               <AlertCircle className="w-3.5 h-3.5" />
               Not set (Deterministic fallback active)
             </span>
@@ -263,8 +263,8 @@ export default function AdminAiSettingsPage() {
         <div
           className={`p-4 rounded-xl border text-xs font-medium flex items-center gap-2 ${
             testResult.ok
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-              : 'bg-amber-50 border-amber-200 text-amber-900'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-300'
+              : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-300'
           }`}
         >
           {testResult.ok ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
@@ -273,22 +273,22 @@ export default function AdminAiSettingsPage() {
       )}
 
       {/* Model & Feature Controls */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+      <section className="bg-card border border-border rounded-xl p-6 space-y-5">
+        <div className="flex items-center justify-between border-b border-border pb-4">
           <div className="flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-slate-700" />
-            <h2 className="text-base font-semibold text-slate-900">Model &amp; Feature Controls</h2>
+            <Sliders className="w-4 h-4 text-foreground/85" />
+            <h2 className="text-base font-semibold text-foreground">Model &amp; Feature Controls</h2>
           </div>
-          {saving && <span className="text-xs text-slate-500">Saving...</span>}
+          {saving && <span className="text-xs text-muted-foreground">Saving...</span>}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700">Routine Model (Default: gpt-6-luna)</label>
+            <label className="text-xs font-semibold text-foreground/85">Routine Model (Default: gpt-6-luna)</label>
             <select
               value={config.routineModel}
               onChange={(e) => handleSave({ ...config, routineModel: e.target.value, model: e.target.value })}
-              className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm text-slate-900"
+              className="w-full h-9 px-3 rounded-md border border-input bg-card text-sm text-foreground"
             >
               {allowedModels.map((m) => (
                 <option key={m} value={m}>
@@ -296,17 +296,17 @@ export default function AdminAiSettingsPage() {
                 </option>
               ))}
             </select>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted-foreground">
               Used via OpenAI Responses API for routine questions and rule explanations.
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700">Complex Reasoning Model (Default: gpt-6.2-sol)</label>
+            <label className="text-xs font-semibold text-foreground/85">Complex Reasoning Model (Default: gpt-6.2-sol)</label>
             <select
               value={config.reasoningModel}
               onChange={(e) => handleSave({ ...config, reasoningModel: e.target.value })}
-              className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm text-slate-900"
+              className="w-full h-9 px-3 rounded-md border border-input bg-card text-sm text-foreground"
             >
               {allowedModels.map((m) => (
                 <option key={m} value={m}>
@@ -314,7 +314,7 @@ export default function AdminAiSettingsPage() {
                 </option>
               ))}
             </select>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted-foreground">
               Used for missing-item analysis, SLD/spec extraction, and complex multi-step queries.
             </p>
           </div>
@@ -322,7 +322,7 @@ export default function AdminAiSettingsPage() {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-1">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-600">Daily Requests / User</label>
+            <label className="text-xs font-medium text-muted-foreground">Daily Requests / User</label>
             <input
               type="number"
               min={1}
@@ -332,11 +332,11 @@ export default function AdminAiSettingsPage() {
                 setConfig({ ...config, dailyRequestLimitPerUser: Number(e.target.value) || 60 })
               }
               onBlur={() => handleSave(config)}
-              className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm tabular-nums"
+              className="w-full h-9 px-3 rounded-md border border-input bg-card text-sm tabular-nums"
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-600">Daily Tokens / User</label>
+            <label className="text-xs font-medium text-muted-foreground">Daily Tokens / User</label>
             <input
               type="number"
               min={1000}
@@ -347,11 +347,11 @@ export default function AdminAiSettingsPage() {
                 setConfig({ ...config, dailyTokenLimitPerUser: Number(e.target.value) || 150000 })
               }
               onBlur={() => handleSave(config)}
-              className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm tabular-nums"
+              className="w-full h-9 px-3 rounded-md border border-input bg-card text-sm tabular-nums"
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-600">Max History Turns</label>
+            <label className="text-xs font-medium text-muted-foreground">Max History Turns</label>
             <input
               type="number"
               min={2}
@@ -361,11 +361,11 @@ export default function AdminAiSettingsPage() {
                 setConfig({ ...config, maxHistoryTurns: Number(e.target.value) || 8 })
               }
               onBlur={() => handleSave(config)}
-              className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm tabular-nums"
+              className="w-full h-9 px-3 rounded-md border border-input bg-card text-sm tabular-nums"
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-600">Request Timeout (ms)</label>
+            <label className="text-xs font-medium text-muted-foreground">Request Timeout (ms)</label>
             <input
               type="number"
               min={5000}
@@ -376,15 +376,15 @@ export default function AdminAiSettingsPage() {
                 setConfig({ ...config, requestTimeoutMs: Number(e.target.value) || 30000 })
               }
               onBlur={() => handleSave(config)}
-              className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm tabular-nums"
+              className="w-full h-9 px-3 rounded-md border border-input bg-card text-sm tabular-nums"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-between p-4 rounded-lg border border-slate-200 bg-slate-50">
+        <div className="flex items-center justify-between p-4 rounded-lg border border-border bg-muted/50">
           <div>
-            <div className="text-sm font-semibold text-slate-900">Enable AI Assistant</div>
-            <div className="text-xs text-slate-600">Master switch for OpenAI Responses API calls across New Workspace</div>
+            <div className="text-sm font-semibold text-foreground">Enable AI Assistant</div>
+            <div className="text-xs text-muted-foreground">Master switch for OpenAI Responses API calls across New Workspace</div>
           </div>
           <Switch
             checked={config.enabled}
@@ -417,11 +417,11 @@ export default function AdminAiSettingsPage() {
           ].map((item) => (
             <div
               key={item.key}
-              className="flex items-center justify-between p-3.5 rounded-lg border border-slate-200"
+              className="flex items-center justify-between p-3.5 rounded-lg border border-border"
             >
               <div className="pr-3">
-                <div className="text-xs font-semibold text-slate-900">{item.title}</div>
-                <div className="text-xs text-slate-500 mt-0.5">{item.desc}</div>
+                <div className="text-xs font-semibold text-foreground">{item.title}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">{item.desc}</div>
               </div>
               <Switch
                 checked={config[item.key]}
@@ -434,36 +434,36 @@ export default function AdminAiSettingsPage() {
       </section>
 
       {/* Engineering Knowledge Base */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-          <BookOpen className="w-4 h-4 text-slate-700" />
+      <section className="bg-card border border-border rounded-xl p-6 space-y-4">
+        <div className="flex items-center gap-2 border-b border-border pb-3">
+          <BookOpen className="w-4 h-4 text-foreground/85" />
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Engineering Knowledge Base</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="text-base font-semibold text-foreground">Engineering Knowledge Base</h2>
+            <p className="text-xs text-muted-foreground">
               Licensed Australian standards, manufacturer documentation and approved Chadwick rules cited in AI findings. AI never verifies compliance.
             </p>
           </div>
         </div>
 
-        <form onSubmit={handleAddKb} className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-lg border border-slate-200">
+        <form onSubmit={handleAddKb} className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-muted/50 p-4 rounded-lg border border-border">
           <input
             type="text"
             placeholder="Title (e.g. AS/NZS 3000 Wiring Rules)"
             value={newKb.title}
             onChange={(e) => setNewKb({ ...newKb, title: e.target.value })}
-            className="h-9 px-3 rounded-md border border-slate-300 bg-white text-xs"
+            className="h-9 px-3 rounded-md border border-input bg-card text-xs"
           />
           <input
             type="text"
             placeholder="Reference code (e.g. AS/NZS 3000)"
             value={newKb.referenceCode}
             onChange={(e) => setNewKb({ ...newKb, referenceCode: e.target.value })}
-            className="h-9 px-3 rounded-md border border-slate-300 bg-white text-xs"
+            className="h-9 px-3 rounded-md border border-input bg-card text-xs"
           />
           <select
             value={newKb.category}
             onChange={(e) => setNewKb({ ...newKb, category: e.target.value })}
-            className="h-9 px-3 rounded-md border border-slate-300 bg-white text-xs"
+            className="h-9 px-3 rounded-md border border-input bg-card text-xs"
           >
             <option value="australian_standard">Licensed Australian Standard</option>
             <option value="manufacturer_doc">Manufacturer Documentation</option>
@@ -474,7 +474,7 @@ export default function AdminAiSettingsPage() {
             placeholder="Approved guidance summary cited by AI..."
             value={newKb.summary}
             onChange={(e) => setNewKb({ ...newKb, summary: e.target.value })}
-            className="md:col-span-2 h-9 px-3 rounded-md border border-slate-300 bg-white text-xs"
+            className="md:col-span-2 h-9 px-3 rounded-md border border-input bg-card text-xs"
           />
           <Button type="submit" disabled={addingKb} size="sm" className="h-9 bg-slate-900 text-white hover:bg-slate-800">
             <Plus className="w-3.5 h-3.5 mr-1" />
@@ -482,18 +482,18 @@ export default function AdminAiSettingsPage() {
           </Button>
         </form>
 
-        <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+        <div className="divide-y divide-border border border-border rounded-lg">
           {kbEntries.map((kb) => (
             <div key={kb.id} className="p-3.5 flex items-start justify-between gap-3">
               <div>
-                <div className="text-xs font-semibold text-slate-900">
+                <div className="text-xs font-semibold text-foreground">
                   {kb.referenceCode} — {kb.title}
                 </div>
-                <p className="text-xs text-slate-600 mt-0.5">{kb.summary}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{kb.summary}</p>
               </div>
               <button
                 onClick={() => handleDeleteKb(kb.id)}
-                className="p-1.5 rounded text-slate-400 hover:text-red-700 hover:bg-red-50"
+                className="p-1.5 rounded text-muted-foreground hover:text-red-700 dark:text-red-300 hover:bg-red-50 dark:bg-red-950/40"
                 aria-label={`Remove ${kb.title}`}
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -504,41 +504,41 @@ export default function AdminAiSettingsPage() {
       </section>
 
       {/* Usage Tracking */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">Usage Tracking</h2>
+      <section className="bg-card border border-border rounded-xl p-6 space-y-4">
+        <h2 className="text-base font-semibold text-foreground">Usage Tracking</h2>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 tabular-nums">
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs text-slate-500">Total Requests</div>
-            <div className="text-xl font-bold text-slate-900 mt-1">{usage.totalRequests}</div>
+          <div className="p-3.5 rounded-lg bg-muted/50 border border-border">
+            <div className="text-xs text-muted-foreground">Total Requests</div>
+            <div className="text-xl font-bold text-foreground mt-1">{usage.totalRequests}</div>
           </div>
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs text-slate-500">OpenAI Calls</div>
-            <div className="text-xl font-bold text-slate-900 mt-1">{usage.openaiRequests}</div>
+          <div className="p-3.5 rounded-lg bg-muted/50 border border-border">
+            <div className="text-xs text-muted-foreground">OpenAI Calls</div>
+            <div className="text-xl font-bold text-foreground mt-1">{usage.openaiRequests}</div>
           </div>
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs text-slate-500">Total Tokens</div>
-            <div className="text-xl font-bold text-slate-900 mt-1">
+          <div className="p-3.5 rounded-lg bg-muted/50 border border-border">
+            <div className="text-xs text-muted-foreground">Total Tokens</div>
+            <div className="text-xl font-bold text-foreground mt-1">
               {usage.totalTokens.toLocaleString('en-AU')}
             </div>
           </div>
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs text-slate-500">Est. Cost (USD)</div>
-            <div className="text-xl font-bold text-slate-900 mt-1">
+          <div className="p-3.5 rounded-lg bg-muted/50 border border-border">
+            <div className="text-xs text-muted-foreground">Est. Cost (USD)</div>
+            <div className="text-xl font-bold text-foreground mt-1">
               ${(usage.totalEstimatedCostUsd || 0).toFixed(4)}
             </div>
           </div>
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs text-slate-500">Avg Latency</div>
-            <div className="text-xl font-bold text-slate-900 mt-1">
+          <div className="p-3.5 rounded-lg bg-muted/50 border border-border">
+            <div className="text-xs text-muted-foreground">Avg Latency</div>
+            <div className="text-xl font-bold text-foreground mt-1">
               {usage.avgLatencyMs ? `${usage.avgLatencyMs}ms` : '—'}
             </div>
           </div>
         </div>
 
         {usage.recent.length > 0 && (
-          <div className="overflow-x-auto border border-slate-200 rounded-lg">
+          <div className="overflow-x-auto border border-border rounded-lg">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+              <thead className="bg-muted/50 border-b border-border text-muted-foreground">
                 <tr>
                   <th className="py-2 px-3">Intent</th>
                   <th className="py-2 px-3">Model</th>
@@ -548,19 +548,19 @@ export default function AdminAiSettingsPage() {
                   <th className="py-2 px-3 text-right">Latency</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 tabular-nums">
+              <tbody className="divide-y divide-border tabular-nums">
                 {usage.recent.map((r) => (
                   <tr key={r.id}>
-                    <td className="py-2 px-3 font-medium text-slate-900">{r.intent}</td>
-                    <td className="py-2 px-3 text-slate-600">{r.model}</td>
-                    <td className="py-2 px-3 text-slate-600 capitalize">{r.status || r.mode}</td>
-                    <td className="py-2 px-3 text-right text-slate-700">
+                    <td className="py-2 px-3 font-medium text-foreground">{r.intent}</td>
+                    <td className="py-2 px-3 text-muted-foreground">{r.model}</td>
+                    <td className="py-2 px-3 text-muted-foreground capitalize">{r.status || r.mode}</td>
+                    <td className="py-2 px-3 text-right text-foreground/85">
                       {r.tokens} ({r.inputTokens || 0}/{r.outputTokens || 0})
                     </td>
-                    <td className="py-2 px-3 text-right text-slate-700">
+                    <td className="py-2 px-3 text-right text-foreground/85">
                       ${(r.estimatedCostUsd || 0).toFixed(4)}
                     </td>
-                    <td className="py-2 px-3 text-right text-slate-600">
+                    <td className="py-2 px-3 text-right text-muted-foreground">
                       {r.latencyMs ? `${r.latencyMs}ms` : '—'}
                     </td>
                   </tr>

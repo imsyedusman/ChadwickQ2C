@@ -566,19 +566,19 @@ export default function NewWorkspaceShell({
     const s = visualModel.spec;
     return (
       <div className="space-y-5">
-        <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-card border border-border rounded-xl px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-base font-semibold text-slate-900">
+            <h1 className="text-base font-semibold text-foreground">
               Board Setup — {activeBoard.name}
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Preselection choices automatically generate enclosure tiers, busbars and metering items.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setAiOpen(true)}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-input bg-card text-xs font-medium text-foreground hover:bg-muted/60"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Upload SLD or Spec</span>
@@ -615,20 +615,20 @@ export default function NewWorkspaceShell({
           </div>
 
           {/* Right 5 cols: Unified Specification Table */}
-          <section className="xl:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-900">Board Specifications</h2>
+          <section className="xl:col-span-5 bg-card border border-border rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-foreground">Board Specifications</h2>
               <button
                 onClick={() => {
                   setPreselectionMode('edit');
                   setPreselectionOpen(true);
                 }}
-                className="text-xs font-semibold text-blue-700 hover:underline"
+                className="text-xs font-semibold text-blue-700 dark:text-blue-300 hover:underline"
               >
                 Edit all fields
               </button>
             </div>
-            <dl className="divide-y divide-slate-100 text-xs tabular-nums">
+            <dl className="divide-y divide-border text-xs tabular-nums">
               {[
                 ['Board Type', activeBoard.type || 'Not set'],
                 ['Location and Enclosure', `${s.location} · ${s.enclosureType}`],
@@ -643,8 +643,8 @@ export default function NewWorkspaceShell({
                 ['Surge Protection', s.spd],
               ].map(([label, val]) => (
                 <div key={label} className="px-5 py-2.5 flex items-center justify-between gap-4">
-                  <dt className="text-slate-500">{label}</dt>
-                  <dd className="font-medium text-slate-900 text-right">{val}</dd>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="font-medium text-foreground text-right">{val}</dd>
                 </div>
               ))}
             </dl>
@@ -657,13 +657,13 @@ export default function NewWorkspaceShell({
   const renderBomTab = () => {
     if (!activeBoard) return null;
     return (
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+      <section className="bg-card border border-border rounded-xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-foreground">
               Detailed BOM — {activeBoard.name}
             </h2>
-            <p className="text-xs text-slate-500">Select any row to inspect component details.</p>
+            <p className="text-xs text-muted-foreground">Select any row to inspect component details.</p>
           </div>
           <button
             onClick={() => handleOpenCatalog('Switchboard')}
@@ -676,7 +676,7 @@ export default function NewWorkspaceShell({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-500">
+              <tr className="border-b border-border bg-muted/50 text-xs font-medium text-muted-foreground">
                 <th className="py-2.5 px-3">Ref</th>
                 <th className="py-2.5 px-4">Component</th>
                 <th className="py-2.5 px-3">Part Number</th>
@@ -688,7 +688,7 @@ export default function NewWorkspaceShell({
                 <th className="py-2.5 px-4 text-right">Total</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-[13px]">
+            <tbody className="divide-y divide-border text-[13px]">
               {activeBoard.items.map((item) => {
                 const unit =
                   item.isCopperPriced && item.totalCopperWeightKgPerMeter
@@ -707,29 +707,29 @@ export default function NewWorkspaceShell({
                       setSelectedItemId(item.id);
                       setInspectorOpen(true);
                     }}
-                    className="cursor-pointer hover:bg-slate-50"
+                    className="cursor-pointer hover:bg-muted/60"
                   >
-                    <td className="py-2.5 px-3 text-xs font-semibold text-blue-700 tabular-nums">
+                    <td className="py-2.5 px-3 text-xs font-semibold text-blue-700 dark:text-blue-300 tabular-nums">
                       {visualModel?.refByItemId[item.id] || '—'}
                     </td>
-                    <td className="py-2.5 px-4 font-medium text-slate-900">
+                    <td className="py-2.5 px-4 font-medium text-foreground">
                       {item.description || item.name}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-600 tabular-nums">
+                    <td className="py-2.5 px-3 text-muted-foreground tabular-nums">
                       {item.partNumber || item.name}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-600">{item.category}</td>
-                    <td className="py-2.5 px-3 text-slate-500">
+                    <td className="py-2.5 px-3 text-muted-foreground">{item.category}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground">
                       {item.isSystemManaged ? 'Auto' : 'Manual'}
                     </td>
                     <td className="py-2.5 px-3 text-right font-semibold tabular-nums">{qty}</td>
-                    <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">
+                    <td className="py-2.5 px-3 text-right tabular-nums text-foreground/85">
                       {formatCurrency(unit)}
                     </td>
-                    <td className="py-2.5 px-3 text-right tabular-nums text-slate-600">
+                    <td className="py-2.5 px-3 text-right tabular-nums text-muted-foreground">
                       {((Number(item.labourHours) || 0) * qty).toFixed(1)}h
                     </td>
-                    <td className="py-2.5 px-4 text-right font-semibold tabular-nums text-slate-900">
+                    <td className="py-2.5 px-4 text-right font-semibold tabular-nums text-foreground">
                       {formatCurrency(unit * qty)}
                     </td>
                   </tr>
@@ -814,13 +814,13 @@ export default function NewWorkspaceShell({
   return (
     <div className="q2c-estimating min-h-screen flex flex-col bg-[var(--q2c-canvas)] text-[var(--q2c-text)] font-sans">
       {/* SIMPLIFIED HEADER (Workflow stepper lives in the persistent sidebar) */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-5 h-13 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 bg-card border-b border-border px-5 h-13 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setNavRevealed((v) => !v)}
             className={`p-1.5 rounded-md border text-slate-700 hover:bg-slate-100 ${
-              navRevealed ? 'bg-slate-100 border-slate-300' : 'border-transparent'
+              navRevealed ? 'bg-muted border-input' : 'border-transparent'
             }`}
             aria-label={navRevealed ? 'Hide site navigation' : 'Show site navigation'}
             title={navRevealed ? 'Hide site menu' : 'Show site menu'}
@@ -828,23 +828,23 @@ export default function NewWorkspaceShell({
             <Menu className="w-4 h-4" />
           </button>
 
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500 min-w-0">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
             <button
               onClick={() => confirmNavigation(() => router.push('/'))}
-              className="hover:text-slate-900 font-medium shrink-0"
+              className="hover:text-foreground font-medium shrink-0"
             >
               Quotes
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <button
               onClick={() => setQuoteDetailsOpen(true)}
-              className="font-semibold text-slate-900 hover:underline tabular-nums shrink-0"
+              className="font-semibold text-foreground hover:underline tabular-nums shrink-0"
               title="Edit quote details"
             >
               {formattedQuoteNumber || 'Quote'}
             </button>
             {(projectRef || clientName) && (
-              <span className="text-slate-500 truncate max-w-[260px] hidden md:inline">
+              <span className="text-muted-foreground truncate max-w-[260px] hidden md:inline">
                 · {projectRef || clientName}
               </span>
             )}
@@ -854,14 +854,14 @@ export default function NewWorkspaceShell({
         {/* Right: Focused Primary Utilities + Overflow Menu */}
         <div className="flex items-center gap-2 shrink-0">
           {saving ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-500" aria-label="Saving" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" aria-label="Saving" />
           ) : (
             <Check className="w-3.5 h-3.5 text-emerald-600" aria-label="Saved" />
           )}
 
           <button
             onClick={() => setAiOpen(true)}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium text-foreground/85 hover:bg-muted"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Assistant</span>
@@ -869,24 +869,24 @@ export default function NewWorkspaceShell({
 
           <button
             onClick={() => setSettingsOpen(true)}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs tabular-nums"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-input bg-card hover:bg-muted/60 text-xs tabular-nums"
             title="Open Commercial Settings"
           >
-            <DollarSign className="w-3.5 h-3.5 text-slate-500" />
-            <strong className="text-slate-900">{formatCurrency(grandTotals.sellPriceRounded)}</strong>
-            <span className="text-slate-500 hidden xl:inline">· {grossMarginPct.toFixed(1)}%</span>
+            <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
+            <strong className="text-foreground">{formatCurrency(grandTotals.sellPriceRounded)}</strong>
+            <span className="text-muted-foreground hidden xl:inline">· {grossMarginPct.toFixed(1)}%</span>
           </button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-border bg-card text-foreground/85 hover:bg-muted"
                 aria-label="More quote actions"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52 bg-white">
+            <DropdownMenuContent align="end" className="w-52 bg-card">
               <DropdownMenuItem onClick={() => setRevisionsOpen((v) => !v)}>
                 <History className="w-3.5 h-3.5 mr-2" />
                 {revisionsOpen ? 'Hide Revisions' : 'Show Revisions'}
@@ -910,13 +910,13 @@ export default function NewWorkspaceShell({
 
       {/* Expandable Revision Strip */}
       {revisionsOpen && (
-        <div className="border-b border-slate-200 bg-white">
+        <div className="border-b border-border bg-card">
           <RevisionSelector currentId={quoteId} revisionGroupId={revisionGroupId} />
         </div>
       )}
 
       {/* SIMPLIFIED SECONDARY BOARD BAR (Persistent across all three stages) */}
-      <nav aria-label="Boards and views" className="bg-white border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-3">
+      <nav aria-label="Boards and views" className="bg-card border-b border-border px-5 py-2 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {boards.map((b) => {
             const isActive = activeBoard?.id === b.id;
@@ -931,13 +931,13 @@ export default function NewWorkspaceShell({
                 }}
                 className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors border-b-2 ${
                   isActive
-                    ? 'text-blue-700 font-semibold border-blue-500'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-transparent'
+                    ? 'text-blue-700 dark:text-blue-300 font-semibold border-blue-500'
+                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground border-transparent'
                 }`}
               >
                 <span>{b.name}</span>
                 {b.isOptional && (
-                  <span className="text-[10px] font-medium px-1.5 py-0.25 rounded bg-amber-50 text-amber-800 border border-amber-200/80">
+                  <span className="text-[10px] font-medium px-1.5 py-0.25 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
                     Optional
                   </span>
                 )}
@@ -949,14 +949,14 @@ export default function NewWorkspaceShell({
               setPreselectionMode('create');
               setPreselectionOpen(true);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-foreground/85 hover:bg-muted whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>New Board</span>
           </button>
 
           {activeBoard && (
-            <div className="flex items-center gap-1 pl-2 ml-1 border-l border-slate-200">
+            <div className="flex items-center gap-1 pl-2 ml-1 border-l border-border">
               {renamingBoard ? (
                 <div className="flex items-center gap-1">
                   <input
@@ -982,7 +982,7 @@ export default function NewWorkspaceShell({
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border bg-card text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                       aria-label="Board actions"
                       title="Board actions"
                     >
@@ -990,18 +990,18 @@ export default function NewWorkspaceShell({
                       <span className="hidden sm:inline">Board actions</span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-56 bg-white">
+                  <DropdownMenuContent align="start" className="w-56 bg-card">
                     <DropdownMenuItem
                       onClick={() => {
                         setRenameValue(activeBoard.name);
                         setRenamingBoard(true);
                       }}
                     >
-                      <Pencil className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      <Pencil className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
                       Rename board
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={handleDuplicateBoard}>
-                      <Copy className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      <Copy className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
                       Duplicate board
                     </DropdownMenuItem>
                     {boards.length > 1 && (
@@ -1011,20 +1011,20 @@ export default function NewWorkspaceShell({
                           setCopyDialogOpen(true);
                         }}
                       >
-                        <CopyPlus className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                        <CopyPlus className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
                         Copy components to board…
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem onClick={() => setSaveTemplateOpen(true)}>
-                      <BookmarkPlus className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      <BookmarkPlus className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
                       Save as template…
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setAddFromTemplateOpen(true)}>
-                      <Layers className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      <Layers className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
                       New board from template…
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={handleToggleOptionalBoard}>
-                      <Tag className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      <Tag className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
                       {activeBoard.isOptional ? 'Remove optional flag' : 'Mark as optional'}
                     </DropdownMenuItem>
                     {boards.length > 1 && (
@@ -1034,14 +1034,14 @@ export default function NewWorkspaceShell({
                           disabled={activeBoardIndex <= 0 || reorderingBoard}
                           onClick={() => handleMoveBoard('left')}
                         >
-                          <ArrowLeft className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                          <ArrowLeft className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
                           Move board left
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           disabled={activeBoardIndex >= boards.length - 1 || reorderingBoard}
                           onClick={() => handleMoveBoard('right')}
                         >
-                          <ArrowRight className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                          <ArrowRight className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
                           Move board right
                         </DropdownMenuItem>
                       </>
@@ -1051,20 +1051,20 @@ export default function NewWorkspaceShell({
                       disabled={refreshingPrices}
                       onClick={handleRefreshCatalogPrices}
                     >
-                      <RefreshCw className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      <RefreshCw className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
                       Refresh catalogue prices
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       disabled={restoringAccessories}
                       onClick={handleRestoreAccessories}
                     >
-                      <RotateCcw className={`w-3.5 h-3.5 mr-2 text-slate-500 ${restoringAccessories ? 'animate-spin' : ''}`} />
+                      <RotateCcw className={`w-3.5 h-3.5 mr-2 text-muted-foreground ${restoringAccessories ? 'animate-spin' : ''}`} />
                       {restoringAccessories ? 'Restoring accessories...' : 'Restore accessories'}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onClick={() => setDeleteConfirmOpen(true)}
-                      className="text-red-700 focus:text-red-700 focus:bg-red-50"
+                      className="text-red-700 dark:text-red-300 focus:text-red-700 dark:text-red-300 focus:bg-red-50 dark:bg-red-950/40"
                     >
                       <Trash2 className="w-3.5 h-3.5 mr-2" />
                       Delete board
@@ -1079,7 +1079,7 @@ export default function NewWorkspaceShell({
         {stage === 'estimating' && activeBoard && <BoardSupplierWarnings items={activeBoard.items} />}
         {stage === 'estimating' && activeBoard && (
           <div className="flex items-center gap-2">
-            <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+            <div className="inline-flex bg-muted p-0.5 rounded-lg border border-border">
               {[
                 { id: 'requirements' as const, label: 'Estimating Sheet', icon: ListChecks },
                 { id: 'drawings' as const, label: 'Drawings', icon: Layers },
@@ -1092,8 +1092,8 @@ export default function NewWorkspaceShell({
                     onClick={() => setEstimatingTab(t.id)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                       estimatingTab === t.id
-                        ? 'bg-white text-blue-700 shadow-xs font-semibold'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-card text-blue-700 dark:text-blue-300 shadow-xs font-semibold'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -1110,8 +1110,8 @@ export default function NewWorkspaceShell({
       <main className="flex-1">
         {boards.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 px-6 text-center">
-            <h2 className="text-lg font-semibold text-slate-900">Create your first switchboard</h2>
-            <p className="text-sm text-slate-600 mt-1 max-w-md">
+            <h2 className="text-lg font-semibold text-foreground">Create your first switchboard</h2>
+            <p className="text-sm text-muted-foreground mt-1 max-w-md">
               Complete preselection to generate enclosure tiers, busbars and metering items automatically.
             </p>
             <button
@@ -1138,7 +1138,7 @@ export default function NewWorkspaceShell({
             {!isDrawingsExpanded && (
             <aside
               aria-label="Quotation workflow"
-              className="lg:col-span-3 lg:sticky lg:top-20 bg-white border border-slate-200 rounded-xl overflow-hidden"
+              className="lg:col-span-3 lg:sticky lg:top-20 bg-card border border-border rounded-xl overflow-hidden"
             >
               {/* Persistent Vertical Stepper */}
               <div className="p-2.5 space-y-1">
@@ -1185,19 +1185,19 @@ export default function NewWorkspaceShell({
                         onClick={() => setStage(step.id)}
                         className={`w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 border transition-colors ${
                           isCurrent
-                            ? 'bg-blue-50 text-blue-700 border-blue-200'
-                            : 'border-transparent text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                            ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60'
+                            : 'border-transparent text-foreground/85 hover:bg-muted/60 hover:text-foreground'
                         }`}
                       >
                         <span
                           className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 tabular-nums ${
                             isComplete
-                              ? 'bg-emerald-100 text-emerald-700'
+                              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
                               : isCurrent
                               ? 'bg-blue-600 text-white'
                               : isAttention
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                              : 'bg-muted text-muted-foreground'
                           }`}
                         >
                           {isComplete ? <Check className="w-3.5 h-3.5" /> : step.num}
@@ -1206,7 +1206,7 @@ export default function NewWorkspaceShell({
                         <div className="min-w-0 flex-1">
                           <div
                             className={`text-xs leading-snug ${
-                              isCurrent ? 'font-semibold text-blue-700' : 'font-medium text-slate-900'
+                              isCurrent ? 'font-semibold text-blue-700 dark:text-blue-300' : 'font-medium text-foreground'
                             }`}
                           >
                             {step.label}
@@ -1222,7 +1222,7 @@ export default function NewWorkspaceShell({
                       {step.id === 'estimating' && stage === 'estimating' && activeBoard && (
                         <nav
                           aria-label="Estimating categories"
-                          className="pl-3 ml-3 border-l border-slate-200 space-y-0.5 py-1"
+                          className="pl-3 ml-3 border-l border-border space-y-0.5 py-1"
                         >
                           {ESTIMATING_CATEGORIES.map((cat) => {
                             const isCatActive =
@@ -1242,8 +1242,8 @@ export default function NewWorkspaceShell({
                                 onClick={() => handleSelectEstimatingCategory(cat.id)}
                                 className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 border transition-colors ${
                                   isCatActive
-                                    ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
-                                    : 'border-transparent text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                                    ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 font-semibold'
+                                    : 'border-transparent text-foreground/85 hover:bg-muted/60 hover:text-foreground font-medium'
                                 }`}
                               >
                                 <span className="inline-flex items-center gap-2 min-w-0">
@@ -1259,7 +1259,7 @@ export default function NewWorkspaceShell({
                                     />
                                   ) : reviewState === 'not_required' ? (
                                     <MinusCircle
-                                      className="w-3.5 h-3.5 text-slate-400 shrink-0"
+                                      className="w-3.5 h-3.5 text-muted-foreground shrink-0"
                                       aria-label="Not required"
                                     />
                                   ) : (
@@ -1277,10 +1277,10 @@ export default function NewWorkspaceShell({
                                   aria-label={`${selCount} selected`}
                                   className={`text-[11px] shrink-0 tabular-nums ${
                                     isCatActive
-                                      ? 'text-blue-700 font-medium'
+                                      ? 'text-blue-700 dark:text-blue-300 font-medium'
                                       : selCount > 0
-                                      ? 'text-slate-600 font-medium'
-                                      : 'text-slate-400 font-normal'
+                                      ? 'text-muted-foreground font-medium'
+                                      : 'text-muted-foreground font-normal'
                                   }`}
                                 >
                                   {selCount > 0 ? selCount : ''}
@@ -1290,8 +1290,8 @@ export default function NewWorkspaceShell({
                           })}
 
                           {availableBoardTools.length > 0 && (
-                            <div className="pt-2 mt-2 border-t border-slate-100 space-y-0.5">
-                              <button type="button" onClick={() => setBoardToolsOpen((open) => !open)} aria-expanded={boardToolsOpen} aria-controls="workspace-board-tools" className="w-full px-2.5 py-2 flex items-center justify-between text-xs font-medium text-slate-700 rounded-md hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
+                            <div className="pt-2 mt-2 border-t border-border space-y-0.5">
+                              <button type="button" onClick={() => setBoardToolsOpen((open) => !open)} aria-expanded={boardToolsOpen} aria-controls="workspace-board-tools" className="w-full px-2.5 py-2 flex items-center justify-between text-xs font-medium text-foreground/85 rounded-md hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
                                 Board tools <ChevronDown className={`w-3.5 h-3.5 ${boardToolsOpen ? 'rotate-180' : ''}`} />
                               </button>
                               <div id="workspace-board-tools" inert={!boardToolsOpen} className={`grid transition-[grid-template-rows,opacity] duration-[var(--motion-base)] ease-[var(--motion-ease)] ${boardToolsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}><div className="overflow-hidden">
@@ -1312,14 +1312,14 @@ export default function NewWorkspaceShell({
                                     onClick={() => setEstimatingTab(tool.id)}
                                     className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 border transition-colors ${
                                       isToolActive
-                                        ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
-                                        : 'border-transparent text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                                        ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 font-semibold'
+                                        : 'border-transparent text-foreground/85 hover:bg-muted/60 hover:text-foreground font-medium'
                                     }`}
                                   >
                                     <span className="inline-flex items-center gap-2 min-w-0">
                                       <ToolIcon
                                         className={`w-3.5 h-3.5 shrink-0 ${
-                                          isToolActive ? 'text-blue-600' : 'text-slate-400'
+                                          isToolActive ? 'text-blue-600 dark:text-blue-400' : 'text-muted-foreground'
                                         }`}
                                       />
                                       <span className="text-xs leading-snug">{tool.label}</span>
@@ -1339,12 +1339,12 @@ export default function NewWorkspaceShell({
 
               {/* Active Board Summary + Direct Preselection Edit */}
               {activeBoard && visualModel && (
-                <div className="border-t border-slate-100 p-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="border-t border-border p-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-900 break-words">
+                    <div className="text-xs font-semibold text-foreground break-words">
                       {activeBoard.name}
                     </div>
-                    <div className="text-[11px] text-slate-600 tabular-nums">
+                    <div className="text-[11px] text-muted-foreground tabular-nums">
                       {[
                         visualModel.spec.enclosureType,
                         visualModel.spec.currentRating,
@@ -1360,7 +1360,7 @@ export default function NewWorkspaceShell({
                       setPreselectionMode('edit');
                       setPreselectionOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-[11px] font-medium text-slate-800 hover:bg-slate-50 shrink-0 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-input bg-card text-[11px] font-medium text-foreground hover:bg-muted/60 shrink-0 whitespace-nowrap"
                   >
                     <SlidersHorizontal className="w-3 h-3" />
                     <span>Preselection</span>
@@ -1369,23 +1369,23 @@ export default function NewWorkspaceShell({
               )}
 
               {/* Sidebar Checks Access + Primary Blue Stage CTA */}
-              <div className="border-t border-slate-100 p-3 space-y-2">
+              <div className="border-t border-border p-3 space-y-2">
                 <button
                   type="button"
                   onClick={() => setValidationOpen(true)}
                   className={`w-full h-8 px-3 rounded-lg border text-xs font-medium flex items-center justify-between transition-colors ${
                     proactiveTotals.conflicts > 0
-                      ? 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100/70'
+                      ? 'border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 hover:bg-red-100/70'
                       : proactiveTotals.activeAttention > 0
-                      ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100/70'
-                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100/70'
+                      : 'border-border bg-muted/50 text-foreground/85 hover:bg-muted'
                   }`}
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <AlertCircle
                       className={`w-3.5 h-3.5 ${
                         proactiveTotals.conflicts > 0
-                          ? 'text-red-600'
+                          ? 'text-red-600 dark:text-red-300'
                           : proactiveTotals.activeAttention > 0
                           ? 'text-amber-600'
                           : 'text-emerald-600'
@@ -1430,7 +1430,7 @@ export default function NewWorkspaceShell({
                       setStage('estimating');
                       setEstimatingTab('requirements');
                     }}
-                    className="w-full h-8 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-medium flex items-center justify-center transition-colors"
+                    className="w-full h-8 px-3 rounded-lg border border-input bg-card hover:bg-muted/60 text-foreground text-xs font-medium flex items-center justify-center transition-colors"
                   >
                     Back to Estimating
                   </button>
@@ -1518,14 +1518,14 @@ export default function NewWorkspaceShell({
       {inspectorOpen && activeBoard && selectedItem && (
         <div className="fixed inset-0 z-[60] flex justify-end">
           <div className="fixed inset-0 bg-slate-900/25" onClick={() => setInspectorOpen(false)} />
-          <div className="relative w-[360px] max-w-[92vw] h-full bg-white shadow-2xl z-10 flex flex-col">
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <div className="relative w-[360px] max-w-[92vw] h-full bg-card shadow-2xl z-10 flex flex-col">
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Component Details
               </span>
               <button
                 onClick={() => setInspectorOpen(false)}
-                className="p-1 rounded-md text-slate-500 hover:bg-slate-100"
+                className="p-1 rounded-md text-muted-foreground hover:bg-muted"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1613,16 +1613,16 @@ export default function NewWorkspaceShell({
 
       {/* COMMERCIAL SETTINGS DRAWER (Global, Snapshot & Quote Overrides) */}
       <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
-          <SheetContent showCloseButton={false} className="q2c-estimating w-[480px] max-w-[95vw] sm:max-w-[480px] bg-white h-full p-0 gap-0 flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <SheetContent showCloseButton={false} className="q2c-estimating w-[480px] max-w-[95vw] sm:max-w-[480px] bg-card h-full p-0 gap-0 flex flex-col">
+            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
               <div>
-                <SheetTitle className="text-sm font-semibold text-slate-900">Commercial Settings</SheetTitle>
-                <SheetDescription className="text-xs text-slate-500">Global defaults, frozen snapshot and quote overrides</SheetDescription>
+                <SheetTitle className="text-sm font-semibold text-foreground">Commercial Settings</SheetTitle>
+                <SheetDescription className="text-xs text-muted-foreground">Global defaults, frozen snapshot and quote overrides</SheetDescription>
               </div>
               <button
                 onClick={() => setSettingsOpen(false)}
                 aria-label="Close commercial settings"
-                className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100"
+                className="p-1.5 rounded-md text-muted-foreground hover:bg-muted"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1631,7 +1631,7 @@ export default function NewWorkspaceShell({
               <QuoteCostingOverrides />
               <CommercialPriceAdjustments />
               {boards.length > 1 && <CostingView />}
-              <div className="border-t border-slate-200">
+              <div className="border-t border-border">
                 <GrandTotalView />
               </div>
             </div>
@@ -1654,27 +1654,27 @@ export default function NewWorkspaceShell({
       {quoteDetailsOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div className="fixed inset-0 bg-slate-900/30" onClick={() => setQuoteDetailsOpen(false)} />
-          <aside className="relative w-[440px] max-w-[95vw] bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col z-10">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">Quote Details</h3>
+          <aside className="relative w-[440px] max-w-[95vw] bg-card h-full border-l border-border shadow-2xl flex flex-col z-10">
+            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-foreground">Quote Details</h3>
               <button
                 onClick={() => setQuoteDetailsOpen(false)}
-                className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100"
+                className="p-1.5 rounded-md text-muted-foreground hover:bg-muted"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
               {/* Pipedrive Deal Search & Linking */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 space-y-2.5">
+              <div className="rounded-lg border border-border bg-muted/50 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 font-semibold text-slate-800">
-                    <Link2 className="w-3.5 h-3.5 text-blue-600" />
+                  <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                    <Link2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                     <span>Pipedrive Deal</span>
                   </div>
                   {pipedriveDealId ? (
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 tabular-nums">
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 tabular-nums">
                         Deal #{pipedriveDealId}
                       </span>
                       <button
@@ -1691,7 +1691,7 @@ export default function NewWorkspaceShell({
                             setLinkingDeal(false);
                           }
                         }}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-red-700 px-1.5 py-0.5 rounded hover:bg-red-50"
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-red-700 dark:text-red-300 px-1.5 py-0.5 rounded hover:bg-red-50 dark:bg-red-950/40"
                         title="Unlink Pipedrive deal"
                       >
                         <Unlink className="w-3 h-3" />
@@ -1699,7 +1699,7 @@ export default function NewWorkspaceShell({
                       </button>
                     </div>
                   ) : (
-                    <span className="text-[11px] text-slate-400">Not linked</span>
+                    <span className="text-[11px] text-muted-foreground">Not linked</span>
                   )}
                 </div>
 
@@ -1708,7 +1708,7 @@ export default function NewWorkspaceShell({
                   value={projectRef ?? ''}
                   disabled={linkingDeal}
                   placeholder="Search Pipedrive deals or local projects..."
-                  className="h-9 text-xs border-slate-300"
+                  className="h-9 text-xs border-input"
                   onSelect={async (item) => {
                     setLinkingDeal(true);
                     try {
@@ -1736,16 +1736,16 @@ export default function NewWorkspaceShell({
                 />
 
                 {(pipedriveOwnerName || pipedriveDealStatus) && (
-                  <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-600">
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-muted-foreground">
                     {pipedriveOwnerName && (
                       <span>
-                        Owner: <strong className="font-medium text-slate-800">{pipedriveOwnerName}</strong>
+                        Owner: <strong className="font-medium text-foreground">{pipedriveOwnerName}</strong>
                       </span>
                     )}
                     {pipedriveDealStatus && (
                       <span>
                         Deal status:{' '}
-                        <strong className="font-medium text-slate-800 capitalize">
+                        <strong className="font-medium text-foreground capitalize">
                           {pipedriveDealStatus}
                         </strong>
                       </span>
@@ -1755,7 +1755,7 @@ export default function NewWorkspaceShell({
               </div>
 
               <div className="space-y-1">
-                <label className="font-medium text-slate-600">Project Reference</label>
+                <label className="font-medium text-muted-foreground">Project Reference</label>
                 <input
                   type="text"
                   key={`projref-${projectRef}`}
@@ -1765,16 +1765,16 @@ export default function NewWorkspaceShell({
                       updateMetadata({ projectRef: e.target.value });
                     }
                   }}
-                  className="w-full h-9 px-3 rounded-md border border-slate-300 text-sm text-slate-900"
+                  className="w-full h-9 px-3 rounded-md border border-input text-sm text-foreground"
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-medium text-slate-600">Client Contact</label>
+                <label className="font-medium text-muted-foreground">Client Contact</label>
                 <PipedriveSearchableDropdown
                   type="person"
                   value={clientName ?? ''}
                   placeholder="Search Pipedrive contacts..."
-                  className="h-9 text-xs border-slate-300"
+                  className="h-9 text-xs border-input"
                   onSelect={(item) => {
                     updateMetadata({
                       clientName: item.name,
@@ -1784,12 +1784,12 @@ export default function NewWorkspaceShell({
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-medium text-slate-600">Client Company</label>
+                <label className="font-medium text-muted-foreground">Client Company</label>
                 <PipedriveSearchableDropdown
                   type="organization"
                   value={clientCompany ?? ''}
                   placeholder="Search Pipedrive organisations..."
-                  className="h-9 text-xs border-slate-300"
+                  className="h-9 text-xs border-input"
                   onSelect={(item) => {
                     updateMetadata({
                       clientCompany: item.name,
@@ -1800,11 +1800,11 @@ export default function NewWorkspaceShell({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-medium text-slate-600">Quote Status</label>
+                  <label className="font-medium text-muted-foreground">Quote Status</label>
                   <select
                     value={status}
                     onChange={(e) => updateStatus(e.target.value)}
-                    className="w-full h-9 px-2.5 rounded-md border border-slate-300 text-sm text-slate-900 bg-white"
+                    className="w-full h-9 px-2.5 rounded-md border border-input text-sm text-foreground bg-card"
                   >
                     <option value="DRAFT">Draft</option>
                     <option value="SENT">Sent</option>
@@ -1813,11 +1813,11 @@ export default function NewWorkspaceShell({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="font-medium text-slate-600">Project Stage</label>
+                  <label className="font-medium text-muted-foreground">Project Stage</label>
                   <select
                     value={projectStatus || 'Budget'}
                     onChange={(e) => updateProjectStatus(e.target.value)}
-                    className="w-full h-9 px-2.5 rounded-md border border-slate-300 text-sm text-slate-900 bg-white"
+                    className="w-full h-9 px-2.5 rounded-md border border-input text-sm text-foreground bg-card"
                   >
                     <option value="Budget">Budget</option>
                     <option value="Tender">Tender</option>
@@ -1846,12 +1846,12 @@ export default function NewWorkspaceShell({
 
       {/* DELETE BOARD CONFIRMATION DIALOG */}
       <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <DialogContent className="q2c-estimating sm:max-w-[420px] bg-white font-sans">
+        <DialogContent className="q2c-estimating sm:max-w-[420px] bg-card font-sans">
           <DialogHeader>
-            <DialogTitle className="text-base font-semibold text-slate-900">
+            <DialogTitle className="text-base font-semibold text-foreground">
               Delete {activeBoard?.name || 'board'}?
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-600">
+            <DialogDescription className="text-xs text-muted-foreground">
               This will permanently remove the board and all of its items from this quotation.
             </DialogDescription>
           </DialogHeader>
@@ -1859,7 +1859,7 @@ export default function NewWorkspaceShell({
             <button
               type="button"
               onClick={() => setDeleteConfirmOpen(false)}
-              className="h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="h-8 px-3 rounded-md border border-input bg-card text-xs font-medium text-foreground/85 hover:bg-muted/60"
             >
               Cancel
             </button>

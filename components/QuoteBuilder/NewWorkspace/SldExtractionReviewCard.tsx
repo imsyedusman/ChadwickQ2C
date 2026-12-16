@@ -35,19 +35,19 @@ interface SldExtractionReviewCardProps {
 const CONFIDENCE_STYLES: Record<SldConfidenceStatus, { label: string; className: string }> = {
   explicit: {
     label: 'Explicit',
-    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    className: 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
   },
   inferred: {
     label: 'Inferred',
-    className: 'border-blue-200 bg-blue-50 text-blue-700',
+    className: 'border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300',
   },
   ambiguous: {
     label: 'Ambiguous',
-    className: 'border-amber-200 bg-amber-50 text-amber-800',
+    className: 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300',
   },
   missing: {
     label: 'Missing',
-    className: 'border-slate-200 bg-slate-100 text-slate-600',
+    className: 'border-border bg-muted text-muted-foreground',
   },
 };
 
@@ -129,7 +129,7 @@ export default function SldExtractionReviewCard({
 
   if (!selectedBoard) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+      <div className="rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
         No switchboards were identified in {extraction.filename}.
       </div>
     );
@@ -194,12 +194,12 @@ export default function SldExtractionReviewCard({
   const isBoardApplied = Boolean(appliedBoards[selectedBoard.boardKey]);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-3 font-sans">
+    <div className="rounded-xl border border-border bg-card p-3 space-y-3 font-sans">
       {/* Header + Document metadata */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-          <span className="text-xs font-semibold text-slate-900 truncate">
+          <FileText className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+          <span className="text-xs font-semibold text-foreground truncate">
             Editable Extraction Review
           </span>
         </div>
@@ -207,14 +207,14 @@ export default function SldExtractionReviewCard({
           {cached && (
             <Badge
               variant="outline"
-              className="text-[10px] font-medium px-1.5 py-0 border-emerald-200 bg-emerald-50 text-emerald-700"
+              className="text-[10px] font-medium px-1.5 py-0 border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
             >
               Cached
             </Badge>
           )}
           <Badge
             variant="outline"
-            className="text-[10px] font-medium px-1.5 py-0 border-amber-200 bg-amber-50 text-amber-800"
+            className="text-[10px] font-medium px-1.5 py-0 border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
           >
             Review &amp; Confirm
           </Badge>
@@ -232,7 +232,7 @@ export default function SldExtractionReviewCard({
               className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors tabular-nums ${
                 idx === selectedBoardIdx
                   ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  : 'bg-muted/50 text-foreground/85 border-border hover:bg-muted'
               }`}
             >
               {b.boardName}
@@ -244,13 +244,13 @@ export default function SldExtractionReviewCard({
 
       {/* Conflicts Banner */}
       {selectedBoard.conflicts.length > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-2.5 space-y-1">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-900">
+        <div className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/40 p-2.5 space-y-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-900 dark:text-amber-300">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             <span>Conflicting requirements detected</span>
           </div>
           {selectedBoard.conflicts.map((c, idx) => (
-            <p key={idx} className="text-[11px] text-amber-800 leading-snug">
+            <p key={idx} className="text-[11px] text-amber-800 dark:text-amber-300 leading-snug">
               <strong className="font-semibold">{c.field}:</strong> {c.detail}
               {c.sourcePages.length > 0 ? ` (p.${c.sourcePages.join(', ')})` : ''}
             </p>
@@ -261,11 +261,11 @@ export default function SldExtractionReviewCard({
       {/* Editable Board Setup Requirements */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700">
-            <SlidersHorizontal className="w-3 h-3 text-slate-500" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-foreground/85">
+            <SlidersHorizontal className="w-3 h-3 text-muted-foreground" />
             <span>Board Setup ({selectedBoard.boardName} → {targetBoardName})</span>
           </span>
-          <span className="text-[10px] text-slate-500">
+          <span className="text-[10px] text-muted-foreground">
             Only explicit values pre-filled
           </span>
         </div>
@@ -277,7 +277,7 @@ export default function SldExtractionReviewCard({
             return (
               <div key={def.key} className="space-y-1">
                 <div className="flex items-center justify-between gap-1">
-                  <label className="text-[11px] font-medium text-slate-700">{def.label}</label>
+                  <label className="text-[11px] font-medium text-foreground/85">{def.label}</label>
                   <Badge
                     variant="outline"
                     className={`text-[9px] font-medium px-1 py-0 ${style.className}`}
@@ -292,7 +292,7 @@ export default function SldExtractionReviewCard({
                     onChange={(e) =>
                       setDraftFields((prev) => ({ ...prev, [def.key]: e.target.value }))
                     }
-                    className="w-full h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                    className="w-full h-7 px-2 rounded-md border border-input bg-card text-xs text-foreground"
                   >
                     {def.options.map((opt) => (
                       <option key={opt || 'none'} value={opt}>
@@ -311,7 +311,7 @@ export default function SldExtractionReviewCard({
                   />
                 )}
                 {field.evidence && (
-                  <p className="text-[10px] text-slate-500 truncate" title={field.evidence}>
+                  <p className="text-[10px] text-muted-foreground truncate" title={field.evidence}>
                     {field.evidence}
                   </p>
                 )}
@@ -321,7 +321,7 @@ export default function SldExtractionReviewCard({
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="text-[10px] text-slate-500">
+          <span className="text-[10px] text-muted-foreground">
             Preserves existing items; re-syncs automation on confirm.
           </span>
           <Button
@@ -355,13 +355,13 @@ export default function SldExtractionReviewCard({
           <Separator />
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-foreground/85">
                 <Database className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Extracted Devices ({selectedBoard.devices.length})</span>
               </span>
               <Badge
                 variant="outline"
-                className="text-[10px] font-medium px-1.5 py-0 border-emerald-200 bg-emerald-50 text-emerald-700"
+                className="text-[10px] font-medium px-1.5 py-0 border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
               >
                 Verified Catalogue
               </Badge>
@@ -389,32 +389,32 @@ export default function SldExtractionReviewCard({
                 return (
                   <div
                     key={dev.id}
-                    className="rounded-lg border border-slate-200 bg-slate-50/60 p-2.5 space-y-1.5"
+                    className="rounded-lg border border-border bg-muted/50 p-2.5 space-y-1.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-semibold text-slate-900">{dev.label}</span>
+                          <span className="text-xs font-semibold text-foreground">{dev.label}</span>
                           <Badge
                             variant="outline"
-                            className="text-[9px] font-medium px-1.5 py-0 border-slate-200 bg-white text-slate-600"
+                            className="text-[9px] font-medium px-1.5 py-0 border-border bg-card text-muted-foreground"
                           >
                             {dev.role.replace(/_/g, ' ')}
                           </Badge>
                           {dev.sourcePage && (
-                            <span className="text-[10px] text-slate-500 tabular-nums">
+                            <span className="text-[10px] text-muted-foreground tabular-nums">
                               p.{dev.sourcePage}
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-600 tabular-nums">
+                        <div className="text-[11px] text-muted-foreground tabular-nums">
                           {specLine}
                           {dev.evidence ? ` — ${dev.evidence}` : ''}
                         </div>
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
-                        <span className="text-[10px] text-slate-500">Qty</span>
+                        <span className="text-[10px] text-muted-foreground">Qty</span>
                         <Input
                           type="number"
                           min={1}
@@ -425,13 +425,13 @@ export default function SldExtractionReviewCard({
                               setDeviceQty((prev) => ({ ...prev, [dev.id]: val }));
                             }
                           }}
-                          className="w-12 h-6 px-1.5 text-center text-xs tabular-nums bg-white"
+                          className="w-12 h-6 px-1.5 text-center text-xs tabular-nums bg-card"
                         />
                       </div>
                     </div>
 
                     {chosenProduct ? (
-                      <div className="bg-white border border-emerald-200/80 rounded-md p-2 flex items-center justify-between gap-2">
+                      <div className="bg-card border border-emerald-200/80 dark:border-emerald-800/60 rounded-md p-2 flex items-center justify-between gap-2">
                         <div className="min-w-0 flex-1 space-y-0.5">
                           {dev.matchedCatalogProducts.length > 1 ? (
                             <select
@@ -442,7 +442,7 @@ export default function SldExtractionReviewCard({
                                   [dev.id]: e.target.value,
                                 }))
                               }
-                              className="w-full h-6 px-1.5 rounded border border-slate-200 bg-white text-[11px] font-medium text-slate-900"
+                              className="w-full h-6 px-1.5 rounded border border-border bg-card text-[11px] font-medium text-foreground"
                             >
                               {dev.matchedCatalogProducts.map((opt) => (
                                 <option key={opt.id} value={opt.id}>
@@ -451,33 +451,33 @@ export default function SldExtractionReviewCard({
                               ))}
                             </select>
                           ) : (
-                            <div className="text-[11px] font-semibold text-slate-900 truncate">
+                            <div className="text-[11px] font-semibold text-foreground truncate">
                               {chosenProduct.description}
                             </div>
                           )}
-                          <div className="text-[10px] text-slate-600 tabular-nums flex flex-wrap items-center gap-1.5">
+                          <div className="text-[10px] text-muted-foreground tabular-nums flex flex-wrap items-center gap-1.5">
                             <span>
                               {chosenProduct.partNumber} · {formatCurrency(chosenProduct.unitPrice)} ·{' '}
                               {chosenProduct.labourHours}h
                             </span>
                             {chosenProduct.isComposite && (
-                              <span className="inline-flex items-center gap-0.5 text-blue-700 font-medium">
+                              <span className="inline-flex items-center gap-0.5 text-blue-700 dark:text-blue-300 font-medium">
                                 <Layers className="w-2.5 h-2.5" />
                                 Composite
                               </span>
                             )}
                             {chosenProduct.pairedBasePartNumber && (
-                              <span className="text-slate-500">
+                              <span className="text-muted-foreground">
                                 · Pairs with {chosenProduct.pairedBasePartNumber}
                               </span>
                             )}
                             {chosenProduct.matchStatus === 'review' && (
-                              <span role="note" title={chosenProduct.matchReasons.join(' · ')} className="text-amber-800 font-medium">
+                              <span role="note" title={chosenProduct.matchReasons.join(' · ')} className="text-amber-800 dark:text-amber-300 font-medium">
                                 · Needs review: {chosenProduct.matchReasons.filter((reason) => /^(Differs|Not stated|Review|Manufacturer and)/.test(reason)).join(' · ')}
                               </span>
                             )}
                             {chosenProduct.lifecycleWarning && (
-                              <span role="note" className="text-amber-800 font-medium">· {chosenProduct.lifecycleWarning}</span>
+                              <span role="note" className="text-amber-800 dark:text-amber-300 font-medium">· {chosenProduct.lifecycleWarning}</span>
                             )}
                           </div>
                         </div>
@@ -507,7 +507,7 @@ export default function SldExtractionReviewCard({
                         </Button>
                       </div>
                     ) : (
-                      <div className="text-[11px] text-slate-500 bg-white border border-dashed border-slate-200 rounded-md px-2 py-1.5">
+                      <div className="text-[11px] text-muted-foreground bg-card border border-dashed border-border rounded-md px-2 py-1.5">
                         No verified catalogue match found for &ldquo;{dev.searchQuery}&rdquo;. Search manually in Smart Catalogue.
                       </div>
                     )}

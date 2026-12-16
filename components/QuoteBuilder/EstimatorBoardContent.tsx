@@ -47,12 +47,12 @@ const ItemRow = ({ item, matches, activeMatchIndex, copperPricePerKg, boardItems
             className={`group px-6 py-3 flex justify-between items-center text-sm transition-all duration-200 border-l-4 ${
                 isActiveMatch ? 'bg-yellow-100/70 border-yellow-500 shadow-sm z-10 relative' : 
                 isMatch ? 'bg-yellow-50/40 border-yellow-300' : 
-                'border-transparent hover:bg-gray-50/50'
+                'border-transparent hover:bg-muted/60'
             }`}
         >
             <div className="flex-1">
                 <div className="flex items-center gap-2">
-                    <p className="font-semibold text-gray-900" title={item.description || item.name}>{item.description || item.name}</p>
+                    <p className="font-semibold text-foreground" title={item.description || item.name}>{item.description || item.name}</p>
                     <ItemBadges 
                         item={item} 
                         boardItems={boardItems} 
@@ -61,25 +61,25 @@ const ItemRow = ({ item, matches, activeMatchIndex, copperPricePerKg, boardItems
                     />
                 </div>
                 {item.description && item.name && item.description !== item.name && (
-                    <p className="text-xs text-gray-500 mt-0.5 font-mono" title={item.name}>{item.name}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5 font-mono" title={item.name}>{item.name}</p>
                 )}
                 {item.category === 'Busbar' && item.isCopperPriced && item.totalCopperWeightKgPerMeter ? (
-                    <p className="text-[11px] text-gray-500 mt-1">
+                    <p className="text-[11px] text-muted-foreground mt-1">
                         {qty}m × {formatCurrency(item.totalCopperWeightKgPerMeter * copperPricePerKg)}/m
                     </p>
                 ) : item.category === 'Busbar' && !item.isCopperPriced ? (
-                    <p className="text-[11px] text-gray-500 mt-1">
+                    <p className="text-[11px] text-muted-foreground mt-1">
                         {qty} × {formatCurrency(item.unitPrice)}
                     </p>
                 ) : null}
             </div>
             <div className={`w-28 flex items-center justify-between rounded mx-4 border transition-colors ${
-                isMatch ? 'bg-white border-yellow-200' : 'bg-white border-gray-200'
+                isMatch ? 'bg-card border-yellow-200' : 'bg-card border-border'
             } overflow-hidden shadow-sm`}>
                 <button 
                     onClick={() => onQuantityChange && onQuantityChange(item.id, Math.max(0, qty - 1))}
                     disabled={!onQuantityChange || qty === 0}
-                    className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 disabled:opacity-30 transition-colors"
+                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 transition-colors"
                 >
                     <Minus size={12} />
                 </button>
@@ -93,24 +93,24 @@ const ItemRow = ({ item, matches, activeMatchIndex, copperPricePerKg, boardItems
                         }
                     }}
                     className={`w-10 text-center text-xs font-semibold bg-transparent focus:outline-none appearance-none hide-number-spinners ${
-                        isMatch ? 'text-yellow-800' : 'text-gray-700'
+                        isMatch ? 'text-yellow-800' : 'text-foreground/85'
                     }`}
                 />
                 <button 
                     onClick={() => onQuantityChange && onQuantityChange(item.id, qty + 1)}
                     disabled={!onQuantityChange}
-                    className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 disabled:opacity-30 transition-colors"
+                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 transition-colors"
                 >
                     <Plus size={12} />
                 </button>
             </div>
             <div className={`w-28 text-right font-medium ${
-                isMatch ? 'text-yellow-900' : 'text-gray-900'
+                isMatch ? 'text-yellow-900' : 'text-foreground'
             }`}>
                 <div>{formatCurrency(cost)}</div>
                 {item.labourHours > 0 && (
                     <div 
-                        className="text-gray-400 cursor-help flex items-center justify-end gap-1 mt-0.5"
+                        className="text-muted-foreground cursor-help flex items-center justify-end gap-1 mt-0.5"
                         title={`${item.quantity} × ${item.labourHours}hr = ${(qty * item.labourHours).toFixed(1).replace(/\.0$/, '')} hrs`}
                     >
                         <span className="text-[10px] font-medium">{(qty * item.labourHours).toFixed(1).replace(/\.0$/, '')}h</span>
@@ -122,7 +122,7 @@ const ItemRow = ({ item, matches, activeMatchIndex, copperPricePerKg, boardItems
                 <div className="w-8 flex justify-end ml-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button 
                         onClick={() => onRemoveItem(item.id)}
-                        className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                        className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:bg-red-950/40 rounded transition-colors"
                         title="Remove Item"
                     >
                         <Trash2 size={14} />
@@ -155,24 +155,24 @@ const TreeNodeView = ({ node, depth, group, matches, activeMatchIndex, searchQue
     const effectivelyExpanded = isExpanded || (searchQuery.trim() !== '' && hasMatch);
 
     return (
-        <div className="flex flex-col border-b border-gray-100 last:border-0">
+        <div className="flex flex-col border-b border-border last:border-0">
             <div 
-                className={`py-2 px-6 flex justify-between items-center cursor-pointer hover:bg-gray-50 transition-colors bg-gray-50/50 border-l-[3px] border-l-blue-200`}
+                className={`py-2 px-6 flex justify-between items-center cursor-pointer hover:bg-muted/60 transition-colors bg-muted/50 border-l-[3px] border-l-blue-200`}
                 style={{ paddingLeft: `${Math.max(1.5, depth * 1.5)}rem` }}
                 onClick={() => setIsExpanded(!isExpanded)}
             >
                 <div className="flex items-center gap-2">
-                    {effectivelyExpanded ? <ChevronDown size={14} className="text-gray-400" /> : <ChevronRight size={14} className="text-gray-400" />}
-                    <span className="font-semibold text-xs text-gray-700">{node.name}</span>
+                    {effectivelyExpanded ? <ChevronDown size={14} className="text-muted-foreground" /> : <ChevronRight size={14} className="text-muted-foreground" />}
+                    <span className="font-semibold text-xs text-foreground/85">{node.name}</span>
                 </div>
-                <div className="flex items-center gap-3 text-[10px] text-gray-500">
+                <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
                     <span>{node.totalItems} Items</span>
                     {node.totalLabour > 0 && <span>{node.totalLabour % 1 === 0 ? node.totalLabour : node.totalLabour.toFixed(1)}h Labour</span>}
                     <span className="font-semibold">{formatCurrency(node.totalCost)} Material</span>
                 </div>
             </div>
             {effectivelyExpanded && (
-                <div className="flex flex-col border-l border-gray-100 ml-4">
+                <div className="flex flex-col border-l border-border ml-4">
                     {Object.values(node.children).map((child: any) => (
                         <TreeNodeView key={child.path} node={child} depth={depth + 1} group={group} matches={matches} activeMatchIndex={activeMatchIndex} searchQuery={searchQuery} copperPricePerKg={copperPricePerKg} boardItems={boardItems} onQuantityChange={onQuantityChange} onRemoveItem={onRemoveItem} />
                     ))}
@@ -411,19 +411,19 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
     };
 
     return (
-        <div className="flex flex-col h-full bg-gray-50/30 overflow-hidden relative">
+        <div className="flex flex-col h-full bg-muted/50 overflow-hidden relative">
             {/* Header */}
-            <div className="px-6 py-3 border-b border-gray-100 bg-gray-50 flex justify-between items-center z-20 gap-4">
+            <div className="px-6 py-3 border-b border-border bg-muted/50 flex justify-between items-center z-20 gap-4">
                 <div className="flex items-center gap-3 shrink-0">
-                    <h3 className="text-sm font-bold text-gray-900">{selectedBoard ? selectedBoard.name : 'Estimator View'}</h3>
-                    <span className="text-[10px] font-bold text-gray-500 bg-gray-200 px-2 py-0.5 rounded-full">{items.length} Total Items</span>
+                    <h3 className="text-sm font-bold text-foreground">{selectedBoard ? selectedBoard.name : 'Estimator View'}</h3>
+                    <span className="text-[10px] font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{items.length} Total Items</span>
                 </div>
 
                 {/* Search Bar */}
                 <div className="flex-1 max-w-xs mx-auto flex items-center gap-2">
                     <div className="relative flex-1">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <Search size={14} className="text-gray-400" />
+                            <Search size={14} className="text-muted-foreground" />
                         </div>
                         <input
                             type="text"
@@ -433,12 +433,12 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter') jumpToMatch(activeMatchIndex + 1);
                             }}
-                            className="w-full pl-9 pr-8 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                            className="w-full pl-9 pr-8 py-1.5 text-sm border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
                         />
                         {searchQuery && (
                             <button
                                 onClick={() => setSearchQuery('')}
-                                className="absolute inset-y-0 right-0 pr-2 flex items-center text-gray-400 hover:text-gray-600"
+                                className="absolute inset-y-0 right-0 pr-2 flex items-center text-muted-foreground hover:text-muted-foreground"
                             >
                                 <X size={14} />
                             </button>
@@ -446,22 +446,22 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                     </div>
                     
                     {searchQuery && (
-                        <div className="flex items-center gap-2 shrink-0 bg-white border border-gray-200 rounded-lg px-2 py-1 shadow-sm">
-                            <span className="text-xs font-medium text-gray-600 min-w-[70px] text-center">
+                        <div className="flex items-center gap-2 shrink-0 bg-card border border-border rounded-lg px-2 py-1 shadow-sm">
+                            <span className="text-xs font-medium text-muted-foreground min-w-[70px] text-center">
                                 {matches.length > 0 ? `${activeMatchIndex + 1} of ${matches.length}` : '0 matches'}
                             </span>
-                            <div className="flex items-center border-l border-gray-200 pl-2 gap-1">
+                            <div className="flex items-center border-l border-border pl-2 gap-1">
                                 <button 
                                     onClick={() => jumpToMatch(activeMatchIndex - 1)}
                                     disabled={matches.length === 0}
-                                    className="p-1 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded disabled:opacity-50 transition-colors"
+                                    className="p-1 text-muted-foreground hover:text-foreground hover:bg-muted rounded disabled:opacity-50 transition-colors"
                                 >
                                     <ChevronUp size={14} />
                                 </button>
                                 <button 
                                     onClick={() => jumpToMatch(activeMatchIndex + 1)}
                                     disabled={matches.length === 0}
-                                    className="p-1 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded disabled:opacity-50 transition-colors"
+                                    className="p-1 text-muted-foreground hover:text-foreground hover:bg-muted rounded disabled:opacity-50 transition-colors"
                                 >
                                     <ChevronDown size={14} />
                                 </button>
@@ -471,10 +471,10 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                 </div>
 
                 {/* Expand / Collapse All Controls */}
-                <div className="flex items-center gap-2 border-l border-gray-200 pl-4 ml-2 shrink-0">
-                    <button onClick={expandAll} className="text-xs font-medium text-blue-600 hover:text-blue-800 transition-colors">Expand All</button>
+                <div className="flex items-center gap-2 border-l border-border pl-4 ml-2 shrink-0">
+                    <button onClick={expandAll} className="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-300 transition-colors">Expand All</button>
                     <span className="text-gray-300">|</span>
-                    <button onClick={collapseAll} className="text-xs font-medium text-gray-500 hover:text-gray-700 transition-colors">Collapse All</button>
+                    <button onClick={collapseAll} className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">Collapse All</button>
                 </div>
 
                 <div className="flex items-center gap-4 shrink-0 pl-2">
@@ -518,19 +518,19 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                         <div 
                             key={group} 
                             id={`estimator-section-${group}`}
-                            className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden scroll-mt-24 flex flex-col"
+                            className="bg-card border border-border rounded-lg shadow-sm overflow-hidden scroll-mt-24 flex flex-col"
                         >
                             <div 
-                                className="bg-gray-50 px-6 py-3 border-b border-gray-200 font-bold text-gray-800 flex justify-between items-center cursor-pointer hover:bg-gray-100 transition-colors"
+                                className="bg-muted/50 px-6 py-3 border-b border-border font-bold text-foreground flex justify-between items-center cursor-pointer hover:bg-muted transition-colors"
                                 onClick={() => toggleSection(group)}
                             >
                                 <div className="flex items-center gap-3">
-                                    {isCollapsed ? <ChevronRight size={18} className="text-gray-400" /> : <ChevronDown size={18} className="text-gray-400" />}
+                                    {isCollapsed ? <ChevronRight size={18} className="text-muted-foreground" /> : <ChevronDown size={18} className="text-muted-foreground" />}
                                     <span>{group}</span>
-                                    <span className="text-xs font-normal text-gray-500 bg-white px-2 py-0.5 rounded shadow-sm border border-gray-100">{groupedItems[group].length} Items</span>
+                                    <span className="text-xs font-normal text-muted-foreground bg-card px-2 py-0.5 rounded shadow-sm border border-border">{groupedItems[group].length} Items</span>
                                 </div>
-                                <div className="flex items-center gap-3 text-sm text-slate-700">
-                                    <span className="font-medium text-slate-600">
+                                <div className="flex items-center gap-3 text-sm text-foreground/85">
+                                    <span className="font-medium text-muted-foreground">
                                         {groupLabourHours[group] % 1 === 0 ? groupLabourHours[group] : groupLabourHours[group].toFixed(1)}h Labour
                                     </span>
                                     <span className="text-gray-300">|</span>
@@ -541,7 +541,7 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                             {!isCollapsed && (
                                 <>
                                 {groupedItems[group].length > 0 ? (
-                                <div className="divide-y divide-gray-100">
+                                <div className="divide-y divide-border">
                                     <TreeNodeView 
                                         node={groupTrees[group]} 
                                         depth={0} 
@@ -556,31 +556,31 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                                     />
                                 </div>
                             ) : (
-                                <div className="py-6 text-center text-xs text-gray-400 italic bg-white">
+                                <div className="py-6 text-center text-xs text-muted-foreground italic bg-card">
                                     No items in this section.
                                 </div>
                             )}
 
                             {/* Add Item Area */}
                             {group === 'Misc' ? (
-                                <div className="p-4 border-t border-gray-100 bg-gray-50/50 flex flex-col gap-3 mt-auto">
+                                <div className="p-4 border-t border-border bg-muted/50 flex flex-col gap-3 mt-auto">
                                     <div className="flex gap-3">
                                         <button 
                                             onClick={() => handleAddClick(group)} 
-                                            className="flex-1 py-2.5 border-2 border-dashed border-gray-200 rounded-lg text-gray-500 hover:text-blue-600 hover:border-blue-300 hover:bg-white transition-all text-sm font-medium flex items-center justify-center gap-2"
+                                            className="flex-1 py-2.5 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-blue-600 dark:text-blue-400 hover:border-blue-300 hover:bg-card transition-all text-sm font-medium flex items-center justify-center gap-2"
                                         >
                                             <Plus size={16} /> Add Catalog Item
                                         </button>
                                         <button 
                                             onClick={() => setShowManualForm(!showManualForm)} 
-                                            className="flex-1 py-2.5 border-2 border-dashed border-gray-200 rounded-lg text-gray-500 hover:text-purple-600 hover:border-purple-300 hover:bg-white transition-all text-sm font-medium flex items-center justify-center gap-2"
+                                            className="flex-1 py-2.5 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-purple-600 hover:border-purple-300 hover:bg-card transition-all text-sm font-medium flex items-center justify-center gap-2"
                                         >
                                             <Plus size={16} /> Add Manual Item
                                         </button>
                                     </div>
                                     
                                     {showManualForm && boardId && (
-                                        <div className="bg-white p-4 border rounded-lg shadow-sm animate-in fade-in slide-in-from-top-4">
+                                        <div className="bg-card p-4 border rounded-lg shadow-sm animate-in fade-in slide-in-from-top-4">
                                             <ManualItemForm
                                                 onSave={async (data) => {
                                                     await addItemToBoard(boardId, {
@@ -601,10 +601,10 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                                     )}
                                 </div>
                             ) : (
-                                <div className="p-4 border-t border-gray-100 bg-gray-50/50 mt-auto">
+                                <div className="p-4 border-t border-border bg-muted/50 mt-auto">
                                     <button 
                                         onClick={() => handleAddClick(group)} 
-                                        className="w-full py-2.5 border-2 border-dashed border-gray-200 rounded-lg text-gray-500 hover:text-blue-600 hover:border-blue-300 hover:bg-white transition-all text-sm font-medium flex items-center justify-center gap-2"
+                                        className="w-full py-2.5 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-blue-600 dark:text-blue-400 hover:border-blue-300 hover:bg-card transition-all text-sm font-medium flex items-center justify-center gap-2"
                                     >
                                         <Plus size={16} /> Add {group === 'Basic' ? 'Basic Item' : group.slice(0, -1)}
                                     </button>
@@ -620,20 +620,20 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
 
             {/* Bottom Tab Navigation (Excel Style) */}
             {activeGroups.length > 0 && (
-                <div className="shrink-0 bg-gray-100 border-t border-gray-300 flex overflow-x-auto px-2 pt-1.5 hide-scrollbar relative z-20">
+                <div className="shrink-0 bg-muted border-t border-input flex overflow-x-auto px-2 pt-1.5 hide-scrollbar relative z-20">
                     {activeGroups.map(group => (
                         <button
                             key={group}
                             onClick={() => scrollToSection(group)}
                             className={`px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all flex gap-2 items-center border border-b-0 rounded-t-md mx-0.5 ${
                                 activeTab === group
-                                    ? 'text-blue-700 bg-white border-gray-300 shadow-[0_-2px_0_0_#2563eb]'
-                                    : 'text-gray-500 bg-[#e5e7eb] border-transparent hover:bg-gray-300 hover:text-gray-700'
+                                    ? 'text-blue-700 dark:text-blue-300 bg-card border-input shadow-[0_-2px_0_0_#2563eb]'
+                                    : 'text-muted-foreground bg-[#e5e7eb] border-transparent hover:bg-gray-300 hover:text-foreground'
                             }`}
                         >
                             {group} 
                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                                activeTab === group ? 'bg-blue-100 text-blue-700' : 'bg-white/60 text-gray-500'
+                                activeTab === group ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' : 'bg-card/60 text-muted-foreground'
                             }`}>{groupedItems[group].length}</span>
                         </button>
                     ))}

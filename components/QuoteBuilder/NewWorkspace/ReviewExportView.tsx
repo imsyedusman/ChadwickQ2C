@@ -99,13 +99,13 @@ export default function ReviewExportView({
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
       {/* Left: DOCX Bullet Editor & Export Controls */}
       <div className="space-y-5">
-        <section className="bg-white border border-slate-200 rounded-xl p-5">
+        <section className="bg-card border border-border rounded-xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <h2 className="text-[15px] font-semibold text-slate-900">
+              <h2 className="text-[15px] font-semibold text-foreground">
                 DOCX Tender Description{activeBoard ? ` — ${activeBoard.name}` : ''}
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {activeBoard?.useCustomDescription
                   ? 'Custom edited bullets active (manual edits preserved).'
                   : 'Auto-generated from board specification & switchgear.'}
@@ -116,7 +116,7 @@ export default function ReviewExportView({
                 <select
                   value={activeBoard.id}
                   onChange={(e) => setSelectedBoardId(e.target.value)}
-                  className="h-8 px-2.5 text-xs border border-slate-300 rounded-md bg-white text-slate-900"
+                  className="h-8 px-2.5 text-xs border border-input rounded-md bg-card text-foreground"
                 >
                   {boards.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -127,7 +127,7 @@ export default function ReviewExportView({
               )}
               <button
                 onClick={() => saveBullets([...bullets, 'Additional tender note'])}
-                className="inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium border border-slate-300 rounded-md hover:bg-slate-50"
+                className="inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium border border-input rounded-md hover:bg-muted/60"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Bullet</span>
@@ -135,7 +135,7 @@ export default function ReviewExportView({
               {activeBoard?.useCustomDescription && (
                 <button
                   onClick={handleResetAuto}
-                  className="inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-md"
+                  className="inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted rounded-md"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset Auto</span>
@@ -147,7 +147,7 @@ export default function ReviewExportView({
           <div className="space-y-2">
             {bullets.map((line, idx) => (
               <div key={idx} className="flex items-center gap-2">
-                <span className="text-slate-400 text-sm">•</span>
+                <span className="text-muted-foreground text-sm">•</span>
                 <input
                   type="text"
                   defaultValue={line}
@@ -159,11 +159,11 @@ export default function ReviewExportView({
                       saveBullets(next);
                     }
                   }}
-                  className="flex-1 h-8 px-2.5 text-xs border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-slate-900"
+                  className="flex-1 h-8 px-2.5 text-xs border border-input rounded-md text-foreground focus:outline-none focus:border-slate-900"
                 />
                 <button
                   onClick={() => saveBullets(bullets.filter((_, i) => i !== idx))}
-                  className="p-1.5 rounded-md text-slate-400 hover:text-red-700 hover:bg-red-50"
+                  className="p-1.5 rounded-md text-muted-foreground hover:text-red-700 dark:text-red-300 hover:bg-red-50 dark:bg-red-950/40"
                   aria-label="Remove bullet"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -171,14 +171,14 @@ export default function ReviewExportView({
               </div>
             ))}
             {bullets.length === 0 && (
-              <p className="text-xs text-slate-500 py-4 text-center">No description bullets yet.</p>
+              <p className="text-xs text-muted-foreground py-4 text-center">No description bullets yet.</p>
             )}
           </div>
         </section>
 
         {/* Export & Revision Actions (NO Share Links in New Workspace) */}
-        <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-          <h2 className="text-[15px] font-semibold text-slate-900">Export &amp; Revisions</h2>
+        <section className="bg-card border border-border rounded-xl p-5 space-y-3">
+          <h2 className="text-[15px] font-semibold text-foreground">Export &amp; Revisions</h2>
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               disabled={exportingDocx}
@@ -198,7 +198,7 @@ export default function ReviewExportView({
             <button
               disabled={creatingRevision}
               onClick={onCreateRevision}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-input text-xs font-medium text-foreground hover:bg-muted/60 disabled:opacity-50"
             >
               {creatingRevision ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -212,16 +212,16 @@ export default function ReviewExportView({
       </div>
 
       {/* Right: Live Quotation Preview Sheet */}
-      <section className="bg-white border border-slate-200 rounded-xl p-8 shadow-sm">
-        <div className="flex items-start justify-between gap-4 pb-5 mb-5 border-b border-slate-200">
+      <section className="bg-card border border-border rounded-xl p-8 shadow-sm">
+        <div className="flex items-start justify-between gap-4 pb-5 mb-5 border-b border-border">
           <div>
             <img src="/chadwick-logo.svg" alt="Chadwick" className="h-6 w-auto" />
-            <div className="text-xs text-slate-500 mt-2">Quotation Preview</div>
+            <div className="text-xs text-muted-foreground mt-2">Quotation Preview</div>
           </div>
           <div className="text-right tabular-nums">
-            <div className="text-sm font-bold text-slate-900">{formattedQuoteNumber || 'Quote'}</div>
-            <div className="text-xs text-slate-600 mt-0.5">{projectRef || clientName || 'Project'}</div>
-            {clientCompany && <div className="text-xs text-slate-500">{clientCompany}</div>}
+            <div className="text-sm font-bold text-foreground">{formattedQuoteNumber || 'Quote'}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{projectRef || clientName || 'Project'}</div>
+            {clientCompany && <div className="text-xs text-muted-foreground">{clientCompany}</div>}
           </div>
         </div>
 
@@ -230,23 +230,23 @@ export default function ReviewExportView({
             const bt = allBoardTotals[board.id];
             const boardBullets = getBulletsForBoard(board);
             return (
-              <div key={board.id} className="pb-4 border-b border-slate-100 last:border-b-0">
+              <div key={board.id} className="pb-4 border-b border-border last:border-b-0">
                 <div className="flex items-baseline justify-between gap-4 mb-1.5">
                   <div className="flex items-center gap-2 min-w-0">
-                    <h3 className="text-sm font-semibold text-slate-900 truncate">
+                    <h3 className="text-sm font-semibold text-foreground truncate">
                       {board.name} {board.type ? `— ${board.type}` : ''}
                     </h3>
                     {board.isOptional && (
-                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 shrink-0">
                         Optional
                       </span>
                     )}
                   </div>
-                  <span className="text-sm font-semibold text-slate-900 tabular-nums shrink-0">
+                  <span className="text-sm font-semibold text-foreground tabular-nums shrink-0">
                     {formatCurrency(bt?.sellPriceRounded || 0)}
                   </span>
                 </div>
-                <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700 leading-relaxed">
+                <ul className="list-disc pl-5 space-y-1 text-xs text-foreground/85 leading-relaxed">
                   {boardBullets.slice(0, 8).map((line, i) => (
                     <li key={i}>{line}</li>
                   ))}
@@ -257,15 +257,15 @@ export default function ReviewExportView({
         </div>
 
         <div className="max-w-[280px] ml-auto space-y-1.5 text-xs tabular-nums">
-          <div className="flex justify-between text-slate-600">
+          <div className="flex justify-between text-muted-foreground">
             <span>Subtotal (ex GST)</span>
             <span>{formatCurrency(grandTotals.sellPriceRounded)}</span>
           </div>
-          <div className="flex justify-between text-slate-600">
+          <div className="flex justify-between text-muted-foreground">
             <span>GST</span>
             <span>{formatCurrency(grandTotals.gst)}</span>
           </div>
-          <div className="flex justify-between text-base font-bold text-slate-900 pt-2 border-t border-slate-300">
+          <div className="flex justify-between text-base font-bold text-foreground pt-2 border-t border-input">
             <span>Total (inc GST)</span>
             <span>{formatCurrency(grandTotals.finalSellPrice)}</span>
           </div>

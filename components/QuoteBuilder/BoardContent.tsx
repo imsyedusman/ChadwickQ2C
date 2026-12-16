@@ -221,7 +221,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
 
     if (!selectedBoard) {
         return (
-            <div className="flex-1 flex items-center justify-center text-gray-400 text-sm italic">
+            <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm italic">
                 Select a board to view items
             </div>
         );
@@ -325,7 +325,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
             return (
                 <div
                     key="ghost-nsx100-handle"
-                    className="px-4 py-2 flex items-center gap-4 bg-gray-50/30 text-gray-400 group transition-colors text-sm"
+                    className="px-4 py-2 flex items-center gap-4 bg-muted/50 text-muted-foreground group transition-colors text-sm"
                 >
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5">
@@ -333,7 +333,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                 Rotary Handle (NSX100-250)
                             </div>
                             <div className="flex items-center gap-1">
-                                <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 ring-1 ring-inset ring-gray-600/10">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground ring-1 ring-inset ring-gray-600/10">
                                     Excluded
                                 </span>
                             </div>
@@ -346,7 +346,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                     {/* Ghost Controls */}
                     <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2 px-2">
-                            <span className="text-xs text-gray-400">Include</span>
+                            <span className="text-xs text-muted-foreground">Include</span>
                             {/* Simple Toggle - Checked = False (Include means Disable=False) */}
                             <label className="relative inline-flex items-center cursor-pointer">
                                 <input
@@ -355,7 +355,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                     checked={false} // OFF
                                     onChange={() => toggleNSX100Handle(false)} // Enable (disable=false)
                                 />
-                                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                                <div className="w-9 h-5 bg-muted peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-card after:border-input after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
                             </label>
                         </div>
                     </div>
@@ -367,7 +367,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
 
         if (editingItemId === item.id) {
             return (
-                <div key={item.id} className="p-0 border-b border-blue-100 bg-blue-50/5 transition-all duration-200 min-h-[140px] flex flex-col justify-center">
+                <div key={item.id} className="p-0 border-b border-blue-100 dark:border-blue-800/60 bg-blue-50/5 dark:bg-blue-950/40 transition-all duration-200 min-h-[140px] flex flex-col justify-center">
                     <ManualItemForm
                         isEditing
                         initialData={{
@@ -458,14 +458,14 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
             <div
                 key={item.id}
                 className={cn(
-                    "px-4 py-2 flex items-center gap-4 hover:bg-gray-50 group transition-colors text-sm",
-                    autoManaged && "bg-gray-50/50"
+                    "px-4 py-2 flex items-center gap-4 hover:bg-muted/60 group transition-colors text-sm",
+                    autoManaged && "bg-muted/50"
                 )}
             >
                 {/* Item Details */}
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
-                        <div className="font-medium text-gray-900 truncate" title={item.description || item.name}>
+                        <div className="font-medium text-foreground truncate" title={item.description || item.name}>
                             {item.description || item.name}
                         </div>
                         <ItemBadges 
@@ -475,12 +475,12 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                             showConsolidationBadges={true} 
                         />
                     </div>
-                    <div className="text-[10px] text-gray-500 truncate flex items-center gap-2">
+                    <div className="text-[10px] text-muted-foreground truncate flex items-center gap-2">
                         {/* Only show item name (Part Number). Subcategory path removed as requested. */}
                         <span className="font-medium">{getDisplayPartNumber(item.name)}</span>
                     </div>
                     {item.systemTag === 'POWER_METER_DEP' && (
-                        <div className="text-[10px] text-blue-600 mt-0.5">
+                        <div className="text-[10px] text-blue-600 dark:text-blue-400 mt-0.5">
                             <span className="font-medium">Required accessory</span>
                             <br />
                             <span className="opacity-80">Source: {(() => {
@@ -507,7 +507,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                 <div
                     className={cn(
                         "flex items-center gap-1 border rounded px-1 h-6",
-                        isQtyLocked ? "bg-gray-100 border-gray-200 cursor-not-allowed" : "bg-white border-gray-200"
+                        isQtyLocked ? "bg-muted border-border cursor-not-allowed" : "bg-card border-border"
                     )}
                     title={autoManaged ? (isQtyLocked ? "Quantity is controlled by board configuration" : "Quantity changes override the default generated quantity and will be preserved") : undefined}
                 >
@@ -519,7 +519,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                         }}
                         className={cn(
                             "transition-colors",
-                            isQtyLocked ? "text-gray-300 cursor-not-allowed" : "text-gray-400 hover:text-red-600"
+                            isQtyLocked ? "text-gray-300 cursor-not-allowed" : "text-muted-foreground hover:text-red-600 dark:text-red-300"
                         )}
                         disabled={isQtyLocked}
                     >
@@ -550,14 +550,14 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                         readOnly={isQtyLocked}
                         className={cn(
                             "w-12 text-center text-xs font-medium bg-transparent border-0 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
-                            isQtyLocked ? "text-gray-500 cursor-not-allowed" : "text-gray-700"
+                            isQtyLocked ? "text-muted-foreground cursor-not-allowed" : "text-foreground/85"
                         )}
                     />
                     <button
                         onClick={() => handleQuantityChange(item.id, parseFloat(item.quantity as any) + (isCopper ? 0.1 : 1))}
                         className={cn(
                             "transition-colors",
-                            isQtyLocked ? "text-gray-300 cursor-not-allowed" : "text-gray-400 hover:text-blue-600"
+                            isQtyLocked ? "text-gray-300 cursor-not-allowed" : "text-muted-foreground hover:text-blue-600 dark:text-blue-400"
                         )}
                         disabled={isQtyLocked}
                     >
@@ -567,10 +567,10 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
 
                 {/* Price & Total */}
                 <div className="text-right min-w-[120px]">
-                    <div className="font-medium text-gray-900">{formatCurrency(displayTotalPrice)}</div>
+                    <div className="font-medium text-foreground">{formatCurrency(displayTotalPrice)}</div>
                     <div className="flex items-center justify-end gap-1.5 mt-0.5">
                         <div
-                            className="text-[10px] text-gray-400 cursor-help whitespace-nowrap"
+                            className="text-[10px] text-muted-foreground cursor-help whitespace-nowrap"
                             title={isCopper ? `Live Copper: ${item.totalCopperWeightKgPerMeter?.toFixed(2)}kg/m * ${formatCurrency(effectiveSettings.copperPricePerKg)}/kg` : formulaPriced ? "Price is formula-driven" : "Unit Price"}
                         >
                             {formatCurrency(displayUnitPrice)} {isCopper ? '/m' : 'ea'}
@@ -579,7 +579,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                             <>
                                 <span className="text-[10px] text-gray-300">•</span>
                                 <div
-                                    className="text-gray-400 cursor-help flex items-center gap-1"
+                                    className="text-muted-foreground cursor-help flex items-center gap-1"
                                     title={`${item.quantity} × ${item.labourHours}hr = ${(item.quantity * item.labourHours).toFixed(1).replace(/\.0$/, '')} hrs\n@ ${formatCurrency(effectiveSettings.labourRate)}/hr\nLabour Total: ${formatCurrency(item.quantity * item.labourHours * effectiveSettings.labourRate)}`}
                                 >
                                     <span className="text-[10px] font-medium">{(item.quantity * item.labourHours).toFixed(1).replace(/\.0$/, '')}h</span>
@@ -613,7 +613,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                         // But wait, if it's NOT locked, we want the delete button.
                         // If it IS locked, we want the lock icon which triggers explanation.
                         >
-                            {isDeleteLocked ? <LockIcon size={14} className="cursor-pointer text-gray-300 hover:text-blue-600" /> : null}
+                            {isDeleteLocked ? <LockIcon size={14} className="cursor-pointer text-gray-300 hover:text-blue-600 dark:text-blue-400" /> : null}
                         </button>
                     </SystemItemHoverCard>
                 )}
@@ -694,7 +694,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
         });
 
         return (
-            <div className={cn("divide-y divide-gray-50", depth > 0 && "ml-4 border-l border-gray-100")}>
+            <div className={cn("divide-y divide-gray-50", depth > 0 && "ml-4 border-l border-border")}>
                 {keys.map(key => {
                     const node = nodes[key];
                     const nodeKey = `${isBasics ? 'Basics' : 'Switchboard'}-${node.fullPath}`;
@@ -704,36 +704,36 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                     const sortedItems = [...node.items].sort(compareItems);
 
                     return (
-                        <div key={node.fullPath} className="bg-white">
+                        <div key={node.fullPath} className="bg-card">
                             <button
                                 onClick={() => toggleSection(nodeKey)}
                                 className={cn(
-                                    "w-full px-4 flex items-center justify-between hover:bg-gray-50 transition-colors",
-                                    depth === 0 ? "bg-slate-100/50 border-y border-slate-200/40 py-2.5" : 
-                                    depth === 1 ? "bg-white py-2" :
-                                    "bg-white py-1.5"
+                                    "w-full px-4 flex items-center justify-between hover:bg-muted/60 transition-colors",
+                                    depth === 0 ? "bg-muted border-y border-border py-2.5" : 
+                                    depth === 1 ? "bg-card py-2" :
+                                    "bg-card py-1.5"
                                 )}
                             >
                                 <div className={cn(
                                     "flex items-center gap-2",
-                                    depth === 0 ? "font-bold text-[11px] text-gray-900 uppercase tracking-wider" :
-                                    depth === 1 ? "font-semibold text-xs text-gray-700" :
-                                    "font-medium text-[11px] text-gray-500"
+                                    depth === 0 ? "font-bold text-[11px] text-foreground uppercase tracking-wider" :
+                                    depth === 1 ? "font-semibold text-xs text-foreground/85" :
+                                    "font-medium text-[11px] text-muted-foreground"
                                 )}>
                                     {isNodeCollapsed ? (
-                                        <ChevronRight size={depth === 0 ? 12 : 10} className={depth === 0 ? "text-gray-500" : "text-gray-400"} />
+                                        <ChevronRight size={depth === 0 ? 12 : 10} className={depth === 0 ? "text-muted-foreground" : "text-muted-foreground"} />
                                     ) : (
-                                        <ChevronDown size={depth === 0 ? 12 : 10} className={depth === 0 ? "text-gray-500" : "text-gray-400"} />
+                                        <ChevronDown size={depth === 0 ? 12 : 10} className={depth === 0 ? "text-muted-foreground" : "text-muted-foreground"} />
                                     )}
                                     {node.name}
-                                    <span className="text-[10px] font-normal text-gray-400">
+                                    <span className="text-[10px] font-normal text-muted-foreground">
                                         ({node.items.length + Object.keys(node.children).length})
                                     </span>
                                 </div>
                             </button>
 
                             {!isNodeCollapsed && (
-                                <div className="bg-white">
+                                <div className="bg-card">
                                     {/* Render items in this node */}
                                     {sortedItems.length > 0 && (
                                         <div className="divide-y divide-gray-50">
@@ -840,7 +840,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
         }
 
         return (
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-border">
                 {subcatKeys.map(subcat => {
                     // Sort the items INSIDE the subcategory too
                     // (Though usually they are sorted by default fetch or insertion, strictly enforcing it here is safer)
@@ -854,18 +854,18 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                             {/* Sub-collapsible header */}
                             <button
                                 onClick={() => toggleSection(subcatKey)}
-                                className="w-full px-4 py-2 bg-gray-50 flex items-center justify-between hover:bg-gray-100 transition-colors"
+                                className="w-full px-4 py-2 bg-muted/50 flex items-center justify-between hover:bg-muted transition-colors"
                             >
-                                <div className="flex items-center gap-2 font-medium text-xs text-gray-600">
+                                <div className="flex items-center gap-2 font-medium text-xs text-muted-foreground">
                                     {isSubcatCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
                                     {subcat}
-                                    <span className="text-xs font-normal text-gray-400">({subcatItems.length})</span>
+                                    <span className="text-xs font-normal text-muted-foreground">({subcatItems.length})</span>
                                 </div>
                             </button>
 
                             {/* Sub-collapsible items */}
                             {!isSubcatCollapsed && (
-                                <div className="divide-y divide-gray-50 bg-white">
+                                <div className="divide-y divide-gray-50 bg-card">
                                     {/* Include Ghost Row check for Accessories subcategory */}
                                     {subcat === 'MCCB Accessories' && (() => {
                                         // Specific Check: Do we need to show the NSX100 Ghost Handle?
@@ -919,11 +919,11 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                     onOpenDocxDescription={() => setIsDescDialogOpen(true)}
                 />
             ) : (
-            <div className="flex flex-col h-full bg-gray-50/30">
-            <div className="px-6 py-3 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+            <div className="flex flex-col h-full bg-muted/50">
+            <div className="px-6 py-3 border-b border-border bg-muted/50 flex justify-between items-center">
                 <div className="flex items-center gap-3 shrink-0">
-                    <h3 className="text-sm font-bold text-gray-900">{selectedBoard.name}</h3>
-                    <span className="text-[10px] font-bold text-gray-500 bg-gray-200 px-2 py-0.5 rounded-full">{items.length} Total Items</span>
+                    <h3 className="text-sm font-bold text-foreground">{selectedBoard.name}</h3>
+                    <span className="text-[10px] font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{items.length} Total Items</span>
                 </div>
                 <div className="flex items-center gap-4">
 
@@ -972,7 +972,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {items.length === 0 && !showManualForm ? (
-                    <div className="h-full flex flex-col items-center justify-center text-gray-400 space-y-2">
+                    <div className="h-full flex flex-col items-center justify-center text-muted-foreground space-y-2">
                         <p>No items added yet.</p>
                         <p className="text-xs">Select items from the catalog below to add them.</p>
                     </div>
@@ -985,16 +985,16 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                         const isMasterCollapsed = collapsedSections[masterCat] !== false;
 
                         return (
-                            <div key={masterCat} id={`section-${masterCat}`} className="border border-gray-200 rounded-lg overflow-hidden">
+                            <div key={masterCat} id={`section-${masterCat}`} className="border border-border rounded-lg overflow-hidden">
                                 {/* Master category header */}
                                 <button
                                     onClick={() => toggleSection(masterCat)}
-                                    className="w-full px-4 py-2 bg-gray-50 flex items-center justify-between hover:bg-gray-100 transition-colors"
+                                    className="w-full px-4 py-2 bg-muted/50 flex items-center justify-between hover:bg-muted transition-colors"
                                 >
-                                    <div className="flex items-center gap-2 font-semibold text-sm text-gray-700">
+                                    <div className="flex items-center gap-2 font-semibold text-sm text-foreground/85">
                                         {isMasterCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
                                         {CATEGORY_LABELS[masterCat] || masterCat}
-                                        <span className="text-xs font-normal text-gray-500">({categoryItems.length})</span>
+                                        <span className="text-xs font-normal text-muted-foreground">({categoryItems.length})</span>
                                     </div>
                                 </button>
 
@@ -1009,7 +1009,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                             )
                                         ) : (
                                             // For Busbars and Other, render items directly (flat list)
-                                            <div className="divide-y divide-gray-100">
+                                            <div className="divide-y divide-border">
                                                 {masterCat === 'Busbar' && !dismissedHints.has('busbar-jump-ahead') && (() => {
                                                     const swItems = items.filter(i => i.category === 'Switchboard');
                                                     const isSwgComplete = swItems.some(i => 
@@ -1019,8 +1019,8 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                                     
                                                     if (!isSwgComplete) {
                                                         return (
-                                                            <div className="bg-amber-50 border-b border-amber-100 px-4 py-2 flex items-center justify-between group/hint animate-in fade-in slide-in-from-top duration-300">
-                                                                <div className="flex items-center gap-2 text-amber-700">
+                                                            <div className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-100 dark:border-amber-800/60 px-4 py-2 flex items-center justify-between group/hint animate-in fade-in slide-in-from-top duration-300">
+                                                                <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300">
                                                                     <Info size={14} />
                                                                     <span className="text-[11px] font-medium">Switchgear is typically completed first — results may be incomplete</span>
                                                                 </div>
@@ -1043,7 +1043,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
 
                                 {/* Add Button/Form at the bottom of the 'Other' category */}
                                 {masterCat === 'Other' && !isMasterCollapsed && (
-                                    <div className="p-4 border-t border-gray-100 bg-gray-50/50">
+                                    <div className="p-4 border-t border-border bg-muted/50">
                                         {showManualForm ? (
                                             <ManualItemForm
                                                 onSave={async (data) => {
@@ -1064,7 +1064,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                         ) : (
                                             <button
                                                 onClick={() => setShowManualForm(true)}
-                                                className="w-full py-3 border-2 border-dashed border-gray-200 rounded-lg text-gray-500 hover:text-blue-600 hover:border-blue-300 hover:bg-white transition-all text-sm font-medium flex items-center justify-center gap-2"
+                                                className="w-full py-3 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-blue-600 dark:text-blue-400 hover:border-blue-300 hover:bg-card transition-all text-sm font-medium flex items-center justify-center gap-2"
                                             >
                                                 <Plus size={16} />
                                                 Add Line Item Manually
@@ -1082,17 +1082,17 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
 
         {/* DOCX Description Dialog */}
         <Dialog open={isDescDialogOpen} onOpenChange={setIsDescDialogOpen}>
-            <DialogContent className="max-w-2xl bg-white border-0 shadow-2xl rounded-xl p-0 overflow-hidden">
+            <DialogContent className="max-w-2xl bg-card border-0 shadow-2xl rounded-xl p-0 overflow-hidden">
                 {selectedBoard && (
                     <>
-                        <DialogHeader className="p-6 bg-gray-50 border-b border-gray-100">
+                        <DialogHeader className="p-6 bg-muted/50 border-b border-border">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <DialogTitle className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                                        <FileText className="text-blue-600" size={24} />
+                                    <DialogTitle className="text-xl font-bold text-foreground flex items-center gap-2">
+                                        <FileText className="text-blue-600 dark:text-blue-400" size={24} />
                                         Board DOCX Description
                                     </DialogTitle>
-                                    <DialogDescription className="text-xs text-gray-500 mt-1">
+                                    <DialogDescription className="text-xs text-muted-foreground mt-1">
                                         Edit system bullets inline or add your own.
                                     </DialogDescription>
                                 </div>
@@ -1105,7 +1105,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                         setDescriptionDraft(refreshed);
                                         saveDescriptionDraft(refreshed, []);
                                     }}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition-all border border-blue-100 shadow-sm"
+                                    className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 rounded-md transition-all border border-blue-100 dark:border-blue-800/60 shadow-sm"
                                     title="Re-sync system values from latest preselection"
                                 >
                                     <RefreshCw size={14} />
@@ -1114,10 +1114,10 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                             </div>
                         </DialogHeader>
 
-                        <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-white">
+                        <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-card">
                             {descriptionDraft.length === 0 && (
-                                <div className="text-center py-12 border-2 border-dashed border-gray-100 rounded-xl">
-                                    <p className="text-sm text-gray-400">No bullets defined for this board.</p>
+                                <div className="text-center py-12 border-2 border-dashed border-border rounded-xl">
+                                    <p className="text-sm text-muted-foreground">No bullets defined for this board.</p>
                                 </div>
                             )}
 
@@ -1163,7 +1163,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                                         }
                                                         saveDescriptionDraft(descriptionDraft, newEditedIds);
                                                     }}
-                                                    className="w-full text-sm py-2 px-3 border border-gray-100 rounded-lg focus:border-blue-300 focus:ring-4 focus:ring-blue-50 outline-none transition-all text-gray-700 bg-gray-50/30 hover:bg-white"
+                                                    className="w-full text-sm py-2 px-3 border border-border rounded-lg focus:border-blue-300 focus:ring-4 focus:ring-blue-50 outline-none transition-all text-foreground/85 bg-muted/50 hover:bg-card"
                                                 />
                                             </div>
 
@@ -1190,22 +1190,22 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                     // Don't save to DB until they blur or close? 
                                     // Actually, adding an empty bullet is better saved on blur
                                 }}
-                                className="w-full py-2.5 border-2 border-dashed border-gray-100 rounded-xl text-gray-400 hover:text-blue-500 hover:border-blue-200 hover:bg-blue-50/30 transition-all text-xs font-semibold flex items-center justify-center gap-2"
+                                className="w-full py-2.5 border-2 border-dashed border-border rounded-xl text-muted-foreground hover:text-blue-500 hover:border-blue-200 dark:border-blue-800/60 hover:bg-blue-50/30 dark:bg-blue-950/40 transition-all text-xs font-semibold flex items-center justify-center gap-2"
                             >
                                 <Plus size={14} />
                                 Add Extra Bullet
                             </button>
                         </div>
 
-                        <DialogFooter className="p-4 bg-gray-50 border-t border-gray-100 sm:justify-between">
+                        <DialogFooter className="p-4 bg-muted/50 border-t border-border sm:justify-between">
                             <div className="flex items-center gap-4">
-                                <div className="flex items-center gap-1.5 text-[10px] text-gray-400 font-medium">
+                                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
                                     <Zap size={12} className="text-amber-400" /> Live
                                 </div>
-                                <div className="flex items-center gap-1.5 text-[10px] text-gray-400 font-medium">
+                                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
                                     <Edit2 size={12} className="text-blue-400" /> Edited
                                 </div>
-                                <div className="flex items-center gap-1.5 text-[10px] text-gray-400 font-medium">
+                                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
                                     <User size={12} className="text-gray-300" /> Manual
                                 </div>
                             </div>

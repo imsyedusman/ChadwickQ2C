@@ -51,18 +51,22 @@ These run across **all 12 phases** rather than as isolated end-of-project gates:
   - Zero application business-logic changes introduced during Phase 1.
 
 ### Phase 2 — Application Experience, Dark Mode and Official AI Interface
-- **Status:** Planned (builds on existing `NewWorkspaceShell`, `app/globals.css`, and SSE `/api/ai/assist`).
+- **Status:** Partially implemented — **Phase 2A (Light, Dark & System Themes) implemented**; **Phase 2B (Official shadcn AI Elements & Manual/Collaborative/AI-First workspace layouts) planned**.
 - **Dependencies:** Phase 1.
-- **Deliverables:**
-  - Full **Light**, **Dark**, and **System** themes across Projects, Classic & New Estimating Workspaces, Drawings, AI panels, and Admin, persisted per user account (`User.themePreference`).
-  - Remove hardcoded light-only input/surface styles (`app/globals.css`) and verify WCAG AA contrast in Light and Dark modes.
+- **Phase 2A Deliverables (Implemented):**
+  - Application-wide **Light**, **Dark**, and **System** themes persisted per user account (`User.themePreference`, migration `20261219_add_user_theme_preference`, `/api/user/preferences`), with early theme initialisation (`THEME_INIT_SCRIPT`), automatic OS `prefers-color-scheme` sync, and cross-tab sync.
+  - Appearance selector in Settings with visual Light/Dark/System previews plus compact quick-switcher in `Navbar`.
+  - Unified semantic Light/Dark tokens in `app/globals.css` (removing hardcoded light-only input rules and adding `.dark .q2c-estimating`), themed portaled overlays and `Sonner` notifications, dark-mode contrast plate for manufacturer logos (`BrandLogo`), themed chrome around crisp engineering drawing sheets (`BoardDrawingsView`), and `@media print` light document preservation.
+  - Automated regression (`tests/regression/59-theme-system.test.ts`) and PostgreSQL integration (`tests/integration/24-theme-preference-db.test.ts`) coverage.
+- **Phase 2B Deliverables (Remaining / Planned):**
   - Replace custom `components/ui/ai/index.tsx` imitation with **official shadcn AI Elements**.
   - Support **Manual**, **Collaborative** (persistent, resizable, collapsible AI side panel via `react-resizable-panels`), and **AI-First** (expanded AI workspace) layouts on the same underlying quotation.
   - Genuine token streaming, real tool-activity rendering, abort/retry controls, and `prefers-reduced-motion`-safe microanimations.
+  - Manual browser UAT visual check of populated screens across Light/Dark themes and 125–200% zoom.
 - **Measurable Acceptance Criteria:**
-  - Theme selection persists across reloads/sessions and passes WCAG AA contrast checks on all primary estimating and admin surfaces in both Light and Dark modes.
-  - Zero custom chat-element imitations remain; all AI UI uses official shadcn AI Elements.
-  - Switching between Manual, Collaborative, and AI-First layouts preserves unsaved UI context and live quote state with zero data loss.
+  - *(Phase 2A met)* Theme selection persists across reloads/sessions/devices, avoids theme flash and hydration mismatches, reflects system preference changes automatically, preserves print/export readability, and maintains 100% green regression and integration coverage.
+  - *(Phase 2B pending)* Zero custom chat-element imitations remain; all AI UI uses official shadcn AI Elements.
+  - *(Phase 2B pending)* Switching between Manual, Collaborative, and AI-First layouts preserves unsaved UI context and live quote state with zero data loss.
   - Manual estimating keyboard shortcuts and regression tests remain 100% intact.
 
 ### Phase 3 — Tender Document Intelligence and Evidence Extraction

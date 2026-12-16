@@ -992,20 +992,20 @@ export default function AiAssistantDrawer({
         side="right"
         showCloseButton
         aria-label="Estimating Assistant"
-        className="q2c-estimating w-[520px] max-w-[96vw] sm:max-w-[520px] p-0 gap-0 bg-white border-l border-slate-200 flex flex-col font-sans"
+        className="q2c-estimating w-[520px] max-w-[96vw] sm:max-w-[520px] p-0 gap-0 bg-card border-l border-border flex flex-col font-sans"
       >
         {/* Header with Active Quote & Board Context */}
-        <SheetHeader className="px-5 py-3.5 pr-12 border-b border-slate-200 space-y-2">
+        <SheetHeader className="px-5 py-3.5 pr-12 border-b border-border space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <SheetTitle className="text-sm font-semibold text-slate-900 leading-tight">
+                <SheetTitle className="text-sm font-semibold text-foreground leading-tight">
                   Estimating Assistant
                 </SheetTitle>
-                <SheetDescription className="text-[11px] text-slate-500 truncate">
+                <SheetDescription className="text-[11px] text-muted-foreground truncate">
                   {quoteNumber || 'Quote'}
                   {projectRef ? ` · ${projectRef}` : ''}
                 </SheetDescription>
@@ -1018,7 +1018,7 @@ export default function AiAssistantDrawer({
                 variant="ghost"
                 size="sm"
                 onClick={handleClearHistory}
-                className="h-7 px-2 text-[11px] font-medium text-slate-500 hover:text-slate-900"
+                className="h-7 px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground"
                 title="Clear conversation history"
               >
                 <Trash2 className="w-3.5 h-3.5 mr-1" />
@@ -1031,7 +1031,7 @@ export default function AiAssistantDrawer({
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge
               variant="secondary"
-              className="text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200/80 rounded-md px-2 py-0.5 tabular-nums"
+              className="text-[11px] font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60 rounded-md px-2 py-0.5 tabular-nums"
             >
               {board ? `${board.name} · ${board.items.length} items` : 'No board selected'}
             </Badge>
@@ -1039,7 +1039,7 @@ export default function AiAssistantDrawer({
               <Badge
                 key={chip}
                 variant="outline"
-                className="text-[11px] font-normal text-slate-600 border-slate-200 bg-slate-50 rounded-md px-2 py-0.5 tabular-nums"
+                className="text-[11px] font-normal text-muted-foreground border-border bg-muted/50 rounded-md px-2 py-0.5 tabular-nums"
               >
                 {chip}
               </Badge>
@@ -1050,7 +1050,7 @@ export default function AiAssistantDrawer({
         {/* Conversation History */}
         <Conversation>
           {loadingHistory && messages.length <= 1 && (
-            <div className="text-xs text-slate-400 px-1">Loading conversation history...</div>
+            <div className="text-xs text-muted-foreground px-1">Loading conversation history...</div>
           )}
           {messages.map((m) => (
             <Message key={m.id} from={m.role}>
@@ -1088,7 +1088,7 @@ export default function AiAssistantDrawer({
                   <div className="space-y-1.5">
                     <AiMarkdown content={m.text} isStreaming={Boolean(m.isStreaming)} />
                     {m.stoppedPartial && (
-                      <p className="text-[11px] text-slate-500 italic">
+                      <p className="text-[11px] text-muted-foreground italic">
                         Stopped before completion. Use Retry to run again.
                       </p>
                     )}
@@ -1116,41 +1116,41 @@ export default function AiAssistantDrawer({
 
                   {/* Verified Deterministic Cost Summary */}
                   {m.data.costSummary && m.data.costSummary.sellPriceRounded > 0 && (
-                    <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1.5">
+                    <div className="bg-muted/50 border border-border rounded-lg p-2.5 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-slate-700">
+                        <span className="text-[11px] font-semibold text-foreground/85">
                           Authoritative Board Pricing
                         </span>
                         <Badge
                           variant="outline"
-                          className="text-[10px] font-medium px-1.5 py-0 border-slate-200 bg-white text-slate-600"
+                          className="text-[10px] font-medium px-1.5 py-0 border-border bg-card text-muted-foreground"
                         >
                           Deterministic
                         </Badge>
                       </div>
                       <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] tabular-nums">
-                        <div className="flex items-center justify-between text-slate-600">
+                        <div className="flex items-center justify-between text-muted-foreground">
                           <span>Sell (ex-GST)</span>
-                          <span className="font-semibold text-slate-900">
+                          <span className="font-semibold text-foreground">
                             {formatCurrency(m.data.costSummary.sellPriceRounded)}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-slate-600">
+                        <div className="flex items-center justify-between text-muted-foreground">
                           <span>Material</span>
-                          <span className="font-medium text-slate-800">
+                          <span className="font-medium text-foreground">
                             {formatCurrency(m.data.costSummary.materialCost)}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-slate-600">
+                        <div className="flex items-center justify-between text-muted-foreground">
                           <span>Labour</span>
-                          <span className="font-medium text-slate-800">
+                          <span className="font-medium text-foreground">
                             {m.data.costSummary.labourHours.toFixed(1)}h ·{' '}
                             {formatCurrency(m.data.costSummary.labourCost)}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-slate-600">
+                        <div className="flex items-center justify-between text-muted-foreground">
                           <span>Eff. Margin</span>
-                          <span className="font-medium text-slate-800">
+                          <span className="font-medium text-foreground">
                             {(m.data.costSummary.effectiveMarginPct * 100).toFixed(1)}%
                           </span>
                         </div>
@@ -1170,10 +1170,10 @@ export default function AiAssistantDrawer({
                           ? 'Possible Omission'
                           : 'Insufficient Info';
                         const statusClass = isConfirmed
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
                           : isOmission
-                          ? 'border-amber-200 bg-amber-50 text-amber-800'
-                          : 'border-slate-300 bg-slate-100 text-slate-700';
+                          ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
+                          : 'border-input bg-muted text-foreground/85';
                         const basisLabel =
                           finding.basis === 'q2c_rule'
                             ? 'Q2C Rule'
@@ -1185,16 +1185,16 @@ export default function AiAssistantDrawer({
                         return (
                           <div
                             key={`${finding.title}-${idx}`}
-                            className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-1.5"
+                            className="bg-card border border-border rounded-lg p-2.5 space-y-1.5"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 min-w-0">
+                              <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground min-w-0">
                                 {isConfirmed ? (
                                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                                 ) : isOmission ? (
                                   <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                                 ) : (
-                                  <HelpCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                                  <HelpCircle className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                                 )}
                                 <span className="leading-snug">{finding.title}</span>
                               </div>
@@ -1207,13 +1207,13 @@ export default function AiAssistantDrawer({
                                 </Badge>
                                 <Badge
                                   variant="outline"
-                                  className="text-[10px] font-normal px-1.5 py-0 border-slate-200 bg-slate-50 text-slate-600"
+                                  className="text-[10px] font-normal px-1.5 py-0 border-border bg-muted/50 text-muted-foreground"
                                 >
                                   {basisLabel}
                                 </Badge>
                               </div>
                             </div>
-                            <p className="text-xs text-slate-600 leading-relaxed">
+                            <p className="text-xs text-muted-foreground leading-relaxed">
                               {finding.detail}
                             </p>
                             {finding.navigation && onNavigateToTarget && (
@@ -1221,7 +1221,7 @@ export default function AiAssistantDrawer({
                                 <button
                                   type="button"
                                   onClick={() => onNavigateToTarget(finding.navigation!)}
-                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 hover:text-blue-900 hover:underline"
+                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:text-blue-300 hover:underline"
                                 >
                                   <span>{finding.navigation.label}</span>
                                   <ArrowUpRight className="w-3 h-3" />
@@ -1254,7 +1254,7 @@ export default function AiAssistantDrawer({
                           <Badge
                             key={k}
                             variant="secondary"
-                            className="text-[11px] font-normal px-2 py-0.5 rounded bg-slate-100 text-slate-800 tabular-nums"
+                            className="text-[11px] font-normal px-2 py-0.5 rounded bg-muted text-foreground tabular-nums"
                           >
                             <strong className="font-semibold mr-1">{k}:</strong>
                             {String(v)}
@@ -1268,13 +1268,13 @@ export default function AiAssistantDrawer({
                   {!m.sldExtraction && m.data.groundedCatalogSuggestions.length > 0 && (
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-foreground/85">
                           <Database className="w-3.5 h-3.5 text-emerald-600" />
                           <span>Matched Chadwick Catalogue</span>
                         </span>
                         <Badge
                           variant="outline"
-                          className="text-[10px] font-medium px-1.5 py-0 border-emerald-200 bg-emerald-50 text-emerald-700"
+                          className="text-[10px] font-medium px-1.5 py-0 border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
                         >
                           Verified Catalogue
                         </Badge>
@@ -1284,26 +1284,26 @@ export default function AiAssistantDrawer({
                         return (
                           <div
                             key={catItem.id}
-                            className="bg-white border border-emerald-200/80 rounded-lg p-2.5 flex items-center justify-between gap-2.5"
+                            className="bg-card border border-emerald-200/80 dark:border-emerald-800/60 rounded-lg p-2.5 flex items-center justify-between gap-2.5"
                           >
                             <div className="min-w-0">
-                              <div className="text-xs font-semibold text-slate-900 truncate">
+                              <div className="text-xs font-semibold text-foreground truncate">
                                 {catItem.description}
                               </div>
-                              <div className="text-[11px] text-slate-600 tabular-nums mt-0.5">
+                              <div className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
                                 {catItem.partNumber} · {formatCurrency(catItem.unitPrice)} ·{' '}
                                 {catItem.labourHours}h
                               </div>
                               {catItem.reason && (
-                                <div className="text-[11px] text-slate-500 mt-0.5 truncate" title={catItem.reason}>
+                                <div className="text-[11px] text-muted-foreground mt-0.5 truncate" title={catItem.reason}>
                                   {catItem.reason}
                                 </div>
                               )}
                               {catItem.matchStatus === 'review' && (
-                                <div role="note" className="text-[11px] font-medium text-amber-800 mt-0.5">Needs review before use</div>
+                                <div role="note" className="text-[11px] font-medium text-amber-800 dark:text-amber-300 mt-0.5">Needs review before use</div>
                               )}
                               {catItem.lifecycleWarning && (
-                                <div role="note" className="text-[11px] font-medium text-amber-800 mt-0.5">{catItem.lifecycleWarning}</div>
+                                <div role="note" className="text-[11px] font-medium text-amber-800 dark:text-amber-300 mt-0.5">{catItem.lifecycleWarning}</div>
                               )}
                             </div>
                             <Button
@@ -1341,21 +1341,21 @@ export default function AiAssistantDrawer({
                       {m.data.explanations.map((exp, idx) => (
                         <div
                           key={idx}
-                          className="bg-white border border-slate-200 rounded-lg p-2.5"
+                          className="bg-card border border-border rounded-lg p-2.5"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 min-w-0">
+                            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground min-w-0">
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                               <span className="truncate">{exp.title}</span>
                             </div>
                             <Badge
                               variant="outline"
-                              className="text-[10px] font-normal px-1.5 py-0 border-slate-200 bg-slate-50 text-slate-600 shrink-0"
+                              className="text-[10px] font-normal px-1.5 py-0 border-border bg-muted/50 text-muted-foreground shrink-0"
                             >
                               {exp.basis === 'q2c_rule' ? 'Q2C Rule' : 'Board Data'}
                             </Badge>
                           </div>
-                          <p className="text-xs text-slate-600 mt-1">{exp.detail}</p>
+                          <p className="text-xs text-muted-foreground mt-1">{exp.detail}</p>
                         </div>
                       ))}
                     </div>
@@ -1365,12 +1365,12 @@ export default function AiAssistantDrawer({
                   {m.data.missingItems.length > 0 && (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-slate-700">
+                        <span className="text-[11px] font-semibold text-foreground/85">
                           Missing-Item Checks
                         </span>
                         <Badge
                           variant="outline"
-                          className="text-[10px] font-medium px-1.5 py-0 border-amber-200 bg-amber-50 text-amber-800"
+                          className="text-[10px] font-medium px-1.5 py-0 border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
                         >
                           AI Suggestion
                         </Badge>
@@ -1378,14 +1378,14 @@ export default function AiAssistantDrawer({
                       {m.data.missingItems.map((sug, idx) => (
                         <div
                           key={idx}
-                          className="bg-white border border-amber-200 rounded-lg p-2.5 flex items-start justify-between gap-2"
+                          className="bg-card border border-amber-200 dark:border-amber-800/60 rounded-lg p-2.5 flex items-start justify-between gap-2"
                         >
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                               <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                               <span>{sug.title}</span>
                             </div>
-                            <p className="text-xs text-slate-600 mt-0.5">{sug.reason}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{sug.reason}</p>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             {sug.targetCategoryId && onNavigateToTarget && (
@@ -1400,7 +1400,7 @@ export default function AiAssistantDrawer({
                                     label: `Open ${sug.targetCategoryId?.replace(/_/g, ' ')}`,
                                   })
                                 }
-                                className="h-7 px-2 text-xs text-blue-700 hover:text-blue-900 hover:bg-blue-50"
+                                className="h-7 px-2 text-xs text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:text-blue-300 hover:bg-blue-50 dark:bg-blue-950/40"
                               >
                                 <ArrowUpRight className="w-3 h-3 mr-0.5" />
                                 Section
@@ -1411,7 +1411,7 @@ export default function AiAssistantDrawer({
                               variant="outline"
                               size="sm"
                               onClick={() => onOpenCatalogForSuggestion(sug)}
-                              className="h-7 px-2.5 text-xs border-slate-300 text-slate-800 hover:bg-slate-50 shrink-0"
+                              className="h-7 px-2.5 text-xs border-input text-foreground hover:bg-muted/60 shrink-0"
                             >
                               <Search className="w-3 h-3 mr-1" />
                               Browse
@@ -1437,7 +1437,7 @@ export default function AiAssistantDrawer({
                   )}
 
                   <Separator />
-                  <p className="text-[11px] text-slate-500">{m.data.disclaimer}</p>
+                  <p className="text-[11px] text-muted-foreground">{m.data.disclaimer}</p>
                 </div>
               )}
 
@@ -1474,7 +1474,7 @@ export default function AiAssistantDrawer({
         </Conversation>
 
         {/* Footer: Suggested Prompts + Official InputGroup Prompt Composer */}
-        <div className="p-4 border-t border-slate-200 bg-white space-y-2.5">
+        <div className="p-4 border-t border-border bg-card space-y-2.5">
           <Suggestions>
             <Suggestion
               disabled={isBusy || !board}
@@ -1558,7 +1558,7 @@ export default function AiAssistantDrawer({
                   size="sm"
                   disabled={isBusy || !board}
                   onClick={() => fileRef.current?.click()}
-                  className="h-7 px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  className="h-7 px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <Paperclip className="w-3.5 h-3.5 mr-1" />
                   <span>Attach SLD</span>

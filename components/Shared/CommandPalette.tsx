@@ -97,10 +97,10 @@ export function CommandPalette() {
                                 onSelect={() => handleSelect(() => router.push(`/quote/${quote.id}`))}
                                 className="cursor-pointer"
                             >
-                                <FileText className="mr-2 h-4 w-4 text-blue-500" />
+                                <FileText className="mr-2 h-4 w-4 text-primary" />
                                 <div className="flex flex-col">
                                     <span className="font-medium">{quote.quoteNumber}</span>
-                                    <span className="text-xs text-gray-500">
+                                    <span className="text-xs text-muted-foreground">
                                         {quote.projectRef || quote.clientName || quote.clientCompany}
                                     </span>
                                 </div>
@@ -117,7 +117,7 @@ export function CommandPalette() {
                         onSelect={() => handleSelect(() => router.push('/'))}
                         className="cursor-pointer"
                     >
-                        <FileText className="mr-2 h-4 w-4 text-gray-500" />
+                        <FileText className="mr-2 h-4 w-4 text-muted-foreground" />
                         <span>Quotes</span>
                     </CommandItem>
                     <CommandItem
@@ -125,7 +125,7 @@ export function CommandPalette() {
                         onSelect={() => handleSelect(() => router.push('/projects'))}
                         className="cursor-pointer"
                     >
-                        <Briefcase className="mr-2 h-4 w-4 text-gray-500" />
+                        <Briefcase className="mr-2 h-4 w-4 text-muted-foreground" />
                         <span>Projects</span>
                     </CommandItem>
                     <CommandItem
@@ -133,7 +133,7 @@ export function CommandPalette() {
                         onSelect={() => handleSelect(() => router.push('/settings'))}
                         className="cursor-pointer"
                     >
-                        <Settings className="mr-2 h-4 w-4 text-gray-500" />
+                        <Settings className="mr-2 h-4 w-4 text-muted-foreground" />
                         <span>Settings</span>
                     </CommandItem>
                     <CommandItem
@@ -141,7 +141,7 @@ export function CommandPalette() {
                         onSelect={() => handleSelect(() => router.push('/admin'))}
                         className="cursor-pointer"
                     >
-                        <Shield className="mr-2 h-4 w-4 text-gray-500" />
+                        <Shield className="mr-2 h-4 w-4 text-muted-foreground" />
                         <span>Admin</span>
                     </CommandItem>
                 </CommandGroup>

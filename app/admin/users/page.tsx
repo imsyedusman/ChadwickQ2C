@@ -109,8 +109,8 @@ export default function UserManagementPage() {
             {/* Header section */}
             <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
                 <div>
-                    <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">User Management</h1>
-                    <p className="text-gray-500 mt-1">Manage team members, roles and access permissions.</p>
+                    <h1 className="text-3xl font-extrabold text-foreground tracking-tight">User Management</h1>
+                    <p className="text-muted-foreground mt-1">Manage team members, roles and access permissions.</p>
                 </div>
                 <Button 
                     onClick={handleAdd}
@@ -123,36 +123,36 @@ export default function UserManagementPage() {
 
             {/* Stats section */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                    <p className="text-sm font-medium text-gray-500 mb-1">Total Users</p>
-                    <p className="text-2xl font-bold text-gray-900">{users.length}</p>
+                <div className="bg-card p-6 rounded-2xl border border-border shadow-sm">
+                    <p className="text-sm font-medium text-muted-foreground mb-1">Total Users</p>
+                    <p className="text-2xl font-bold text-foreground">{users.length}</p>
                 </div>
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                <div className="bg-card p-6 rounded-2xl border border-border shadow-sm">
                     <p className="text-sm font-medium text-green-600 mb-1">Active</p>
-                    <p className="text-2xl font-bold text-gray-900">{users.filter(u => u.status === 'ACTIVE').length}</p>
+                    <p className="text-2xl font-bold text-foreground">{users.filter(u => u.status === 'ACTIVE').length}</p>
                 </div>
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                    <p className="text-sm font-medium text-red-600 mb-1">Disabled</p>
-                    <p className="text-2xl font-bold text-gray-900">{users.filter(u => u.status === 'DISABLED').length}</p>
+                <div className="bg-card p-6 rounded-2xl border border-border shadow-sm">
+                    <p className="text-sm font-medium text-red-600 dark:text-red-300 mb-1">Disabled</p>
+                    <p className="text-2xl font-bold text-foreground">{users.filter(u => u.status === 'DISABLED').length}</p>
                 </div>
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                    <p className="text-sm font-medium text-blue-600 mb-1">Admins</p>
-                    <p className="text-2xl font-bold text-gray-900">{users.filter(u => u.role.name === 'ADMIN').length}</p>
+                <div className="bg-card p-6 rounded-2xl border border-border shadow-sm">
+                    <p className="text-sm font-medium text-blue-600 dark:text-blue-400 mb-1">Admins</p>
+                    <p className="text-2xl font-bold text-foreground">{users.filter(u => u.role.name === 'ADMIN').length}</p>
                 </div>
             </div>
 
             {/* Main Content Area */}
-            <div className="bg-white rounded-3xl border border-gray-200 shadow-xl shadow-gray-200/50 overflow-hidden">
+            <div className="bg-card rounded-3xl border border-border shadow-xl shadow-gray-200/50 overflow-hidden">
                 {/* Table Toolbar */}
-                <div className="p-4 border-b border-gray-100 bg-gray-50/50 flex flex-col md:flex-row gap-4 items-center justify-between">
+                <div className="p-4 border-b border-border bg-muted/50 flex flex-col md:flex-row gap-4 items-center justify-between">
                     <div className="relative w-full md:w-96">
-                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <input
                             type="text"
                             placeholder="Search users..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-white border border-gray-200 rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium"
+                            className="w-full bg-card border border-border rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium"
                         />
                     </div>
                     <div className="flex items-center gap-2">
@@ -161,7 +161,7 @@ export default function UserManagementPage() {
                             size="sm" 
                             onClick={fetchUsers} 
                             disabled={isLoading}
-                            className="rounded-xl border-gray-200 text-gray-600"
+                            className="rounded-xl border-border text-muted-foreground"
                         >
                             <RefreshCw className={cn("w-4 h-4 mr-2", isLoading && "animate-spin")} />
                             Refresh
@@ -173,12 +173,12 @@ export default function UserManagementPage() {
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
                         <thead>
-                            <tr className="bg-gray-50/50 border-b border-gray-100">
-                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-widest">User Info</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-widest">Role</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-widest">Status</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-widest">Joined Date</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-widest text-right">Actions</th>
+                            <tr className="bg-muted/50 border-b border-border">
+                                <th className="px-6 py-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">User Info</th>
+                                <th className="px-6 py-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">Role</th>
+                                <th className="px-6 py-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">Status</th>
+                                <th className="px-6 py-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">Joined Date</th>
+                                <th className="px-6 py-4 text-xs font-bold text-muted-foreground uppercase tracking-widest text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-50">
@@ -186,7 +186,7 @@ export default function UserManagementPage() {
                                 Array.from({ length: 5 }).map((_, i) => (
                                     <tr key={i} className="animate-pulse">
                                         <td colSpan={5} className="px-6 py-4">
-                                            <div className="h-10 bg-gray-100 rounded-lg"></div>
+                                            <div className="h-10 bg-muted rounded-lg"></div>
                                         </td>
                                     </tr>
                                 ))
@@ -194,26 +194,26 @@ export default function UserManagementPage() {
                                 <tr>
                                     <td colSpan={5} className="px-6 py-12 text-center">
                                         <div className="flex flex-col items-center gap-2">
-                                            <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center mb-2">
-                                                <Search className="w-6 h-6 text-gray-400" />
+                                            <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-2">
+                                                <Search className="w-6 h-6 text-muted-foreground" />
                                             </div>
-                                            <p className="text-gray-500 font-medium">No users found</p>
+                                            <p className="text-muted-foreground font-medium">No users found</p>
                                         </div>
                                     </td>
                                 </tr>
                             ) : (
                                 filteredUsers.map((user) => (
-                                    <tr key={user.id} className="hover:bg-gray-50/80 transition-colors group">
+                                    <tr key={user.id} className="hover:bg-muted/60 transition-colors group">
                                         <td className="px-6 py-4 whitespace-nowrap">
                                             <div className="flex items-center gap-3">
-                                                <div className="h-10 w-10 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-700 font-bold text-xs ring-0 group-hover:ring-4 group-hover:ring-blue-100 transition-all">
+                                                <div className="h-10 w-10 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 flex items-center justify-center text-blue-700 dark:text-blue-300 font-bold text-xs ring-0 group-hover:ring-4 group-hover:ring-blue-100 transition-all">
                                                     {getInitials(user.name, user.email)}
                                                 </div>
                                                 <div className="flex flex-col">
-                                                    <span className="text-sm font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
+                                                    <span className="text-sm font-bold text-foreground group-hover:text-blue-600 dark:text-blue-400 transition-colors">
                                                         {user.name || 'Anonymous User'}
                                                     </span>
-                                                    <span className="text-xs text-gray-500 flex items-center gap-1">
+                                                    <span className="text-xs text-muted-foreground flex items-center gap-1">
                                                         <Mail className="w-3 h-3" />
                                                         {user.email}
                                                     </span>
@@ -226,8 +226,8 @@ export default function UserManagementPage() {
                                                 user.role.name === 'ADMIN' 
                                                     ? "bg-purple-100 text-purple-700 border border-purple-200"
                                                     : user.role.name === 'ESTIMATOR'
-                                                    ? "bg-blue-100 text-blue-700 border border-blue-200"
-                                                    : "bg-gray-100 text-gray-600 border border-gray-200"
+                                                    ? "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60"
+                                                    : "bg-muted text-muted-foreground border border-border"
                                             )}>
                                                 <Shield className="w-3 h-3 mr-1" />
                                                 {user.role.name}
@@ -237,8 +237,8 @@ export default function UserManagementPage() {
                                             <div className={cn(
                                                 "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold",
                                                 user.status === 'ACTIVE'
-                                                    ? "text-green-700 bg-green-50"
-                                                    : "text-red-700 bg-red-50"
+                                                    ? "text-green-700 dark:text-emerald-300 bg-green-50 dark:bg-emerald-950/40"
+                                                    : "text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40"
                                             )}>
                                                 {user.status === 'ACTIVE' ? (
                                                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -249,7 +249,7 @@ export default function UserManagementPage() {
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
-                                            <div className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
+                                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
                                                 <Calendar className="w-3.5 h-3.5" />
                                                 {format(new Date(user.createdAt), 'MMM d, yyyy')}
                                             </div>
@@ -257,21 +257,21 @@ export default function UserManagementPage() {
                                         <td className="px-6 py-4 whitespace-nowrap text-right">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg hover:bg-white hover:shadow-md border border-transparent hover:border-gray-100">
-                                                        <MoreVertical className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
+                                                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg hover:bg-card hover:shadow-md border border-transparent hover:border-border">
+                                                        <MoreVertical className="h-4 w-4 text-muted-foreground group-hover:text-muted-foreground" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end" className="w-48 shadow-xl border-gray-100">
-                                                    <DropdownMenuLabel className="text-xs text-gray-400">Actions</DropdownMenuLabel>
+                                                <DropdownMenuContent align="end" className="w-48 shadow-xl border-border">
+                                                    <DropdownMenuLabel className="text-xs text-muted-foreground">Actions</DropdownMenuLabel>
                                                     <DropdownMenuItem onClick={() => handleEdit(user)} className="cursor-pointer">
-                                                        <Settings2 className="w-4 h-4 mr-2 text-gray-400" />
+                                                        <Settings2 className="w-4 h-4 mr-2 text-muted-foreground" />
                                                         Edit Profile
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem onClick={() => toggleUserStatus(user)} className="cursor-pointer">
                                                         {user.status === 'ACTIVE' ? (
                                                             <>
                                                                 <XCircle className="w-4 h-4 mr-2 text-red-400" />
-                                                                <span className="text-red-600">Disable Account</span>
+                                                                <span className="text-red-600 dark:text-red-300">Disable Account</span>
                                                             </>
                                                         ) : (
                                                             <>

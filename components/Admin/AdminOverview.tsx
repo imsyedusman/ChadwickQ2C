@@ -13,8 +13,8 @@ const dateTime = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'shor
 const plural = (count: number, word: string) => number.format(count) + ' ' + word + (count === 1 ? '' : 's');
 const sentence = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).toLowerCase().replace(/_/g, ' ');
 
-const linkClass = 'rounded-sm font-semibold text-blue-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
-const headClass = 'h-9 px-4 text-xs font-semibold text-slate-600';
+const linkClass = 'rounded-sm font-semibold text-blue-800 dark:text-blue-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
+const headClass = 'h-9 px-4 text-xs font-semibold text-muted-foreground';
 
 function Unavailable() {
   return <AdminEmptyState title="Unavailable" description="This information couldn’t be read. Reload the page to try again." />;
@@ -24,7 +24,7 @@ function Section({ id, title, link, children }: { id: string; title: string; lin
   return (
     <section aria-labelledby={id} className="min-w-0">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="text-base font-semibold text-slate-950">{title}</h2>
+        <h2 id={id} className="text-base font-semibold text-foreground">{title}</h2>
         {link && <Link href={link.href} className={linkClass + ' text-sm'}>{link.label}</Link>}
       </div>
       {children}
@@ -74,13 +74,13 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
             </TableHeader>
             <TableBody>
               {setup.map(row => (
-                <TableRow key={row.href} className="border-slate-200 hover:bg-transparent">
+                <TableRow key={row.href} className="border-border hover:bg-transparent">
                   <TableCell className="w-2/5 px-4 py-3 align-top whitespace-normal sm:w-1/4">
                     <Link href={row.href} className={linkClass}>{row.area}</Link>
                   </TableCell>
                   <TableCell className="px-4 py-3 whitespace-normal tabular-nums">
-                    <span className="block text-slate-900">{row.state ?? 'Unavailable'}</span>
-                    {row.detail && <span className="mt-0.5 block text-slate-600">{row.detail}</span>}
+                    <span className="block text-foreground">{row.state ?? 'Unavailable'}</span>
+                    {row.detail && <span className="mt-0.5 block text-muted-foreground">{row.detail}</span>}
                   </TableCell>
                 </TableRow>
               ))}
@@ -90,13 +90,13 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
 
         <Section id="admin-imports-title" title="Recent catalogue imports" link={{ href: '/admin/catalog', label: 'Open catalogues' }}>
           {!imports || imports.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white">
+            <div className="rounded-xl border border-border bg-card">
               {imports ? <AdminEmptyState title="No imports recorded" description="Excel price list imports will be listed here." /> : <Unavailable />}
             </div>
           ) : (
             <AdminTable aria-labelledby="admin-imports-title">
               <TableHeader>
-                <TableRow className="border-slate-200">
+                <TableRow className="border-border">
                   <TableHead scope="col" className={headClass}>File</TableHead>
                   <TableHead scope="col" className={headClass}>Brand</TableHead>
                   <TableHead scope="col" className={headClass + ' text-right'}>Added</TableHead>
@@ -106,15 +106,15 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
               </TableHeader>
               <TableBody>
                 {imports.map(entry => (
-                  <TableRow key={entry.id} className="border-slate-200">
+                  <TableRow key={entry.id} className="border-border">
                     <TableCell className="max-w-56 px-4 py-2.5">
-                      <span className="block truncate font-medium text-slate-900" title={entry.filename}>{entry.filename}</span>
-                      {entry.status !== 'SUCCESS' && <span className="block text-red-700">{sentence(entry.status)}</span>}
+                      <span className="block truncate font-medium text-foreground" title={entry.filename}>{entry.filename}</span>
+                      {entry.status !== 'SUCCESS' && <span className="block text-red-700 dark:text-red-300">{sentence(entry.status)}</span>}
                     </TableCell>
-                    <TableCell className="px-4 py-2.5 text-slate-700">{entry.brand ?? 'Not recorded'}</TableCell>
+                    <TableCell className="px-4 py-2.5 text-foreground/85">{entry.brand ?? 'Not recorded'}</TableCell>
                     <TableCell className="px-4 py-2.5 text-right tabular-nums">{number.format(entry.itemsCreated)}</TableCell>
                     <TableCell className="px-4 py-2.5 text-right tabular-nums">{number.format(entry.itemsUpdated)}</TableCell>
-                    <TableCell className="px-4 py-2.5 text-slate-600">
+                    <TableCell className="px-4 py-2.5 text-muted-foreground">
                       <span className="block tabular-nums">{date.format(entry.timestamp)}</span>
                       {entry.user && <span className="block">{entry.user.name || entry.user.email}</span>}
                     </TableCell>
@@ -127,13 +127,13 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
 
         <Section id="admin-activity-title" title="Recent activity" link={{ href: '/admin/audit', label: 'Open audit log' }}>
           {!activity || activity.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white">
+            <div className="rounded-xl border border-border bg-card">
               {activity ? <AdminEmptyState title="No activity recorded" description="User and system changes will be listed here." /> : <Unavailable />}
             </div>
           ) : (
             <AdminTable aria-labelledby="admin-activity-title">
               <TableHeader>
-                <TableRow className="border-slate-200">
+                <TableRow className="border-border">
                   <TableHead scope="col" className={headClass}>Action</TableHead>
                   <TableHead scope="col" className={headClass}>User</TableHead>
                   <TableHead scope="col" className={headClass}>When</TableHead>
@@ -141,10 +141,10 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
               </TableHeader>
               <TableBody>
                 {activity.map(log => (
-                  <TableRow key={log.id} className="border-slate-200">
-                    <TableCell className="px-4 py-2.5 font-medium whitespace-normal text-slate-900">{sentence(log.action)}</TableCell>
-                    <TableCell className="px-4 py-2.5 text-slate-700">{log.actor}</TableCell>
-                    <TableCell className="px-4 py-2.5 text-slate-600 tabular-nums">{dateTime.format(log.timestamp)}</TableCell>
+                  <TableRow key={log.id} className="border-border">
+                    <TableCell className="px-4 py-2.5 font-medium whitespace-normal text-foreground">{sentence(log.action)}</TableCell>
+                    <TableCell className="px-4 py-2.5 text-foreground/85">{log.actor}</TableCell>
+                    <TableCell className="px-4 py-2.5 text-muted-foreground tabular-nums">{dateTime.format(log.timestamp)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

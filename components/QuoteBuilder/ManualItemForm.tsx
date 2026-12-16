@@ -82,43 +82,43 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
 
     return (
         <form onSubmit={handleSubmit} className={cn(
-            "bg-white transition-all flex flex-col gap-3",
-            isEditing ? "p-4 border-y border-blue-50 shadow-none bg-blue-50/10" : "rounded-lg p-4 mb-4 border border-blue-200 shadow-sm"
+            "bg-card transition-all flex flex-col gap-3",
+            isEditing ? "p-4 border-y border-blue-50 shadow-none bg-blue-50/10 dark:bg-blue-950/40" : "rounded-lg p-4 mb-4 border border-blue-200 dark:border-blue-800/60 shadow-sm"
         )}>
             {/* Item Type Toggle & Helper */}
             <div className="flex flex-col gap-2">
-                <div className="flex bg-gray-100 p-1 rounded-lg w-fit">
+                <div className="flex bg-muted p-1 rounded-lg w-fit">
                     <button
                         type="button"
                         onClick={() => handleTypeChange('Item')}
-                        className={cn("px-4 py-1.5 text-xs font-medium rounded-md transition-all duration-200", itemType === 'Item' ? 'bg-white shadow-sm text-gray-900 border border-gray-200/50' : 'text-gray-500 hover:text-gray-700')}
+                        className={cn("px-4 py-1.5 text-xs font-medium rounded-md transition-all duration-200", itemType === 'Item' ? 'bg-card shadow-sm text-foreground border border-border' : 'text-muted-foreground hover:text-foreground')}
                     >
                         Item
                     </button>
                     <button
                         type="button"
                         onClick={() => handleTypeChange('Price Adjustment')}
-                        className={cn("px-4 py-1.5 text-xs font-medium rounded-md transition-all duration-200", itemType === 'Price Adjustment' ? 'bg-white shadow-sm text-gray-900 border border-gray-200/50' : 'text-gray-500 hover:text-gray-700')}
+                        className={cn("px-4 py-1.5 text-xs font-medium rounded-md transition-all duration-200", itemType === 'Price Adjustment' ? 'bg-card shadow-sm text-foreground border border-border' : 'text-muted-foreground hover:text-foreground')}
                     >
                         Price Adjustment
                     </button>
                 </div>
-                <div className="text-[11px] text-gray-500 mb-2">
+                <div className="text-[11px] text-muted-foreground mb-2">
                     {itemType === 'Item' ? (
-                        <span><strong className="font-medium text-gray-700">Item:</strong> Use for real components, external purchases, or additional labour. These go through normal pricing calculations.</span>
+                        <span><strong className="font-medium text-foreground/85">Item:</strong> Use for real components, external purchases, or additional labour. These go through normal pricing calculations.</span>
                     ) : (
-                        <span><strong className="font-medium text-gray-700">Price Adjustment:</strong> Use for discounts or manual price changes. These directly increase or decrease the final quote price.</span>
+                        <span><strong className="font-medium text-foreground/85">Price Adjustment:</strong> Use for discounts or manual price changes. These directly increase or decrease the final quote price.</span>
                     )}
                 </div>
             </div>
 
             {/* Headers for larger screens */}
             <div className="hidden md:flex items-center gap-3 px-1">
-                <div className="flex-1 min-w-[200px] text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Description <span className="text-blue-500">*</span></div>
-                <div className="w-32 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Part No.</div>
-                <div className="w-28 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Unit Price</div>
-                {itemType === 'Item' && <div className="w-24 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Labour</div>}
-                <div className="w-20 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Qty</div>
+                <div className="flex-1 min-w-[200px] text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Description <span className="text-blue-500">*</span></div>
+                <div className="w-32 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Part No.</div>
+                <div className="w-28 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Unit Price</div>
+                {itemType === 'Item' && <div className="w-24 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Labour</div>}
+                <div className="w-20 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Qty</div>
                 <div className="w-24 border-none"></div>
             </div>
 
@@ -134,7 +134,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                         value={description ?? ""}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder="e.g. Supplier discount, External enclosure..."
-                        className="w-full text-sm bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-gray-400 py-1.5 px-3 transition-colors"
+                        className="w-full text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-muted-foreground py-1.5 px-3 transition-colors"
                     />
                 </div>
 
@@ -146,7 +146,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                         value={partNumber ?? ""}
                         onChange={(e) => setPartNumber(e.target.value)}
                         placeholder="Optional"
-                        className="w-full text-sm bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-gray-400 py-1.5 px-3 transition-colors"
+                        className="w-full text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-muted-foreground py-1.5 px-3 transition-colors"
                     />
                 </div>
 
@@ -154,7 +154,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                 <div className="w-full md:w-28 shrink-0 relative">
                     <label className="sr-only">Unit Price</label>
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span className="text-gray-500 text-sm font-medium">$</span>
+                        <span className="text-muted-foreground text-sm font-medium">$</span>
                     </div>
                     <input
                         type="number"
@@ -162,7 +162,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                         value={unitPrice ?? ""}
                         onChange={(e) => setUnitPrice(e.target.value)}
                         placeholder="0.00"
-                        className="w-full pl-7 pr-3 text-sm bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 py-1.5 transition-colors"
+                        className="w-full pl-7 pr-3 text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 py-1.5 transition-colors"
                     />
                 </div>
 
@@ -177,10 +177,10 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                             value={labourHours ?? ""}
                             onChange={(e) => setLabourHours(e.target.value)}
                             placeholder="0.0"
-                            className="w-full pr-8 pl-3 text-sm bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 py-1.5 transition-colors"
+                            className="w-full pr-8 pl-3 text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 py-1.5 transition-colors"
                         />
                         <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                            <span className="text-gray-400 text-xs font-medium">h</span>
+                            <span className="text-muted-foreground text-xs font-medium">h</span>
                         </div>
                     </div>
                 )}
@@ -194,10 +194,10 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                         value={quantity ?? ""}
                         onChange={(e) => setQuantity(e.target.value)}
                         placeholder="1"
-                        className="w-full pr-8 pl-3 text-sm bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 py-1.5 transition-colors"
+                        className="w-full pr-8 pl-3 text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 py-1.5 transition-colors"
                     />
                     <div className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none">
-                        <span className="text-gray-400 text-[10px] font-medium">ea</span>
+                        <span className="text-muted-foreground text-[10px] font-medium">ea</span>
                     </div>
                 </div>
 
@@ -209,7 +209,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                                 type="button"
                                 onClick={onCancel}
                                 disabled={loading}
-                                className="p-1.5 text-gray-400 hover:text-gray-600 rounded hover:bg-gray-100 transition-colors"
+                                className="p-1.5 text-muted-foreground hover:text-muted-foreground rounded hover:bg-muted transition-colors"
                                 title="Cancel"
                             >
                                 <X size={16} />
@@ -228,7 +228,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                                 type="button"
                                 onClick={onCancel}
                                 disabled={loading}
-                                className="p-1.5 text-gray-400 hover:bg-gray-100 rounded transition-colors"
+                                className="p-1.5 text-muted-foreground hover:bg-muted rounded transition-colors"
                                 title="Cancel"
                             >
                                 <X size={16} />
@@ -248,8 +248,8 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
             {/* Helper Text */}
             {!isEditing && (
                 <div className="flex items-center mt-3 px-1">
-                    <p className="text-[11px] text-gray-400">
-                        * Use negative unit prices to apply <span className="text-gray-500">discounts</span> or <span className="text-gray-500">deductions</span>.
+                    <p className="text-[11px] text-muted-foreground">
+                        * Use negative unit prices to apply <span className="text-muted-foreground">discounts</span> or <span className="text-muted-foreground">deductions</span>.
                     </p>
                 </div>
             )}

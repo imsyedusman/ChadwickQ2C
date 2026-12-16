@@ -109,7 +109,7 @@ export default function ShareDialog({ quoteId, isOpen, onClose }: ShareDialogPro
                 <div className="bg-blue-600 p-8 text-white">
                     <DialogHeader>
                         <DialogTitle className="text-2xl font-bold flex items-center gap-3">
-                            <div className="p-2 bg-white/10 rounded-xl">
+                            <div className="p-2 bg-card/10 rounded-xl">
                                 <Share2 className="w-6 h-6" />
                             </div>
                             Share Quote Access
@@ -120,13 +120,13 @@ export default function ShareDialog({ quoteId, isOpen, onClose }: ShareDialogPro
                     </DialogHeader>
                 </div>
 
-                <div className="p-8 space-y-8 bg-white max-h-[70vh] overflow-y-auto">
+                <div className="p-8 space-y-8 bg-card max-h-[70vh] overflow-y-auto">
                     {/* Security Note */}
-                    <div className="p-4 rounded-2xl bg-blue-50 border border-blue-100 flex items-start gap-4">
-                        <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                    <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 flex items-start gap-4">
+                        <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                         <div className="space-y-1">
-                            <p className="text-xs font-bold text-blue-900 uppercase tracking-wider">Secure Access Only</p>
-                            <p className="text-xs text-blue-700 leading-relaxed font-medium">
+                            <p className="text-xs font-bold text-blue-900 dark:text-blue-300 uppercase tracking-wider">Secure Access Only</p>
+                            <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed font-medium">
                                 Recipients can view board details and calculations but cannot edit any data or access internal notes.
                             </p>
                         </div>
@@ -149,43 +149,43 @@ export default function ShareDialog({ quoteId, isOpen, onClose }: ShareDialogPro
                     {/* Links List */}
                     <div className="space-y-4">
                         <div className="flex items-center justify-between px-1">
-                            <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Active Links</h3>
-                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">{links.length} Total</span>
+                            <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Active Links</h3>
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">{links.length} Total</span>
                         </div>
 
                         {isLoading ? (
                             <div className="py-12 flex flex-col items-center justify-center gap-2">
                                 <Loader2 className="w-8 h-8 text-gray-300 animate-spin" />
-                                <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">Synchronizing links...</p>
+                                <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Synchronizing links...</p>
                             </div>
                         ) : links.length === 0 ? (
-                            <div className="py-12 border-2 border-dashed border-gray-100 rounded-3xl flex flex-col items-center justify-center text-center">
+                            <div className="py-12 border-2 border-dashed border-border rounded-3xl flex flex-col items-center justify-center text-center">
                                 <XCircle className="w-10 h-10 text-gray-100 mb-3" />
-                                <p className="text-sm font-bold text-gray-400">No active share links</p>
-                                <p className="text-xs text-gray-500 max-w-[200px] mt-1">Generate a link above to share this quote.</p>
+                                <p className="text-sm font-bold text-muted-foreground">No active share links</p>
+                                <p className="text-xs text-muted-foreground max-w-[200px] mt-1">Generate a link above to share this quote.</p>
                             </div>
                         ) : (
                             <div className="space-y-3">
                                 {links.map((link) => (
-                                    <div key={link.id} className="p-4 rounded-2xl bg-gray-50 border border-gray-100 group hover:border-blue-200 transition-all">
+                                    <div key={link.id} className="p-4 rounded-2xl bg-muted/50 border border-border group hover:border-blue-200 dark:border-blue-800/60 transition-all">
                                         <div className="flex items-center justify-between mb-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-full bg-white border border-gray-100 flex items-center justify-center shadow-sm">
-                                                    <Calendar className="w-4 h-4 text-gray-400" />
+                                                <div className="w-8 h-8 rounded-full bg-card border border-border flex items-center justify-center shadow-sm">
+                                                    <Calendar className="w-4 h-4 text-muted-foreground" />
                                                 </div>
                                                 <div className="flex flex-col">
-                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Generated</span>
-                                                    <span className="text-sm font-bold text-gray-700">{format(new Date(link.createdAt), 'MMM d, yyyy')}</span>
+                                                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-wider">Generated</span>
+                                                    <span className="text-sm font-bold text-foreground/85">{format(new Date(link.createdAt), 'MMM d, yyyy')}</span>
                                                 </div>
                                             </div>
-                                            <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-green-50 text-green-600 border border-green-100">
+                                            <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-green-50 dark:bg-emerald-950/40 text-green-600 border border-green-100 dark:border-emerald-800/60">
                                                 <Clock className="w-3.5 h-3.5" />
                                                 <span className="text-[10px] font-bold uppercase tracking-widest">Valid 30 Days</span>
                                             </div>
                                         </div>
 
                                         <div className="flex gap-2">
-                                            <div className="flex-1 px-3 py-2.5 bg-white border border-gray-100 rounded-xl text-[10px] font-mono text-gray-400 truncate flex items-center gap-2">
+                                            <div className="flex-1 px-3 py-2.5 bg-card border border-border rounded-xl text-[10px] font-mono text-muted-foreground truncate flex items-center gap-2">
                                                 <ExternalLink className="w-3 h-3" />
                                                 .../shared-quote/{link.token.substring(0, 8)}...
                                             </div>
@@ -194,7 +194,7 @@ export default function ShareDialog({ quoteId, isOpen, onClose }: ShareDialogPro
                                                 onClick={() => copyToClipboard(link.token, link.id)}
                                                 className={cn(
                                                     "h-auto p-2.5 rounded-xl transition-all duration-300",
-                                                    copiedId === link.id ? "bg-green-600 text-white" : "bg-white border border-gray-100 text-gray-600 hover:bg-gray-50"
+                                                    copiedId === link.id ? "bg-green-600 text-white" : "bg-card border border-border text-muted-foreground hover:bg-muted/60"
                                                 )}
                                             >
                                                 {copiedId === link.id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -202,7 +202,7 @@ export default function ShareDialog({ quoteId, isOpen, onClose }: ShareDialogPro
                                             <Button 
                                                 variant="ghost"
                                                 onClick={() => handleDisableLink(link.id)}
-                                                className="h-auto p-2.5 rounded-xl bg-white border border-gray-100 text-gray-400 hover:text-red-600 hover:bg-red-50 hover:border-red-100"
+                                                className="h-auto p-2.5 rounded-xl bg-card border border-border text-muted-foreground hover:text-red-600 dark:text-red-300 hover:bg-red-50 dark:bg-red-950/40 hover:border-red-100 dark:border-red-800/60"
                                             >
                                                 <Trash2 className="w-4 h-4" />
                                             </Button>
@@ -217,7 +217,7 @@ export default function ShareDialog({ quoteId, isOpen, onClose }: ShareDialogPro
                         <Button 
                             variant="secondary" 
                             onClick={onClose}
-                            className="rounded-xl px-8 font-bold bg-gray-100 text-gray-600 hover:bg-gray-200 border-none h-12"
+                            className="rounded-xl px-8 font-bold bg-muted text-muted-foreground hover:bg-muted border-none h-12"
                         >
                             Dismiss
                         </Button>

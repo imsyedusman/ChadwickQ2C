@@ -167,7 +167,7 @@ export default function GrandTotalView() {
 
     return (
         <TooltipProvider>
-            <div className="flex flex-col h-full bg-gray-50/50">
+            <div className="flex flex-col h-full bg-muted/50">
                 {/* Sticky Financials Hero Card */}
                 <FinancialsHeroCard
                     title="Quote Financials"
@@ -183,10 +183,10 @@ export default function GrandTotalView() {
                     {/* Visual Distribution Bar */}
                     <div className="space-y-2">
                         <div className="flex justify-between items-end mb-1">
-                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Distribution</span>
-                            <span className="text-[10px] font-medium text-gray-400 italic">Total Cost: {formatCurrency(totalCost, 0)}</span>
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total Distribution</span>
+                            <span className="text-[10px] font-medium text-muted-foreground italic">Total Cost: {formatCurrency(totalCost, 0)}</span>
                         </div>
-                        <div className="h-1 w-full flex rounded-full overflow-hidden bg-white border border-gray-100 shadow-sm">
+                        <div className="h-1 w-full flex rounded-full overflow-hidden bg-card border border-border shadow-sm">
                             <div style={{ width: `${materialPct}%` }} className="h-full bg-blue-600" title={`Material: ${materialPct.toFixed(1)}%`} />
                             <div style={{ width: `${labourPct}%` }} className="h-full bg-[#f43f5e]" title={`Labour: ${labourPct.toFixed(1)}%`} />
                             <div style={{ width: `${overheadPct}%` }} className="h-full bg-[#eab308]" title={`Overhead: ${overheadPct.toFixed(1)}%`} />
@@ -195,30 +195,30 @@ export default function GrandTotalView() {
                         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1">
                             <div className="flex items-center gap-1.5">
                                 <div className="w-2 h-2 rounded-sm bg-blue-600"></div>
-                                <span className="text-[10px] text-gray-400 font-medium">Material</span>
+                                <span className="text-[10px] text-muted-foreground font-medium">Material</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                                 <div className="w-2 h-2 rounded-sm bg-[#f43f5e]"></div>
-                                <span className="text-[10px] text-gray-400 font-medium">Labour</span>
+                                <span className="text-[10px] text-muted-foreground font-medium">Labour</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                                 <div className="w-2 h-2 rounded-sm bg-[#eab308]"></div>
-                                <span className="text-[10px] text-gray-400 font-medium">Overhead</span>
+                                <span className="text-[10px] text-muted-foreground font-medium">Overhead</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                                 <div className="w-2 h-2 rounded-sm bg-[#14b8a6]"></div>
-                                <span className="text-[10px] text-gray-400 font-medium">Eng</span>
+                                <span className="text-[10px] text-muted-foreground font-medium">Eng</span>
                             </div>
                         </div>
                     </div>
 
                     {/* Manufacturing Section */}
                     <div className="space-y-4">
-                        <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-                            <h3 className="text-[11px] font-bold text-gray-900 uppercase tracking-widest text-blue-600/80">Manufacturing</h3>
+                        <div className="flex items-center justify-between border-b border-border pb-2">
+                            <h3 className="text-[11px] font-bold text-foreground uppercase tracking-widest text-blue-600 dark:text-blue-400/80">Manufacturing</h3>
                             <button 
                                 onClick={() => setIsDetailed(!isDetailed)}
-                                className="text-[10px] font-medium text-blue-600 hover:text-blue-700 transition-colors uppercase tracking-wider"
+                                className="text-[10px] font-medium text-blue-600 hover:text-blue-700 dark:text-blue-300 transition-colors uppercase tracking-wider"
                             >
                                 {isDetailed ? 'Less' : 'More'}
                             </button>
@@ -228,17 +228,17 @@ export default function GrandTotalView() {
                             {isDetailed && (
                                 <div className="space-y-2 animate-in fade-in slide-in-from-top-1 duration-200">
                                     {/* Material Sub-Calculation Group */}
-                                    <div className="bg-gray-50/50 rounded-lg p-2.5 space-y-2 border border-gray-100/50">
+                                    <div className="bg-muted/50 rounded-lg p-2.5 space-y-2 border border-border">
                                         <div className="flex justify-between items-end mb-1">
-                                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Material Build-up</span>
+                                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Material Build-up</span>
                                         </div>
 
                                         {/* Material Total (Raw) */}
                                         <Tooltip delayDuration={100}>
                                             <TooltipTrigger asChild>
-                                                <div className="flex justify-between items-center text-gray-500 cursor-help group/item">
+                                                <div className="flex justify-between items-center text-muted-foreground cursor-help group/item">
                                                     <div className="flex items-center gap-1.5">
-                                                        <span className="text-[13px] font-normal group-hover/item:text-blue-600 transition-colors">Material Total (Raw)</span>
+                                                        <span className="text-[13px] font-normal group-hover/item:text-blue-600 dark:text-blue-400 transition-colors">Material Total (Raw)</span>
                                                         <Info size={11} className="text-gray-300 group-hover/item:text-blue-400" />
                                                     </div>
                                                     <span className="text-[13px] font-medium">{formatCurrency(baseMaterialCost, 0)}</span>
@@ -253,9 +253,9 @@ export default function GrandTotalView() {
                                         {sheetmetalUplift > 0 && (
                                             <Tooltip delayDuration={100}>
                                                 <TooltipTrigger asChild>
-                                                    <div className="flex justify-between items-center text-gray-400 pl-3 border-l-2 border-blue-100/50 italic cursor-help group/item">
+                                                    <div className="flex justify-between items-center text-muted-foreground pl-3 border-l-2 border-blue-100/50 dark:border-blue-800/60 italic cursor-help group/item">
                                                         <div className="flex items-center gap-1.5">
-                                                            <span className="text-[12px] font-normal group-hover/item:text-blue-600 transition-colors">+ Material Uplift (Sheetmetal)</span>
+                                                            <span className="text-[12px] font-normal group-hover/item:text-blue-600 dark:text-blue-400 transition-colors">+ Material Uplift (Sheetmetal)</span>
                                                             <Info size={10} className="text-gray-300 group-hover/item:text-blue-400" />
                                                         </div>
                                                         <span className="text-[12px] font-medium">{formatCurrency(sheetmetalUplift, 0)}</span>
@@ -271,9 +271,9 @@ export default function GrandTotalView() {
                                         {consumablesCost > 0 && (
                                             <Tooltip delayDuration={100}>
                                                 <TooltipTrigger asChild>
-                                                    <div className="flex justify-between items-center text-gray-400 pl-3 border-l-2 border-blue-100/50 italic cursor-help group/item">
+                                                    <div className="flex justify-between items-center text-muted-foreground pl-3 border-l-2 border-blue-100/50 dark:border-blue-800/60 italic cursor-help group/item">
                                                         <div className="flex items-center gap-1.5">
-                                                            <span className="text-[12px] font-normal group-hover/item:text-blue-600 transition-colors">+ Consumables ({consumablesPctLabel}%)</span>
+                                                            <span className="text-[12px] font-normal group-hover/item:text-blue-600 dark:text-blue-400 transition-colors">+ Consumables ({consumablesPctLabel}%)</span>
                                                             <Info size={10} className="text-gray-300 group-hover/item:text-blue-400" />
                                                         </div>
                                                         <span className="text-[12px] font-medium">{formatCurrency(consumablesCost, 0)}</span>
@@ -288,9 +288,9 @@ export default function GrandTotalView() {
                                         {/* Final Material Total */}
                                         <Tooltip delayDuration={100}>
                                             <TooltipTrigger asChild>
-                                                <div className="flex justify-between items-center pt-1.5 border-t border-gray-200/50 text-gray-700 cursor-help group/item">
+                                                <div className="flex justify-between items-center pt-1.5 border-t border-border text-foreground/85 cursor-help group/item">
                                                     <div className="flex items-center gap-1.5">
-                                                        <span className="text-[13px] font-bold group-hover/item:text-blue-600 transition-colors">Final Material Total</span>
+                                                        <span className="text-[13px] font-bold group-hover/item:text-blue-600 dark:text-blue-400 transition-colors">Final Material Total</span>
                                                         <Info size={12} className="text-gray-300 group-hover/item:text-blue-400" />
                                                     </div>
                                                     <span className="text-[13px] font-bold">{formatCurrency(baseMaterialCost + sheetmetalUplift + consumablesCost, 0)}</span>
@@ -302,42 +302,42 @@ export default function GrandTotalView() {
                                         </Tooltip>
                                     </div>
 
-                                    <div className="flex justify-between items-center text-gray-500 pt-1 px-1">
+                                    <div className="flex justify-between items-center text-muted-foreground pt-1 px-1">
                                         <span className="text-[13px] font-normal">Labour Total ({labourHours.toFixed(1)}h)</span>
                                         <span className="text-[13px] font-medium">{formatCurrency(labourCost, 0)}</span>
                                     </div>
                                 </div>
                             )}
-                            <div className="flex justify-between items-center pt-2 border-t-2 border-gray-100 px-1">
-                                <span className="text-[13px] font-bold text-gray-900 uppercase tracking-tight">Manufacturing Total</span>
-                                <span className="text-[13px] font-bold text-gray-900">{formatCurrency(baseMaterialCost + sheetmetalUplift + consumablesCost + labourCost, 0)}</span>
+                            <div className="flex justify-between items-center pt-2 border-t-2 border-border px-1">
+                                <span className="text-[13px] font-bold text-foreground uppercase tracking-tight">Manufacturing Total</span>
+                                <span className="text-[13px] font-bold text-foreground">{formatCurrency(baseMaterialCost + sheetmetalUplift + consumablesCost + labourCost, 0)}</span>
                             </div>
                         </div>
                     </div>
 
                 {/* Costs Breakdown */}
-                <div className="space-y-2.5 text-sm pt-4 border-t border-gray-200/50">
-                    <div className="flex justify-between items-center text-gray-500">
+                <div className="space-y-2.5 text-sm pt-4 border-t border-border">
+                    <div className="flex justify-between items-center text-muted-foreground">
                         <span className="text-[13px] font-normal">Total Overhead</span>
                         <span className="text-[13px] font-medium">{formatCurrency(overheadAmount, 0)}</span>
                     </div>
-                    <div className="flex justify-between items-center text-gray-500">
+                    <div className="flex justify-between items-center text-muted-foreground">
                         <span className="text-[13px] font-normal">Total Engineering</span>
                         <span className="text-[13px] font-medium">{formatCurrency(engineeringCost, 0)}</span>
                     </div>
                 </div>
 
                 {/* Pricing Summary */}
-                <div className="space-y-4 pt-6 border-t border-gray-200">
-                    <div className="space-y-2 px-0.5 text-gray-400">
+                <div className="space-y-4 pt-6 border-t border-border">
+                    <div className="space-y-2 px-0.5 text-muted-foreground">
                         <div className="flex justify-between items-center">
                             <span className="text-[12px] font-medium">Quote Base Price</span>
                             <span className="text-[12px] font-medium">{formatCurrency(totalCost, 0)}</span>
                         </div>
-                        <div className="flex justify-between items-center text-gray-400">
+                        <div className="flex justify-between items-center text-muted-foreground">
                             <div className="flex items-center gap-2">
                                 <span className="text-[12px] font-medium">Margin</span>
-                                <span className="text-[10px] font-bold text-blue-600/80 bg-blue-50/50 px-1.5 py-0.5 rounded border border-blue-100/50">
+                                <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400/80 bg-blue-50/50 dark:bg-blue-950/40 px-1.5 py-0.5 rounded border border-blue-100/50 dark:border-blue-800/60">
                                     {marginPercent.toFixed(1)}%
                                 </span>
                                 {hasDeviation && (
@@ -350,43 +350,43 @@ export default function GrandTotalView() {
                         </div>
                     </div>
                     
-                    <div className="pt-4 border-t border-dashed border-gray-100 flex justify-between items-end relative">
+                    <div className="pt-4 border-t border-dashed border-border flex justify-between items-end relative">
                         {isSyncing && (
-                            <div className="absolute inset-0 bg-white/50 backdrop-blur-[1px] flex items-center justify-center z-10 rounded-lg animate-pulse">
-                                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
+                            <div className="absolute inset-0 bg-card/50 backdrop-blur-[1px] flex items-center justify-center z-10 rounded-lg animate-pulse">
+                                <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest flex items-center gap-2">
                                     <Loader2 className="animate-spin" size={10} />
                                     Updating Totals...
                                 </span>
                             </div>
                         )}
                         <div className="flex flex-col">
-                            <span className="text-sm font-bold text-blue-600 leading-none mb-1">Selling Price</span>
-                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none">ex GST</span>
+                            <span className="text-sm font-bold text-blue-600 dark:text-blue-400 leading-none mb-1">Selling Price</span>
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">ex GST</span>
                         </div>
-                        <span className={`text-3xl font-black text-gray-900 tracking-tighter leading-none transition-opacity duration-200 ${isSyncing ? 'opacity-30' : 'opacity-100'}`}>
+                        <span className={`text-3xl font-black text-foreground tracking-tighter leading-none transition-opacity duration-200 ${isSyncing ? 'opacity-30' : 'opacity-100'}`}>
                             {formatCurrency(sellPriceRounded, 0)}
                         </span>
                     </div>
 
                     <div className="flex justify-between items-center pt-2 px-0.5">
-                        <span className="text-[11px] font-medium text-gray-400 uppercase tracking-widest">Total Price (inc GST)</span>
-                        <span className="text-sm font-medium text-gray-500 tracking-tight">{formatCurrency(finalSellPrice, 0)}</span>
+                        <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-widest">Total Price (inc GST)</span>
+                        <span className="text-sm font-medium text-muted-foreground tracking-tight">{formatCurrency(finalSellPrice, 0)}</span>
                     </div>
                 </div>
 
                 {/* Review & Export Section */}
-                <div className="pt-4 mt-2 border-t border-gray-200">
+                <div className="pt-4 mt-2 border-t border-border">
                     {selectedBoard && currentBoardRequired.length > 0 && (
                         <div className="mb-4">
                             <div className="flex items-center justify-between mb-2 px-1">
-                                <h4 className="text-[11px] font-bold text-gray-900 uppercase tracking-widest">
+                                <h4 className="text-[11px] font-bold text-foreground uppercase tracking-widest">
                                     Review Checklist
                                 </h4>
-                                <span className="text-[10px] font-medium text-gray-500">
+                                <span className="text-[10px] font-medium text-muted-foreground">
                                     {selectedBoard.name}
                                 </span>
                             </div>
-                            <div className="space-y-1 bg-white rounded-lg border border-gray-200 shadow-sm p-1">
+                            <div className="space-y-1 bg-card rounded-lg border border-border shadow-sm p-1">
                                 {currentBoardRequired.map(cat => {
                                     const isChecked = currentBoardReviewed.includes(cat);
                                     return (
@@ -394,7 +394,7 @@ export default function GrandTotalView() {
                                             key={cat}
                                             onClick={() => toggleCategoryReview(selectedBoard.id, cat, !isChecked)}
                                             className={`w-full flex items-center justify-between p-2 rounded-md transition-colors text-sm ${
-                                                isChecked ? 'bg-green-50/50 hover:bg-green-50 text-gray-900' : 'hover:bg-gray-50 text-gray-700'
+                                                isChecked ? 'bg-green-50/50 dark:bg-emerald-950/40 hover:bg-green-50 dark:bg-emerald-950/40 text-foreground' : 'hover:bg-muted/60 text-foreground/85'
                                             }`}
                                         >
                                             <div className="flex items-center gap-2">
@@ -418,7 +418,7 @@ export default function GrandTotalView() {
                         disabled={isExporting || !allReviewed || totalRequired === 0}
                         className={`w-full py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all shadow-xl text-sm ${
                             (!allReviewed || totalRequired === 0)
-                                ? 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none border-t border-gray-100'
+                                ? 'bg-muted text-muted-foreground cursor-not-allowed shadow-none border-t border-border'
                                 : 'bg-gray-900 hover:bg-gray-800 text-white shadow-gray-200/50 hover:scale-[1.01] active:scale-[0.99] border-t border-white/10'
                         }`}
                     >
@@ -441,9 +441,9 @@ export default function GrandTotalView() {
 
                     <button
                         onClick={() => router.push(`/workguru-import?quoteId=${quoteId}`)}
-                        className="w-full py-3 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all bg-white hover:bg-gray-50 text-gray-800 border border-gray-200 shadow-sm text-xs"
+                        className="w-full py-3 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all bg-card hover:bg-muted/60 text-foreground border border-border shadow-sm text-xs"
                     >
-                        <Boxes size={16} className="text-blue-600" />
+                        <Boxes size={16} className="text-blue-600 dark:text-blue-400" />
                         WorkGuru Project Import
                     </button>
                 </div>

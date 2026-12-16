@@ -21,18 +21,18 @@ export const summarise = summariseSyncJob;
 const conflict = 'Kept: a product in it has been edited since, so rolling back would overwrite that edit.';
 
 function statusBadgeClass(job: Pick<SyncJobSummary, 'status' | 'interrupted'>) {
-  if (job.interrupted) return 'border-amber-300 bg-amber-50 text-amber-900';
+  if (job.interrupted) return 'border-amber-300 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300';
   switch (job.status) {
     case 'COMPLETED':
-      return 'border-emerald-200 bg-emerald-50 text-emerald-900';
+      return 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300';
     case 'RUNNING':
-      return 'border-blue-200 bg-blue-50 text-blue-800';
+      return 'border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
     case 'PAUSED':
-      return 'border-amber-300 bg-amber-50 text-amber-900';
+      return 'border-amber-300 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300';
     case 'FAILED':
-      return 'border-red-200 bg-red-50 text-red-800';
+      return 'border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300';
     default:
-      return 'border-slate-200 bg-slate-50 text-slate-700';
+      return 'border-border bg-muted/50 text-foreground/85';
   }
 }
 
@@ -41,14 +41,14 @@ export function SyncJobHistory({ jobs, onChanged }: { jobs: SyncJobSummary[]; on
   if (!jobs.length) {
     return (
       <div className={panel}>
-        <p className="p-4 text-sm text-slate-600">
+        <p className="p-4 text-sm text-muted-foreground">
           No synchronisations yet. Run Sync now above to record a synchronisation run and its batches here.
         </p>
       </div>
     );
   }
   return (
-    <ul className={`${panel} divide-y divide-slate-100 text-sm`}>
+    <ul className={`${panel} divide-y divide-border text-sm`}>
       {jobs.map(job => <JobRow key={job.id} job={job} onChanged={onChanged} />)}
     </ul>
   );
@@ -104,17 +104,17 @@ function JobRow({ job, onChanged }: { job: SyncJobSummary; onChanged: () => void
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 max-w-prose space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-slate-900 tabular-nums">{formatDateTime(job.createdAt)}</span>
+              <span className="font-medium text-foreground tabular-nums">{formatDateTime(job.createdAt)}</span>
               <Badge variant="outline" className={cn('text-xs font-medium', statusBadgeClass(job))}>
                 {syncJobStatusLabel(job)}
               </Badge>
             </div>
-            <p className="text-slate-600">{summariseSyncJob(job)}</p>
+            <p className="text-muted-foreground">{summariseSyncJob(job)}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {job.runs > 0 && (
               <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="sm" className="text-slate-700">
+                <Button variant="ghost" size="sm" className="text-foreground/85">
                   {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                   {open ? 'Hide' : 'Show'} {formatNumber(job.runs)} {job.runs === 1 ? 'batch' : 'batches'}
                 </Button>
@@ -133,13 +133,13 @@ function JobRow({ job, onChanged }: { job: SyncJobSummary; onChanged: () => void
             )}
           </div>
         </div>
-        <CollapsibleContent className="mt-3 space-y-1.5 border-t border-slate-100 pt-2.5">
+        <CollapsibleContent className="mt-3 space-y-1.5 border-t border-border pt-2.5">
           {pages.map(batch => (
-            <div key={batch.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50/70 px-3 py-1.5">
-              <p className="min-w-0 break-all text-slate-600">
-                <span className="tabular-nums text-slate-500">{formatDateTime(batch.createdAt)}</span>
+            <div key={batch.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-1.5">
+              <p className="min-w-0 break-all text-muted-foreground">
+                <span className="tabular-nums text-muted-foreground">{formatDateTime(batch.createdAt)}</span>
                 <span className="mx-1.5 text-slate-300">·</span>
-                <span className="font-mono text-xs text-slate-800">{batch.references.join(', ') || 'no changes'}</span>
+                <span className="font-mono text-xs text-foreground">{batch.references.join(', ') || 'no changes'}</span>
                 {batch.rolledBack && <Badge variant="secondary" className="ml-2 text-xs">Rolled back</Badge>}
               </p>
               {!batch.rolledBack && batch.status === 'APPLIED' && batch.references.length > 0 && (
@@ -161,7 +161,7 @@ function JobRow({ job, onChanged }: { job: SyncJobSummary; onChanged: () => void
           )}
         </CollapsibleContent>
       </Collapsible>
-      <p role="status" className="mt-1.5 text-xs text-slate-700 empty:hidden">{message}</p>
+      <p role="status" className="mt-1.5 text-xs text-foreground/85 empty:hidden">{message}</p>
 
       <ConfirmDialog
         open={pendingRollback !== null}

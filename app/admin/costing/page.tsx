@@ -87,76 +87,76 @@ export default function AdminCostingPage() {
                 <div className="mb-8 flex items-center justify-between">
                     <div>
                         <div className="flex items-center gap-3 mb-2">
-                            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Costing Defaults</h1>
+                            <h1 className="text-3xl font-bold text-foreground tracking-tight">Costing Defaults</h1>
                         </div>
-                        <p className="text-slate-500">
+                        <p className="text-muted-foreground">
                             Configure default profit margins, labour rates, and overheads for the system.
                         </p>
                     </div>
                 </div>
 
-                <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                <div className="bg-card rounded-3xl shadow-sm border border-border overflow-hidden">
                     <div className="p-8">
                         {loading ? (
                             <div className="flex items-center justify-center py-12">
-                                <Loader2 className="animate-spin text-blue-600" size={32} />
+                                <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={32} />
                             </div>
                         ) : (
                             <div className="space-y-8">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
                                     <div className="col-span-1 md:col-span-2">
-                                        <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider border-b pb-2 mb-4">Financial Parameters</h3>
+                                        <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider border-b pb-2 mb-4">Financial Parameters</h3>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                                        <label className="block text-sm font-medium text-foreground/85 mb-2">
                                             Labour Rate ($/hour)
                                         </label>
                                         <div className="relative">
-                                            <span className="absolute left-3 top-2.5 text-slate-400">$</span>
+                                            <span className="absolute left-3 top-2.5 text-muted-foreground">$</span>
                                             <input
                                                 type="number"
                                                 step="0.01"
                                                 value={settings.labourRate}
                                                 onChange={(e) => setSettings({ ...settings, labourRate: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-8 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-900"
+                                                className="w-full pl-8 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
                                             />
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                                        <label className="block text-sm font-medium text-foreground/85 mb-2">
                                             Copper Base Price ($/kg)
                                         </label>
                                         <div className="relative">
-                                            <span className="absolute left-3 top-2.5 text-slate-400">$</span>
+                                            <span className="absolute left-3 top-2.5 text-muted-foreground">$</span>
                                             <input
                                                 type="number"
                                                 step="0.10"
                                                 value={settings.copperPricePerKg}
                                                 onChange={(e) => setSettings({ ...settings, copperPricePerKg: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-8 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-900"
+                                                className="w-full pl-8 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
                                             />
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                                        <label className="block text-sm font-medium text-foreground/85 mb-2">
                                             Rounding Increment ($)
                                         </label>
                                         <div className="relative">
-                                            <span className="absolute left-3 top-2.5 text-slate-400">$</span>
+                                            <span className="absolute left-3 top-2.5 text-muted-foreground">$</span>
                                             <input
                                                 type="number"
                                                 value={settings.roundingIncrement}
                                                 onChange={(e) => setSettings({ ...settings, roundingIncrement: parseInt(e.target.value) || 0 })}
-                                                className="w-full pl-8 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-900"
+                                                className="w-full pl-8 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
                                             />
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                                        <label className="block text-sm font-medium text-foreground/85 mb-2">
                                             GST (%)
                                         </label>
                                         <div className="relative">
@@ -165,14 +165,14 @@ export default function AdminCostingPage() {
                                                 step="0.01"
                                                 value={settings.gstPct}
                                                 onChange={(e) => setSettings({ ...settings, gstPct: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-4 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-900"
+                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
                                             />
-                                            <span className="absolute right-3 top-2.5 text-slate-400">%</span>
+                                            <span className="absolute right-3 top-2.5 text-muted-foreground">%</span>
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                                        <label className="block text-sm font-medium text-foreground/85 mb-2">
                                             Target Margin (%)
                                         </label>
                                         <div className="relative">
@@ -181,14 +181,14 @@ export default function AdminCostingPage() {
                                                 step="0.01"
                                                 value={settings.targetMarginPct}
                                                 onChange={(e) => setSettings({ ...settings, targetMarginPct: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-4 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-900"
+                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
                                             />
-                                            <span className="absolute right-3 top-2.5 text-slate-400">%</span>
+                                            <span className="absolute right-3 top-2.5 text-muted-foreground">%</span>
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                                        <label className="block text-sm font-medium text-foreground/85 mb-2">
                                             Consumables (%)
                                         </label>
                                         <div className="relative">
@@ -197,14 +197,14 @@ export default function AdminCostingPage() {
                                                 step="0.01"
                                                 value={settings.consumablesPct}
                                                 onChange={(e) => setSettings({ ...settings, consumablesPct: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-4 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-900"
+                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
                                             />
-                                            <span className="absolute right-3 top-2.5 text-slate-400">%</span>
+                                            <span className="absolute right-3 top-2.5 text-muted-foreground">%</span>
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                                        <label className="block text-sm font-medium text-foreground/85 mb-2">
                                             Overhead (%)
                                         </label>
                                         <div className="relative">
@@ -213,14 +213,14 @@ export default function AdminCostingPage() {
                                                 step="0.01"
                                                 value={settings.overheadPct}
                                                 onChange={(e) => setSettings({ ...settings, overheadPct: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-4 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-900"
+                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
                                             />
-                                            <span className="absolute right-3 top-2.5 text-slate-400">%</span>
+                                            <span className="absolute right-3 top-2.5 text-muted-foreground">%</span>
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                                        <label className="block text-sm font-medium text-foreground/85 mb-2">
                                             Engineering (%)
                                         </label>
                                         <div className="relative">
@@ -229,37 +229,37 @@ export default function AdminCostingPage() {
                                                 step="0.01"
                                                 value={settings.engineeringPct}
                                                 onChange={(e) => setSettings({ ...settings, engineeringPct: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-4 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-900"
+                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
                                             />
-                                            <span className="absolute right-3 top-2.5 text-slate-400">%</span>
+                                            <span className="absolute right-3 top-2.5 text-muted-foreground">%</span>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="border-t border-slate-100 pt-8">
-                                    <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">Company Information</h3>
+                                <div className="border-t border-border pt-8">
+                                    <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-4">Company Information</h3>
                                     <div className="space-y-4">
                                         <div>
-                                            <label className="block text-sm font-medium text-slate-700 mb-2">
+                                            <label className="block text-sm font-medium text-foreground/85 mb-2">
                                                 Company Name
                                             </label>
                                             <input
                                                 type="text"
                                                 value={settings.companyName}
                                                 onChange={(e) => setSettings({ ...settings, companyName: e.target.value })}
-                                                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-900"
+                                                className="w-full px-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
                                             />
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm font-medium text-slate-700 mb-2">
+                                            <label className="block text-sm font-medium text-foreground/85 mb-2">
                                                 Company Address
                                             </label>
                                             <textarea
                                                 value={settings.companyAddress}
                                                 onChange={(e) => setSettings({ ...settings, companyAddress: e.target.value })}
                                                 rows={3}
-                                                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-900"
+                                                className="w-full px-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
                                             />
                                         </div>
                                     </div>

@@ -108,7 +108,7 @@ export function HistoryView() {
       <section aria-labelledby="sync-history-heading" className="space-y-2">
         <h2 id="sync-history-heading" className="text-sm font-semibold">Supplier synchronisation</h2>
         <SyncJobHistory jobs={jobs} onChanged={() => setVersion(value => value + 1)} />
-        {data.sync.length > 0 && <h3 className="pt-2 text-sm font-medium text-slate-900">Targeted changes and price approvals</h3>}
+        {data.sync.length > 0 && <h3 className="pt-2 text-sm font-medium text-foreground">Targeted changes and price approvals</h3>}
         {data.sync.map(run => (
           <details key={run.id} className={cn(panel, 'p-3 text-sm')}>
             <summary>{formatDateTime(run.createdAt)} · {run.reversals.length || run.revertsRunId ? 'Rolled back' : run.status.toLowerCase()}</summary>
@@ -139,12 +139,12 @@ export function HistoryView() {
         />
       </section>
       <section aria-labelledby="imports-heading" className="space-y-2">
-        <h2 id="imports-heading" className="text-sm font-semibold text-slate-950">Excel imports</h2>
+        <h2 id="imports-heading" className="text-sm font-semibold text-foreground">Excel imports</h2>
         <div className={panel}>
           {data.imports.length === 0 ? <AdminEmptyState title="No imports yet" description="Imported price lists are listed here." /> : (
             <Table aria-label="Excel imports">
               <TableHeader>
-                <TableRow className="border-slate-200">
+                <TableRow className="border-border">
                   <TableHead scope="col" className={head}>File</TableHead>
                   <TableHead scope="col" className={cn(head, 'text-right')}>New</TableHead>
                   <TableHead scope="col" className={cn(head, 'text-right')}>Updated</TableHead>
@@ -154,20 +154,20 @@ export function HistoryView() {
               </TableHeader>
               <TableBody>
                 {data.imports.map(entry => (
-                  <TableRow key={entry.id} className="border-slate-100">
+                  <TableRow key={entry.id} className="border-border">
                     <TableCell className={cn(cell, 'w-full max-w-0 whitespace-normal')}>
-                      <span className="block break-words font-medium text-slate-900">{entry.filename}</span>
-                      <span className="block text-xs text-slate-600">
+                      <span className="block break-words font-medium text-foreground">{entry.filename}</span>
+                      <span className="block text-xs text-muted-foreground">
                         {brandName(entry.brand) ?? 'No brand'}
                         {entry.batches > 1 ? ` · ${entry.batches} batches` : ''}
-                        {entry.status !== 'SUCCESS' && <span className="font-semibold text-red-700"> · {entry.status.toLowerCase()}</span>}
+                        {entry.status !== 'SUCCESS' && <span className="font-semibold text-red-700 dark:text-red-300"> · {entry.status.toLowerCase()}</span>}
                         <span className="sm:hidden"> · {formatDateTime(entry.timestamp)}</span>
                       </span>
                     </TableCell>
                     <TableCell className={cn(cell, 'text-right tabular-nums')}>{formatNumber(entry.itemsCreated)}</TableCell>
                     <TableCell className={cn(cell, 'text-right tabular-nums')}>{formatNumber(entry.itemsUpdated)}</TableCell>
-                    <TableCell className={cn(cell, 'hidden text-slate-600 md:table-cell')}>{person(entry.user)}</TableCell>
-                    <TableCell className={cn(cell, 'hidden text-slate-600 sm:table-cell')}>{formatDateTime(entry.timestamp)}</TableCell>
+                    <TableCell className={cn(cell, 'hidden text-muted-foreground md:table-cell')}>{person(entry.user)}</TableCell>
+                    <TableCell className={cn(cell, 'hidden text-muted-foreground sm:table-cell')}>{formatDateTime(entry.timestamp)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -177,17 +177,17 @@ export function HistoryView() {
       </section>
 
       <section aria-labelledby="activity-heading" className="space-y-2">
-        <h2 id="activity-heading" className="text-sm font-semibold text-slate-950">Catalogue changes</h2>
+        <h2 id="activity-heading" className="text-sm font-semibold text-foreground">Catalogue changes</h2>
         <div className={panel}>
           {data.activity.length === 0 ? <AdminEmptyState title="No changes recorded yet" description="Product edits, deletions, maintenance and supplier previews are recorded from now on." /> : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-border">
               {data.activity.map(entry => (
                 <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-x-4 px-3 py-2 text-sm">
                   <p className="min-w-0 break-words">
-                    <span className="font-medium text-slate-900">{actions[entry.action] ?? entry.action}</span>
-                    <span className="text-slate-600"> {describe(entry.metadata)}</span>
+                    <span className="font-medium text-foreground">{actions[entry.action] ?? entry.action}</span>
+                    <span className="text-muted-foreground"> {describe(entry.metadata)}</span>
                   </p>
-                  <p className="text-xs text-slate-600">{person(entry.user)} · {formatDateTime(entry.createdAt)}</p>
+                  <p className="text-xs text-muted-foreground">{person(entry.user)} · {formatDateTime(entry.createdAt)}</p>
                 </li>
               ))}
             </ul>

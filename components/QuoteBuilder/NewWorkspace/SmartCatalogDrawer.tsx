@@ -725,7 +725,7 @@ export default function SmartCatalogDrawer({
       <div
         key={item.id}
         className={`border-b border-slate-100 transition-colors ${
-          isSelected ? 'bg-slate-50' : 'bg-white hover:bg-slate-50/70'
+          isSelected ? 'bg-muted/50' : 'bg-card hover:bg-muted/60'
         }`}
       >
         <div className="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center gap-3">
@@ -760,48 +760,48 @@ export default function SmartCatalogDrawer({
                 {item.description}
               </span>
               {onBoardQty > 0 && (
-                <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded shrink-0 tabular-nums">
+                <span className="text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded shrink-0 tabular-nums">
                   {onBoardQty} on board
                 </span>
               )}
               {locked && (
-                <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                <span className="text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded shrink-0">
                   Auto
                 </span>
               )}
             </div>
 
             <SupplierLifecycleNotice notice={item.lifecycleNotice} />
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
-              {displayPart && <span className="font-medium text-slate-700 tabular-nums">{displayPart}</span>}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] text-muted-foreground">
+              {displayPart && <span className="font-medium text-foreground/85 tabular-nums">{displayPart}</span>}
               {item.brand && <span className="inline-flex items-center gap-1">· <BrandLogo brand={normalizeBrandLabel(item.brand)} /></span>}
               {item.subcategory && (
                 <span className="truncate max-w-[260px]" title={item.subcategory}>
                   · {formatSubcategoryLabel(item.subcategory, item.category)}
                 </span>
               )}
-              {item.isCopperPriced && <span className="text-amber-700 font-medium">· Copper rate</span>}
+              {item.isCopperPriced && <span className="text-amber-700 dark:text-amber-300 font-medium">· Copper rate</span>}
               {item.supplierMeta?.stockStatus && (
-                <span className="text-slate-600">· {item.supplierMeta.stockStatus}</span>
+                <span className="text-muted-foreground">· {item.supplierMeta.stockStatus}</span>
               )}
             </div>
 
             {(depHint || comps.length > 0 || (intelligentMeta?.matchReasons?.length ?? 0) > 0 || extraDependencies.length > 0) && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                 {intelligentMeta && intelligentMeta.matchReasons.length > 0 && (
-                  <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${intelligentMeta.matchStatus === 'review' ? 'text-amber-800' : 'text-emerald-700'}`}>
+                  <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${intelligentMeta.matchStatus === 'review' ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700'}`}>
                     <span>{intelligentMeta.matchStatus === 'review' ? 'Needs review' : 'Matches'}: {intelligentMeta.matchReasons.slice(0, 4).join(' · ')}</span>
                   </span>
                 )}
                 {depHint && (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                    <Info className="w-3 h-3 shrink-0 text-slate-400" />
+                  <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Info className="w-3 h-3 shrink-0 text-muted-foreground" />
                     <span>{depHint}</span>
                   </span>
                 )}
                 {extraDependencies.slice(0, 2).map((dep, idx) => (
-                  <span key={idx} className="inline-flex items-center gap-1 text-[11px] text-slate-600">
-                    <Info className="w-3 h-3 shrink-0 text-slate-400" />
+                  <span key={idx} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Info className="w-3 h-3 shrink-0 text-muted-foreground" />
                     <span>{dep}</span>
                   </span>
                 ))}
@@ -815,7 +815,7 @@ export default function SmartCatalogDrawer({
                         [item.id]: !prev[item.id],
                       }));
                     }}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 hover:text-slate-900 underline underline-offset-2"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground/85 hover:text-foreground underline underline-offset-2"
                   >
                     <Layers className="w-3 h-3" />
                     <span>
@@ -836,7 +836,7 @@ export default function SmartCatalogDrawer({
               onClick={() => setDetailsId(item.id)}
               aria-label={`Product details for ${item.description}`}
               title="Product details"
-              className="p-1 rounded text-slate-400 hover:text-slate-900 hover:bg-slate-100 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+              className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
             >
               <Info className="w-3.5 h-3.5" />
             </button>
@@ -844,26 +844,26 @@ export default function SmartCatalogDrawer({
 
           {/* Price & Labour */}
           <div className="text-right shrink-0 w-24 tabular-nums">
-            <div className="text-[13px] font-semibold text-slate-900">
+            <div className="text-[13px] font-semibold text-foreground">
               {formatCurrency(unitPrice)}
-              {item.isCopperPriced ? <span className="text-[11px] font-normal text-slate-500">/m</span> : null}
+              {item.isCopperPriced ? <span className="text-[11px] font-normal text-muted-foreground">/m</span> : null}
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-[11px] text-muted-foreground">
               {Number(item.labourHours) > 0 ? `${Number(item.labourHours)}h labour` : 'No labour'}
             </div>
-            {sel && <div className="text-[11px] font-medium text-slate-700">Total {formatCurrency(unitPrice * sel.qty)}</div>}
+            {sel && <div className="text-[11px] font-medium text-foreground/85">Total {formatCurrency(unitPrice * sel.qty)}</div>}
           </div>
 
           {/* Quantity Controls (- / editable input / +) */}
           <div className="shrink-0 w-24 flex justify-end" onClick={(e) => e.stopPropagation()}>
             {locked ? (
-              <span className="text-[11px] text-slate-400">Board Setup</span>
+              <span className="text-[11px] text-muted-foreground">Board Setup</span>
             ) : isSelected ? (
-              <div className="inline-flex items-center border border-slate-300 rounded-md bg-white overflow-hidden">
+              <div className="inline-flex items-center border border-input rounded-md bg-card overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setItemQty(item, sel.qty - 1)}
-                  className="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-100"
+                  className="w-7 h-7 flex items-center justify-center text-foreground/85 hover:bg-muted"
                   aria-label={`Decrease quantity for ${item.description}`}
                 >
                   <Minus className="w-3 h-3" />
@@ -885,7 +885,7 @@ export default function SmartCatalogDrawer({
                 <button
                   type="button"
                   onClick={() => setItemQty(item, sel.qty + 1)}
-                  className="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-100"
+                  className="w-7 h-7 flex items-center justify-center text-foreground/85 hover:bg-muted"
                   aria-label={`Increase quantity for ${item.description}`}
                 >
                   <Plus className="w-3 h-3" />
@@ -896,7 +896,7 @@ export default function SmartCatalogDrawer({
                 type="button"
                 onClick={() => setItemQty(item, 1)}
                 aria-label={`Select ${item.description}`}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-100"
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-input bg-card text-xs font-medium text-foreground hover:bg-muted"
               >
                 <Plus className="w-3 h-3" />
                 <span>Select</span>
@@ -907,21 +907,21 @@ export default function SmartCatalogDrawer({
 
         {/* Expandable Composite Assembly Component Breakdown */}
         {comps.length > 0 && isExpanded && (
-          <div className="mx-11 mb-2.5 px-3 py-2 rounded-md bg-slate-50 border border-slate-200/80">
-            <div className="text-[11px] font-medium text-slate-600 mb-1">
+          <div className="mx-11 mb-2.5 px-3 py-2 rounded-md bg-muted/50 border border-border">
+            <div className="text-[11px] font-medium text-muted-foreground mb-1">
               Assembly components (added automatically when selected)
             </div>
             <ul className="space-y-1">
               {comps.map((comp) => (
                 <li
                   key={comp.partNumber}
-                  className="flex items-center justify-between text-xs text-slate-700 tabular-nums"
+                  className="flex items-center justify-between text-xs text-foreground/85 tabular-nums"
                 >
                   <span className="truncate">
-                    <span className="font-medium text-slate-900">{comp.partNumber}</span>
+                    <span className="font-medium text-foreground">{comp.partNumber}</span>
                     {comp.description ? ` — ${comp.description}` : ''}
                   </span>
-                  <span className="text-slate-500 shrink-0 ml-3">
+                  <span className="text-muted-foreground shrink-0 ml-3">
                     {sel ? `${comp.quantity * sel.qty} total` : `${comp.quantity} per unit`}
                   </span>
                 </li>
@@ -945,9 +945,9 @@ export default function SmartCatalogDrawer({
 
     return sections.map((section) => (
       <div key={section.title}>
-        <div className="sticky top-0 z-10 px-4 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-700">{section.title}</span>
-          <span className="text-[11px] text-slate-500 tabular-nums">{section.items.length}</span>
+        <div className="sticky top-0 z-10 px-4 py-1.5 bg-muted/50 border-b border-border flex items-center justify-between">
+          <span className="text-xs font-semibold text-foreground/85">{section.title}</span>
+          <span className="text-[11px] text-muted-foreground tabular-nums">{section.items.length}</span>
         </div>
         {section.items.map(renderProductRow)}
       </div>
@@ -958,7 +958,7 @@ export default function SmartCatalogDrawer({
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent showCloseButton={false} aria-describedby={undefined} onOpenAutoFocus={(event) => { returnFocusRef.current = document.activeElement as HTMLElement | null; event.preventDefault(); searchInputRef.current?.focus(); }} onCloseAutoFocus={(event) => { if (returnFocusRef.current?.isConnected) { event.preventDefault(); returnFocusRef.current.focus(); } }} className="q2c-estimating w-[1200px] max-w-[96vw] sm:max-w-[1200px] h-[min(86dvh,900px)] max-h-[calc(100dvh-2rem)] min-h-0 p-0 gap-0 bg-background rounded-xl flex flex-col overflow-hidden font-sans">
         {/* Top Header + Search */}
-        <header className="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-center gap-3 shrink-0 bg-white">
+        <header className="px-4 sm:px-5 py-3 border-b border-border flex flex-wrap items-center gap-3 shrink-0 bg-card">
           <div className="min-w-0 sm:min-w-[160px] max-w-[240px]">
             <DialogTitle className="text-base font-semibold text-foreground truncate">
               {requirementHint ? `Add to ${requirementHint}` : 'Add from catalogue'}
@@ -967,7 +967,7 @@ export default function SmartCatalogDrawer({
 
           <div className="flex-1 min-w-[min(100%,16rem)] flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 ref={searchInputRef}
                 aria-label="Search catalogue"
@@ -982,7 +982,7 @@ export default function SmartCatalogDrawer({
                   if (e.target.value.trim()) setShowRecent(false);
                 }}
                 placeholder="Search by part number, rating or specification (press / to focus)..."
-                className="w-full h-9 pl-9 pr-8 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+                className="w-full h-9 pl-9 pr-8 rounded-lg border border-input bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-slate-900"
               />
               {search && (
                 <button
@@ -992,7 +992,7 @@ export default function SmartCatalogDrawer({
                     clearIntelligentSearch();
                   }}
                   aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-muted-foreground hover:text-foreground"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -1003,7 +1003,7 @@ export default function SmartCatalogDrawer({
               type="button"
               disabled={aiSearching}
               onClick={handleAiSearch}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 shrink-0"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-input bg-card text-xs font-medium text-foreground/85 hover:bg-muted/60 disabled:opacity-50 shrink-0"
             >
               {aiSearching ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1018,7 +1018,7 @@ export default function SmartCatalogDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close catalogue"
-            className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 shrink-0"
+            className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1027,10 +1027,10 @@ export default function SmartCatalogDrawer({
         {/* Main 2-Pane Body */}
         <div className="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden">
           {/* Left Category & Subcategory Rail */}
-          <aside className="w-full sm:w-56 max-h-36 sm:max-h-none shrink-0 border-b sm:border-b-0 sm:border-r border-slate-200 bg-slate-50 flex flex-col overflow-hidden">
+          <aside className="w-full sm:w-56 max-h-36 sm:max-h-none shrink-0 border-b sm:border-b-0 sm:border-r border-border bg-muted/50 flex flex-col overflow-hidden">
             {/* Exact Category Order: Basics, Switchgear, Busbar */}
-            <div className="p-2.5 border-b border-slate-200">
-              <div className="grid grid-cols-3 gap-1 bg-slate-200/70 p-0.5 rounded-lg">
+            <div className="p-2.5 border-b border-border">
+              <div className="grid grid-cols-3 gap-1 bg-muted p-0.5 rounded-lg">
                 {CATALOG_CATEGORIES.map((c) => {
                   const active = !showRecent && category === c.id;
                   return (
@@ -1040,8 +1040,8 @@ export default function SmartCatalogDrawer({
                       onClick={() => handleCategorySwitch(c.id)}
                       className={`py-1.5 rounded-md text-xs font-medium transition-colors ${
                         active
-                          ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-card text-foreground shadow-xs font-semibold'
+                          : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
                       {c.label}
@@ -1065,7 +1065,7 @@ export default function SmartCatalogDrawer({
                   className={`w-full px-2.5 py-2 rounded-lg text-left text-xs font-medium flex items-center justify-between transition-colors ${
                     showFavourites && !search.trim()
                       ? 'bg-slate-900 text-white'
-                      : 'text-slate-700 hover:bg-slate-200/60'
+                      : 'text-foreground/85 hover:bg-muted'
                   }`}
                 >
                   <span className="inline-flex items-center gap-2">
@@ -1088,7 +1088,7 @@ export default function SmartCatalogDrawer({
                   className={`w-full px-2.5 py-2 rounded-lg text-left text-xs font-medium flex items-center justify-between transition-colors ${
                     showRecent && !search.trim()
                       ? 'bg-slate-900 text-white'
-                      : 'text-slate-700 hover:bg-slate-200/60'
+                      : 'text-foreground/85 hover:bg-muted'
                   }`}
                 >
                   <span className="inline-flex items-center gap-2">
@@ -1102,7 +1102,7 @@ export default function SmartCatalogDrawer({
               {treeLoading ? (
                 <div className="p-2 space-y-2">
                   {Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="h-7 rounded-md bg-slate-200/70 animate-pulse" />
+                    <div key={i} className="h-7 rounded-md bg-muted animate-pulse" />
                   ))}
                 </div>
               ) : (
@@ -1129,16 +1129,16 @@ export default function SmartCatalogDrawer({
                           isL1Active && l2Opts.length === 0
                             ? 'bg-slate-900 text-white'
                             : isL1Active
-                            ? 'bg-white text-slate-900 font-semibold border border-slate-200'
-                            : 'text-slate-700 hover:bg-slate-200/60'
+                            ? 'bg-card text-foreground font-semibold border border-border'
+                            : 'text-foreground/85 hover:bg-muted'
                         }`}
                       >
                         <span className="truncate">{l1}</span>
                         {l2Opts.length > 0 &&
                           (isL1Active ? (
-                            <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                            <ChevronDown className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
                           ) : (
-                            <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                            <ChevronRight className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
                           ))}
                       </button>
 
@@ -1168,8 +1168,8 @@ export default function SmartCatalogDrawer({
                                     isL2Active && !selectedL3
                                       ? 'bg-slate-900 text-white font-medium'
                                       : isL2Active
-                                      ? 'text-slate-900 font-semibold bg-slate-200/60'
-                                      : 'text-slate-600 hover:bg-slate-200/50 hover:text-slate-900'
+                                      ? 'text-foreground font-semibold bg-muted'
+                                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                   }`}
                                 >
                                   <span className="truncate">{l2}</span>
@@ -1185,7 +1185,7 @@ export default function SmartCatalogDrawer({
                                         className={`w-full px-2 py-1 rounded text-left text-[11px] truncate transition-colors ${
                                           selectedL3 === l3
                                             ? 'bg-slate-900 text-white font-medium'
-                                            : 'text-slate-600 hover:bg-slate-200/50 hover:text-slate-900'
+                                            : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                         }`}
                                       >
                                         {l3}
@@ -1206,22 +1206,22 @@ export default function SmartCatalogDrawer({
           </aside>
 
           {/* Right Product List + Contextual Specialised Filters */}
-          <section className="flex-1 min-w-0 flex flex-col overflow-hidden bg-white">
+          <section className="flex-1 min-w-0 flex flex-col overflow-hidden bg-card">
             {/* Context Bar (Current location + result count + optional brand filter toggle) */}
-            <div className="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
-              <div className="text-xs text-slate-600 truncate">
+            <div className="px-4 py-2.5 border-b border-border bg-card flex items-center justify-between gap-3 shrink-0">
+              <div className="text-xs text-muted-foreground truncate">
                 {intelligentSearch?.active ? (
                   <span>
-                    Intelligent search for <strong className="text-slate-900">&ldquo;{intelligentSearch.query}&rdquo;</strong>
+                    Intelligent search for <strong className="text-foreground">&ldquo;{intelligentSearch.query}&rdquo;</strong>
                   </span>
                 ) : search.trim() ? (
                   <span>
-                    Search results for <strong className="text-slate-900">&ldquo;{search.trim()}&rdquo;</strong>
+                    Search results for <strong className="text-foreground">&ldquo;{search.trim()}&rdquo;</strong>
                   </span>
                 ) : showRecent ? (
-                  <strong className="text-slate-900">Recently used products</strong>
+                  <strong className="text-foreground">Recently used products</strong>
                 ) : (
-                  <span className="font-medium text-slate-900">
+                  <span className="font-medium text-foreground">
                     {[
                       CATALOG_CATEGORIES.find((c) => c.id === category)?.label,
                       selectedL1,
@@ -1236,7 +1236,7 @@ export default function SmartCatalogDrawer({
 
               <div className="flex items-center gap-3 shrink-0">
                 {!loading && (
-                  <span className="text-xs text-slate-500 tabular-nums">
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     {visibleRows.length} product{visibleRows.length === 1 ? '' : 's'}
                   </span>
                 )}
@@ -1246,8 +1246,8 @@ export default function SmartCatalogDrawer({
                     onClick={() => setShowBrandBar((v) => !v)}
                     className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md border transition-colors ${
                       showBrandBar || brandFilter !== 'All'
-                        ? 'border-slate-900 text-slate-900 bg-slate-100'
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                        ? 'border-slate-900 text-foreground bg-muted'
+                        : 'border-border text-muted-foreground hover:bg-muted/60'
                     }`}
                   >
                     <SlidersHorizontal className="w-3 h-3" />
@@ -1259,11 +1259,11 @@ export default function SmartCatalogDrawer({
 
             {/* Intelligent Search Interpreted Filters & Follow-up Refinement Bar */}
             {intelligentSearch?.active && (
-              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/90 space-y-2 shrink-0">
+              <div className="px-4 py-2.5 border-b border-border bg-muted/50 space-y-2 shrink-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                      <Sparkles className="w-3 h-3 text-slate-600" />
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-foreground/85 bg-card border border-border px-2 py-0.5 rounded-md">
+                      <Sparkles className="w-3 h-3 text-muted-foreground" />
                       <span>
                         {intelligentSearch.mode === 'ai' ? 'AI interpreted' : 'Deterministic match'}
                       </span>
@@ -1271,7 +1271,7 @@ export default function SmartCatalogDrawer({
                     {buildIntentFilterPills(intelligentSearch.interpretedIntent).map((pill) => (
                       <span
                         key={pill}
-                        className="text-[11px] font-medium text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-md tabular-nums"
+                        className="text-[11px] font-medium text-foreground/85 bg-card border border-border px-2 py-0.5 rounded-md tabular-nums"
                       >
                         {pill}
                       </span>
@@ -1280,14 +1280,14 @@ export default function SmartCatalogDrawer({
                   <button
                     type="button"
                     onClick={clearIntelligentSearch}
-                    className="text-xs font-medium text-slate-600 hover:text-slate-900 underline shrink-0"
+                    className="text-xs font-medium text-muted-foreground hover:text-foreground underline shrink-0"
                   >
                     Clear AI search
                   </button>
                 </div>
 
                 {intelligentSearch.clarifications.length > 0 && (
-                  <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-md px-2.5 py-1.5">
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-md px-2.5 py-1.5">
                     {intelligentSearch.clarifications.join(' ')}
                   </p>
                 )}
@@ -1298,12 +1298,12 @@ export default function SmartCatalogDrawer({
                     value={refineQuery}
                     onChange={(e) => setRefineQuery(e.target.value)}
                     placeholder="Refine results (e.g. change to 50kA, 4P, or electronic trip)..."
-                    className="flex-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+                    className="flex-1 h-7 px-2.5 rounded-md border border-input bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-slate-900"
                   />
                   <button
                     type="submit"
                     disabled={aiSearching || !refineQuery.trim()}
-                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50 shrink-0"
+                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-input bg-card text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50 shrink-0"
                   >
                     {aiSearching ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
                     <span>Refine</span>
@@ -1314,16 +1314,16 @@ export default function SmartCatalogDrawer({
 
             {/* Progressive Brand Filter Bar (Only when explicitly toggled on generic lists) */}
             {showBrandBar && !isPowerMeter && !isMccb && availableBrands.length > 1 && (
-              <div className="px-4 py-2 border-b border-slate-200 bg-slate-50 flex items-center gap-2 shrink-0">
+              <div className="px-4 py-2 border-b border-border bg-muted/50 flex items-center gap-2 shrink-0">
                 <ManufacturerFilter options={brandOptions} value={brandFilter} onChange={setBrandFilter} />
               </div>
             )}
 
             {/* Specialised Filter Bar 1: Power Metering (Revealed ONLY in Power Metering) */}
             {isPowerMeter && (
-              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center gap-4 shrink-0">
+              <div className="px-4 py-2.5 border-b border-border bg-muted/50 flex flex-wrap items-center gap-4 shrink-0">
                 <div className="flex items-center gap-2">
-                  <label htmlFor="meter-brand-select" className="text-xs font-medium text-slate-600">
+                  <label htmlFor="meter-brand-select" className="text-xs font-medium text-muted-foreground">
                     Brand
                   </label>
                   <select
@@ -1332,7 +1332,7 @@ export default function SmartCatalogDrawer({
                     onChange={(e) =>
                       setMeterFilters((prev) => ({ ...prev, brand: e.target.value }))
                     }
-                    className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                    className="h-7 px-2 rounded-md border border-input bg-card text-xs text-foreground"
                   >
                     <option value="All">All brands</option>
                     {availableBrands.map((b) => (
@@ -1344,7 +1344,7 @@ export default function SmartCatalogDrawer({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <label htmlFor="meter-type-select" className="text-xs font-medium text-slate-600">
+                  <label htmlFor="meter-type-select" className="text-xs font-medium text-muted-foreground">
                     Meter type
                   </label>
                   <select
@@ -1356,7 +1356,7 @@ export default function SmartCatalogDrawer({
                         meterType: e.target.value as PowerMeterFilterState['meterType'],
                       }))
                     }
-                    className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                    className="h-7 px-2 rounded-md border border-input bg-card text-xs text-foreground"
                   >
                     {METER_TYPES.map((t) => (
                       <option key={t} value={t}>
@@ -1370,7 +1370,7 @@ export default function SmartCatalogDrawer({
                   <button
                     type="button"
                     onClick={() => setMeterFilters(DEFAULT_METER_FILTERS)}
-                    className="text-xs font-medium text-slate-600 hover:text-slate-900 underline ml-auto"
+                    className="text-xs font-medium text-muted-foreground hover:text-foreground underline ml-auto"
                   >
                     Reset filters
                   </button>
@@ -1380,9 +1380,9 @@ export default function SmartCatalogDrawer({
 
             {/* Specialised Filter Bar 2: MCCB (Revealed ONLY in Circuit Breakers > MCCB) */}
             {isMccb && (
-              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center gap-4 shrink-0">
+              <div className="px-4 py-2.5 border-b border-border bg-muted/50 flex flex-wrap items-center gap-4 shrink-0">
                 <div className="flex items-center gap-2">
-                  <label htmlFor="mccb-item-type" className="text-xs font-medium text-slate-600">
+                  <label htmlFor="mccb-item-type" className="text-xs font-medium text-muted-foreground">
                     Type
                   </label>
                   <select
@@ -1394,7 +1394,7 @@ export default function SmartCatalogDrawer({
                         itemType: e.target.value as MccbFilterState['itemType'],
                       }))
                     }
-                    className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                    className="h-7 px-2 rounded-md border border-input bg-card text-xs text-foreground"
                   >
                     {MCCB_ITEM_TYPES.map((t) => (
                       <option key={t.value} value={t.value}>
@@ -1405,7 +1405,7 @@ export default function SmartCatalogDrawer({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <label htmlFor="mccb-capacity" className="text-xs font-medium text-slate-600">
+                  <label htmlFor="mccb-capacity" className="text-xs font-medium text-muted-foreground">
                     Breaking capacity
                   </label>
                   <select
@@ -1414,7 +1414,7 @@ export default function SmartCatalogDrawer({
                     onChange={(e) =>
                       setMccbFilters((prev) => ({ ...prev, capacity: e.target.value }))
                     }
-                    className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                    className="h-7 px-2 rounded-md border border-input bg-card text-xs text-foreground"
                   >
                     {MCCB_CAPACITIES.map((cap) => (
                       <option key={cap} value={cap === 'All' ? 'All' : cap.toUpperCase()}>
@@ -1425,7 +1425,7 @@ export default function SmartCatalogDrawer({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <label htmlFor="mccb-config" className="text-xs font-medium text-slate-600">
+                  <label htmlFor="mccb-config" className="text-xs font-medium text-muted-foreground">
                     Configuration
                   </label>
                   <select
@@ -1437,7 +1437,7 @@ export default function SmartCatalogDrawer({
                         configType: e.target.value as MccbFilterState['configType'],
                       }))
                     }
-                    className="h-7 px-2 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                    className="h-7 px-2 rounded-md border border-input bg-card text-xs text-foreground"
                   >
                     {MCCB_CONFIG_TYPES.map((cfg) => (
                       <option key={cfg.value} value={cfg.value}>
@@ -1451,7 +1451,7 @@ export default function SmartCatalogDrawer({
                   <button
                     type="button"
                     onClick={() => setMccbFilters(DEFAULT_MCCB_FILTERS)}
-                    className="text-xs font-medium text-slate-600 hover:text-slate-900 underline ml-auto"
+                    className="text-xs font-medium text-muted-foreground hover:text-foreground underline ml-auto"
                   >
                     Reset filters
                   </button>
@@ -1461,10 +1461,10 @@ export default function SmartCatalogDrawer({
 
             {/* Specialised Busbar Control: Busbar Insulation (Revealed ONLY in Busbar category) */}
             {category === 'Busbar' && !search.trim() && !showRecent && activeBoard && (
-              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-4 shrink-0">
-                <div className="text-xs text-slate-700">
-                  <span className="font-semibold text-slate-900">Busbar insulation</span>
-                  <span className="text-slate-500 ml-2">
+              <div className="px-4 py-2.5 border-b border-border bg-muted/50 flex items-center justify-between gap-4 shrink-0">
+                <div className="text-xs text-foreground/85">
+                  <span className="font-semibold text-foreground">Busbar insulation</span>
+                  <span className="text-muted-foreground ml-2">
                     Applies to all copper busbars on {activeBoard.name}
                   </span>
                 </div>
@@ -1477,7 +1477,7 @@ export default function SmartCatalogDrawer({
                       insulationLevel: e.target.value,
                     });
                   }}
-                  className="h-7 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-900"
+                  className="h-7 px-2.5 rounded-md border border-input bg-card text-xs font-medium text-foreground"
                 >
                   <option value="none">None</option>
                   <option value="air">Air Insulated (0.25)</option>
@@ -1486,7 +1486,7 @@ export default function SmartCatalogDrawer({
               </div>
             )}
 
-            <div aria-hidden="true" className="hidden sm:flex items-center gap-3 px-4 py-2 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
+            <div aria-hidden="true" className="hidden sm:flex items-center gap-3 px-4 py-2 border-b border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground">
               <span className="flex-1">Product / part number</span><span className="w-5" /><span className="w-24 text-right">Unit cost / labour</span><span className="w-24 text-right">Quantity</span>
             </div>
             {/* Scrollable Results List */}
@@ -1494,17 +1494,17 @@ export default function SmartCatalogDrawer({
               {loading ? (
                 <div className="p-4 space-y-2.5">
                   {Array.from({ length: 8 }).map((_, idx) => (
-                    <div key={idx} className="h-12 rounded-lg bg-slate-100 animate-pulse" />
+                    <div key={idx} className="h-12 rounded-lg bg-muted animate-pulse" />
                   ))}
                 </div>
               ) : errorMsg ? (
                 <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-3">
                   <AlertCircle className="w-6 h-6 text-amber-600" />
-                  <p className="text-xs text-slate-700 max-w-sm">{errorMsg}</p>
+                  <p className="text-xs text-foreground/85 max-w-sm">{errorMsg}</p>
                   <button
                     type="button"
                     onClick={() => setRetryToken((t) => t + 1)}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-input bg-card text-xs font-medium text-foreground hover:bg-muted/60"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Retry</span>
@@ -1512,8 +1512,8 @@ export default function SmartCatalogDrawer({
                 </div>
               ) : visibleRows.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-2">
-                  <p className="text-sm font-medium text-slate-700">No matching products</p>
-                  <p className="text-xs text-slate-500 max-w-sm">
+                  <p className="text-sm font-medium text-foreground/85">No matching products</p>
+                  <p className="text-xs text-muted-foreground max-w-sm">
                     {search.trim()
                       ? 'Try a different part number or description, or use AI Search.'
                       : 'Try clearing a filter or choosing another subcategory.'}
@@ -1532,29 +1532,29 @@ export default function SmartCatalogDrawer({
 
         {/* Expandable Selection Summary Strip */}
         {summaryOpen && selectedEntries.length > 0 && (
-          <div className="border-t border-slate-200 bg-slate-50 px-5 py-2.5 max-h-36 overflow-y-auto shrink-0">
+          <div className="border-t border-border bg-muted/50 px-5 py-2.5 max-h-36 overflow-y-auto shrink-0">
             <div className="space-y-1.5">
               {selectedEntries.map(({ item, qty }) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-3 text-xs text-slate-700"
+                  className="flex items-center justify-between gap-3 text-xs text-foreground/85"
                 >
                   <span className="truncate">
-                    <strong className="text-slate-900 tabular-nums">{qty} ×</strong>{' '}
+                    <strong className="text-foreground tabular-nums">{qty} ×</strong>{' '}
                     {item.description}{' '}
                     {item.partNumber && (
-                      <span className="text-slate-500">({getDisplayPartNumber(item.partNumber)})</span>
+                      <span className="text-muted-foreground">({getDisplayPartNumber(item.partNumber)})</span>
                     )}
                   </span>
                   <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                    <span className="font-medium text-slate-900">
+                    <span className="font-medium text-foreground">
                       {formatCurrency(getEffectiveUnitPrice(item) * qty)}
                     </span>
                     <button
                       type="button"
                       onClick={() => setItemQty(item, 0)}
                       aria-label={`Remove ${item.description} from selection`}
-                      className="text-slate-400 hover:text-slate-800"
+                      className="text-muted-foreground hover:text-foreground"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1566,16 +1566,16 @@ export default function SmartCatalogDrawer({
         )}
 
         {/* Sticky Selection Summary Footer — One Primary Action */}
-        <footer className="px-4 sm:px-5 py-3 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <footer className="px-4 sm:px-5 py-3 border-t border-border bg-card flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             {selectedEntries.length === 0 ? (
-              <span className="text-xs text-slate-500">Select one or more products to add</span>
+              <span className="text-xs text-muted-foreground">Select one or more products to add</span>
             ) : (
               <>
                 <button
                   type="button"
                   onClick={() => setSummaryOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 hover:underline tabular-nums"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground hover:underline tabular-nums"
                 >
                   <span>
                     {selectedEntries.length} product{selectedEntries.length === 1 ? '' : 's'} ({totalSelectedUnits} qty)
@@ -1584,7 +1584,7 @@ export default function SmartCatalogDrawer({
                     className={`w-3.5 h-3.5 transition-transform ${summaryOpen ? 'rotate-180' : ''}`}
                   />
                 </button>
-                <span className="text-xs text-slate-500 tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   Est. {formatCurrency(selectedSubtotal)}
                 </span>
                 <button
@@ -1593,7 +1593,7 @@ export default function SmartCatalogDrawer({
                     setSelected({});
                     setSummaryOpen(false);
                   }}
-                  className="text-xs text-slate-500 hover:text-slate-900 underline"
+                  className="text-xs text-muted-foreground hover:text-foreground underline"
                 >
                   Clear
                 </button>
@@ -1601,7 +1601,7 @@ export default function SmartCatalogDrawer({
                   <button
                     type="button"
                     onClick={() => setCompareIds(selectedEntries.map(entry => entry.item.id))}
-                    className="text-xs text-slate-700 hover:text-slate-900 underline"
+                    className="text-xs text-foreground/85 hover:text-foreground underline"
                   >
                     Compare specs
                   </button>

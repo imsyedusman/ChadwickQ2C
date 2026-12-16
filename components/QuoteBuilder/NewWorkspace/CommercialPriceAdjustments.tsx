@@ -146,21 +146,21 @@ export default function CommercialPriceAdjustments() {
   if (boards.length === 0) return null;
 
   return (
-    <div className="border-b border-slate-200 bg-white font-sans">
+    <div className="border-b border-border bg-card font-sans">
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
-        className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
+        className="w-full flex items-center justify-between p-4 hover:bg-muted/60 transition-colors"
       >
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-          <Percent className="w-4 h-4 text-slate-500" />
+        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Percent className="w-4 h-4 text-muted-foreground" />
           <span>Price Adjustments</span>
           {allQuoteAdjustmentTotal !== 0 && (
             <span
               className={`text-xs font-medium px-1.5 py-0.5 rounded tabular-nums ${
                 allQuoteAdjustmentTotal < 0
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-amber-50 text-amber-800'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
               }`}
             >
               {allQuoteAdjustmentTotal > 0 ? '+' : ''}
@@ -169,21 +169,21 @@ export default function CommercialPriceAdjustments() {
           )}
         </div>
         {isOpen ? (
-          <ChevronDown className="w-4 h-4 text-slate-400" />
+          <ChevronDown className="w-4 h-4 text-muted-foreground" />
         ) : (
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
         )}
       </button>
 
       {isOpen && (
         <div className="px-4 pb-4 space-y-3 text-xs">
-          <p className="text-slate-500 leading-relaxed">
+          <p className="text-muted-foreground leading-relaxed">
             Direct discounts (negative) or surcharges (positive) applied to the board sell price ex GST without affecting material, labour or margin.
           </p>
 
           {boards.length > 1 && (
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor="commercial-adj-board" className="font-medium text-slate-600">
+              <label htmlFor="commercial-adj-board" className="font-medium text-muted-foreground">
                 Board
               </label>
               <select
@@ -193,7 +193,7 @@ export default function CommercialPriceAdjustments() {
                   setTargetBoardId(e.target.value);
                   setEditingId(null);
                 }}
-                className="h-8 px-2.5 rounded-md border border-slate-300 bg-white text-xs text-slate-900"
+                className="h-8 px-2.5 rounded-md border border-input bg-card text-xs text-foreground"
               >
                 {boards.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -205,24 +205,24 @@ export default function CommercialPriceAdjustments() {
           )}
 
           {adjustments.length > 0 ? (
-            <div className="border border-slate-200 rounded-lg divide-y divide-slate-100">
+            <div className="border border-border rounded-lg divide-y divide-border">
               {adjustments.map((item) => {
                 const lineTotal = (Number(item.unitPrice) || 0) * (Number(item.quantity) || 0);
                 const isEditing = editingId === item.id;
 
                 if (isEditing) {
                   return (
-                    <div key={item.id} className="p-2.5 bg-blue-50/40 space-y-2">
+                    <div key={item.id} className="p-2.5 bg-blue-50/40 dark:bg-blue-950/40 space-y-2">
                       <input
                         type="text"
                         value={editDesc}
                         onChange={(e) => setEditDesc(e.target.value)}
                         placeholder="Adjustment description"
-                        className="w-full h-8 px-2.5 rounded border border-slate-300 bg-white text-xs text-slate-900"
+                        className="w-full h-8 px-2.5 rounded border border-input bg-card text-xs text-foreground"
                       />
                       <div className="flex items-center gap-2">
                         <div className="relative flex-1">
-                          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+                          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground">
                             $
                           </span>
                           <input
@@ -230,7 +230,7 @@ export default function CommercialPriceAdjustments() {
                             step="0.01"
                             value={editAmount}
                             onChange={(e) => setEditAmount(e.target.value)}
-                            className="w-full h-8 pl-6 pr-2.5 rounded border border-slate-300 bg-white text-xs text-slate-900 tabular-nums"
+                            className="w-full h-8 pl-6 pr-2.5 rounded border border-input bg-card text-xs text-foreground tabular-nums"
                           />
                         </div>
                         <button
@@ -246,7 +246,7 @@ export default function CommercialPriceAdjustments() {
                           type="button"
                           disabled={submitting}
                           onClick={() => setEditingId(null)}
-                          className="h-8 w-8 rounded border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 inline-flex items-center justify-center"
+                          className="h-8 w-8 rounded border border-border bg-card text-muted-foreground hover:bg-muted/60 inline-flex items-center justify-center"
                           aria-label="Cancel edit"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -259,14 +259,14 @@ export default function CommercialPriceAdjustments() {
                 return (
                   <div
                     key={item.id}
-                    className="px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50/70"
+                    className="px-3 py-2 flex items-center justify-between gap-2 hover:bg-muted/60"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="font-medium text-slate-900 truncate">
+                      <div className="font-medium text-foreground truncate">
                         {item.description || item.name}
                       </div>
                       {Number(item.quantity) !== 1 && (
-                        <div className="text-[11px] text-slate-400 tabular-nums">
+                        <div className="text-[11px] text-muted-foreground tabular-nums">
                           {Number(item.quantity)} × {formatCurrency(Number(item.unitPrice) || 0)}
                         </div>
                       )}
@@ -274,7 +274,7 @@ export default function CommercialPriceAdjustments() {
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span
                         className={`font-semibold tabular-nums ${
-                          lineTotal < 0 ? 'text-emerald-700' : 'text-slate-900'
+                          lineTotal < 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'
                         }`}
                       >
                         {lineTotal > 0 ? '+' : ''}
@@ -284,7 +284,7 @@ export default function CommercialPriceAdjustments() {
                         type="button"
                         disabled={submitting}
                         onClick={() => startEdit(item)}
-                        className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                        className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted"
                         title="Edit adjustment"
                         aria-label="Edit adjustment"
                       >
@@ -294,7 +294,7 @@ export default function CommercialPriceAdjustments() {
                         type="button"
                         disabled={submitting}
                         onClick={() => handleDelete(item)}
-                        className="p-1 rounded text-slate-400 hover:text-red-700 hover:bg-red-50"
+                        className="p-1 rounded text-muted-foreground hover:text-red-700 dark:text-red-300 hover:bg-red-50 dark:bg-red-950/40"
                         title="Remove adjustment"
                         aria-label="Remove adjustment"
                       >
@@ -305,7 +305,7 @@ export default function CommercialPriceAdjustments() {
                 );
               })}
 
-              <div className="px-3 py-2 bg-slate-50 flex items-center justify-between font-semibold text-slate-700 tabular-nums">
+              <div className="px-3 py-2 bg-muted/50 flex items-center justify-between font-semibold text-foreground/85 tabular-nums">
                 <span>Board adjustment subtotal</span>
                 <span>
                   {boardAdjustmentTotal > 0 ? '+' : ''}
@@ -314,31 +314,31 @@ export default function CommercialPriceAdjustments() {
               </div>
             </div>
           ) : (
-            <div className="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-center text-slate-500">
+            <div className="rounded-lg border border-dashed border-border px-3 py-3 text-center text-muted-foreground">
               No price adjustments on {activeBoard?.name || 'this board'}.
             </div>
           )}
 
           {showAddForm ? (
-            <form onSubmit={handleAdd} className="rounded-lg border border-blue-200 bg-blue-50/30 p-3 space-y-2.5">
+            <form onSubmit={handleAdd} className="rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50/30 dark:bg-blue-950/40 p-3 space-y-2.5">
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-600">Description</label>
+                <label className="text-[11px] font-medium text-muted-foreground">Description</label>
                 <input
                   type="text"
                   required
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="e.g. Commercial discount, Rush fabrication"
-                  className="w-full h-8 px-2.5 rounded-md border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                  className="w-full h-8 px-2.5 rounded-md border border-input bg-card text-xs text-foreground focus:outline-none focus:border-blue-500"
                   autoFocus
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-600">
+                <label className="text-[11px] font-medium text-muted-foreground">
                   Amount ex GST (use negative for discount)
                 </label>
                 <div className="relative">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">$</span>
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
                   <input
                     type="number"
                     step="0.01"
@@ -346,7 +346,7 @@ export default function CommercialPriceAdjustments() {
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="-500.00"
-                    className="w-full h-8 pl-6 pr-2.5 rounded-md border border-slate-300 bg-white text-xs text-slate-900 tabular-nums focus:outline-none focus:border-blue-500"
+                    className="w-full h-8 pl-6 pr-2.5 rounded-md border border-input bg-card text-xs text-foreground tabular-nums focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -359,7 +359,7 @@ export default function CommercialPriceAdjustments() {
                     setDescription('');
                     setAmount('');
                   }}
-                  className="h-8 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="h-8 px-2.5 rounded-md border border-input bg-card text-xs font-medium text-foreground/85 hover:bg-muted/60"
                 >
                   Cancel
                 </button>
@@ -376,7 +376,7 @@ export default function CommercialPriceAdjustments() {
             <button
               type="button"
               onClick={() => setShowAddForm(true)}
-              className="w-full h-8 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-800 inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="w-full h-8 px-3 rounded-lg border border-input bg-card hover:bg-muted/60 text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add price adjustment</span>

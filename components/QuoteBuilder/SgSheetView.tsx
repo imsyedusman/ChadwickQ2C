@@ -60,7 +60,7 @@ function CellInput({ item, existingQty, onAdd }: { item: CatalogItem, existingQt
             onBlur={(e) => {
                 handleAction(e.currentTarget.value);
             }}
-            className="w-14 h-8 text-center text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white border border-gray-300 rounded shadow-sm text-gray-900"
+            className="w-14 h-8 text-center text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500 bg-card border border-input rounded shadow-sm text-foreground"
         />
     );
 }
@@ -134,45 +134,45 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
 
         if (!item) {
             return (
-                <div className="flex items-center justify-between px-4 py-2 opacity-60 bg-gray-50 border-b border-gray-100 h-full">
+                <div className="flex items-center justify-between px-4 py-2 opacity-60 bg-muted/50 border-b border-border h-full">
                     <div className="flex flex-col flex-1 pr-4">
-                        <div className="text-sm text-gray-900 break-words">
+                        <div className="text-sm text-foreground break-words">
                             Not found in catalog
                         </div>
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                            <span className="font-mono text-xs text-gray-500">{partNumber}</span>
+                            <span className="font-mono text-xs text-muted-foreground">{partNumber}</span>
                         </div>
                         {isTrip && basePart && (
-                            <span className="text-[10px] text-gray-400 mt-1 flex items-center gap-1 font-medium uppercase tracking-wider flex-wrap">
-                                Base: {basePart} <span className="bg-gray-200 text-gray-500 px-1 rounded text-[9px]">AUTO</span>
+                            <span className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1 font-medium uppercase tracking-wider flex-wrap">
+                                Base: {basePart} <span className="bg-muted text-muted-foreground px-1 rounded text-[9px]">AUTO</span>
                             </span>
                         )}
                     </div>
-                    <div className="shrink-0 w-14 h-8 bg-gray-200 rounded shadow-inner" title="Cannot add missing item" />
+                    <div className="shrink-0 w-14 h-8 bg-muted rounded shadow-inner" title="Cannot add missing item" />
                 </div>
             );
         }
 
         return (
             <div className={cn(
-                "flex items-center justify-between px-4 py-2 border-b border-gray-100 transition-colors h-full",
-                existingQty > 0 ? "bg-blue-50/30 hover:bg-blue-50/50" : "bg-white hover:bg-gray-50"
+                "flex items-center justify-between px-4 py-2 border-b border-border transition-colors h-full",
+                existingQty > 0 ? "bg-blue-50/30 dark:bg-blue-950/40 hover:bg-blue-50/50 dark:bg-blue-950/40" : "bg-card hover:bg-muted/60"
             )}>
                 <div className="flex flex-col flex-1 pr-4">
-                    <div className="text-sm text-gray-900 break-words">
+                    <div className="text-sm text-foreground break-words">
                         {item.description}
                     </div>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                        <span className="font-mono text-xs text-gray-500">{item.partNumber}</span>
+                        <span className="font-mono text-xs text-muted-foreground">{item.partNumber}</span>
                         {existingQty > 0 && (
-                            <span className="inline-flex items-center rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
+                            <span className="inline-flex items-center rounded-full bg-blue-100 dark:bg-blue-950/60 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
                                 {existingQty} on board
                             </span>
                         )}
                     </div>
                     {isTrip && basePart && (
-                        <span className="text-[10px] text-gray-500 mt-1 flex items-center gap-1 font-medium uppercase tracking-wider flex-wrap">
-                            Base: {basePart} <span className="bg-blue-100 text-blue-700 px-1 rounded text-[9px]">AUTO</span>
+                        <span className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1 font-medium uppercase tracking-wider flex-wrap">
+                            Base: {basePart} <span className="bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 px-1 rounded text-[9px]">AUTO</span>
                         </span>
                     )}
                 </div>
@@ -188,14 +188,14 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
             if (section.type === 'static') {
                 return (
                     <div key={sIdx} className="flex flex-col">
-                        <div className="px-4 py-2 bg-gray-100 border-y border-gray-200 font-bold text-sm text-gray-800">
+                        <div className="px-4 py-2 bg-muted border-y border-border font-bold text-sm text-foreground">
                             {section.heading}
                         </div>
                         <div className="flex flex-col w-full">
                             {section.rows.map((row, rIdx) => {
                                 if (row.type === 'subheading') {
                                     return (
-                                        <div key={`${sIdx}-${rIdx}`} className="px-4 py-1.5 bg-gray-50 border-y border-gray-200 font-semibold text-xs text-gray-600 pl-6 border-l-4 border-l-gray-300">
+                                        <div key={`${sIdx}-${rIdx}`} className="px-4 py-1.5 bg-muted/50 border-y border-border font-semibold text-xs text-muted-foreground pl-6 border-l-4 border-l-gray-300">
                                             {row.label}
                                         </div>
                                     );
@@ -208,7 +208,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                                 } else if (row.type === 'sideBySide') {
                                     return (
                                         <div key={`${sIdx}-${rIdx}`} className="flex w-full">
-                                            <div className="w-1/2 border-r border-gray-200">
+                                            <div className="w-1/2 border-r border-border">
                                                 {renderPart(row.partNumberA)}
                                             </div>
                                             <div className="w-1/2">
@@ -235,7 +235,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
 
             return (
                 <div key={sIdx} className="flex flex-col">
-                    <div className="px-4 py-2 bg-gray-100 border-y border-gray-200 font-bold text-sm text-gray-800">
+                    <div className="px-4 py-2 bg-muted border-y border-border font-bold text-sm text-foreground">
                         {section.heading}
                     </div>
 
@@ -246,7 +246,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                                 if (subItems.length === 0) return null;
                                 return (
                                     <div key={subIdx} className="flex flex-col w-full">
-                                        <div className="px-4 py-1.5 bg-gray-50 border-b border-gray-100 font-semibold text-xs text-gray-600 pl-6">
+                                        <div className="px-4 py-1.5 bg-muted/50 border-b border-border font-semibold text-xs text-muted-foreground pl-6">
                                             {subSec.subheading}
                                         </div>
                                         {subItems.map((item, iIdx) => (
@@ -265,7 +265,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                             ))
                         )}
                         {sectionItems.length === 0 && (
-                            <div className="px-4 py-4 text-sm text-gray-500 italic text-center bg-white border-b border-gray-100">
+                            <div className="px-4 py-4 text-sm text-muted-foreground italic text-center bg-card border-b border-border">
                                 No items found
                             </div>
                         )}
@@ -278,14 +278,14 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
     const renderSwitchesLayout = () => {
         return SG_SWITCHES_LAYOUT.map((section, sIdx) => (
             <div key={sIdx} className="flex flex-col">
-                <div className="px-4 py-2 bg-gray-100 border-y border-gray-200 font-bold text-sm text-gray-800">
+                <div className="px-4 py-2 bg-muted border-y border-border font-bold text-sm text-foreground">
                     {section.heading}
                 </div>
                 <div className="flex flex-col w-full">
                     {section.rows.map((row, rIdx) => {
                         if (row.type === 'subheading') {
                             return (
-                                <div key={`${sIdx}-${rIdx}`} className="px-4 py-1.5 bg-gray-50 border-y border-gray-200 font-semibold text-xs text-gray-600 pl-6 border-l-4 border-l-gray-300">
+                                <div key={`${sIdx}-${rIdx}`} className="px-4 py-1.5 bg-muted/50 border-y border-border font-semibold text-xs text-muted-foreground pl-6 border-l-4 border-l-gray-300">
                                     {row.label}
                                 </div>
                             );
@@ -298,7 +298,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                         } else if (row.type === 'sideBySide') {
                             return (
                                 <div key={`${sIdx}-${rIdx}`} className="flex w-full">
-                                    <div className="w-1/2 border-r border-gray-200">
+                                    <div className="w-1/2 border-r border-border">
                                         {renderPart(row.partNumberA)}
                                     </div>
                                     <div className="w-1/2">
@@ -316,23 +316,23 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
 
     if (loading) {
         return (
-            <div className="flex-1 flex flex-col items-center justify-center bg-gray-50">
+            <div className="flex-1 flex flex-col items-center justify-center bg-muted/50">
                 <Loader2 className="animate-spin text-blue-500 mb-2" size={24} />
-                <span className="text-sm text-gray-500 font-medium">Loading catalog data...</span>
+                <span className="text-sm text-muted-foreground font-medium">Loading catalog data...</span>
             </div>
         );
     }
 
     return (
-        <div className="flex flex-col h-full bg-white">
-            <div className="bg-gray-50 border-b border-gray-200 px-6 pt-3 flex items-center shadow-sm z-10 gap-2">
+        <div className="flex flex-col h-full bg-card">
+            <div className="bg-muted/50 border-b border-border px-6 pt-3 flex items-center shadow-sm z-10 gap-2">
                 <button
                     onClick={() => { setActiveTab('cbs'); }}
                     className={cn(
                         "px-4 py-2 border-b-2 font-semibold text-sm rounded-t-md transition-colors",
                         activeTab === 'cbs' 
-                            ? "border-blue-600 text-blue-700 bg-white" 
-                            : "border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                            ? "border-blue-600 text-blue-700 dark:text-blue-300 bg-card" 
+                            : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                 >
                     CBs
@@ -342,8 +342,8 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                     className={cn(
                         "px-4 py-2 border-b-2 font-semibold text-sm rounded-t-md transition-colors",
                         activeTab === 'special-cbs' 
-                            ? "border-blue-600 text-blue-700 bg-white" 
-                            : "border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                            ? "border-blue-600 text-blue-700 dark:text-blue-300 bg-card" 
+                            : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                 >
                     Special CBs
@@ -353,8 +353,8 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                     className={cn(
                         "px-4 py-2 border-b-2 font-semibold text-sm rounded-t-md transition-colors",
                         activeTab === 'misc' 
-                            ? "border-blue-600 text-blue-700 bg-white" 
-                            : "border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                            ? "border-blue-600 text-blue-700 dark:text-blue-300 bg-card" 
+                            : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                 >
                     Misc
@@ -364,25 +364,25 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                     className={cn(
                         "px-4 py-2 border-b-2 font-semibold text-sm rounded-t-md transition-colors",
                         activeTab === 'switches' 
-                            ? "border-blue-600 text-blue-700 bg-white" 
-                            : "border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                            ? "border-blue-600 text-blue-700 dark:text-blue-300 bg-card" 
+                            : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                 >
                     Switches
                 </button>
             </div>
             
-            <div className="flex-1 overflow-y-auto bg-gray-50">
-                <div className="flex flex-col w-full bg-white">
+            <div className="flex-1 overflow-y-auto bg-muted/50">
+                <div className="flex flex-col w-full bg-card">
                     {activeTab === 'switches' ? renderSwitchesLayout() : activeTab === 'misc' ? renderMiscLayout() : activeLayout.map((section, sIdx) => (
                         <div key={sIdx} className="flex flex-col">
-                            <div className="px-4 py-2 bg-gray-100 border-y border-gray-200 font-bold text-sm text-gray-800">
+                            <div className="px-4 py-2 bg-muted border-y border-border font-bold text-sm text-foreground">
                                 {section.heading}
                             </div>
                             <div className="flex flex-col">
                                 {section.rows.map((row: RowDef | SpecialRowDef, rIdx) => {
                                     if (row.type === 'spacer') {
-                                        return <div key={rIdx} className="h-3 w-full bg-white" />;
+                                        return <div key={rIdx} className="h-3 w-full bg-card" />;
                                     } else if (row.type === 'single') {
                                         return (
                                             <div key={rIdx} className="w-full">
@@ -398,7 +398,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                                     } else if (row.type === 'sideBySide') {
                                         return (
                                             <div key={rIdx} className="flex w-full">
-                                                <div className="w-1/2 border-r border-gray-200">
+                                                <div className="w-1/2 border-r border-border">
                                                     {renderPart(row.partNumberA)}
                                                 </div>
                                                 <div className="w-1/2">

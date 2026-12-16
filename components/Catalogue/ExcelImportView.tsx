@@ -153,8 +153,8 @@ export function ExcelImportView() {
         {steps.map(([key, label], index) => {
           const done = step === 'SUCCESS' || index < current;
           return (
-            <li key={key} aria-current={step === key ? 'step' : undefined} className={cn('flex items-center gap-2 text-slate-600', step === key && 'font-semibold text-blue-700')}>
-              <span aria-hidden="true" className={cn('flex size-5 items-center justify-center rounded-full border border-slate-300 text-[11px] tabular-nums', step === key && 'border-blue-700 bg-blue-700 text-white', done && 'border-blue-200 bg-blue-50 text-blue-700')}>
+            <li key={key} aria-current={step === key ? 'step' : undefined} className={cn('flex items-center gap-2 text-muted-foreground', step === key && 'font-semibold text-blue-700 dark:text-blue-300')}>
+              <span aria-hidden="true" className={cn('flex size-5 items-center justify-center rounded-full border border-input text-[11px] tabular-nums', step === key && 'border-blue-700 bg-blue-700 text-white', done && 'border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300')}>
                 {done ? <Check className="size-3" /> : index + 1}
               </span>
               {label}
@@ -163,43 +163,43 @@ export function ExcelImportView() {
         })}
       </ol>
 
-      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-      <p role="status" className={cn('text-sm font-medium text-blue-700', !busy && 'sr-only')}>{busy ? busy + '…' : ''}</p>
+      {error && <p role="alert" className="rounded-lg border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-sm text-red-800 dark:text-red-300">{error}</p>}
+      <p role="status" className={cn('text-sm font-medium text-blue-700 dark:text-blue-300', !busy && 'sr-only')}>{busy ? busy + '…' : ''}</p>
 
       {step === 'UPLOAD' && (
         <section aria-label="Choose a price list" className="max-w-xl space-y-4">
-          <label className="grid gap-1 text-sm font-medium text-slate-700">
+          <label className="grid gap-1 text-sm font-medium text-foreground/85">
             Brand (optional)
             <input value={manualBrand} onChange={event => setManualBrand(event.target.value)} placeholder="Schneider Electric" className={cn(control, 'font-normal')} />
-            <span className="font-normal text-slate-600">Applies to every imported row, in place of what the file suggests.</span>
+            <span className="font-normal text-muted-foreground">Applies to every imported row, in place of what the file suggests.</span>
           </label>
-          <label className="grid gap-1 text-sm font-medium text-slate-700">
+          <label className="grid gap-1 text-sm font-medium text-foreground/85">
             Excel price list (.xlsx or .xls)
-            <input type="file" accept=".xlsx,.xls" onChange={read} disabled={Boolean(busy)} className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm font-normal text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700" />
+            <input type="file" accept=".xlsx,.xls" onChange={read} disabled={Boolean(busy)} className="rounded-lg border border-dashed border-input bg-card p-4 text-sm font-normal text-foreground/85 file:mr-3 file:rounded-md file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700" />
           </label>
-          <p className="text-sm text-slate-600">Partial updates are supported. Nothing is saved until you confirm on the review step.</p>
+          <p className="text-sm text-muted-foreground">Partial updates are supported. Nothing is saved until you confirm on the review step.</p>
         </section>
       )}
 
       {step === 'MAPPING' && file && (
         <section aria-label="Map columns" className="space-y-3">
-          <p className="text-sm text-slate-600">
-            <span className="font-semibold text-slate-900">{file.name}</span> · {plural(file.rows.length, 'row')}. Choose a column for each field, and how it treats existing values.
+          <p className="text-sm text-muted-foreground">
+            <span className="font-semibold text-foreground">{file.name}</span> · {plural(file.rows.length, 'row')}. Choose a column for each field, and how it treats existing values.
           </p>
           <div className={panel}>
             <table className="w-full text-sm max-sm:block">
-              <thead className="border-b border-slate-200 text-left max-sm:sr-only">
+              <thead className="border-b border-border text-left max-sm:sr-only">
                 <tr>
                   <th scope="col" className={head}>Field</th>
                   <th scope="col" className={head}>Excel column</th>
                   <th scope="col" className={head}>Update mode</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 max-sm:block">
+              <tbody className="divide-y divide-border max-sm:block">
                 {fields.map(([id, label]) => (
                   <tr key={id} className="max-sm:block max-sm:py-1">
-                    <th scope="row" className={cn(cell, 'text-left align-middle font-medium text-slate-900 max-sm:block max-sm:pb-0')}>
-                      {label}{id === 'partNumber' && <span className="font-normal text-slate-600"> (required)</span>}
+                    <th scope="row" className={cn(cell, 'text-left align-middle font-medium text-foreground max-sm:block max-sm:pb-0')}>
+                      {label}{id === 'partNumber' && <span className="font-normal text-muted-foreground"> (required)</span>}
                     </th>
                     <td className={cn(cell, 'max-sm:block')}>
                       <select aria-label={`Column for ${label}`} value={mapping[id] || ''} onChange={event => setMapping(previous => ({ ...previous, [id]: event.target.value }))} className={cn(control, 'w-full')}>
@@ -208,8 +208,8 @@ export function ExcelImportView() {
                       </select>
                     </td>
                     <td className={cn(cell, 'align-middle max-sm:block max-sm:pt-0')}>
-                      {id === 'partNumber' ? <span className="text-slate-600">Matches products</span>
-                        : !mapping[id] ? <span className="text-slate-600">Existing value kept</span>
+                      {id === 'partNumber' ? <span className="text-muted-foreground">Matches products</span>
+                        : !mapping[id] ? <span className="text-muted-foreground">Existing value kept</span>
                           : (
                             <select aria-label={`Update mode for ${label}`} value={strategies[id] || 'ALWAYS_UPDATE'} onChange={event => setStrategies(previous => ({ ...previous, [id]: event.target.value as FieldStrategy }))} className={control}>
                               <option value="ALWAYS_UPDATE">Always update</option>
@@ -238,19 +238,19 @@ export function ExcelImportView() {
               <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
                 {([['Rows in file', summary.totalUploaded], ['To update', summary.updatedItems.length], ['New', summary.newItems.length], ['Unchanged', summary.unchangedCount]] as const).map(([label, value]) => (
                   <div key={label} className="flex items-baseline gap-1.5">
-                    <dt className="text-slate-600">{label}</dt>
-                    <dd className="font-semibold text-slate-950 tabular-nums">{formatNumber(value)}</dd>
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="font-semibold text-foreground tabular-nums">{formatNumber(value)}</dd>
                   </div>
                 ))}
               </dl>
 
               {summary.highImpactChanges.length > 0 && (
                 <div>
-                  <h2 className="text-sm font-semibold text-red-800">{plural(summary.highImpactChanges.length, 'high-impact price change')}</h2>
-                  <p className="text-sm text-slate-600">These products feed automated calculations or rules, so a price change reaches across the system.</p>
-                  <div className={cn(panel, 'mt-2 max-h-72 overflow-y-auto border-red-200')}>
+                  <h2 className="text-sm font-semibold text-red-800 dark:text-red-300">{plural(summary.highImpactChanges.length, 'high-impact price change')}</h2>
+                  <p className="text-sm text-muted-foreground">These products feed automated calculations or rules, so a price change reaches across the system.</p>
+                  <div className={cn(panel, 'mt-2 max-h-72 overflow-y-auto border-red-200 dark:border-red-800/60')}>
                     <table className="w-full text-sm">
-                      <thead className="border-b border-slate-200">
+                      <thead className="border-b border-border">
                         <tr>
                           <th scope="col" className={cn(head, 'text-left')}>Part number</th>
                           <th scope="col" className={cn(head, 'text-right')}>Current</th>
@@ -258,13 +258,13 @@ export function ExcelImportView() {
                           <th scope="col" className={cn(head, 'text-right')}>Change</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 tabular-nums">
+                      <tbody className="divide-y divide-border tabular-nums">
                         {summary.highImpactChanges.map(item => (
                           <tr key={item.partNumber} title={item.impactReason}>
                             <td className={cn(cell, 'font-mono text-xs break-all')}>{item.partNumber}</td>
-                            <td className={cn(cell, 'text-right text-slate-600')}>{formatMoney(item.oldPrice ?? 0)}</td>
+                            <td className={cn(cell, 'text-right text-muted-foreground')}>{formatMoney(item.oldPrice ?? 0)}</td>
                             <td className={cn(cell, 'text-right font-semibold')}>{formatMoney(item.newPrice ?? 0)}</td>
-                            <td className={cn(cell, 'text-right text-red-700')}>{item.isIncrease ? '+' : '−'}{item.percentChange.toFixed(1)}%</td>
+                            <td className={cn(cell, 'text-right text-red-700 dark:text-red-300')}>{item.isIncrease ? '+' : '−'}{item.percentChange.toFixed(1)}%</td>
                           </tr>
                         ))}
                       </tbody>
@@ -281,7 +281,7 @@ export function ExcelImportView() {
                     ['Descriptions updated', changed('description')], ['New rows without a description', summary.newItems.filter(item => item.missingDescription).length],
                   ] as const).map(([label, value]) => (
                     <div key={label} className="contents">
-                      <dt className="text-slate-600">{label}</dt>
+                      <dt className="text-muted-foreground">{label}</dt>
                       <dd className="text-right font-semibold tabular-nums">{formatNumber(value)}</dd>
                     </div>
                   ))}
@@ -289,7 +289,7 @@ export function ExcelImportView() {
               </details>
             </>
           )}
-          <div className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-3">
+          <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-3">
             <Button variant="ghost" disabled={Boolean(busy)} onClick={() => { setStep('MAPPING'); setError(null); }}>Edit mapping</Button>
             <Button onClick={runImport} disabled={Boolean(busy) || !summary} className="bg-blue-700 hover:bg-blue-800">Import {plural(items.length, 'row')}</Button>
           </div>
@@ -298,8 +298,8 @@ export function ExcelImportView() {
 
       {step === 'SUCCESS' && (
         <section aria-label="Import complete" className="space-y-2 text-sm">
-          <h2 className="font-semibold text-slate-950">Import complete</h2>
-          <p className="text-slate-600">{file?.name} was applied using your update modes. It is listed under History.</p>
+          <h2 className="font-semibold text-foreground">Import complete</h2>
+          <p className="text-muted-foreground">{file?.name} was applied using your update modes. It is listed under History.</p>
           <Button variant="outline" onClick={reset}>Import another file</Button>
         </section>
       )}

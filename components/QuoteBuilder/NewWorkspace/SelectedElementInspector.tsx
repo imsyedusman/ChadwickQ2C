@@ -53,80 +53,80 @@ export default function SelectedElementInspector({
     : 0;
 
   return (
-    <aside className="bg-white p-5 flex flex-col gap-5 h-full font-sans">
+    <aside className="bg-card p-5 flex flex-col gap-5 h-full font-sans">
       {selectedItem ? (
         <>
           <div className="space-y-2">
             <div className="flex items-start justify-between gap-2">
-              <h2 className="text-[15px] font-semibold text-slate-900 leading-snug">
+              <h2 className="text-[15px] font-semibold text-foreground leading-snug">
                 {selectedItem.description || selectedItem.name}
               </h2>
               <Badge
                 variant="outline"
                 className={
                   selectedItem.isSystemManaged
-                    ? 'text-[10px] font-medium px-2 py-0.5 border-blue-200 bg-blue-50 text-blue-700 shrink-0'
-                    : 'text-[10px] font-medium px-2 py-0.5 border-slate-200 bg-slate-50 text-slate-700 shrink-0'
+                    ? 'text-[10px] font-medium px-2 py-0.5 border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 shrink-0'
+                    : 'text-[10px] font-medium px-2 py-0.5 border-border bg-muted/50 text-foreground/85 shrink-0'
                 }
               >
                 {selectedItem.isSystemManaged ? 'Auto-managed' : 'Manual'}
               </Badge>
             </div>
-            <p className="text-xs text-slate-500 tabular-nums">
+            <p className="text-xs text-muted-foreground tabular-nums">
               {selectedItem.partNumber || selectedItem.name}
               {selectedItem.subcategory ? ` · ${selectedItem.subcategory}` : ` · ${selectedItem.category}`}
             </p>
           </div>
 
           {explanation && (
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-start gap-2">
-              <Info className="w-3.5 h-3.5 text-slate-500 mt-0.5 shrink-0" />
+            <div className="p-3 rounded-lg bg-muted/50 border border-border text-xs text-foreground/85 flex items-start gap-2">
+              <Info className="w-3.5 h-3.5 text-muted-foreground mt-0.5 shrink-0" />
               <div>
-                <div className="font-medium text-slate-900">{explanation.reason}</div>
+                <div className="font-medium text-foreground">{explanation.reason}</div>
                 {explanation.calculation && (
-                  <div className="text-slate-600 mt-0.5">{explanation.calculation}</div>
+                  <div className="text-muted-foreground mt-0.5">{explanation.calculation}</div>
                 )}
               </div>
             </div>
           )}
 
           {/* Read-only component properties */}
-          <div className="rounded-lg border border-slate-200 overflow-hidden">
-            <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[11px] font-medium text-slate-500">
+          <div className="rounded-lg border border-border overflow-hidden">
+            <div className="px-3.5 py-2 bg-muted/50 border-b border-border flex items-center justify-between text-[11px] font-medium text-muted-foreground">
               <span>Component Properties</span>
-              <span className="inline-flex items-center gap-1 text-slate-400">
+              <span className="inline-flex items-center gap-1 text-muted-foreground">
                 <Lock className="w-3 h-3" />
                 Read-only
               </span>
             </div>
-            <dl className="divide-y divide-slate-100 text-xs tabular-nums">
+            <dl className="divide-y divide-border text-xs tabular-nums">
               <div className="px-3.5 py-2.5 flex items-center justify-between gap-3">
-                <dt className="text-slate-500">Category</dt>
-                <dd className="font-medium text-slate-900 text-right">{selectedItem.category}</dd>
+                <dt className="text-muted-foreground">Category</dt>
+                <dd className="font-medium text-foreground text-right">{selectedItem.category}</dd>
               </div>
               <div className="px-3.5 py-2.5 flex items-center justify-between gap-3">
-                <dt className="text-slate-500">Quantity</dt>
-                <dd className="font-semibold text-slate-900 text-right">{qty}</dd>
+                <dt className="text-muted-foreground">Quantity</dt>
+                <dd className="font-semibold text-foreground text-right">{qty}</dd>
               </div>
               <div className="px-3.5 py-2.5 flex items-center justify-between gap-3">
-                <dt className="text-slate-500">
+                <dt className="text-muted-foreground">
                   Unit Price{isCopper ? ' (Copper rate)' : ''}
                 </dt>
-                <dd className="font-medium text-slate-900 text-right">
+                <dd className="font-medium text-foreground text-right">
                   {formatCurrency(effectiveUnitPrice)}
                   {isCopper ? '/m' : ''}
                 </dd>
               </div>
               <div className="px-3.5 py-2.5 flex items-center justify-between gap-3">
-                <dt className="text-slate-500">Labour</dt>
-                <dd className="font-medium text-slate-900 text-right">
+                <dt className="text-muted-foreground">Labour</dt>
+                <dd className="font-medium text-foreground text-right">
                   {totalLabour.toFixed(1)}h{' '}
-                  <span className="text-slate-400 font-normal">({unitLabour.toFixed(1)}h/ea)</span>
+                  <span className="text-muted-foreground font-normal">({unitLabour.toFixed(1)}h/ea)</span>
                 </dd>
               </div>
-              <div className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-slate-50/70">
-                <dt className="font-medium text-slate-700">Line Total (ex GST)</dt>
-                <dd className="font-semibold text-slate-900 text-right">
+              <div className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-muted/50">
+                <dt className="font-medium text-foreground/85">Line Total (ex GST)</dt>
+                <dd className="font-semibold text-foreground text-right">
                   {formatCurrency(effectiveUnitPrice * qty)}
                 </dd>
               </div>
@@ -144,12 +144,12 @@ export default function SelectedElementInspector({
             <ArrowUpRight className="w-4 h-4" />
           </Button>
 
-          <p className="text-[11px] text-slate-500 leading-relaxed">
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
             Quantities and item selections are managed in the Estimating Sheet so pricing and automation stay consistent.
           </p>
         </>
       ) : (
-        <div className="text-xs text-slate-500 py-6">
+        <div className="text-xs text-muted-foreground py-6">
           Select any device on the Elevation, SLD, or BOM to inspect its properties and jump to its Estimating Sheet row.
         </div>
       )}
@@ -157,19 +157,19 @@ export default function SelectedElementInspector({
       {/* Quiet Board Cost Footer */}
       <div className="mt-auto pt-4 space-y-2 text-xs">
         <Separator className="mb-3" />
-        <div className="flex justify-between text-slate-600">
+        <div className="flex justify-between text-muted-foreground">
           <span>{board.name} Material + Uplift</span>
-          <span className="tabular-nums text-slate-900 font-medium">
+          <span className="tabular-nums text-foreground font-medium">
             {formatCurrency(boardTotals.materialCost)}
           </span>
         </div>
-        <div className="flex justify-between text-slate-600">
+        <div className="flex justify-between text-muted-foreground">
           <span>Labour ({boardTotals.labourHours.toFixed(1)}h)</span>
-          <span className="tabular-nums text-slate-900 font-medium">
+          <span className="tabular-nums text-foreground font-medium">
             {formatCurrency(boardTotals.labourCost)}
           </span>
         </div>
-        <div className="flex justify-between text-sm font-semibold text-slate-900 pt-2 border-t border-slate-100">
+        <div className="flex justify-between text-sm font-semibold text-foreground pt-2 border-t border-border">
           <span>Board Sell (ex GST)</span>
           <span className="tabular-nums">{formatCurrency(boardTotals.sellPriceRounded)}</span>
         </div>
@@ -178,7 +178,7 @@ export default function SelectedElementInspector({
           variant="outline"
           size="sm"
           onClick={onOpenSettings}
-          className="w-full mt-2 h-8 border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="w-full mt-2 h-8 border-input text-xs font-medium text-foreground/85 hover:bg-muted/60"
         >
           Commercial Settings
         </Button>

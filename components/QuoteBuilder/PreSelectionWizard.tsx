@@ -156,7 +156,7 @@ export function getLegacyRatingFromType(type: string): string {
 }
 
 const SegmentedControl = ({ value, onChange, options = ['No', 'Yes'], disabled }: { value: string, onChange: (val: string) => void, options?: string[], disabled?: boolean }) => (
-    <div className={cn("flex bg-gray-100/80 p-1 rounded-lg border border-gray-200 w-full", disabled && "opacity-60 cursor-not-allowed")}>
+    <div className={cn("flex bg-muted p-1 rounded-lg border border-border w-full", disabled && "opacity-60 cursor-not-allowed")}>
         {options.map(option => {
             const isSelected = value === option;
             return (
@@ -167,8 +167,8 @@ const SegmentedControl = ({ value, onChange, options = ['No', 'Yes'], disabled }
                     className={cn(
                         "flex-1 py-1.5 text-xs text-center font-semibold rounded-md transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
                         isSelected
-                            ? "bg-white text-blue-700 shadow-sm ring-1 ring-gray-200"
-                            : "text-gray-500 hover:text-gray-800 hover:bg-gray-200/50"
+                            ? "bg-card text-blue-700 dark:text-blue-300 shadow-sm ring-1 ring-border"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                     onClick={(e) => {
                         e.preventDefault();
@@ -213,9 +213,9 @@ const SearchableSelect = ({
                     role="combobox"
                     aria-expanded={open}
                     disabled={disabled}
-                    className="w-full justify-between font-normal bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-green-500 h-[38px] px-3 py-2 text-sm"
+                    className="w-full justify-between font-normal bg-card border-input text-foreground focus:ring-2 focus:ring-green-500 h-[38px] px-3 py-2 text-sm"
                 >
-                    {selectedLabel ? selectedLabel : <span className="text-gray-500">{placeholder}</span>}
+                    {selectedLabel ? selectedLabel : <span className="text-muted-foreground">{placeholder}</span>}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
@@ -271,8 +271,8 @@ const SelectableCards = ({
                         className={cn(
                             "flex items-center justify-center p-3 h-full min-h-[60px] text-xs text-center font-medium rounded-lg border transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
                             isSelected
-                                ? "bg-blue-50 border-blue-500 text-blue-800 shadow-sm ring-1 ring-blue-500"
-                                : "bg-white border-gray-300 text-gray-600 hover:bg-gray-50 hover:border-gray-400 hover:-translate-y-0.5"
+                                ? "bg-blue-50 dark:bg-blue-950/40 border-blue-500 text-blue-800 dark:text-blue-300 shadow-sm ring-1 ring-blue-500"
+                                : "bg-card border-input text-muted-foreground hover:bg-muted/60 hover:border-gray-400 hover:-translate-y-0.5"
                         )}
                         onClick={(e) => {
                             e.preventDefault();
@@ -543,9 +543,9 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
         <div className="space-y-6 animate-in fade-in active:fade-out duration-300">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="col-span-1 md:col-span-2 space-y-1">
-                    <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Board Type <span className="text-red-500">*</span></label>
+                    <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Board Type <span className="text-red-500">*</span></label>
                     <select
-                        className="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm font-medium text-gray-900"
+                        className="w-full p-2.5 bg-muted/50 border border-input rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm font-medium text-foreground"
                         value={config.type}
                         onChange={e => handleTypeChange(e.target.value)}
                     >
@@ -555,10 +555,10 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                 </div>
 
                 <div className="space-y-1">
-                    <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Board Name <span className="text-red-500">*</span></label>
+                    <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Board Name <span className="text-red-500">*</span></label>
                     <input
                         type="text"
-                        className="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm font-medium text-gray-900"
+                        className="w-full p-2.5 bg-muted/50 border border-input rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm font-medium text-foreground"
                         placeholder="e.g. MSB-01"
                         value={config.name ?? ""}
                         onChange={e => setConfig({ ...config, name: e.target.value })}
@@ -566,7 +566,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Location <span className="text-red-500">*</span></label>
+                    <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Location <span className="text-red-500">*</span></label>
                     <SegmentedControl
                         value={config.location || ''}
                         onChange={v => {
@@ -577,7 +577,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Enclosure Type <span className="text-red-500">*</span></label>
+                    <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Enclosure Type <span className="text-red-500">*</span></label>
                     <SegmentedControl
                         value={config.enclosureType || ''}
                         onChange={v => setConfig({ ...config, enclosureType: v, material: '', ipRating: '' })}
@@ -589,12 +589,12 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                 </div>
 
                 <div className="space-y-3">
-                    <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Material <span className="text-red-500">*</span></label>
+                    <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Material <span className="text-red-500">*</span></label>
                     {(() => {
                         const opts = getMaterialOptions();
                         if (opts.length === 0) {
                             return (
-                                <select disabled className="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm font-medium text-gray-900 opacity-60">
+                                <select disabled className="w-full p-2.5 bg-muted/50 border border-input rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm font-medium text-foreground opacity-60">
                                     <option value="">Select Enclosure First...</option>
                                 </select>
                             );
@@ -620,7 +620,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                 </div>
 
                 <div className="space-y-1">
-                    <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">IP Rating</label>
+                    <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">IP Rating</label>
                     <SearchableSelect
                         value={config.ipRating || ''}
                         onChange={v => setConfig({ ...config, ipRating: v })}
@@ -636,68 +636,68 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
 
     const renderStep2 = () => (
         <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-            <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
-                <h3 className="text-sm font-bold text-gray-800 mb-4 flex items-center gap-2">
+            <div className="bg-muted/50 p-6 rounded-lg border border-border">
+                <h3 className="text-sm font-bold text-foreground mb-4 flex items-center gap-2">
                     <div className="w-1 h-5 bg-orange-500 rounded-full"></div>
                     Construction Parameters
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Total No. of Tiers <span className="text-red-500">*</span></label>
+                        <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Total No. of Tiers <span className="text-red-500">*</span></label>
                         <input
                             type="number"
                             min="0"
                             max="20"
-                            className="w-full p-2.5 bg-white border border-gray-300 rounded-lg text-sm text-gray-900"
+                            className="w-full p-2.5 bg-card border border-input rounded-lg text-sm text-foreground"
                             value={config.tierCount ?? 0}
                             onChange={e => setConfig({ ...config, tierCount: parseInt(e.target.value) || 0 })}
                             placeholder="0"
                         />
-                        <p className="text-xs text-gray-500 mt-1">Includes cable zones + equipment tiers</p>
+                        <p className="text-xs text-muted-foreground mt-1">Includes cable zones + equipment tiers</p>
                     </div>
 
                     {/* Total Compartments - NOW ALWAYS VISIBLE for Cubic & Custom (Updated 2026-02-20) */}
                     {['Cubic', 'Custom'].includes(config.enclosureType || '') && (
                         <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Total No. of Compartments <span className="text-red-500">*</span></label>
+                            <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Total No. of Compartments <span className="text-red-500">*</span></label>
                             <input
                                 type="number"
                                 min="1"
-                                className="w-full p-2.5 bg-white border border-gray-300 rounded-lg text-sm text-gray-900"
+                                className="w-full p-2.5 bg-card border border-input rounded-lg text-sm text-foreground"
                                 value={config.totalCompartments ?? ""}
                                 onChange={e => setConfig({ ...config, totalCompartments: parseInt(e.target.value) || 0 })}
                                 placeholder="e.g. 5"
                             />
-                            <p className="text-xs text-gray-500 mt-1">Required for {config.enclosureType} pricing calculations</p>
+                            <p className="text-xs text-muted-foreground mt-1">Required for {config.enclosureType} pricing calculations</p>
                         </div>
                     )}
 
                     <div className="space-y-2">
-                        <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Base Required</label>
+                        <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Base Required</label>
                         <SegmentedControl
                             value={config.baseRequired || 'No'}
                             onChange={v => setConfig({ ...config, baseRequired: v })}
                         />
-                        <p className="text-xs text-gray-500 mt-1">Adds base implementation charge</p>
+                        <p className="text-xs text-muted-foreground mt-1">Adds base implementation charge</p>
                     </div>
 
                     {/* Extra for Doors Over - ONLY for Custom boards */}
                     {config.enclosureType === 'Custom' && (
                         <div className="space-y-2">
-                            <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Extra for Doors Over</label>
+                            <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Extra for Doors Over</label>
                             <SegmentedControl
                                 value={config.extraForDoorsOver ? 'Yes' : 'No'}
                                 onChange={v => setConfig({ ...config, extraForDoorsOver: v === 'Yes' })}
                             />
-                            <p className="text-xs text-gray-500 mt-1">Adds doors over the equipment tiers</p>
+                            <p className="text-xs text-muted-foreground mt-1">Adds doors over the equipment tiers</p>
                         </div>
                     )}
                 </div>
 
                 {/* Enclosure Depth - NOW ALWAYS VISIBLE (Updated 2026-01-22) */}
-                <div className="mt-6 border-t border-gray-100 pt-4">
+                <div className="mt-6 border-t border-border pt-4">
                     <div className="space-y-2 w-full">
-                        <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Enclosure Depth</label>
+                        <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Enclosure Depth</label>
                         <SelectableCards
                             value={config.enclosureDepth || '400'}
                             onChange={v => setConfig({ ...config, enclosureDepth: v })}
@@ -707,31 +707,31 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                                 { value: '800', label: '800mm' },
                             ]}
                         />
-                        <p className="text-xs text-gray-500 mt-1">Automatically selected based on rating, but can be manually overridden. Deeper enclosures effect cost.</p>
+                        <p className="text-xs text-muted-foreground mt-1">Automatically selected based on rating, but can be manually overridden. Deeper enclosures effect cost.</p>
                     </div>
                 </div>
 
                 {/* Shipping & Reconnection Logic (Added 2025-12-15) */}
-                <div className="mt-6 border-t border-gray-100 pt-4">
-                    <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Shipping & Dimensions</h4>
+                <div className="mt-6 border-t border-border pt-4">
+                    <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Shipping & Dimensions</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Board Width (mm)</label>
+                            <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Board Width (mm)</label>
                             <input
                                 type="number"
                                 min="0"
-                                className="w-full p-2.5 bg-white border border-gray-300 rounded-lg text-sm text-gray-900"
+                                className="w-full p-2.5 bg-card border border-input rounded-lg text-sm text-foreground"
                                 value={config.boardWidth ?? ""}
                                 onChange={e => setConfig({ ...config, boardWidth: parseFloat(e.target.value) || undefined })}
                                 placeholder="e.g. 3800"
                             />
                         </div>
                         <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Shipping Sections</label>
+                            <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Shipping Sections</label>
                             <input
                                 type="number"
                                 min="1"
-                                className="w-full p-2.5 bg-white border border-gray-300 rounded-lg text-sm text-gray-900"
+                                className="w-full p-2.5 bg-card border border-input rounded-lg text-sm text-foreground"
                                 value={config.shippingSections ?? 1}
                                 onChange={e => setConfig({ ...config, shippingSections: parseInt(e.target.value) || 1 })}
                             />
@@ -740,9 +740,9 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
 
                     {/* Error if Width > 4000mm AND Shipping Sections is 1 */}
                     {(config.boardWidth || 0) > 4000 && (config.shippingSections || 1) < 2 && (
-                        <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-md flex items-start gap-3 animate-in fade-in slide-in-from-top-1">
-                            <AlertCircle size={18} className="text-red-600 shrink-0 mt-0.5" />
-                            <div className="text-xs text-red-800">
+                        <div className="mt-3 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-md flex items-start gap-3 animate-in fade-in slide-in-from-top-1">
+                            <AlertCircle size={18} className="text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
+                            <div className="text-xs text-red-800 dark:text-red-300">
                                 <p className="font-bold mb-1">Invalid Configuration</p>
                                 <p>Board width exceeds 4m (4000mm). You <strong>must</strong> increase the <strong>Shipping Sections</strong> to at least 2.</p>
                             </div>
@@ -751,10 +751,10 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                 </div>
 
                 {/* Cable Zones (Added 2025-12-23) */}
-                <div className="mt-6 border-t border-gray-100 pt-4">
+                <div className="mt-6 border-t border-border pt-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
-                            <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Cable Zones?</label>
+                            <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Cable Zones?</label>
                             <SegmentedControl
                                 value={config.cableZones || 'No'}
                                 onChange={v => setConfig({ ...config, cableZones: v })}
@@ -763,11 +763,11 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
 
                         {config.cableZones === 'Yes' && (
                             <div className="space-y-1 animate-in fade-in slide-in-from-top-2">
-                                <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Number of Cable Zones</label>
+                                <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Number of Cable Zones</label>
                                 <input
                                     type="number"
                                     min="1"
-                                    className="w-full p-2.5 bg-white border border-gray-300 rounded-lg text-sm text-gray-900"
+                                    className="w-full p-2.5 bg-card border border-input rounded-lg text-sm text-foreground"
                                     value={config.cableZoneCount ?? ""}
                                     onChange={e => setConfig({ ...config, cableZoneCount: parseInt(e.target.value) || 0 })}
                                     placeholder="Number of zones..."
@@ -779,10 +779,10 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
 
                 {/* Cubic Options */}
                 {config.enclosureType === 'Cubic' && (
-                    <div className="mt-6 border-t border-gray-100 pt-4 space-y-4">
+                    <div className="mt-6 border-t border-border pt-4 space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Is Switchboard Over 50kA?</label>
+                                <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Is Switchboard Over 50kA?</label>
                                 <SegmentedControl
                                     value={config.isOver50kA || 'No'}
                                     onChange={v => setConfig({ ...config, isOver50kA: v })}
@@ -790,7 +790,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">Non-standard Colour?</label>
+                                <label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">Non-standard Colour?</label>
                                 <SegmentedControl
                                     value={config.isNonStandardColour || 'No'}
                                     onChange={v => setConfig({ ...config, isNonStandardColour: v })}
@@ -801,8 +801,8 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                 )}
             </div>
 
-            <div className="p-4 bg-blue-50 rounded-lg border border-blue-100">
-                <p className="text-xs text-blue-700 flex items-start gap-2">
+            <div className="p-4 bg-blue-50 dark:bg-blue-950/40 rounded-lg border border-blue-100 dark:border-blue-800/60">
+                <p className="text-xs text-blue-700 dark:text-blue-300 flex items-start gap-2">
                     <AlertCircle size={14} className="mt-0.5 shrink-0" />
                     Tiers and Base options directly affect the quantity of hardware and delivery items added to the quote.
                 </p>
@@ -813,14 +813,14 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
     const renderStep3 = () => (
         <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300 max-h-[60vh] overflow-visible pr-2 pb-10">
             {/* Electrical Specs */}
-            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 relative z-50">
-                <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+            <div className="bg-muted/50 p-4 rounded-lg border border-border relative z-50">
+                <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
                     <div className="w-1 h-4 bg-green-500 rounded-full"></div>
                     Electrical & Functional
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 relative z-50">
                     <div className="relative z-40">
-                        <label className="block text-xs font-semibold text-gray-600 mb-1">Current Rating</label>
+                        <label className="block text-xs font-semibold text-muted-foreground mb-1">Current Rating</label>
                         <SearchableSelect
                             value={config.currentRating || ''}
                             onChange={v => setConfig({ ...config, currentRating: v })}
@@ -828,7 +828,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                         />
                     </div>
                     <div className="relative z-30">
-                        <label className="block text-xs font-semibold text-gray-600 mb-1">Fault Rating</label>
+                        <label className="block text-xs font-semibold text-muted-foreground mb-1">Fault Rating</label>
                         <SearchableSelect
                             value={config.faultRating || ''}
                             onChange={v => setConfig({ ...config, faultRating: v })}
@@ -836,7 +836,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                         />
                     </div>
                     <div className="relative z-50">
-                        <label className="block text-xs font-semibold text-gray-600 mb-1">Form of Segregation</label>
+                        <label className="block text-xs font-semibold text-muted-foreground mb-1">Form of Segregation</label>
                         <SearchableSelect
                             value={config.form || ''}
                             onChange={v => setConfig({ ...config, form: v })}
@@ -845,14 +845,14 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-2">Include SPD?</label>
+                        <label className="block text-xs font-semibold text-muted-foreground mb-2">Include SPD?</label>
                         <SegmentedControl
                             value={config.spd || 'No'}
                             onChange={v => setConfig({ ...config, spd: v })}
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-2">Includes ACBs?</label>
+                        <label className="block text-xs font-semibold text-muted-foreground mb-2">Includes ACBs?</label>
                         <SegmentedControl
                             value={config.includesAcbs || 'No'}
                             onChange={v => setConfig({ ...config, includesAcbs: v })}
@@ -862,16 +862,16 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
             </div>
 
             {/* Metering */}
-            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+            <div className="bg-muted/50 p-4 rounded-lg border border-border">
+                <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
                     <div className="w-1 h-4 bg-purple-500 rounded-full"></div>
                     Metering & Accessories
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* CT Metering */}
-                    <div className="bg-white p-3 rounded border border-gray-200 space-y-3">
+                    <div className="bg-card p-3 rounded border border-border space-y-3">
                         <div className="flex justify-between items-center">
-                            <label className="text-xs font-bold text-gray-700">CT Metering</label>
+                            <label className="text-xs font-bold text-foreground/85">CT Metering</label>
                             <div className="w-28">
                                 <SegmentedControl
                                     value={config.ctMetering || 'No'}
@@ -909,7 +909,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                             });
 
                             return (
-                                <div className="pt-2 border-t border-gray-100 space-y-3">
+                                <div className="pt-2 border-t border-border space-y-3">
                                     {displayAssemblies.map((assembly, index) => {
                                         const ctAmps = parseInt(assembly.rating.replace(/[^0-9]/g, '')) || 0;
                                         const isOverBoardRating = boardAmps > 0 && ctAmps > boardAmps;
@@ -919,9 +919,9 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                                             <div key={index} className="space-y-2 pb-3 border-b border-gray-50 last:border-0 last:pb-0">
                                                 <div className="flex gap-2 items-end">
                                                     <div className="flex-1">
-                                                        <label className="text-[10px] text-gray-500 block">Current Rating</label>
+                                                        <label className="text-[10px] text-muted-foreground block">Current Rating</label>
                                                         <select
-                                                            className="w-full p-1.5 bg-white border border-gray-300 rounded text-xs text-gray-900 focus:ring-2 focus:ring-purple-500 outline-none"
+                                                            className="w-full p-1.5 bg-card border border-input rounded text-xs text-foreground focus:ring-2 focus:ring-purple-500 outline-none"
                                                             value={assembly.rating}
                                                             onChange={e => {
                                                                 const newAssemblies = [...displayAssemblies];
@@ -938,11 +938,11 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                                                         </select>
                                                     </div>
                                                     <div className="w-16">
-                                                        <label className="text-[10px] text-gray-500 block mb-1">Qty</label>
+                                                        <label className="text-[10px] text-muted-foreground block mb-1">Qty</label>
                                                         <input
                                                             type="number"
                                                             min="1"
-                                                            className="w-full p-1.5 bg-white border border-gray-300 rounded text-xs text-gray-900 focus:ring-2 focus:ring-purple-500 outline-none"
+                                                            className="w-full p-1.5 bg-card border border-input rounded text-xs text-foreground focus:ring-2 focus:ring-purple-500 outline-none"
                                                             value={assembly.quantity ?? 1}
                                                             onChange={e => {
                                                                 const newAssemblies = [...displayAssemblies];
@@ -958,7 +958,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                                                                 newAssemblies.splice(index, 1);
                                                                 setConfig({ ...config, ctAssemblies: newAssemblies });
                                                             }}
-                                                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors mb-0.5"
+                                                            className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:bg-red-950/40 rounded transition-colors mb-0.5"
                                                             title="Remove Assembly"
                                                         >
                                                             <Trash2 size={14} />
@@ -989,13 +989,13 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                                         Add CT Assembly
                                     </button>
 
-                                    <div className="mt-2 pl-1 border-l-2 border-blue-200 animate-in fade-in bg-gray-50/50 p-2 rounded-r">
+                                    <div className="mt-2 pl-1 border-l-2 border-blue-200 dark:border-blue-800/60 animate-in fade-in bg-muted/50 p-2 rounded-r">
                                         {generatedItems.size === 0 ? (
-                                            <p className="text-[10px] text-gray-400 italic">Awaiting CT Rating selection...</p>
+                                            <p className="text-[10px] text-muted-foreground italic">Awaiting CT Rating selection...</p>
                                         ) : (
                                             <>
-                                                <p className="text-[10px] text-gray-500 font-bold mb-1">Will generate:</p>
-                                                <ul className="text-[10px] text-gray-600 font-medium list-disc ml-4 space-y-0.5">
+                                                <p className="text-[10px] text-muted-foreground font-bold mb-1">Will generate:</p>
+                                                <ul className="text-[10px] text-muted-foreground font-medium list-disc ml-4 space-y-0.5">
                                                     {Array.from(generatedItems.entries()).map(([part, qty]) => (
                                                         <li key={part}>{part} x{qty}</li>
                                                     ))}
@@ -1009,9 +1009,9 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                     </div>
 
                     {/* CT Spare Provisioning */}
-                    <div className="bg-white p-3 rounded border border-gray-200 space-y-3">
+                    <div className="bg-card p-3 rounded border border-border space-y-3">
                         <div className="flex justify-between items-center">
-                            <label className="text-xs font-bold text-gray-700">Spare CT / Space</label>
+                            <label className="text-xs font-bold text-foreground/85">Spare CT / Space</label>
                             <div className="w-28">
                                 <SegmentedControl
                                     value={config.ctSpareProvision || 'No'}
@@ -1020,17 +1020,17 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                             </div>
                         </div>
                         {config.ctSpareProvision === 'Yes' && (
-                            <div className="pt-2 border-t border-gray-100">
+                            <div className="pt-2 border-t border-border">
                                 <div>
-                                    <label className="text-[10px] text-gray-500 block">Quantity</label>
+                                    <label className="text-[10px] text-muted-foreground block">Quantity</label>
                                     <input
                                         type="number"
                                         min="1"
-                                        className="w-full p-1.5 bg-white border border-gray-300 rounded text-xs text-gray-900 focus:ring-2 focus:ring-purple-500 outline-none"
+                                        className="w-full p-1.5 bg-card border border-input rounded text-xs text-foreground focus:ring-2 focus:ring-purple-500 outline-none"
                                         value={config.ctSpareQuantity ?? 1}
                                         onChange={e => setConfig({ ...config, ctSpareQuantity: parseInt(e.target.value) || 1 })}
                                     />
-                                    <p className="text-[9px] text-gray-400 mt-1">
+                                    <p className="text-[9px] text-muted-foreground mt-1">
                                         Note: Adds full CT infrastructure (Wiring, Panels) but excludes CT Coils.
                                     </p>
                                 </div>
@@ -1039,9 +1039,9 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                     </div>
 
                     {/* Whole Current */}
-                    <div className="bg-white p-3 rounded border border-gray-200 space-y-3">
+                    <div className="bg-card p-3 rounded border border-border space-y-3">
                         <div className="flex justify-between items-center">
-                            <label className="text-xs font-bold text-gray-700">Whole-Current</label>
+                            <label className="text-xs font-bold text-foreground/85">Whole-Current</label>
                             <div className="w-28">
                                 <SegmentedControl
                                     value={config.wholeCurrentMetering || 'No'}
@@ -1066,13 +1066,13 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                             </div>
                         </div>
                         {config.wholeCurrentMetering === 'Yes' && (
-                            <div className="pt-2 border-t border-gray-100 space-y-3">
-                                <div className="p-2 bg-blue-50/50 rounded border border-blue-100">
-                                    <label className="text-[10px] text-gray-500 block mb-1">Bakelite Gland Plate Qty</label>
+                            <div className="pt-2 border-t border-border space-y-3">
+                                <div className="p-2 bg-blue-50/50 dark:bg-blue-950/40 rounded border border-blue-100 dark:border-blue-800/60">
+                                    <label className="text-[10px] text-muted-foreground block mb-1">Bakelite Gland Plate Qty</label>
                                     <input
                                         type="number"
                                         min="0"
-                                        className="w-full p-1.5 bg-white border border-gray-300 rounded text-xs text-gray-900 focus:ring-2 focus:ring-purple-500 outline-none"
+                                        className="w-full p-1.5 bg-card border border-input rounded text-xs text-foreground focus:ring-2 focus:ring-purple-500 outline-none"
                                         value={config.bakeliteQty ?? 1}
                                         onChange={e => {
                                             const val = e.target.value;
@@ -1094,11 +1094,11 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                                 })()}
 
                                 {(config.wholeCurrentMeters || []).map((meter, index) => (
-                                    <div key={index} className="flex gap-2 items-end bg-gray-50 p-2 rounded">
+                                    <div key={index} className="flex gap-2 items-end bg-muted/50 p-2 rounded">
                                         <div className="flex-grow">
-                                            <label className="text-[10px] text-gray-500 block mb-1">Type</label>
+                                            <label className="text-[10px] text-muted-foreground block mb-1">Type</label>
                                             <select
-                                                className="w-full p-1.5 bg-white border border-gray-300 rounded text-xs text-gray-900 focus:ring-2 focus:ring-purple-500 outline-none"
+                                                className="w-full p-1.5 bg-card border border-input rounded text-xs text-foreground focus:ring-2 focus:ring-purple-500 outline-none"
                                                 value={meter.type}
                                                 onChange={e => {
                                                     const newMeters = [...(config.wholeCurrentMeters || [])];
@@ -1110,11 +1110,11 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                                             </select>
                                         </div>
                                         <div className="w-16">
-                                            <label className="text-[10px] text-gray-500 block mb-1">Qty</label>
+                                            <label className="text-[10px] text-muted-foreground block mb-1">Qty</label>
                                             <input
                                                 type="number"
                                                 min="1"
-                                                className="w-full p-1.5 bg-white border border-gray-300 rounded text-xs text-gray-900 focus:ring-2 focus:ring-purple-500 outline-none"
+                                                className="w-full p-1.5 bg-card border border-input rounded text-xs text-foreground focus:ring-2 focus:ring-purple-500 outline-none"
                                                 value={meter.quantity ?? 1}
                                                 onChange={e => {
                                                     const newMeters = [...(config.wholeCurrentMeters || [])];
@@ -1131,7 +1131,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                                                 const updates: any = { wholeCurrentMeters: newMeters };
                                                 setConfig({ ...config, ...updates });
                                             }}
-                                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors mb-0.5"
+                                            className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:bg-red-950/40 rounded transition-colors mb-0.5"
                                             title="Remove Meter"
                                         >
                                             <Trash2 size={14} />
@@ -1158,7 +1158,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                     <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-2">Meter Panel Included</label>
+                        <label className="block text-xs font-semibold text-muted-foreground mb-2">Meter Panel Included</label>
                         <SegmentedControl
                             value={config.meterPanel || 'No'}
                             onChange={v => {
@@ -1168,7 +1168,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-2">Drawing Ref</label>
+                        <label className="block text-xs font-semibold text-muted-foreground mb-2">Drawing Ref</label>
                         <SegmentedControl
                             value={config.drawingRef || 'No'}
                             onChange={v => setConfig({ ...config, drawingRef: v })}
@@ -1176,7 +1176,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                         {config.drawingRef === 'Yes' && (
                             <input
                                 type="text"
-                                className="w-full mt-2 p-2 bg-white border border-gray-300 rounded-md text-sm text-gray-900 focus:ring-2 focus:ring-purple-500 outline-none"
+                                className="w-full mt-2 p-2 bg-card border border-input rounded-md text-sm text-foreground focus:ring-2 focus:ring-purple-500 outline-none"
                                 placeholder="Ref Number..."
                                 value={config.drawingRefNumber ?? ""}
                                 onChange={e => setConfig({ ...config, drawingRefNumber: e.target.value })}
@@ -1185,12 +1185,12 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 pt-4 border-t border-gray-100">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 pt-4 border-t border-border">
                     <div>
-                        <label className="block text-[11px] uppercase tracking-wider font-bold text-gray-500 mb-2">Customer Notes</label>
-                        <p className="text-[10px] text-gray-400 mb-2 italic">Appears in exported quote document - visible to customers.</p>
+                        <label className="block text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-2">Customer Notes</label>
+                        <p className="text-[10px] text-muted-foreground mb-2 italic">Appears in exported quote document - visible to customers.</p>
                         <textarea
-                            className="w-full p-2.5 bg-white border border-gray-300 rounded-lg text-sm text-gray-900 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-shadow"
+                            className="w-full p-2.5 bg-card border border-input rounded-lg text-sm text-foreground focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-shadow"
                             rows={3}
                             placeholder="Customer-facing notes..."
                             value={config.notes ?? ""}
@@ -1198,10 +1198,10 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                         />
                     </div>
                     <div>
-                        <label className="block text-[11px] uppercase tracking-wider font-bold text-blue-600 mb-2">Internal Notes</label>
+                        <label className="block text-[11px] uppercase tracking-wider font-bold text-blue-600 dark:text-blue-400 mb-2">Internal Notes</label>
                         <p className="text-[10px] text-blue-400 mb-2 italic">Visible only inside the application - not included in exported documents.</p>
                         <textarea
-                            className="w-full p-2.5 bg-blue-50/30 border border-blue-200 rounded-lg text-sm text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-shadow"
+                            className="w-full p-2.5 bg-blue-50/30 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-lg text-sm text-foreground focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-shadow"
                             rows={3}
                             placeholder="Internal team comments/reminders..."
                             value={config.internalNotes ?? ""}
@@ -1215,15 +1215,15 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-            <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="bg-card rounded-xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
                 {/* Header with Steps */}
-                <div className="px-6 py-4 border-b border-gray-100 bg-gray-50">
+                <div className="px-6 py-4 border-b border-border bg-muted/50">
                     <div className="flex justify-between items-center mb-4">
                         <div>
-                            <h2 className="text-lg font-bold text-gray-800">{initialConfig ? 'Edit Board Configuration' : 'Add New Board'}</h2>
-                            <p className="text-xs text-gray-500">Board Pre-Selection Wizard</p>
+                            <h2 className="text-lg font-bold text-foreground">{initialConfig ? 'Edit Board Configuration' : 'Add New Board'}</h2>
+                            <p className="text-xs text-muted-foreground">Board Pre-Selection Wizard</p>
                         </div>
-                        <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+                        <button onClick={onClose} className="text-muted-foreground hover:text-muted-foreground transition-colors">
                             <X size={20} />
                         </button>
                     </div>
@@ -1232,7 +1232,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                     <div className="flex items-center gap-2 text-sm font-medium">
                         <button
                             onClick={() => setStep(1)}
-                            className={cn("flex items-center gap-2 px-3 py-1.5 rounded-full transition-colors", step === 1 ? "bg-blue-100 text-blue-700" : "text-gray-500 hover:bg-gray-100")}
+                            className={cn("flex items-center gap-2 px-3 py-1.5 rounded-full transition-colors", step === 1 ? "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300" : "text-muted-foreground hover:bg-muted")}
                         >
                             <div className="w-5 h-5 rounded-full bg-current flex items-center justify-center text-[10px] text-white font-bold">1</div>
                             Basics
@@ -1240,7 +1240,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                         <div className="h-px w-8 bg-gray-300"></div>
                         <button
                             onClick={() => { if (step === 1 && !canProceed()) return; setStep(2); }}
-                            className={cn("flex items-center gap-2 px-3 py-1.5 rounded-full transition-colors", step === 2 ? "bg-green-100 text-green-700" : "text-gray-500 hover:bg-gray-100")}
+                            className={cn("flex items-center gap-2 px-3 py-1.5 rounded-full transition-colors", step === 2 ? "bg-green-100 dark:bg-emerald-950/60 text-green-700 dark:text-emerald-300" : "text-muted-foreground hover:bg-muted")}
                         >
                             <div className="w-5 h-5 rounded-full bg-current flex items-center justify-center text-[10px] text-white font-bold">2</div>
                             Functional
@@ -1248,7 +1248,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                         <div className="h-px w-8 bg-gray-300"></div>
                         <button
                             onClick={() => { if ((step === 1 || step === 2) && !canProceed()) return; setStep(3); }}
-                            className={cn("flex items-center gap-2 px-3 py-1.5 rounded-full transition-colors", step === 3 ? "bg-orange-100 text-orange-700" : "text-gray-500 hover:bg-gray-100")}
+                            className={cn("flex items-center gap-2 px-3 py-1.5 rounded-full transition-colors", step === 3 ? "bg-orange-100 text-orange-700" : "text-muted-foreground hover:bg-muted")}
                         >
                             <div className="w-5 h-5 rounded-full bg-current flex items-center justify-center text-[10px] text-white font-bold">3</div>
                             Construction
@@ -1266,7 +1266,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                 {/* Error Banner */}
                 {validationError && (
                     <div className="px-6 pb-4 animate-in slide-in-from-bottom-2">
-                        <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-red-700 text-sm">
+                        <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-lg flex items-center gap-2 text-red-700 dark:text-red-300 text-sm">
                             <AlertCircle size={16} />
                             {validationError}
                         </div>
@@ -1274,12 +1274,12 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                 )}
 
                 {/* Footer */}
-                <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-between items-center">
+                <div className="px-6 py-4 bg-muted/50 border-t border-border flex justify-between items-center">
                     <div>
                         {step > 1 && (
                             <button
                                 onClick={handleBack}
-                                className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-200 rounded-lg transition-colors flex items-center gap-2"
+                                className="px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted rounded-lg transition-colors flex items-center gap-2"
                             >
                                 <ArrowLeft size={16} /> Back
                             </button>
@@ -1289,7 +1289,7 @@ export default function PreSelectionWizard({ isOpen, onClose, onConfirm, initial
                     <div className="flex gap-3">
                         <button
                             onClick={onClose}
-                            className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
+                            className="px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted rounded-lg transition-colors"
                         >
                             Cancel
                         </button>
