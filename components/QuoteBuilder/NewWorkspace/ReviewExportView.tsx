@@ -96,7 +96,7 @@ export default function ReviewExportView({
   };
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+    <div className="grid grid-cols-1 @min-[56rem]:grid-cols-2 gap-5 items-start">
       {/* Left: DOCX Bullet Editor & Export Controls */}
       <div className="space-y-5">
         <section className="bg-card border border-border rounded-xl p-5">

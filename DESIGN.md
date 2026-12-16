@@ -40,12 +40,12 @@ rounded:
 - **Cube Group theming seam:** Centralise company brand tokens (`--brand-primary`, `--brand-action`, logo assets) so future Cube Group tenants (Bovara, Integra, Reagle, T&G Sheetmetal) can override brand identity without changing component styles.
 
 ### Current State (Phase 2A Implemented)
-- **Light, Dark, and System themes:** Implemented application-wide across shared primitives, Projects, Settings, Profile, Login, Shared Quote, Administration, Analytics charts, Smart Catalogue, Classic and New Estimating Workspaces, Interactive Drawings, AI assistant drawer, and WorkGuru.
+- **Light, Dark, and System themes:** Implemented application-wide across shared primitives, Projects, Settings, Profile, Login, Shared Quote, Administration, Analytics charts, Smart Catalogue, Classic and New Estimating Workspaces, Interactive Drawings, AI assistant panel, and WorkGuru.
 - **Persistence & early initialisation:** Persisted per user account via `User.themePreference` (`"light" | "dark" | "system"`, default `"system"`, migration `20261219_add_user_theme_preference`) and `GET`/`PATCH /api/user/preferences` (`Cache-Control: no-store`). `app/layout.tsx` renders server-loaded `data-theme-preference` with a static early-initialisation script (`THEME_INIT_SCRIPT`) before first paint, paired with `ThemeProvider` (`prefers-color-scheme` live listener, cross-tab `BroadcastChannel` sync, and auth session resync) and `ThemedToaster`.
 - **Appearance controls:** The shared shadcn theme toggle uses a Sun/Moon icon button and a Light, Dark, and System dropdown in the main navigation and New Estimating Workspace. Settings retains the larger theme previews. Both use the account theme provider.
 - **Semantic tokens, portals, media & print:** `app/globals.css` defines unified Light/Dark semantic tokens (including primary action, theme-aware emphasis, status, chart, focus, selection, and `color-scheme`), removes hardcoded `@apply text-gray-900` input rules, and preserves existing microanimations and `prefers-reduced-motion: reduce`. Portaled overlays (`Dialog`, `DropdownMenu`, `Sheet`, `Tooltip`, `Popover`, `HoverCard`, `Select`, `Command`) inherit the active theme. `BrandLogo` preserves true manufacturer mark colours via a subtle dark-mode plate; `BoardDrawingsView` keeps crisp white engineering sheets inside themed chrome; `@media print` forces light readable document styling independently of active theme.
 - **Remaining gaps:**
-  - Phase 2B (official shadcn AI Elements) is implemented in the existing drawer. The persistent Collaborative panel and AI-First workspace are not yet implemented.
+  - The full-screen AI-First workspace (Phase 2D) is not yet implemented.
   - Browser checks covered the sign-in route and shared controls in Light and Dark, including System following OS changes. Populated authenticated screens and 125?200% zoom remain part of manual acceptance testing.
   - Cube Group per-company brand token overrides (`--brand-primary`, `--brand-action`, logos) are exposed as CSS seams and remain wired for Chadwick until Phase 12.
 
@@ -60,8 +60,15 @@ rounded:
 All three layouts operate on the **same underlying quotation and board state** (`QuoteContext` + server persistence) without losing context when switching:
 
 1. **Manual Layout:** Full-width estimating workspace (Classic or New Estimating 25/75 navigation-to-content split on desktop). AI panel collapsed to an unobtrusive toggle rail.
-2. **Collaborative Layout:** Persistent, resizable, collapsible AI side panel docked beside the active estimating workspace using `react-resizable-panels`. Panel width and collapsed state persist per user.
+2. **Collaborative Layout (Phase 2C, implemented):** Persistent, resizable, collapsible AI side panel docked beside the active estimating workspace (see below). Panel width and visibility are remembered per device.
 3. **AI-First Layout:** Expanded AI workspace prioritising tender ingestion, evidence review, multi-board drafting, and interactive annotations, with one-click jump/split into the underlying board BOM, costing, or drawings.
+
+### Assistant Panel
+- **Component:** official shadcn `Resizable` (`components/ui/resizable.tsx`, `react-resizable-panels` v4), composed in `AssistantDock.tsx`.
+- **Docked (`>= 1280px`):** default 420px, 360 to 720px, and the workspace never narrows below 840px. Drag the handle (or use arrow keys on it) to resize; drag it closed, use the panel close button, or use the header **Assistant** button to hide it. The page keeps normal document scrolling and the panel stays in view.
+- **Drawer (`< 1280px`):** the same panel as an overlay; Escape, the backdrop or the close button hide it. It starts closed on each visit.
+- **State:** one mounted conversation per visited board. Hiding, resizing, switching boards or crossing the breakpoint never remounts it, so messages, draft text, attachment, scroll position and a running reply are kept. Leaving the quote or the New Workspace ends them; saved history reloads.
+- **Adaptive workspace:** estimating layouts respond to the width of their container (`@container`), not the viewport. Do not use viewport breakpoints for content inside the workspace panel.
 
 ### Estimating Grid & Navigation Rules
 - Place material and labour totals alongside category titles.

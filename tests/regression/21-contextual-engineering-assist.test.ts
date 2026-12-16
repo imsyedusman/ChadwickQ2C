@@ -454,5 +454,5 @@ test('Contextual assist API and UI contracts enforce fresh quote context, findin
     'utf8'
   );
   assert.match(shellSrc, /handleAiNavigateToTarget/);
-  assert.match(shellSrc, /onNavigateToTarget=\{handleAiNavigateToTarget\}/);
+  assert.match(shellSrc, /onNavigateToTarget: handleAiNavigateToTarget/);
 });

@@ -34,7 +34,7 @@ test('Official shadcn primitives are installed and used by the AI Assistant Draw
   }
 
   const drawerSrc = readSrc('components/QuoteBuilder/NewWorkspace/AiAssistantDrawer.tsx');
-  assert.match(drawerSrc, /@\/components\/ui\/sheet/);
+  assert.match(readSrc('components/QuoteBuilder/NewWorkspace/AssistantDock.tsx'), /@\/components\/ui\/resizable/);
   assert.match(drawerSrc, /AbortController/);
   assert.match(drawerSrc, /handleStop/);
   assert.match(drawerSrc, /handleRetry/);

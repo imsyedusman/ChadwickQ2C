@@ -51,7 +51,7 @@ These run across **all 12 phases** rather than as isolated end-of-project gates:
   - Zero application business-logic changes introduced during Phase 1.
 
 ### Phase 2 — Application Experience, Dark Mode and Official AI Interface
-- **Status:** Partially implemented — **Phase 2A (Light, Dark & System Themes)** and **Phase 2B (Official shadcn AI Elements)** implemented; **Manual/Collaborative/AI-First workspace layouts** planned.
+- **Status:** Partially implemented — **Phase 2A (Light, Dark & System Themes)**, **Phase 2B (Official shadcn AI Elements)** and **Phase 2C (persistent, resizable assistant panel)** implemented; **Phase 2D (full-screen AI-First workspace)** planned.
 - **Dependencies:** Phase 1.
 - **Phase 2A manual-test refinements (Implemented):** Compact estimating theme selector, always-visible revision hierarchy, semantic quantity controls and project borders, white drawing sheets, and consistent WorkGuru navigation status.
 - **Phase 2A Deliverables (Implemented):**
@@ -63,9 +63,14 @@ These run across **all 12 phases** rather than as isolated end-of-project gates:
   - Custom `components/ui/ai/index.tsx` removed; the drawer composes official shadcn AI Elements patterns (see DESIGN.md).
   - Progressive Markdown streaming, stop, retry (including restored prompt turns), attachments, per-board history, collapsible real processing activity.
   - Regression coverage in `tests/regression/60-ai-elements.test.ts`.
+- **Phase 2C Deliverables (Implemented):**
+  - The modal assistant drawer is replaced by an official shadcn `Resizable` side panel (drawer below 1280px), toggled from the header **Assistant** button.
+  - Conversation, draft, attachment, scroll position and active generation survive hide, resize, board switching and breakpoint changes; width and visibility are remembered per device.
+  - Estimating layouts adapt to available width; the hidden state keeps the centred layout.
+  - Regression coverage in `tests/regression/61-assistant-panel.test.ts`.
 - **Outstanding for Phase 2B acceptance:** UAT on a signed-in quote with a live OpenAI key (browser checks used a scripted stream).
 - **Remaining Phase 2 Deliverables (Planned):**
-  - Support **Manual**, **Collaborative** (persistent, resizable, collapsible AI side panel via `react-resizable-panels`), and **AI-First** (expanded AI workspace) layouts on the same underlying quotation.
+  - **Phase 2D:** full-screen **AI-First** (expanded AI workspace) layout on the same underlying quotation.
   - Manual browser UAT visual check of populated screens across Light/Dark themes and 125–200% zoom.
 - **Measurable Acceptance Criteria:**
   - *(Phase 2A met)* Theme selection persists across reloads/sessions/devices, avoids theme flash and hydration mismatches, reflects system preference changes automatically, preserves print/export readability, and maintains 100% green regression and integration coverage.

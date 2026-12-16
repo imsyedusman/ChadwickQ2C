@@ -228,8 +228,8 @@ test('Unified New Workspace Layout & UI: persistent vertical stepper, status ico
   );
 
   // Unified 25/75 layout across all 3 stages in NewWorkspaceShell
-  assert.match(shellSrc, /lg:col-span-3/);
-  assert.match(shellSrc, /lg:col-span-9/);
+  assert.match(shellSrc, /@min-\[64rem\]:col-span-3/);
+  assert.match(shellSrc, /@min-\[64rem\]:col-span-9/);
   assert.match(shellSrc, /aria-label="Quotation workflow"/);
   assert.doesNotMatch(shellSrc, /aria-label="Quotation stages"/); // Moved out of header
   // Chadwick blue active navigation & primary CTAs

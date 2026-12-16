@@ -94,7 +94,7 @@ import SelectedElementInspector from './SelectedElementInspector';
 import { useDrawingMetadata } from './useDrawingMetadata';
 import { placementFor } from '@/lib/drawing-placement';
 import ReviewExportView from './ReviewExportView';
-import AiAssistantDrawer from './AiAssistantDrawer';
+import AssistantDock, { ASSISTANT_PANEL_ID, useAssistantPanel } from './AssistantDock';
 import ProactiveChecksDrawer from './ProactiveChecksDrawer';
 import SmartCatalogDrawer from './SmartCatalogDrawer';
 import CommercialPriceAdjustments from './CommercialPriceAdjustments';
@@ -180,7 +180,8 @@ export default function NewWorkspaceShell({
   const [catalogL2, setCatalogL2] = useState<string | undefined>(undefined);
   const [catalogHint, setCatalogHint] = useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [aiOpen, setAiOpen] = useState(false);
+  const assistantPanel = useAssistantPanel();
+  const { open: aiOpen, docked: aiDocked, setOpen: setAiOpen } = assistantPanel;
   const [validationOpen, setValidationOpen] = useState(false);
   const [quoteDetailsOpen, setQuoteDetailsOpen] = useState(false);
   const [creatingRevision, setCreatingRevision] = useState(false);
@@ -509,7 +510,8 @@ export default function NewWorkspaceShell({
   };
 
   const handleAiSuggestionBrowse = (suggestion: AiMissingItemSuggestion) => {
-    setAiOpen(false);
+    // The docked panel stays beside the catalogue; the drawer gets out of the way.
+    if (!aiDocked) setAiOpen(false);
     handleOpenCatalog(suggestion.suggestedCategory, undefined, undefined, suggestion.title);
   };
 
@@ -520,7 +522,7 @@ export default function NewWorkspaceShell({
   }, []);
 
   const handleAiNavigateToTarget = (target: EstimatingNavigationTarget) => {
-    setAiOpen(false);
+    if (!aiDocked) setAiOpen(false);
     if (target.stage === 'setup') {
       setStage('setup');
       return;
@@ -595,9 +597,9 @@ export default function NewWorkspaceShell({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 @min-[56rem]:grid-cols-12 gap-5 items-start">
           {/* Left 7 cols: Live Indicative Board Visualisation */}
-          <div className="xl:col-span-7">
+          <div className="@min-[56rem]:col-span-7">
             <BoardDrawingsView
               board={activeBoard}
               model={visualModel}
@@ -614,7 +616,7 @@ export default function NewWorkspaceShell({
           </div>
 
           {/* Right 5 cols: Unified Specification Table */}
-          <section className="xl:col-span-5 bg-card border border-border rounded-xl overflow-hidden">
+          <section className="@min-[56rem]:col-span-5 bg-card border border-border rounded-xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
               <h2 className="text-sm font-semibold text-foreground">Board Specifications</h2>
               <button
@@ -812,6 +814,23 @@ export default function NewWorkspaceShell({
 
   return (
     <div className="q2c-estimating min-h-screen flex flex-col bg-[var(--q2c-canvas)] text-[var(--q2c-text)] font-sans">
+      <AssistantDock
+        panel={assistantPanel}
+        boards={boards}
+        activeBoard={activeBoard}
+        navRevealed={navRevealed}
+        assistant={{
+          quoteId,
+          quoteNumber: formattedQuoteNumber,
+          projectRef,
+          onClose: () => setAiOpen(false),
+          onOpenCatalogForSuggestion: handleAiSuggestionBrowse,
+          onApplyPreselectionPatch: handleApplyPreselectionPatch,
+          onAddGroundedCatalogItem: handleAddGroundedCatalogItem,
+          onApproveSldBoard: handleApproveSldBoard,
+          onNavigateToTarget: handleAiNavigateToTarget,
+        }}
+      >
       {/* SIMPLIFIED HEADER (Workflow stepper lives in the persistent sidebar) */}
       <header className="sticky top-0 z-30 bg-card border-b border-border px-5 h-13 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -859,8 +878,13 @@ export default function NewWorkspaceShell({
           )}
 
           <button
-            onClick={() => setAiOpen(true)}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium text-foreground/85 hover:bg-muted"
+            type="button"
+            onClick={() => setAiOpen(!aiOpen)}
+            aria-expanded={aiOpen}
+            aria-controls={ASSISTANT_PANEL_ID}
+            className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium ${
+              aiOpen ? 'bg-navigation-selected-bg text-primary-emphasis' : 'text-foreground/85 hover:bg-muted'
+            }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Assistant</span>
@@ -1101,7 +1125,7 @@ export default function NewWorkspaceShell({
       </nav>
 
       {/* ONE UNIFIED TWO-COLUMN SHELL ACROSS ALL THREE STAGES */}
-      <main className="flex-1">
+      <main className="@container">
         {boards.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 px-6 text-center">
             <h2 className="text-lg font-semibold text-foreground">Create your first switchboard</h2>
@@ -1124,7 +1148,9 @@ export default function NewWorkspaceShell({
             stage === 'estimating' && estimatingTab === 'drawings' && drawingsSidebarCollapsed;
           return (
           <div
-            className={`mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start ${
+            className={`mx-auto grid grid-cols-1 @min-[64rem]:grid-cols-12 gap-5 items-start ${
+              aiDocked && aiOpen ? '@min-[48rem]:grid-cols-12' : ''
+            } ${
               isDrawingsExpanded ? 'max-w-none px-4 py-3' : 'max-w-[1440px] px-3 sm:px-5 py-4'
             }`}
           >
@@ -1132,7 +1158,9 @@ export default function NewWorkspaceShell({
             {!isDrawingsExpanded && (
             <aside
               aria-label="Quotation workflow"
-              className="lg:col-span-3 lg:sticky lg:top-20 bg-card border border-border rounded-xl overflow-hidden"
+              className={`@min-[64rem]:col-span-3 @min-[64rem]:sticky @min-[64rem]:top-20 ${
+                aiDocked && aiOpen ? '@min-[48rem]:col-span-3 @min-[48rem]:sticky @min-[48rem]:top-20' : ''
+              } bg-card border border-border rounded-xl overflow-hidden`}
             >
               {/* Persistent Vertical Stepper */}
               <div className="p-2.5 space-y-1">
@@ -1434,7 +1462,13 @@ export default function NewWorkspaceShell({
             )}
 
             {/* UNIFIED 75% MAIN CONTENT AREA (Expands to 100% when sidebar collapsed in Drawings) */}
-            <div className={`${isDrawingsExpanded ? 'lg:col-span-12' : 'lg:col-span-9'} min-w-0`}>
+            <div
+              className={`@container ${
+                isDrawingsExpanded
+                  ? '@min-[64rem]:col-span-12'
+                  : `@min-[64rem]:col-span-9 ${aiDocked && aiOpen ? '@min-[48rem]:col-span-9' : ''}`
+              } min-w-0`}
+            >
               {stage === 'setup' ? (
                 renderBoardSetupStage()
               ) : stage === 'estimating' && activeBoard && visualModel ? (
@@ -1507,6 +1541,7 @@ export default function NewWorkspaceShell({
           );
         })()}
       </main>
+      </AssistantDock>
 
       {/* CONTEXTUAL SLIDE-OVER INSPECTOR (Overlay at z-[60] so it floats cleanly above fullscreen without shrinking canvas) */}
       {inspectorOpen && activeBoard && selectedItem && (
@@ -1899,20 +1934,6 @@ export default function NewWorkspaceShell({
         }}
       />
 
-      {/* ON-DEMAND AI ASSISTANT DRAWER */}
-      <AiAssistantDrawer
-        isOpen={aiOpen}
-        quoteId={quoteId}
-        quoteNumber={formattedQuoteNumber}
-        projectRef={projectRef}
-        board={activeBoard}
-        onClose={() => setAiOpen(false)}
-        onOpenCatalogForSuggestion={handleAiSuggestionBrowse}
-        onApplyPreselectionPatch={handleApplyPreselectionPatch}
-        onAddGroundedCatalogItem={handleAddGroundedCatalogItem}
-        onApproveSldBoard={handleApproveSldBoard}
-        onNavigateToTarget={handleAiNavigateToTarget}
-      />
     </div>
   );
 }

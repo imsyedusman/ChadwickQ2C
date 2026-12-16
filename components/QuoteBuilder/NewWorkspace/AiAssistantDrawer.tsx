@@ -40,13 +40,6 @@ import {
   type AiActivityStep,
 } from '@/lib/ai-presentation';
 import { Markdown } from '@/components/markdown';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Attachment,
@@ -152,7 +145,6 @@ function markRunningActivitiesState(
 }
 
 interface AiAssistantDrawerProps {
-  isOpen: boolean;
   quoteId: string;
   quoteNumber?: string;
   projectRef?: string;
@@ -242,7 +234,6 @@ function MessageAction({
 }
 
 export default function AiAssistantDrawer({
-  isOpen,
   quoteId,
   quoteNumber,
   projectRef,
@@ -265,15 +256,12 @@ export default function AiAssistantDrawer({
   const historyKey = `q2c_ai_history_v2:${quoteId}:${board?.id || 'none'}`;
 
   const [messages, setMessages] = useState<ChatTurn[]>([]);
-  const inFlightHistoryKeyRef = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
   // Load database-backed conversation history scoped to authorised user, quote and board
   useEffect(() => {
-    if (!isOpen || !board?.id) return;
-    // Reopening during a reply must not replace the turn that is still streaming.
-    if (abortRef.current && inFlightHistoryKeyRef.current === historyKey) return;
+    if (!board?.id) return;
     let cancelled = false;
     setLoadingHistory(true);
 
@@ -297,7 +285,8 @@ export default function AiAssistantDrawer({
             addedSkus: [],
             stoppedPartial: m.status === 'cancelled',
           }));
-          setMessages(hydrated);
+          // A prompt sent before history arrived must not be replaced.
+          setMessages((current) => (current.length ? current : hydrated));
           return;
         }
         // Graceful fallback to sessionStorage if no DB messages exist yet
@@ -306,17 +295,17 @@ export default function AiAssistantDrawer({
           if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length > 0) {
-              setMessages(parsed.filter((turn: ChatTurn) => turn.id !== 'welcome'));
+              const restored = parsed.filter((turn: ChatTurn) => turn.id !== 'welcome');
+              setMessages((current) => (current.length ? current : restored));
               return;
             }
           }
         } catch {
           // Ignore storage errors
         }
-        setMessages([]);
       })
       .catch(() => {
-        if (!cancelled) setMessages([]);
+        // The conversation simply starts empty.
       })
       .finally(() => {
         if (!cancelled) setLoadingHistory(false);
@@ -325,7 +314,7 @@ export default function AiAssistantDrawer({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, quoteId, board?.id, historyKey]);
+  }, [quoteId, board?.id, historyKey]);
 
   // Abort any in-flight request on unmount
   useEffect(() => {
@@ -385,7 +374,6 @@ export default function AiAssistantDrawer({
 
     const controller = new AbortController();
     abortRef.current = controller;
-    inFlightHistoryKeyRef.current = historyKey;
 
     try {
       const res = await fetch('/api/ai/assist', {
@@ -643,7 +631,6 @@ export default function AiAssistantDrawer({
 
     const controller = new AbortController();
     abortRef.current = controller;
-    inFlightHistoryKeyRef.current = historyKey;
 
     const applySldResult = (data: any) => {
       const normalized: AiAssistResponse = {
@@ -1188,19 +1175,13 @@ export default function AiAssistantDrawer({
   );
 
   return (
-    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        side="right"
-        showCloseButton
-        aria-label="Estimating Assistant"
-        className="q2c-estimating w-[520px] max-w-[96vw] sm:max-w-[520px] p-0 gap-0 bg-card border-l border-border flex flex-col font-sans"
-      >
+    <>
         <TooltipProvider delayDuration={200}>
-          <SheetHeader className="flex-row items-center justify-between gap-2 border-b border-border px-5 py-3 pr-12">
+          <header className="flex items-center justify-between gap-2 border-b border-border px-5 py-3">
             <Sparkles aria-hidden="true" className="size-4 shrink-0 text-[var(--brand-chadwick)]" />
             <div className="min-w-0 flex-1">
-              <SheetTitle className="text-sm font-semibold">Estimating Assistant</SheetTitle>
-              <SheetDescription className="text-xs tabular-nums">
+              <h2 className="text-sm font-semibold">Estimating Assistant</h2>
+              <p className="text-xs text-muted-foreground tabular-nums">
                 {[
                   quoteNumber || 'Quote',
                   projectRef,
@@ -1208,17 +1189,20 @@ export default function AiAssistantDrawer({
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-              </SheetDescription>
+              </p>
             </div>
             {messages.length > 0 && (
               <MessageAction label="Clear conversation history" onClick={handleClearHistory}>
                 <Trash2 />
               </MessageAction>
             )}
-          </SheetHeader>
+            <MessageAction label="Hide assistant" onClick={onClose}>
+              <XIcon />
+            </MessageAction>
+          </header>
 
           <MessageScrollerProvider autoScroll defaultScrollPosition="end">
-            <MessageScroller className="flex-1">
+            <MessageScroller className="min-h-0 flex-1">
               <MessageScrollerViewport>
                 <MessageScrollerContent aria-busy={isBusy} className="gap-6 px-5 py-4">
                   {messages.length === 0 && (
@@ -1446,7 +1430,6 @@ export default function AiAssistantDrawer({
             </form>
           </div>
         </TooltipProvider>
-      </SheetContent>
-    </Sheet>
+    </>
   );
 }
