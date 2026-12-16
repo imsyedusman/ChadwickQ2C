@@ -29,11 +29,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
-import { 
-    getProjectClientDisplay, 
-    getProjectCompanyDisplay, 
-    getProjectContactDisplay 
+import {
+    getProjectClientDisplay,
+    getProjectCompanyDisplay,
+    getProjectStatusDisplay
 } from '@/lib/project-utils';
+import { projectPrimaryButton } from '@/components/Project/ProjectPrimitives';
 import { PipedriveSearchableDropdown, PipedriveItem } from '@/components/ui/PipedriveSearchableDropdown';
 
 interface Project {
@@ -282,16 +283,17 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-[550px] overflow-hidden flex flex-col max-h-[90vh]">
-                <DialogHeader>
-                    <DialogTitle className="text-2xl font-bold">Create New Quote</DialogTitle>
+            <DialogContent className="sm:max-w-[540px] p-0 gap-0 overflow-hidden flex flex-col max-h-[90vh]">
+                <DialogHeader className="px-6 pt-5 pb-4 border-b border-border shrink-0">
+                    <DialogTitle className="text-base font-semibold text-foreground">Create New Quote</DialogTitle>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit} className="space-y-6 py-4 overflow-y-auto pr-2">
-                    <div className="flex items-center justify-between bg-blue-50/50 p-4 rounded-xl border border-blue-100 shadow-sm">
+                <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
+                    <div className="px-6 py-4 space-y-4 overflow-y-auto">
+                    <div className="flex items-center justify-between bg-muted/40 p-3.5 rounded-lg border border-border">
                         <div className="space-y-0.5">
-                            <label className="text-sm font-semibold text-blue-900">Create new project?</label>
-                            <p className="text-xs text-blue-700/70">Toggle on if this is not for an existing project.</p>
+                            <label className="text-sm font-medium text-foreground">Create new project?</label>
+                            <p className="text-xs text-muted-foreground">Turn on if this quote is not for an existing project.</p>
                         </div>
                         <Switch
                             checked={isNewProject}
@@ -403,18 +405,16 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                                                 {project.projectName}
                                                             </span>
                                                             <span className={cn(
-                                                                "text-[10px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-tighter",
-                                                                project.projectStatus === 'Live' ? 'bg-green-50 text-green-700 border-green-200' :
-                                                                project.projectStatus === 'Tender' ? 'bg-orange-50 text-orange-700 border-orange-200' :
-                                                                'bg-purple-50 text-purple-700 border-purple-200'
+                                                                "text-[11px] font-medium px-2 py-0.5 rounded-full border shrink-0",
+                                                                getProjectStatusDisplay(project.projectStatus).className
                                                             )}>
                                                                 {project.projectStatus}
                                                             </span>
                                                         </div>
-                                                        <div className="flex items-center gap-2 mt-1">
-                                                            <span className="text-xs text-gray-600 font-bold">{getProjectClientDisplay(project)}</span>
-                                                            <div className="w-1 h-1 rounded-full bg-gray-300" />
-                                                            <span className="text-xs text-blue-600 font-bold italic">{getProjectCompanyDisplay(project)}</span>
+                                                        <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                                                            <span className="font-medium text-foreground/80">{getProjectClientDisplay(project)}</span>
+                                                            <span aria-hidden="true">·</span>
+                                                            <span>{getProjectCompanyDisplay(project)}</span>
                                                         </div>
                                                     </CommandItem>
                                                 ))}
@@ -507,23 +507,25 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                         </div>
                     )}
 
-                    {/* Hidden/Default quote details removed as per UX cleanup */}
+                    </div>
 
-                    <DialogFooter className="pt-2 sticky bottom-0 bg-white">
+                    <DialogFooter className="px-6 py-3.5 border-t border-border bg-muted/30 shrink-0 gap-2">
                         <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
+                            size="sm"
                             onClick={onClose}
-                            className="text-gray-500"
                         >
                             Cancel
                         </Button>
                         <Button
                             type="submit"
+                            size="sm"
                             disabled={loading || (!isNewProject && !selectedProject)}
-                            className="bg-blue-600 hover:bg-blue-700 text-white px-8 rounded-xl font-bold shadow-lg shadow-blue-500/20"
+                            className={projectPrimaryButton}
                         >
-                            {loading ? <Loader2 className="animate-spin" /> : "Create Quote"}
+                            {loading ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
+                            Create Quote
                         </Button>
                     </DialogFooter>
                 </form>

@@ -1,23 +1,29 @@
 'use client';
 
-import { 
-    FileText, 
-    ChevronRight, 
-    MoreVertical, 
-    Clock, 
-    Briefcase,
+import {
+    MoreHorizontal,
+    Clock,
     Building2,
-    Layers
+    GitBranch,
+    Copy,
+    Trash2,
+    CornerDownRight,
 } from 'lucide-react';
-import { cn, formatCurrency } from '@/lib/utils';
-import { formatDistanceToNow } from 'date-fns';
+import { cn, formatCurrency, formatQuoteNumber } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
-import { 
-    DropdownMenu, 
-    DropdownMenuContent, 
-    DropdownMenuItem, 
-    DropdownMenuTrigger 
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import {
+    QuoteStatusBadge,
+    PersonAvatar,
+    formatRelativeActivity,
+} from '@/components/Project/ProjectPrimitives';
 
 interface Quote {
     id: string;
@@ -29,6 +35,7 @@ interface Quote {
     status: string;
     updatedAt: string;
     totalExGST?: number;
+    total?: number;
     project?: {
         projectName: string;
     } | null;
@@ -38,111 +45,105 @@ interface Quote {
 
 interface MobileQuoteCardProps {
     quote: Quote;
+    isChild?: boolean;
     onDelete?: (id: string) => void;
     onDuplicate?: (quote: Quote) => void;
     onRevision?: (id: string) => void;
 }
 
-export default function MobileQuoteCard({ 
-    quote, 
-    onDelete, 
-    onDuplicate, 
-    onRevision 
+export default function MobileQuoteCard({
+    quote,
+    isChild,
+    onDelete,
+    onDuplicate,
+    onRevision,
 }: MobileQuoteCardProps) {
     const router = useRouter();
-
-    const getInitials = (name: string | null) => {
-        if (!name) return '?';
-        const parts = name.trim().split(' ');
-        if (parts.length === 0) return '?';
-        if (parts.length === 1) return parts[0].substring(0, 1).toUpperCase();
-        return (parts[0][0] + (parts[parts.length - 1]?.[0] || '')).toUpperCase();
-    };
-
-    const getStatusStyle = (status: string) => {
-        switch (status) {
-            case 'DRAFT': return 'bg-amber-50 text-amber-700 border-amber-100';
-            case 'SENT': return 'bg-blue-50 text-blue-700 border-blue-100';
-            case 'WON': return 'bg-emerald-50 text-emerald-700 border-emerald-100';
-            case 'LOST': return 'bg-rose-50 text-rose-700 border-rose-100';
-            default: return 'bg-gray-50 text-gray-700 border-gray-100';
-        }
-    };
+    const quoteTotal = quote.totalExGST ?? quote.total ?? 0;
+    const estimatorName = quote.modifier?.name || quote.creator?.name || null;
 
     return (
-        <div 
+        <div
             onClick={() => router.push(`/quote/${quote.id}`)}
-            className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-3 active:scale-[0.98] transition-all"
+            className={cn(
+                'rounded-xl border border-border bg-card p-3.5 cursor-pointer transition-[border-color,background-color] duration-[var(--motion-fast)] hover:border-blue-300/80 dark:hover:border-blue-800/80',
+                isChild && 'ml-4 border-dashed'
+            )}
         >
-            <div className="flex justify-between items-start mb-2">
-                <div className="flex flex-col">
-                    <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md uppercase tracking-tight">
-                            {quote.quoteNumber}
+            <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                        {isChild && (
+                            <CornerDownRight className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="text-xs font-semibold text-[var(--q2c-action,#0062b8)] tabular-nums">
+                            {formatQuoteNumber(quote.quoteNumber, quote.revision)}
                         </span>
                         {quote.revision > 0 && (
-                            <span className="text-[10px] font-bold text-gray-400 bg-gray-50 px-2 py-0.5 rounded-md uppercase tracking-tight">
+                            <span className="rounded border border-border bg-muted/60 px-1.5 py-0.25 text-[10px] font-medium text-muted-foreground tabular-nums">
                                 Rev {quote.revision}
                             </span>
                         )}
                     </div>
-                    <h3 className="text-sm font-extrabold text-gray-900 line-clamp-2 leading-snug">
+                    <h3 className="mt-1 text-sm font-semibold text-foreground line-clamp-2 leading-snug">
                         {quote.project?.projectName || quote.projectRef || 'Untitled Project'}
                     </h3>
                 </div>
-                
+
                 <DropdownMenu>
-                    <DropdownMenuTrigger onClick={(e) => e.stopPropagation()} className="p-1 hover:bg-gray-50 rounded-full">
-                        <MoreVertical size={18} className="text-gray-400" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="rounded-xl">
-                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onRevision?.(quote.id); }}>
-                            <Layers className="w-4 h-4 mr-2" /> Create Revision
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onDuplicate?.(quote); }}>
-                            <Briefcase className="w-4 h-4 mr-2" /> Duplicate
-                        </DropdownMenuItem>
-                        <DropdownMenuItem 
-                            className="text-rose-600" 
-                            onClick={(e) => { e.stopPropagation(); onDelete?.(quote.id); }}
+                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={`Actions for ${formatQuoteNumber(quote.quoteNumber, quote.revision)}`}
+                            className="text-muted-foreground hover:text-foreground shrink-0"
                         >
-                            <FileText className="w-4 h-4 mr-2" /> Delete
+                            <MoreHorizontal className="size-4" aria-hidden="true" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-44" onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenuItem onClick={() => onRevision?.(quote.id)}>
+                            <GitBranch className="size-3.5" aria-hidden="true" />
+                            Create Revision
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onDuplicate?.(quote)}>
+                            <Copy className="size-3.5" aria-hidden="true" />
+                            Duplicate Quote
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                            onClick={() => onDelete?.(quote.id)}
+                        >
+                            <Trash2 className="size-3.5" aria-hidden="true" />
+                            Delete Quote
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
 
-            <div className="flex flex-col gap-1.5 mb-3">
-                <div className="flex items-center text-[11px] text-gray-500">
-                    <Building2 size={12} className="mr-1.5 shrink-0" />
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1 min-w-0">
+                    <Building2 className="size-3 shrink-0" aria-hidden="true" />
                     <span className="truncate">{quote.clientCompany || quote.clientName || 'No Client'}</span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-gray-500">
-                    <div className="flex items-center truncate mr-2">
-                        <Clock size={12} className="mr-1.5 shrink-0" />
-                        <span className="truncate">Updated {formatDistanceToNow(new Date(quote.updatedAt), { addSuffix: true }).replace('about ', '')}</span>
-                    </div>
-                    {(quote.modifier?.name || quote.creator?.name) && (
-                        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-                            <span className="text-[8px] font-bold text-gray-300 uppercase tracking-tighter">By</span>
-                            <div className="w-5 h-5 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-[8px] font-bold text-blue-600">
-                                {getInitials(quote.modifier?.name || quote.creator?.name || null)}
-                            </div>
-                        </div>
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                    <span className="inline-flex items-center gap-1">
+                        <Clock className="size-3 shrink-0" aria-hidden="true" />
+                        {formatRelativeActivity(quote.updatedAt)}
+                    </span>
+                    {estimatorName && (
+                        <PersonAvatar name={estimatorName} roleLabel="Estimator" size="xs" />
                     )}
                 </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-gray-50">
-                <div className={cn(
-                    "text-[10px] font-bold px-2.5 py-1 rounded-full border",
-                    getStatusStyle(quote.status)
-                )}>
-                    {quote.status}
-                </div>
-                <div className="text-sm font-extrabold text-gray-900">
-                    {formatCurrency(quote.totalExGST || 0)}
-                </div>
+            <div className="mt-3 pt-2.5 border-t border-border/70 flex items-center justify-between gap-2">
+                <QuoteStatusBadge status={quote.status} />
+                <span className="text-sm font-semibold text-foreground tabular-nums">
+                    {formatCurrency(quoteTotal)}
+                </span>
             </div>
         </div>
     );

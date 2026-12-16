@@ -42,9 +42,12 @@ export async function GET(request: Request) {
         const limit = parseInt(searchParams.get('limit') || '27');
         const estimatorId = searchParams.get('estimatorId');
         const dealOwner = searchParams.get('dealOwner');
+        const projectStatus = searchParams.get('status');
         const closeDateFilter = searchParams.get('closeDateFilter');
-        const sortBy = searchParams.get('sortBy') || 'createdAt';
-        const sortOrder = (searchParams.get('sortOrder') as 'asc' | 'desc') || 'desc';
+        const ALLOWED_SORT_FIELDS = ['createdAt', 'updatedAt', 'expectedCloseDate', 'projectName', 'projectStatus', 'dealValue'];
+        const rawSortBy = searchParams.get('sortBy') || 'createdAt';
+        const sortBy = ALLOWED_SORT_FIELDS.includes(rawSortBy) ? rawSortBy : 'createdAt';
+        const sortOrder = searchParams.get('sortOrder') === 'asc' ? 'asc' : 'desc';
         const skip = (page - 1) * limit;
 
         // Build a robust OR condition using ONLY base fields for Phase 1
@@ -96,6 +99,14 @@ export async function GET(request: Request) {
             }
         }
 
+        // Add project status filtering
+        if (projectStatus && projectStatus !== 'all') {
+            where = {
+                ...where,
+                projectStatus
+            };
+        }
+
         // Add Expected Close Date filtering
         if (closeDateFilter && closeDateFilter !== 'all') {
             const now = new Date();
@@ -145,8 +156,8 @@ export async function GET(request: Request) {
 
         // Prepare ordering
         let orderBy: any = {};
-        if (sortBy === 'expectedCloseDate') {
-            orderBy = { expectedCloseDate: { sort: sortOrder, nulls: 'last' } };
+        if (sortBy === 'expectedCloseDate' || sortBy === 'dealValue') {
+            orderBy = { [sortBy]: { sort: sortOrder, nulls: 'last' } };
         } else {
             orderBy = { [sortBy]: sortOrder };
         }

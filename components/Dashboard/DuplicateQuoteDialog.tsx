@@ -10,17 +10,19 @@ import {
     DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Loader2, Copy } from 'lucide-react';
 import { PipedriveSearchableDropdown } from '@/components/ui/PipedriveSearchableDropdown';
+import { projectPrimaryButton } from '@/components/Project/ProjectPrimitives';
 
 interface DuplicateQuoteDialogProps {
     isOpen: boolean;
     onClose: () => void;
     onDuplicate: (
-        clientName: string, 
-        clientCompany: string, 
+        clientName: string,
+        clientCompany: string,
         projectName: string,
-        pipedrivePersonId?: number | null, 
+        pipedrivePersonId?: number | null,
         pipedriveOrgId?: number | null
     ) => Promise<void>;
     initialClientName?: string;
@@ -48,10 +50,13 @@ export default function DuplicateQuoteDialog({
             setClientName(initialClientName);
             setClientCompany(initialClientCompany);
             setProjectName(initialProjectName);
+            setPipedrivePersonId(null);
+            setPipedriveOrgId(null);
         }
     }, [isOpen, initialClientName, initialClientCompany, initialProjectName]);
 
-    const handleConfirm = async () => {
+    const handleConfirm = async (e: React.FormEvent) => {
+        e.preventDefault();
         setIsSubmitting(true);
         try {
             await onDuplicate(clientName, clientCompany, projectName, pipedrivePersonId, pipedriveOrgId);
@@ -64,68 +69,76 @@ export default function DuplicateQuoteDialog({
     };
 
     return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[425px] rounded-2xl">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Copy className="w-5 h-5 text-blue-600" />
+        <Dialog open={isOpen} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+            <DialogContent className="sm:max-w-[460px] p-0 gap-0 overflow-hidden" showCloseButton={!isSubmitting}>
+                <DialogHeader className="px-6 pt-5 pb-4 border-b border-border">
+                    <DialogTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+                        <Copy className="size-4 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
                         Duplicate Quote
                     </DialogTitle>
-                    <DialogDescription>
-                        Create an independent copy of this quote. You can update the client and customer details below.
+                    <DialogDescription className="text-xs text-muted-foreground">
+                        Create an independent copy of this quote and assign its target project and customer details.
                     </DialogDescription>
                 </DialogHeader>
-                
-                <div className="grid gap-4 py-4">
-                    <div className="grid gap-2">
-                        <label className="text-sm font-semibold text-gray-700" htmlFor="projectName">Project Name</label>
-                        <input
-                            id="projectName"
-                            className="flex h-10 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                            value={projectName}
-                            onChange={(e) => setProjectName(e.target.value)}
-                            placeholder="e.g., Office Renovation"
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <label className="text-sm font-semibold text-gray-700" htmlFor="clientCompany">Client / Company Name</label>
-                        <PipedriveSearchableDropdown
-                            type="organization"
-                            value={clientCompany}
-                            onSelect={(item) => {
-                                setClientCompany(item.name);
-                                setPipedriveOrgId(item.pipedriveId || null);
-                            }}
-                            placeholder="e.g., Acme Corp"
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <label className="text-sm font-semibold text-gray-700" htmlFor="clientName">Customer / Contact Name</label>
-                        <PipedriveSearchableDropdown
-                            type="person"
-                            value={clientName}
-                            onSelect={(item) => {
-                                setClientName(item.name);
-                                setPipedrivePersonId(item.pipedriveId || null);
-                            }}
-                            placeholder="e.g., John Doe"
-                        />
-                    </div>
-                </div>
 
-                <DialogFooter>
-                    <Button variant="ghost" onClick={onClose} disabled={isSubmitting} className="rounded-xl">
-                        Cancel
-                    </Button>
-                    <Button 
-                        onClick={handleConfirm} 
-                        disabled={isSubmitting}
-                        className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-8 shadow-lg shadow-blue-500/20"
-                    >
-                        {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
-                        Duplicate Quote
-                    </Button>
-                </DialogFooter>
+                <form onSubmit={handleConfirm}>
+                    <div className="px-6 py-4 space-y-4">
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-foreground" htmlFor="duplicate-project-name">
+                                Project Name
+                            </label>
+                            <Input
+                                id="duplicate-project-name"
+                                value={projectName}
+                                onChange={(e) => setProjectName(e.target.value)}
+                                placeholder="e.g. Office Renovation"
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-foreground">
+                                Company
+                            </label>
+                            <PipedriveSearchableDropdown
+                                type="organization"
+                                value={clientCompany}
+                                onSelect={(item) => {
+                                    setClientCompany(item.name);
+                                    setPipedriveOrgId(item.pipedriveId || null);
+                                }}
+                                placeholder="Search or enter company..."
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-foreground">
+                                Client Contact
+                            </label>
+                            <PipedriveSearchableDropdown
+                                type="person"
+                                value={clientName}
+                                onSelect={(item) => {
+                                    setClientName(item.name);
+                                    setPipedrivePersonId(item.pipedriveId || null);
+                                }}
+                                placeholder="Search or enter contact..."
+                            />
+                        </div>
+                    </div>
+
+                    <DialogFooter className="px-6 py-3.5 border-t border-border bg-muted/30 gap-2">
+                        <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            type="submit"
+                            size="sm"
+                            disabled={isSubmitting}
+                            className={projectPrimaryButton}
+                        >
+                            {isSubmitting ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                            Duplicate Quote
+                        </Button>
+                    </DialogFooter>
+                </form>
             </DialogContent>
         </Dialog>
     );

@@ -1,36 +1,52 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
     Search,
     ChevronRight,
     ChevronLeft,
-    AlertCircle,
     RefreshCcw,
     User,
     Briefcase,
     Loader2,
-    MoreVertical,
+    MoreHorizontal,
     Edit2,
     Trash2,
     Building2,
-    Calendar,
     FileText,
     Settings2,
     Layers,
-    Info,
     ExternalLink,
+    FolderOpen,
     Table2,
     LayoutGrid,
-    ChevronUp,
+    ArrowUp,
+    ArrowDown,
+    ArrowUpDown,
+    X,
+    Plus,
     ChevronDown,
-    X
 } from 'lucide-react';
-import { format, parseISO, isPast, isToday, addDays, isBefore, differenceInDays } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { DateRangePicker } from '@/components/ui/DateRangePicker';
 import MobileProjectCard, { MobileGroupedProjectCard } from '@/components/Project/MobileProjectCard';
+import ProjectFormDialog from '@/components/Project/ProjectFormDialog';
+import {
+    ProjectPageShell,
+    ProjectStatusBadge,
+    DealStatusBadge,
+    PersonAvatar,
+    CloseDateDisplay,
+    ProjectsTableSkeleton,
+    ProjectEmptyState,
+    ProjectErrorState,
+    ConfirmActionDialog,
+    formatRelativeActivity,
+    projectPrimaryButton,
+} from '@/components/Project/ProjectPrimitives';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -47,31 +63,21 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
-    DialogDescription,
-} from '@/components/ui/dialog';
-import {
     Select,
     SelectContent,
     SelectItem,
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
     getProjectClientDisplay,
     getProjectCompanyDisplay,
-    getProjectContactDisplay,
     normalizeProjectName,
     getGroupRollupPipedriveDealStatus,
-    getGroupDealStatusCounts
+    getGroupDealStatusCounts,
 } from '@/lib/project-utils';
-import { useMemo } from 'react';
 
 interface Estimator {
     id: string;
@@ -101,124 +107,43 @@ interface Project {
     client?: { name: string } | null;
     contact?: { name: string } | null;
     pipedriveDealStatus?: string | null;
-    quotes: { 
+    quotes: {
         id: string;
         updatedAt: string;
-        creator: Estimator | null 
+        creator: Estimator | null;
     }[];
     _count?: {
         quotes: number;
     };
 }
 
-function getInitials(name: string | null) {
-    if (!name) return '?';
-    const upperName = name.trim().toUpperCase();
-    if (upperName.includes('CHRISF@') || upperName.includes('CHRIS F')) return 'CF';
-    
-    const parts = name.trim().split(' ');
-    if (parts.length === 0) return '?';
-    if (parts.length === 1) return parts[0].substring(0, 1).toUpperCase();
-    return (parts[0][0] + (parts[parts.length - 1]?.[0] || '')).toUpperCase();
-}
-
-function OwnerBadge({ name }: { name: string | null }) {
-    if (!name) return <span className="text-gray-300 italic text-[10px]">Unassigned</span>;
-
-    const colors = [
-        'bg-emerald-50 text-emerald-700 border-emerald-100',
-        'bg-blue-50 text-blue-700 border-blue-100',
-        'bg-amber-50 text-amber-700 border-amber-100',
-        'bg-purple-50 text-purple-700 border-purple-100',
-        'bg-rose-50 text-rose-700 border-rose-100',
-        'bg-slate-50 text-slate-700 border-slate-100'
-    ];
-
-    const getColor = (name: string) => {
-        let hash = 0;
-        for (let i = 0; i < name.length; i++) {
-            hash = name.charCodeAt(i) + ((hash << 5) - hash);
-        }
-        return colors[Math.abs(hash) % colors.length];
-    };
-
-    return (
-        <TooltipProvider>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <div className={cn(
-                        "w-7 h-7 rounded-full border flex items-center justify-center text-[10px] font-black shadow-sm shrink-0 cursor-help",
-                        getColor(name)
-                    )}>
-                        {getInitials(name)}
-                    </div>
-                </TooltipTrigger>
-                <TooltipContent side="top">
-                    <p className="font-bold">{name}</p>
-                </TooltipContent>
-            </Tooltip>
-        </TooltipProvider>
+function EstimatorStack({ quotes, limit = 2 }: { quotes: { creator: Estimator | null }[]; limit?: number }) {
+    const creators = Array.from(
+        new Map(quotes.filter((q) => q.creator).map((q) => [q.creator!.id, q.creator!])).values()
     );
-}
 
-function EstimatorBadges({ quotes, limit = 2 }: { quotes: { creator: Estimator | null }[], limit?: number }) {
-    // Extract unique creators
-    const creators = Array.from(new Map(
-        quotes
-            .filter(q => q.creator)
-            .map(q => [q.creator?.id, q.creator])
-    ).values()) as Estimator[];
+    if (creators.length === 0) {
+        return <span className="text-xs text-muted-foreground">—</span>;
+    }
 
-    if (creators.length === 0) return <span className="text-gray-300 italic text-[10px]">No Estimator</span>;
-
-    const displayLimit = limit;
-    const items = creators.slice(0, displayLimit);
-    const overflow = creators.length - displayLimit;
-
-    const colors = [
-        'bg-blue-50 text-blue-700 border-blue-100',
-        'bg-emerald-50 text-emerald-700 border-emerald-100',
-        'bg-amber-50 text-amber-700 border-amber-100',
-        'bg-purple-50 text-purple-700 border-purple-100',
-        'bg-rose-50 text-rose-700 border-rose-100',
-        'bg-slate-50 text-slate-700 border-slate-100'
-    ];
-
-    const getColor = (id: string) => {
-        let hash = 0;
-        for (let i = 0; i < id.length; i++) {
-            hash = id.charCodeAt(i) + ((hash << 5) - hash);
-        }
-        return colors[Math.abs(hash) % colors.length];
-    };
+    const visible = creators.slice(0, limit);
+    const overflow = creators.length - limit;
 
     return (
-        <div className="flex items-center -space-x-1.5">
-            {items.map((creator) => (
-                <TooltipProvider key={creator.id}>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <div className={cn(
-                                "w-7 h-7 rounded-full border border-white flex items-center justify-center text-[10px] font-bold shadow-sm cursor-help transition-transform hover:scale-110",
-                                getColor(creator.id)
-                            )}>
-                                {getInitials(creator.name)}
-                            </div>
-                        </TooltipTrigger>
-                        <TooltipContent side="top">
-                            <div className="space-y-0.5">
-                                <p className="font-bold text-gray-900">{creator.name || 'Unknown'}</p>
-                                <p className="text-[10px] text-gray-500 font-medium">{creator.email}</p>
-                                <p className="text-[9px] text-blue-600 font-bold uppercase tracking-wider pt-1">Estimator</p>
-                            </div>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+        <div className="inline-flex items-center -space-x-1.5">
+            {visible.map((creator) => (
+                <PersonAvatar
+                    key={creator.id}
+                    name={creator.name || creator.email}
+                    subtitle={creator.email}
+                    roleLabel="Estimator"
+                    size="sm"
+                />
             ))}
             {overflow > 0 && (
-                <div className="w-7 h-7 rounded-full border border-white bg-white flex items-center justify-center text-[10px] font-bold text-gray-500 shadow-sm">
+                <span className="inline-flex size-7 items-center justify-center rounded-full border border-border bg-muted text-[11px] font-medium text-muted-foreground tabular-nums">
                     +{overflow}
-                </div>
+                </span>
             )}
         </div>
     );
@@ -229,9 +154,10 @@ export default function ProjectsPage() {
     const searchParams = useSearchParams();
 
     // URL-based state
-    const page = parseInt(searchParams?.get('page') || '1');
-    const pageSize = parseInt(searchParams?.get('limit') || '27');
+    const page = parseInt(searchParams?.get('page') || '1', 10);
+    const pageSize = parseInt(searchParams?.get('limit') || '27', 10);
     const search = searchParams?.get('search') || '';
+    const statusFilter = searchParams?.get('status') || 'all';
     const estimatorId = searchParams?.get('estimatorId') || 'all';
     const dealOwner = searchParams?.get('dealOwner') || 'all';
     const closeDateFilter = searchParams?.get('closeDateFilter') || 'all';
@@ -244,28 +170,25 @@ export default function ProjectsPage() {
     const [estimators, setEstimators] = useState<Estimator[]>([]);
     const [owners, setOwners] = useState<string[]>([]);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
-    const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
     const [totalProjects, setTotalProjects] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [fetchError, setFetchError] = useState<string | null>(null);
     const [isGrouped, setIsGrouped] = useState(true);
     const [searchInput, setSearchInput] = useState(search);
     const [viewMode, setViewMode] = useState<'TABLE' | 'CARD'>('TABLE');
 
-    const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-    const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-    const [editForm, setEditForm] = useState({
-        projectName: '',
-        clientName: '',
-        companyName: '',
-        projectReference: '',
-        projectDescription: '',
-        projectStatus: '',
-    });
+    // Create / Edit / Delete dialogs
+    const [formDialog, setFormDialog] = useState<{
+        open: boolean;
+        mode: 'create' | 'edit';
+        project: Project | null;
+    }>({ open: false, mode: 'create', project: null });
+    const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+    const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
     const [actionLoading, setActionLoading] = useState(false);
 
-    // Sync state
+    // Pipedrive Sync state
     const [syncingPipedrive, setSyncingPipedrive] = useState(false);
     const [syncBatchId, setSyncBatchId] = useState<string | null>(null);
     const [syncProgress, setSyncProgress] = useState<{ processed: number; committed: number } | null>(null);
@@ -273,32 +196,24 @@ export default function ProjectsPage() {
 
     // Column Visibility State
     const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>({
-        client: true,
-        company: true,
         dealOwner: true,
+        estimator: true,
         dealValue: true,
         created: true,
     });
 
-    // Refs for Synced Scrollbar
-    const tableContainerRef = useRef<HTMLDivElement>(null);
-    const scrollbarRef = useRef<HTMLDivElement>(null);
-    const [tableScrollWidth, setTableScrollWidth] = useState(0);
-
-    // Load column visibility from localStorage
     useEffect(() => {
         const saved = localStorage.getItem('projects_table_columns');
         if (saved) {
             try {
                 const parsed = JSON.parse(saved);
-                setVisibleColumns(prev => ({ ...prev, ...parsed }));
+                setVisibleColumns((prev) => ({ ...prev, ...parsed }));
             } catch (e) {
                 console.error('Failed to parse saved columns', e);
             }
         }
     }, []);
 
-    // Load view mode from localStorage
     useEffect(() => {
         const saved = localStorage.getItem('projects_view_mode');
         if (saved === 'TABLE' || saved === 'CARD') {
@@ -311,57 +226,109 @@ export default function ProjectsPage() {
         localStorage.setItem('projects_view_mode', mode);
     };
 
-    // Save column visibility to localStorage
     const toggleColumn = (column: string) => {
         const newState = { ...visibleColumns, [column]: !visibleColumns[column] };
         setVisibleColumns(newState);
         localStorage.setItem('projects_table_columns', JSON.stringify(newState));
     };
 
-    // Sync Scrollbar logic
-    const handleTableScroll = () => {
-        if (tableContainerRef.current && scrollbarRef.current) {
-            scrollbarRef.current.scrollLeft = tableContainerRef.current.scrollLeft;
-        }
-    };
-
-    const handleScrollbarScroll = () => {
-        if (tableContainerRef.current && scrollbarRef.current) {
-            tableContainerRef.current.scrollLeft = scrollbarRef.current.scrollLeft;
-        }
-    };
-
-    // Keep scrollbar width in sync with table
-    useEffect(() => {
-        if (!tableContainerRef.current) return;
-
-        const updateWidth = () => {
-            if (tableContainerRef.current) {
-                // Find the table element inside the container
-                const table = tableContainerRef.current.querySelector('table');
-                if (table) {
-                    setTableScrollWidth(table.scrollWidth);
+    const updateUrl = useCallback(
+        (updates: Record<string, string | number | null | undefined>) => {
+            const params = new URLSearchParams(searchParams?.toString());
+            Object.entries(updates).forEach(([key, value]) => {
+                if (value === null || value === undefined || value === '' || value === 'all') {
+                    params.delete(key);
+                } else {
+                    params.set(key, String(value));
                 }
+            });
+
+            if (updates.closeDateFilter === 'all') {
+                params.delete('startDate');
+                params.delete('endDate');
             }
-        };
 
-        const observer = new ResizeObserver(updateWidth);
-        const table = tableContainerRef.current.querySelector('table');
-        if (table) {
-            observer.observe(table);
-            observer.observe(tableContainerRef.current);
+            const qs = params.toString();
+            router.push(qs ? `/projects?${qs}` : '/projects', { scroll: false });
+        },
+        [router, searchParams]
+    );
+
+    const fetchProjects = useCallback(async () => {
+        setLoading(true);
+        setFetchError(null);
+        try {
+            const query = new URLSearchParams({
+                page: String(page),
+                limit: String(pageSize),
+                sortBy,
+                sortOrder,
+            });
+            if (search) query.set('search', search);
+            if (statusFilter && statusFilter !== 'all') query.set('status', statusFilter);
+            if (estimatorId && estimatorId !== 'all') query.set('estimatorId', estimatorId);
+            if (dealOwner && dealOwner !== 'all') query.set('dealOwner', dealOwner);
+            if (closeDateFilter && closeDateFilter !== 'all') query.set('closeDateFilter', closeDateFilter);
+            if (startDate) query.set('startDate', startDate);
+            if (endDate) query.set('endDate', endDate);
+
+            const res = await fetch(`/api/projects?${query.toString()}`);
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || 'Could not load projects');
+            }
+            const data = await res.json();
+
+            setProjects(data.projects || []);
+            setEstimators(data.estimators || []);
+            setOwners(data.owners || []);
+            setTotalProjects(data.total || 0);
+            setTotalPages(data.totalPages || 0);
+
+            if (data.totalPages > 0 && page > data.totalPages) {
+                updateUrl({ page: 1 });
+            }
+        } catch (error: any) {
+            console.error('Failed to fetch projects', error);
+            setFetchError(error?.message || 'Unable to load projects right now.');
+        } finally {
+            setLoading(false);
         }
+    }, [page, pageSize, search, statusFilter, estimatorId, dealOwner, closeDateFilter, startDate, endDate, sortBy, sortOrder, updateUrl]);
 
-        updateWidth();
-        window.addEventListener('resize', updateWidth);
+    const checkPipedriveStatus = useCallback(async () => {
+        try {
+            const res = await fetch('/api/admin/pipedrive/status');
+            if (res.ok) {
+                const data = await res.json();
+                setIsPipedriveConfigured(data.isConfigured);
+            }
+        } catch (error) {
+            console.error('Failed to check Pipedrive status', error);
+        }
+    }, []);
 
-        return () => {
-            observer.disconnect();
-            window.removeEventListener('resize', updateWidth);
-        };
-    }, [projects, visibleColumns]);
+    useEffect(() => {
+        fetchProjects();
+        checkPipedriveStatus();
+    }, [fetchProjects, checkPipedriveStatus]);
 
-    // Poll for sync status
+    // Sync search input with URL
+    useEffect(() => {
+        setSearchInput(search);
+    }, [search]);
+
+    // Debounced search -> URL
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (searchInput !== search) {
+                updateUrl({ search: searchInput, page: 1 });
+            }
+        }, 350);
+        return () => clearTimeout(timer);
+    }, [searchInput, search, updateUrl]);
+
+    // Poll for Pipedrive sync status
     useEffect(() => {
         let interval: NodeJS.Timeout;
         if (syncingPipedrive && syncBatchId) {
@@ -372,12 +339,12 @@ export default function ProjectsPage() {
                         const data = await res.json();
                         setSyncProgress({
                             processed: data.totalAttempted,
-                            committed: data.totalCommitted
+                            committed: data.totalCommitted,
                         });
                         if (data.status === 'SUCCESS' || data.status === 'FAILED') {
                             setSyncingPipedrive(false);
                             setSyncBatchId(null);
-                            fetchProjects(); // Refresh table when done
+                            fetchProjects();
                             if (data.status === 'SUCCESS') toast.success('Pipedrive sync completed');
                             else toast.error('Pipedrive sync failed');
                         }
@@ -388,7 +355,7 @@ export default function ProjectsPage() {
             }, 1500);
         }
         return () => clearInterval(interval);
-    }, [syncingPipedrive, syncBatchId]);
+    }, [syncingPipedrive, syncBatchId, fetchProjects]);
 
     const handleSync = async (mode: 'quick' | 'full', force: boolean = false) => {
         setSyncingPipedrive(true);
@@ -403,20 +370,19 @@ export default function ProjectsPage() {
             if (res.ok) {
                 const data = await res.json();
                 setSyncBatchId(data.batchId);
-                toast.success(`Pipedrive ${mode} sync started`);
+                toast.success(`Pipedrive ${mode === 'quick' ? 'recent' : 'full'} sync started`);
             } else if (res.status === 409) {
                 const data = await res.json();
                 setSyncBatchId(data.conflict.id);
                 toast.info(
                     <div className="flex flex-col gap-2">
-                        <p>A synchronization is already in progress.</p>
+                        <p>A Pipedrive synchronisation is already in progress.</p>
                         <Button
                             variant="outline"
                             size="sm"
-                            className="bg-white hover:bg-slate-50 border-slate-200 text-slate-700 h-8 font-bold"
                             onClick={() => handleSync(mode, true)}
                         >
-                            Force Sync New Batch
+                            Force New Sync Batch
                         </Button>
                     </div>,
                     { duration: 6000 }
@@ -428,123 +394,39 @@ export default function ProjectsPage() {
             }
         } catch (error) {
             console.error('Sync error', error);
-            toast.error('An error occurred during sync');
+            toast.error('An error occurred while starting Pipedrive sync');
             setSyncingPipedrive(false);
         }
     };
 
-    // Sync search input with URL if needed (e.g. browser back)
-    useEffect(() => {
-        setSearchInput(search);
-    }, [search]);
-
-    useEffect(() => {
-        fetchProjects();
-        checkPipedriveStatus();
-    }, [page, pageSize, search, estimatorId, dealOwner, closeDateFilter, startDate, endDate, sortBy, sortOrder]);
-
-    const checkPipedriveStatus = async () => {
-        try {
-            const res = await fetch('/api/admin/pipedrive/status');
-            if (res.ok) {
-                const data = await res.json();
-                setIsPipedriveConfigured(data.isConfigured);
-            }
-        } catch (error) {
-            console.error('Failed to check Pipedrive status', error);
-        }
-    };
-
-    // Internal debounced search effect that updates URL
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            if (searchInput !== search) {
-                updateUrl({ search: searchInput, page: 1 });
-            }
-        }, 400);
-        return () => clearTimeout(timer);
-    }, [searchInput]);
-
-    const updateUrl = (updates: Record<string, any>) => {
-        const params = new URLSearchParams(searchParams?.toString());
-        Object.entries(updates).forEach(([key, value]) => {
-            if (value === null || value === undefined || value === 'all') {
-                params.delete(key);
-            } else {
-                params.set(key, String(value));
-            }
-        });
-
-        // Only clear custom dates if moving back to "All Time"
-        if (updates.closeDateFilter === 'all') {
-            params.delete('startDate');
-            params.delete('endDate');
-        }
-
-        router.push(`/projects?${params.toString()}`, { scroll: false });
-    };
-
-    const fetchProjects = async () => {
-        setLoading(true);
-        try {
-            let url = `/api/projects?page=${page}&limit=${pageSize}`;
-            if (search) url += `&search=${encodeURIComponent(search)}`;
-            if (estimatorId && estimatorId !== 'all') url += `&estimatorId=${estimatorId}`;
-            if (dealOwner && dealOwner !== 'all') url += `&dealOwner=${dealOwner}`;
-            if (closeDateFilter && closeDateFilter !== 'all') {
-                url += `&closeDateFilter=${closeDateFilter}`;
-            }
-            if (startDate) url += `&startDate=${startDate}`;
-            if (endDate) url += `&endDate=${endDate}`;
-            if (sortBy) url += `&sortBy=${sortBy}`;
-            if (sortOrder) url += `&sortOrder=${sortOrder}`;
-
-            const res = await fetch(url);
-            const data = await res.json();
-
-            setProjects(data.projects || []);
-            setEstimators(data.estimators || []);
-            setOwners(data.owners || []);
-            setTotalProjects(data.total || 0);
-            setTotalPages(data.totalPages || 0);
-
-            if (data.totalPages > 0 && page > data.totalPages) {
-                updateUrl({ page: 1 });
-            }
-        } catch (error) {
-            console.error('Failed to fetch projects', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-    
     // Grouping Logic
     const groupedProjects = useMemo(() => {
         if (!isGrouped) return [];
-        
-        const groups = new Map<string, {
-            name: string;
-            normalizedName: string;
-            projects: Project[];
-            totalDealValue: number;
-            totalQuotes: number;
-            latestActivity: Date;
-            expectedCloseDate: Date | null;
-            clients: Set<string>;
-            companies: Set<string>;
-        }>();
 
-        projects.forEach(project => {
+        const groups = new Map<
+            string,
+            {
+                name: string;
+                normalizedName: string;
+                projects: Project[];
+                totalDealValue: number;
+                totalQuotes: number;
+                latestActivity: Date;
+                expectedCloseDate: Date | null;
+                clients: Set<string>;
+                companies: Set<string>;
+            }
+        >();
+
+        projects.forEach((project) => {
             const normalized = normalizeProjectName(project.projectName);
             const existing = groups.get(normalized);
-            
-            const projectDate = new Date(project.createdAt);
+
+            const projectDate = new Date(project.updatedAt || project.createdAt);
             const expectedClose = project.expectedCloseDate ? new Date(project.expectedCloseDate) : null;
             const dealVal = Number(project.dealValue) || 0;
-            
-            // Robust quote count: prioritize _count, fallback to quotes array length
             const quoteCount = project._count?.quotes ?? project.quotes?.length ?? 0;
-            
+
             const client = getProjectClientDisplay(project);
             const company = getProjectCompanyDisplay(project);
 
@@ -554,7 +436,7 @@ export default function ProjectsPage() {
                 existing.totalQuotes += quoteCount;
                 if (projectDate > existing.latestActivity) {
                     existing.latestActivity = projectDate;
-                    existing.name = project.projectName; // Use most recent name
+                    existing.name = project.projectName;
                 }
                 if (expectedClose && (!existing.expectedCloseDate || expectedClose > existing.expectedCloseDate)) {
                     existing.expectedCloseDate = expectedClose;
@@ -571,83 +453,70 @@ export default function ProjectsPage() {
                     latestActivity: projectDate,
                     expectedCloseDate: expectedClose,
                     clients: new Set(client && client !== 'No Contact' ? [client] : []),
-                    companies: new Set(company && company !== 'No Company' ? [company] : [])
+                    companies: new Set(company && company !== 'No Company' ? [company] : []),
                 });
             }
         });
 
+        const factor = sortOrder === 'asc' ? 1 : -1;
         return Array.from(groups.values()).sort((a, b) => {
             if (sortBy === 'expectedCloseDate') {
                 if (!a.expectedCloseDate && !b.expectedCloseDate) return b.latestActivity.getTime() - a.latestActivity.getTime();
                 if (!a.expectedCloseDate) return 1;
                 if (!b.expectedCloseDate) return -1;
-                
-                const factor = sortOrder === 'asc' ? 1 : -1;
                 return factor * (a.expectedCloseDate.getTime() - b.expectedCloseDate.getTime());
             }
-            
-            // Default Sort: Latest Activity (createdAt)
-            return b.latestActivity.getTime() - a.latestActivity.getTime();
+            if (sortBy === 'projectName') {
+                return factor * a.name.localeCompare(b.name);
+            }
+            if (sortBy === 'dealValue') {
+                return factor * (a.totalDealValue - b.totalDealValue);
+            }
+            if (sortBy === 'projectStatus') {
+                return factor * (a.projects[0]?.projectStatus || '').localeCompare(b.projects[0]?.projectStatus || '');
+            }
+            return factor * (a.latestActivity.getTime() - b.latestActivity.getTime());
         });
-    }, [projects, isGrouped]);
+    }, [projects, isGrouped, sortBy, sortOrder]);
 
     const handleSort = (field: string) => {
         if (sortBy === field) {
-            updateUrl({ sortOrder: sortOrder === 'asc' ? 'desc' : 'asc' });
+            updateUrl({ sortOrder: sortOrder === 'asc' ? 'desc' : 'asc', page: 1 });
         } else {
-            updateUrl({ sortBy: field, sortOrder: 'asc' });
+            updateUrl({ sortBy: field, sortOrder: field === 'projectName' ? 'asc' : 'desc', page: 1 });
         }
     };
 
-    const handleEditOpen = (project: Project) => {
-        setSelectedProject(project);
-        setEditForm({
-            projectName: project.projectName,
-            clientName: project.clientName || '',
-            companyName: project.companyName || '',
-            projectReference: project.projectReference || '',
-            projectDescription: project.projectDescription || '',
-            projectStatus: project.projectStatus,
-        });
-        setIsEditDialogOpen(true);
-    };
-
-    const handleUpdate = async () => {
-        if (!selectedProject) return;
-        setActionLoading(true);
-        try {
-            const res = await fetch(`/api/projects/${selectedProject.id}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(editForm),
-            });
-            if (res.ok) {
-                fetchProjects();
-                setIsEditDialogOpen(false);
-            }
-        } catch (error) {
-            console.error('Failed to update project', error);
-        } finally {
-            setActionLoading(false);
+    const renderSortIcon = (field: string) => {
+        if (sortBy !== field) {
+            return <ArrowUpDown className="size-3.5 text-muted-foreground/50 group-hover:text-muted-foreground" aria-hidden="true" />;
         }
+        return sortOrder === 'asc' ? (
+            <ArrowUp className="size-3.5 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
+        ) : (
+            <ArrowDown className="size-3.5 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
+        );
     };
 
-    const handleDelete = async () => {
-        if (!selectedProject) return;
+    const handleDeleteSingle = async () => {
+        if (!deleteTarget) return;
         setActionLoading(true);
         try {
-            const res = await fetch(`/api/projects/${selectedProject.id}`, {
+            const res = await fetch(`/api/projects/${deleteTarget.id}`, {
                 method: 'DELETE',
             });
             if (res.ok) {
+                toast.success('Project deleted');
+                setSelectedIds((prev) => prev.filter((id) => id !== deleteTarget.id));
+                setDeleteTarget(null);
                 fetchProjects();
-                setIsDeleteDialogOpen(false);
             } else {
-                const data = await res.json();
-                alert(data.error || 'Failed to delete project');
+                const data = await res.json().catch(() => ({}));
+                toast.error(data.error || 'Failed to delete project');
             }
         } catch (error) {
             console.error('Failed to delete project', error);
+            toast.error('An error occurred while deleting the project');
         } finally {
             setActionLoading(false);
         }
@@ -657,14 +526,12 @@ export default function ProjectsPage() {
         if (selectedIds.length === projects.length && projects.length > 0) {
             setSelectedIds([]);
         } else {
-            setSelectedIds(projects.map(p => p.id));
+            setSelectedIds(projects.map((p) => p.id));
         }
     };
 
     const toggleSelect = (id: string) => {
-        setSelectedIds(prev =>
-            prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
-        );
+        setSelectedIds((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
     };
 
     const handleBulkDelete = async () => {
@@ -677,13 +544,14 @@ export default function ProjectsPage() {
                 body: JSON.stringify({ ids: selectedIds }),
             });
             if (res.ok) {
+                const count = selectedIds.length;
                 setSelectedIds([]);
-                fetchProjects();
                 setIsBulkDeleteDialogOpen(false);
-                toast.success('Successfully deleted selected projects');
+                fetchProjects();
+                toast.success(`Deleted ${count} ${count === 1 ? 'project' : 'projects'}`);
             } else {
-                const data = await res.json();
-                toast.error(data.error || 'Failed to delete projects');
+                const data = await res.json().catch(() => ({}));
+                toast.error(data.error || 'Failed to delete selected projects');
             }
         } catch (error) {
             console.error('Failed to delete projects', error);
@@ -693,222 +561,218 @@ export default function ProjectsPage() {
         }
     };
 
-    const renderUrgencyDate = (date: Date | string | null | undefined) => {
-        if (!date) return <span className="text-gray-300 italic">—</span>;
-        
-        const d = typeof date === 'string' ? parseISO(date) : date;
-        
-        return (
-            <div className="flex flex-col items-end gap-0.5 min-w-[100px]">
-                <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-gray-700 tracking-tight">
-                        {format(d, 'dd MMM yyyy')}
-                    </span>
-                </div>
-            </div>
-        );
-    };
+    const hasActiveFilters =
+        Boolean(search) ||
+        statusFilter !== 'all' ||
+        dealOwner !== 'all' ||
+        estimatorId !== 'all' ||
+        closeDateFilter !== 'all';
 
-    const getStatusStyle = (status: string) => {
-        switch (status) {
-            case 'Budget': return 'bg-purple-50 text-purple-700 border-purple-200';
-            case 'Tender': return 'bg-orange-50 text-orange-700 border-orange-200';
-            case 'Live': return 'bg-green-50 text-green-700 border-green-200';
-            default: return 'bg-gray-50 text-gray-700 border-gray-200';
-        }
+    const clearAllFilters = () => {
+        setSearchInput('');
+        updateUrl({
+            search: '',
+            status: 'all',
+            dealOwner: 'all',
+            estimatorId: 'all',
+            closeDateFilter: 'all',
+            startDate: null,
+            endDate: null,
+            page: 1,
+        });
     };
 
     return (
-        <div className="max-w-[1600px] mx-auto px-4 py-6 sm:py-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8">
-                <div className="space-y-1">
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Project Management</h1>
-                    <p className="hidden sm:block text-sm text-gray-500">Track opportunities, manage statuses, and view quote history.</p>
+        <ProjectPageShell>
+            {/* Header */}
+            <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                <div className="min-w-0">
+                    <h1 className="text-2xl leading-8 font-semibold tracking-tight text-foreground sm:text-[28px] sm:leading-9">
+                        Projects
+                    </h1>
+                    <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                        Manage switchboard opportunities, customer contacts, Pipedrive deals, and quotation revisions.
+                    </p>
                 </div>
 
-                <div className="flex items-center gap-3">
-                    <div className="flex bg-gray-100 p-1 rounded-xl border border-gray-200/50 shadow-sm">
-                        <button
-                            onClick={() => setIsGrouped(true)}
-                            className={cn(
-                                "px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-widest rounded-lg transition-all",
-                                isGrouped ? "bg-white text-blue-600 shadow-sm" : "text-gray-400 hover:text-gray-600"
-                            )}
-                        >
-                            Grouped
-                        </button>
-                        <button
-                            onClick={() => setIsGrouped(false)}
-                            className={cn(
-                                "px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-widest rounded-lg transition-all",
-                                !isGrouped ? "bg-white text-blue-600 shadow-sm" : "text-gray-400 hover:text-gray-600"
-                            )}
-                        >
-                            List
-                        </button>
-                    </div>
-
-                    <div className="hidden lg:flex bg-gray-100 p-1 rounded-xl border border-gray-200/50 shadow-sm">
-                        <button
-                            onClick={() => toggleViewMode('TABLE')}
-                            className={cn(
-                                "p-1.5 rounded-lg transition-all",
-                                viewMode === 'TABLE' ? "bg-white text-blue-600 shadow-sm" : "text-gray-400 hover:text-gray-600"
-                            )}
-                            title="Table View"
-                        >
-                            <Table2 size={18} />
-                        </button>
-                        <button
-                            onClick={() => toggleViewMode('CARD')}
-                            className={cn(
-                                "p-1.5 rounded-lg transition-all",
-                                viewMode === 'CARD' ? "bg-white text-blue-600 shadow-sm" : "text-gray-400 hover:text-gray-600"
-                            )}
-                            title="Card View"
-                        >
-                            <LayoutGrid size={18} />
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
                 <div className="flex flex-wrap items-center gap-2">
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => handleSync('quick')}
-                                    disabled={syncingPipedrive || !isPipedriveConfigured}
-                                    className={cn(
-                                        "flex-1 sm:flex-none flex items-center justify-center gap-2 border-gray-200 rounded-xl h-11 px-4 sm:px-5 shadow-sm hover:bg-slate-50 transition-all font-bold text-slate-600 text-xs sm:text-sm",
-                                        !isPipedriveConfigured && "opacity-50 grayscale cursor-not-allowed"
-                                    )}
-                                >
-                                    {syncingPipedrive ? (
-                                        <Loader2 className="animate-spin text-blue-500" size={18} />
-                                    ) : (
-                                        <RefreshCcw size={18} className={cn("text-emerald-500", !isPipedriveConfigured && "text-gray-400")} />
-                                    )}
-                                    <span className="hidden xs:inline">Sync Recent</span>
-                                    <span className="xs:hidden">Quick</span>
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{isPipedriveConfigured ? "Faster, limited to latest 50 deals" : "Please configure Pipedrive API key in Admin Settings"}</p>
-                            </TooltipContent>
-                        </Tooltip>
-
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => handleSync('full')}
-                                    disabled={syncingPipedrive || !isPipedriveConfigured}
-                                    className={cn(
-                                        "flex-1 sm:flex-none flex items-center justify-center gap-2 border-gray-200 rounded-xl h-11 px-4 sm:px-5 shadow-sm hover:bg-slate-50 transition-all font-bold text-slate-600 text-xs sm:text-sm",
-                                        !isPipedriveConfigured && "opacity-50 grayscale cursor-not-allowed"
-                                    )}
-                                >
-                                    {syncingPipedrive ? (
-                                        <Loader2 className="animate-spin text-blue-500" size={18} />
-                                    ) : (
-                                        <div className={cn(
-                                            "w-5 h-5 rounded-md overflow-hidden flex items-center justify-center bg-blue-50",
-                                            !isPipedriveConfigured && "bg-gray-100"
-                                        )}>
-                                            <img src="/pipedrive.jpeg" alt="Pipedrive" className="w-full h-full object-cover" />
-                                        </div>
-                                    )}
-                                    <span className="hidden xs:inline">Sync All</span>
-                                    <span className="xs:hidden">Full</span>
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{isPipedriveConfigured ? "Slower, syncs entire Pipedrive dataset" : "Please configure Pipedrive API key in Admin Settings"}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
-
-                    {syncingPipedrive && syncProgress && (
-                        <div className="flex items-center gap-2 animate-pulse bg-blue-50 px-3 py-2 rounded-xl border border-blue-100 shadow-sm">
-                            <Loader2 className="animate-spin text-blue-600 w-3.5 h-3.5" />
-                            <span className="text-[10px] font-bold text-blue-700 uppercase tracking-widest whitespace-nowrap">
-                                Syncing: {syncProgress.processed} processed
+                    {syncingPipedrive && (
+                        <div className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-800 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300 tabular-nums">
+                            <Loader2 className="size-3.5 animate-spin shrink-0" aria-hidden="true" />
+                            <span>
+                                {syncProgress ? `Syncing (${syncProgress.processed})` : 'Syncing Pipedrive...'}
                             </span>
                         </div>
                     )}
-                </div>
-            </div>
 
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col mb-6">
-                <div className="p-4 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="flex flex-1 items-center gap-3 max-w-5xl w-full">
-                        <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                            <input
+                    {/* Unified Pipedrive Sync dropdown */}
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={syncingPipedrive || !isPipedriveConfigured}
+                                title={
+                                    isPipedriveConfigured
+                                        ? 'Synchronise deals from Pipedrive'
+                                        : 'Configure Pipedrive API key in Admin Settings'
+                                }
+                                className="h-9 gap-1.5"
+                            >
+                                {syncingPipedrive ? (
+                                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                                ) : (
+                                    <img
+                                        src="/pipedrive.jpeg"
+                                        alt=""
+                                        aria-hidden="true"
+                                        className={cn('size-4 rounded-xs object-cover', !isPipedriveConfigured && 'grayscale opacity-50')}
+                                    />
+                                )}
+                                <span>Pipedrive</span>
+                                <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuLabel>Pipedrive Synchronisation</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => handleSync('quick')} disabled={syncingPipedrive || !isPipedriveConfigured}>
+                                <RefreshCcw className="size-3.5" aria-hidden="true" />
+                                <div className="flex flex-col">
+                                    <span>Sync Recent Deals</span>
+                                    <span className="text-[11px] text-muted-foreground">Latest 50 updated deals</span>
+                                </div>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleSync('full')} disabled={syncingPipedrive || !isPipedriveConfigured}>
+                                <Layers className="size-3.5" aria-hidden="true" />
+                                <div className="flex flex-col">
+                                    <span>Sync All Deals</span>
+                                    <span className="text-[11px] text-muted-foreground">Full Pipedrive dataset</span>
+                                </div>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    <Button
+                        type="button"
+                        size="sm"
+                        className={cn('h-9 gap-1.5', projectPrimaryButton)}
+                        onClick={() => setFormDialog({ open: true, mode: 'create', project: null })}
+                    >
+                        <Plus className="size-4" aria-hidden="true" />
+                        New Project
+                    </Button>
+                </div>
+            </header>
+
+            {/* Main Surface */}
+            <div className="rounded-xl border border-border bg-card overflow-hidden">
+                {/* Filter & View Toolbar */}
+                <div className="p-3 sm:p-4 border-b border-border bg-muted/20 flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {/* Search */}
+                        <div className="relative flex-1 min-w-[220px]">
+                            <Search
+                                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                            <Input
                                 type="text"
-                                placeholder="Search projects, clients, or companies..."
+                                aria-label="Search projects, clients, companies, or deal IDs"
+                                placeholder="Search projects, companies, contacts, or deal IDs..."
                                 value={searchInput}
                                 onChange={(e) => setSearchInput(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm italic shadow-sm"
+                                className="h-9 pl-9 pr-8 bg-background text-sm"
                             />
+                            {searchInput && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearchInput('');
+                                        updateUrl({ search: '', page: 1 });
+                                    }}
+                                    aria-label="Clear search"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                                >
+                                    <X className="size-3.5" aria-hidden="true" />
+                                </button>
+                            )}
                         </div>
 
-                        <div className="w-[180px] shrink-0">
-                            <Select
-                                value={dealOwner}
-                                onValueChange={(val) => updateUrl({ dealOwner: val, page: 1 })}
+                        {/* Status Filter */}
+                        <Select
+                            value={statusFilter}
+                            onValueChange={(val) => updateUrl({ status: val, page: 1 })}
+                        >
+                            <SelectTrigger
+                                aria-label="Filter by project status"
+                                className={cn(
+                                    'h-9 w-[132px] text-xs bg-background',
+                                    statusFilter !== 'all' && 'border-blue-300 bg-blue-50/60 text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300'
+                                )}
                             >
-                                <SelectTrigger className={cn(
-                                    "w-full h-10 rounded-xl border-gray-200 bg-white font-bold italic shadow-sm text-xs transition-all",
-                                    dealOwner !== 'all' ? "border-emerald-500 bg-emerald-50/50 text-emerald-700 ring-1 ring-emerald-500/20" : "text-slate-700"
-                                )}>
-                                    <div className="flex items-center gap-2">
-                                        <Briefcase size={14} className={dealOwner !== 'all' ? "text-emerald-600" : "text-emerald-500"} />
-                                        <SelectValue placeholder="All Owners" />
-                                    </div>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all" className="font-bold italic">All Deal Owners</SelectItem>
-                                    <SelectItem value="unassigned" className="font-medium text-gray-400 italic">Unassigned</SelectItem>
-                                    {owners.map(owner => (
-                                        <SelectItem key={owner} value={owner} className="font-medium">
-                                            {owner}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                                <SelectValue placeholder="Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Statuses</SelectItem>
+                                <SelectItem value="Budget">Budget</SelectItem>
+                                <SelectItem value="Tender">Tender</SelectItem>
+                                <SelectItem value="Live">Live</SelectItem>
+                            </SelectContent>
+                        </Select>
 
-                        <div className="w-[180px] shrink-0">
-                            <Select
-                                value={estimatorId}
-                                onValueChange={(val) => updateUrl({ estimatorId: val, page: 1 })}
+                        {/* Deal Owner Filter */}
+                        <Select
+                            value={dealOwner}
+                            onValueChange={(val) => updateUrl({ dealOwner: val, page: 1 })}
+                        >
+                            <SelectTrigger
+                                aria-label="Filter by deal owner"
+                                className={cn(
+                                    'h-9 w-[160px] text-xs bg-background',
+                                    dealOwner !== 'all' && 'border-blue-300 bg-blue-50/60 text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300'
+                                )}
                             >
-                                <SelectTrigger className={cn(
-                                    "w-full h-10 rounded-xl border-gray-200 bg-white font-bold italic shadow-sm text-xs transition-all",
-                                    estimatorId !== 'all' ? "border-blue-500 bg-blue-50/50 text-blue-700 ring-1 ring-blue-500/20" : "text-slate-700"
-                                )}>
-                                    <div className="flex items-center gap-2">
-                                        <User size={14} className={estimatorId !== 'all' ? "text-blue-600" : "text-blue-500"} />
-                                        <SelectValue placeholder="All Estimators" />
-                                    </div>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all" className="font-bold italic">All Estimators</SelectItem>
-                                    {estimators.map(est => (
-                                        <SelectItem key={est.id} value={est.id} className="font-medium">
-                                            {est.name || est.email}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                                <SelectValue placeholder="Deal Owner" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Deal Owners</SelectItem>
+                                <SelectItem value="unassigned">Unassigned</SelectItem>
+                                {owners.map((owner) => (
+                                    <SelectItem key={owner} value={owner}>
+                                        {owner}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
 
-                        <div className="min-w-[180px] max-w-[240px] shrink-0">
+                        {/* Estimator Filter */}
+                        <Select
+                            value={estimatorId}
+                            onValueChange={(val) => updateUrl({ estimatorId: val, page: 1 })}
+                        >
+                            <SelectTrigger
+                                aria-label="Filter by estimator"
+                                className={cn(
+                                    'h-9 w-[160px] text-xs bg-background',
+                                    estimatorId !== 'all' && 'border-blue-300 bg-blue-50/60 text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300'
+                                )}
+                            >
+                                <SelectValue placeholder="Estimator" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Estimators</SelectItem>
+                                {estimators.map((est) => (
+                                    <SelectItem key={est.id} value={est.id}>
+                                        {est.name || est.email}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+
+                        {/* Close Date Filter */}
+                        <div className="w-[172px]">
                             <DateRangePicker
                                 value={{
                                     from: startDate ? parseISO(startDate) : undefined,
@@ -920,823 +784,830 @@ export default function ProjectsPage() {
                                         closeDateFilter: val.preset,
                                         startDate: val.from ? format(val.from, 'yyyy-MM-dd') : null,
                                         endDate: val.to ? format(val.to, 'yyyy-MM-dd') : null,
-                                        page: 1
+                                        page: 1,
                                     });
                                 }}
                             />
                         </div>
 
-                        {(dealOwner !== 'all' || estimatorId !== 'all' || closeDateFilter !== 'all' || search) && (
+                        {hasActiveFilters && (
                             <Button
+                                type="button"
                                 variant="ghost"
-                                onClick={() => {
-                                    setSearchInput('');
-                                    updateUrl({ 
-                                        dealOwner: 'all', 
-                                        estimatorId: 'all', 
-                                        closeDateFilter: 'all', 
-                                        startDate: null,
-                                        endDate: null,
-                                        search: '', 
-                                        page: 1 
-                                    });
-                                }}
-                                className="h-10 px-3 text-gray-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all flex items-center gap-1.5"
+                                size="sm"
+                                onClick={clearAllFilters}
+                                className="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground"
                             >
-                                <X size={14} />
-                                <span className="text-xs font-bold uppercase tracking-tight">Clear</span>
+                                <X className="size-3.5" aria-hidden="true" />
+                                Reset
                             </Button>
                         )}
                     </div>
 
-                    <div className="flex items-center gap-3 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-                        <div className="flex items-center gap-2 border border-gray-200 bg-white rounded-xl px-3 py-1.5 shadow-sm">
-                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest whitespace-nowrap">Show</span>
-                            <select
-                                value={pageSize}
-                                onChange={(e) => updateUrl({ limit: parseInt(e.target.value), page: 1 })}
-                                className="text-xs font-bold text-gray-700 bg-transparent focus:outline-none cursor-pointer"
+                    {/* Secondary Toolbar Row: Grouping, View Mode, Columns, Refresh */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60">
+                        <div className="flex items-center gap-2">
+                            <div
+                                role="group"
+                                aria-label="Project grouping"
+                                className="inline-flex rounded-md border border-border bg-muted/50 p-0.5"
                             >
-                                <option value="10">10</option>
-                                <option value="25">25</option>
-                                <option value="50">50</option>
-                                <option value="100">100</option>
-                            </select>
+                                <button
+                                    type="button"
+                                    aria-pressed={isGrouped}
+                                    onClick={() => {
+                                        setIsGrouped(true);
+                                        setSelectedIds([]);
+                                    }}
+                                    className={cn(
+                                        'rounded-xs px-2.5 py-1 text-xs font-medium transition-colors',
+                                        isGrouped
+                                            ? 'bg-background text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    )}
+                                >
+                                    Grouped
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-pressed={!isGrouped}
+                                    onClick={() => setIsGrouped(false)}
+                                    className={cn(
+                                        'rounded-xs px-2.5 py-1 text-xs font-medium transition-colors',
+                                        !isGrouped
+                                            ? 'bg-background text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    )}
+                                >
+                                    Individual
+                                </button>
+                            </div>
+
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                                {loading && projects.length === 0
+                                    ? 'Loading...'
+                                    : `${totalProjects.toLocaleString()} ${totalProjects === 1 ? 'project' : 'projects'}`}
+                            </span>
                         </div>
 
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={fetchProjects}
-                            disabled={loading}
-                            className="text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl font-bold flex items-center gap-2 px-3 h-9"
-                        >
-                            {loading ? <Loader2 className="animate-spin w-4 h-4" /> : <RefreshCcw className="w-4 h-4" />}
-                            <span className="hidden sm:inline">Refresh</span>
-                        </Button>
-
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="outline" size="sm" className="rounded-xl border-gray-200 h-9 font-bold text-gray-700 flex items-center gap-2">
-                                    <Settings2 size={16} />
-                                    <span>Columns</span>
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-56">
-                                <DropdownMenuLabel>Toggle Columns</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuCheckboxItem
-                                    checked={visibleColumns.dealOwner}
-                                    onCheckedChange={() => toggleColumn('dealOwner')}
+                        <div className="flex items-center gap-2">
+                            <div className="hidden lg:inline-flex rounded-md border border-border bg-muted/50 p-0.5" role="group" aria-label="View layout">
+                                <button
+                                    type="button"
+                                    aria-pressed={viewMode === 'TABLE'}
+                                    onClick={() => toggleViewMode('TABLE')}
+                                    aria-label="Table view"
+                                    title="Table view"
+                                    className={cn(
+                                        'rounded-xs p-1.5 transition-colors',
+                                        viewMode === 'TABLE'
+                                            ? 'bg-background text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    )}
                                 >
-                                    Deal Owner
-                                </DropdownMenuCheckboxItem>
-                                <DropdownMenuCheckboxItem
-                                    checked={visibleColumns.created}
-                                    onCheckedChange={() => toggleColumn('created')}
+                                    <Table2 className="size-3.5" aria-hidden="true" />
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-pressed={viewMode === 'CARD'}
+                                    onClick={() => toggleViewMode('CARD')}
+                                    aria-label="Card view"
+                                    title="Card view"
+                                    className={cn(
+                                        'rounded-xs p-1.5 transition-colors',
+                                        viewMode === 'CARD'
+                                            ? 'bg-background text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    )}
                                 >
-                                    Expected Close
-                                </DropdownMenuCheckboxItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-                </div>
+                                    <LayoutGrid className="size-3.5" aria-hidden="true" />
+                                </button>
+                            </div>
 
-                <div
-                    ref={tableContainerRef}
-                    onScroll={handleTableScroll}
-                    className={cn(
-                        "hidden overflow-x-auto min-h-[400px] relative",
-                        viewMode === 'TABLE' ? "lg:block" : "hidden"
-                    )}
-                >
-                    <table className="w-full text-left table-fixed min-w-full">
-                        <thead>
-                            <tr className="bg-gray-50/50 border-b border-gray-100">
-                                <th className="px-6 py-4 w-[50px]">
-                                    <input
-                                        type="checkbox"
-                                        checked={projects.length > 0 && selectedIds.length === projects.length}
-                                        onChange={toggleSelectAll}
-                                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                                    />
-                                </th>
-                                {visibleColumns.dealOwner && <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-[110px] text-center">Owner</th>}
-                                <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-[80px] text-center">Est.</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Project</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-[130px] text-center">Status</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-[260px] text-center whitespace-nowrap">Deal Status</th>
-                                <th 
-                                    className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-[200px] text-right whitespace-nowrap cursor-pointer hover:text-slate-600 transition-colors group"
-                                    onClick={() => handleSort('expectedCloseDate')}
-                                >
-                                    <div className="flex items-center justify-end gap-2">
-                                        {sortBy === 'expectedCloseDate' && (
-                                            sortOrder === 'asc' ? <ChevronUp size={14} className="text-blue-500" /> : <ChevronDown size={14} className="text-blue-500" />
-                                        )}
-                                        Expected Close Date
-                                    </div>
-                                </th>
-                                <th className="px-6 py-4 w-[70px] sticky right-0 z-10 bg-gray-50/50 shadow-[-4px_0_8px_rgba(0,0,0,0.02)]"></th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-50">
-                            {loading && projects.length === 0 ? (
-                                <tr>
-                                    <td colSpan={visibleColumns.dealOwner ? 6 : 5} className="px-6 py-20 text-center">
-                                        <Loader2 className="animate-spin inline-block text-blue-500 mb-2" size={32} />
-                                        <p className="text-gray-400 font-medium">Loading projects...</p>
-                                    </td>
-                                </tr>
-                            ) : projects.length === 0 ? (
-                                <tr>
-                                    <td colSpan={9} className="px-6 py-20 text-center">
-                                        <div className="flex flex-col items-center gap-2">
-                                            <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
-                                                <Search size={24} />
-                                            </div>
-                                            <p className="text-gray-500 font-bold">
-                                                {search ? "No results match your search" : "No projects found"}
-                                            </p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : isGrouped ? (
-                                // Grouped View
-                                groupedProjects.map((group) => (
-                                    <tr key={group.normalizedName} className={cn(
-                                        "hover:bg-[#f8faff] transition-colors group cursor-pointer",
-                                        loading && "opacity-50 pointer-events-none"
-                                    )} onClick={() => router.push(`/projects/group/${encodeURIComponent(group.normalizedName)}`)}>
-                                        <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
-                                            <div className="w-4 h-4 rounded border border-gray-200 bg-gray-50/50" />
-                                        </td>
-                                        {visibleColumns.dealOwner && (
-                                            <td className="px-6 py-4">
-                                                <div className="flex justify-center">
-                                                    <OwnerBadge name={group.projects[0].pipedriveOwnerName} />
-                                                </div>
-                                            </td>
-                                        )}
-                                        <td className="px-6 py-4 text-center">
-                                            <div className="flex justify-center">
-                                                {(() => {
-                                                    // Flatten all quotes from all projects in this group
-                                                    const allQuotes = group.projects.flatMap(p => p.quotes || []);
-                                                    // Sort by updatedAt desc with safe date parsing
-                                                    const sortedQuotes = [...allQuotes].sort((a, b) => {
-                                                        const dateA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
-                                                        const dateB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
-                                                        return dateB - dateA;
-                                                    });
-                                                    return (
-                                                        <EstimatorBadges quotes={sortedQuotes} limit={1} />
-                                                    );
-                                                })()}
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="p-2 bg-slate-50 text-slate-400 rounded-lg group-hover:bg-blue-50 group-hover:text-blue-500 transition-colors shadow-sm shrink-0">
-                                                    <Briefcase size={18} />
-                                                </div>
-                                                <div className="flex flex-col min-w-0">
-                                                    <div className="flex items-center gap-2 mb-0.5">
-                                                        <span className="font-extrabold text-gray-900 group-hover:text-blue-600 transition-colors truncate">
-                                                            {group.name}
-                                                        </span>
-                                                        {group.projects.length > 1 && (
-                                                            <span className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-bold uppercase tracking-tight rounded border border-blue-100 whitespace-nowrap">
-                                                                Grouped Project
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex items-center gap-2">
-                                                        <TooltipProvider>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <span className="text-[10px] text-gray-400 font-medium flex items-center gap-1 cursor-help hover:text-blue-500 transition-colors">
-                                                                        <Building2 size={10} />
-                                                                        {group.companies.size} {group.companies.size === 1 ? 'Company' : 'Companies'}
-                                                                    </span>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent className="p-3 max-w-[300px] bg-white border-blue-100 shadow-xl">
-                                                                    <div className="space-y-1.5">
-                                                                        <p className="font-bold text-gray-900 border-b border-gray-100 pb-1 mb-1">
-                                                                            {group.companies.size === 1 ? 'Company Name:' : 'Company Names:'}
-                                                                        </p>
-                                                                        {Array.from(group.companies).map((c, i) => (
-                                                                            <div key={i} className="flex items-center gap-2 text-xs text-gray-600">
-                                                                                <Building2 size={10} className="text-gray-400" />
-                                                                                {c || 'No Company'}
-                                                                            </div>
-                                                                        ))}
-                                                                    </div>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        </TooltipProvider>
-                                                        <span className="text-[10px] text-gray-300">•</span>
-                                                        <TooltipProvider>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <span className="text-[10px] text-gray-400 font-medium flex items-center gap-1 cursor-help hover:text-blue-500 transition-colors">
-                                                                        <User size={10} />
-                                                                        {group.clients.size} {group.clients.size === 1 ? 'Client' : 'Clients'}
-                                                                    </span>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent className="p-3 max-w-[300px] bg-white border-blue-100 shadow-xl">
-                                                                    <div className="space-y-1.5">
-                                                                        <p className="font-bold text-gray-900 border-b border-gray-100 pb-1 mb-1">
-                                                                            {group.clients.size === 1 ? 'Client Name:' : 'Client Names:'}
-                                                                        </p>
-                                                                        {Array.from(group.clients).map((c, i) => (
-                                                                            <div key={i} className="flex items-center gap-2 text-xs text-gray-600">
-                                                                                <User size={10} className="text-gray-400" />
-                                                                                {c || 'No Contact'}
-                                                                            </div>
-                                                                        ))}
-                                                                    </div>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        </TooltipProvider>
-                                                        <span className="text-[10px] text-gray-300">•</span>
-                                                        <span className="text-[10px] text-gray-400 font-medium flex items-center gap-1">
-                                                            <FileText size={10} />
-                                                            {group.totalQuotes} Quotes
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <div className="flex justify-center">
-                                                <span className={cn(
-                                                    "px-3 py-1 rounded-full text-[10px] font-bold border uppercase tracking-widest shadow-sm",
-                                                    getStatusStyle(group.projects[0].projectStatus)
-                                                )}>
-                                                    {group.projects[0].projectStatus}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <div className="flex justify-center">
-                                                {(() => {
-                                                    const counts = getGroupDealStatusCounts(group.projects);
-                                                    if (counts.distinctCount === 0) return null;
-
-                                                    if (counts.distinctCount === 1) {
-                                                        const rollupStatus = getGroupRollupPipedriveDealStatus(group.projects);
-                                                        if (!rollupStatus) return null;
-                                                        return (
-                                                            <span className={cn(
-                                                                "px-3 py-1 rounded-full text-[10px] font-bold border uppercase tracking-widest shadow-sm",
-                                                                rollupStatus === 'open' ? 'bg-blue-100 text-blue-700 border-blue-200' :
-                                                                rollupStatus === 'won' ? 'bg-green-100 text-green-700 border-green-200' :
-                                                                rollupStatus === 'lost' ? 'bg-red-100 text-red-700 border-red-200' :
-                                                                'bg-gray-100 text-gray-600 border-gray-200'
-                                                            )}>
-                                                                {rollupStatus.charAt(0).toUpperCase() + rollupStatus.slice(1)}
-                                                            </span>
-                                                        );
-                                                    }
-
-                                                    return (
-                                                        <div className="flex items-center justify-center gap-2 px-3 py-1 bg-gray-50 rounded-full border border-gray-200/80 shadow-sm w-fit whitespace-nowrap">
-                                                            {(() => {
-                                                                const items = [];
-                                                                if (counts.open > 0) {
-                                                                    items.push(
-                                                                        <div key="open" className="flex items-center gap-1.5" title={`${counts.open} Open`}>
-                                                                            <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-                                                                            <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.open} Open</span>
-                                                                        </div>
-                                                                    );
-                                                                }
-                                                                if (counts.won > 0) {
-                                                                    items.push(
-                                                                        <div key="won" className="flex items-center gap-1.5" title={`${counts.won} Won`}>
-                                                                            <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
-                                                                            <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.won} Won</span>
-                                                                        </div>
-                                                                    );
-                                                                }
-                                                                if (counts.lost > 0) {
-                                                                    items.push(
-                                                                        <div key="lost" className="flex items-center gap-1.5" title={`${counts.lost} Lost`}>
-                                                                            <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
-                                                                            <span className="text-[11px] font-extrabold text-gray-700 leading-none">{counts.lost} Lost</span>
-                                                                        </div>
-                                                                    );
-                                                                }
-                                                                return items.map((item, idx) => (
-                                                                    <div key={idx} className="flex items-center gap-2">
-                                                                        {idx > 0 && <span className="text-[10px] text-gray-300 select-none">•</span>}
-                                                                        {item}
-                                                                    </div>
-                                                                ));
-                                                            })()}
-                                                        </div>
-                                                    );
-                                                })()}
-                                            </div>
-                                        </td>
-                                        {visibleColumns.created && (
-                                            <td className="px-6 py-4 text-right">
-                                                <div className="flex flex-col items-end">
-                                                    {renderUrgencyDate(group.expectedCloseDate)}
-                                                </div>
-                                            </td>
-                                        )}
-                                        <td className="px-6 py-4 sticky right-0 z-10 bg-white group-hover:bg-[#f8faff] transition-colors shadow-[-4px_0_8px_rgba(0,0,0,0.02)]">
-                                            <div className="flex justify-center">
-                                                <div className="p-2 hover:bg-white hover:shadow-sm rounded-lg text-gray-400 hover:text-blue-600 transition-all border border-transparent">
-                                                    <ChevronRight size={20} />
-                                                </div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            ) : (
-                                // Original Individual View
-                                projects.map((project) => (
-                                    <tr key={project.id} className={cn(
-                                        "hover:bg-[#f8faff] transition-colors group",
-                                        loading && "opacity-50 pointer-events-none",
-                                        selectedIds.includes(project.id) && "bg-blue-50/50"
-                                    )}>
-                                        <td className="px-6 py-4">
-                                            <input
-                                                type="checkbox"
-                                                checked={selectedIds.includes(project.id)}
-                                                onChange={() => toggleSelect(project.id)}
-                                                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                                            />
-                                        </td>
-                                        {visibleColumns.dealOwner && (
-                                            <td className="px-6 py-4">
-                                                <div className="flex justify-center">
-                                                    <OwnerBadge name={project.pipedriveOwnerName} />
-                                                </div>
-                                            </td>
-                                        )}
-                                        <td className="px-6 py-4 text-center">
-                                            <div className="flex justify-center">
-                                                <EstimatorBadges quotes={project.quotes} />
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="p-2 bg-blue-50 text-blue-600 rounded-lg group-hover:bg-blue-100 transition-colors shadow-sm shrink-0">
-                                                    <Briefcase size={18} />
-                                                </div>
-                                                <div
-                                                    className="cursor-pointer group/link w-full overflow-hidden"
-                                                    onClick={() => router.push(`/projects/${project.id}`)}
-                                                >
-                                                    {(() => {
-                                                        const isTruncated = (project.projectName || '').length > 40;
-                                                        const projectDisplay = (
-                                                            <div className="font-bold text-gray-900 leading-tight group-hover/link:text-blue-600 transition-all whitespace-normal line-clamp-2 overflow-hidden text-ellipsis cursor-pointer break-words" title={!isTruncated ? project.projectName : undefined}>
-                                                                {project.projectName}
-                                                            </div>
-                                                        );
-
-                                                        if (isTruncated) {
-                                                            return (
-                                                                <TooltipProvider>
-                                                                    <Tooltip>
-                                                                        <TooltipTrigger asChild>
-                                                                            {projectDisplay}
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent side="right" className="p-3 max-w-[400px] border-blue-100 bg-white shadow-xl">
-                                                                            <div className="space-y-1">
-                                                                                <div className="font-semibold text-gray-900 leading-tight">{project.projectName}</div>
-                                                                                {project.companyName && (
-                                                                                    <div className="text-xs text-gray-500 flex items-center gap-1.5">
-                                                                                        <Building2 size={12} />
-                                                                                        {project.companyName}
-                                                                                    </div>
-                                                                                )}
-                                                                                {project.clientName && (
-                                                                                    <div className="text-xs text-gray-500 flex items-center gap-1.5">
-                                                                                        <User size={12} />
-                                                                                        {project.clientName}
-                                                                                    </div>
-                                                                                )}
-                                                                            </div>
-                                                                        </TooltipContent>
-                                                                    </Tooltip>
-                                                                </TooltipProvider>
-                                                            );
-                                                        }
-                                                        return projectDisplay;
-                                                    })()}
-                                                </div>
-                                                <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                                                    {project.pipedriveDealUrl && (
-                                                        <TooltipProvider>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <a
-                                                                        href={project.pipedriveDealUrl}
-                                                                        target="_blank"
-                                                                        rel="noopener noreferrer"
-                                                                        onClick={(e) => e.stopPropagation()}
-                                                                        className="p-1 hover:bg-blue-100 text-blue-600 rounded-md transition-colors"
-                                                                    >
-                                                                        <div className="w-3.5 h-3.5 rounded-sm overflow-hidden">
-                                                                            <img src="/pipedrive.jpeg" alt="Pipedrive" className="w-full h-full object-cover" />
-                                                                        </div>
-                                                                    </a>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>Open Pipedrive Deal</TooltipContent>
-                                                            </Tooltip>
-                                                        </TooltipProvider>
-                                                    )}
-                                                    {project.quoteFolder && (
-                                                        <TooltipProvider>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <a
-                                                                        href={project.quoteFolder.startsWith('http') ? project.quoteFolder : `https://${project.quoteFolder}`}
-                                                                        target="_blank"
-                                                                        rel="noopener noreferrer"
-                                                                        onClick={(e) => e.stopPropagation()}
-                                                                        className="p-1 hover:bg-blue-100 text-slate-500 hover:text-blue-700 rounded-md transition-colors"
-                                                                    >
-                                                                        <div className="w-3.5 h-3.5 rounded-sm overflow-hidden shrink-0">
-                                                                            <img src="/sharepoint.svg" alt="Sharepoint" className="w-full h-full object-contain" />
-                                                                        </div>
-                                                                    </a>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>Open Quote Folder</TooltipContent>
-                                                            </Tooltip>
-                                                        </TooltipProvider>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex justify-center">
-                                                <span className={cn(
-                                                    "px-3 py-1 rounded-full text-[10px] font-bold border uppercase tracking-widest shadow-sm",
-                                                    getStatusStyle(project.projectStatus)
-                                                )}>
-                                                    {project.projectStatus}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex justify-center">
-                                                {project.pipedriveDealStatus && project.pipedriveDealStatus.trim() !== '' && (
-                                                    <span className={cn(
-                                                        "px-3 py-1 rounded-full text-[10px] font-bold border uppercase tracking-widest shadow-sm",
-                                                        project.pipedriveDealStatus.toLowerCase() === 'open' ? 'bg-blue-100 text-blue-700 border-blue-200' :
-                                                        project.pipedriveDealStatus.toLowerCase() === 'won' ? 'bg-green-100 text-green-700 border-green-200' :
-                                                        project.pipedriveDealStatus.toLowerCase() === 'lost' ? 'bg-red-100 text-red-700 border-red-200' :
-                                                        project.pipedriveDealStatus.toLowerCase() === 'deleted' ? 'bg-gray-100 text-gray-600 border-gray-200' :
-                                                        'bg-gray-100 text-gray-600 border-gray-200'
-                                                    )}>
-                                                        {project.pipedriveDealStatus.charAt(0).toUpperCase() + project.pipedriveDealStatus.slice(1).toLowerCase()}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </td>
-                                        {visibleColumns.created && (
-                                            <td className="px-6 py-4 text-right whitespace-nowrap">
-                                                {renderUrgencyDate(project.expectedCloseDate)}
-                                            </td>
-                                        )}
-                                        <td className="px-6 py-4 sticky right-0 z-10 bg-white group-hover:bg-[#f8faff] transition-colors shadow-[-4px_0_8px_rgba(0,0,0,0.02)]">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <button className="p-2 hover:bg-white hover:shadow-sm rounded-lg text-gray-400 hover:text-gray-600 transition-all border border-transparent">
-                                                        <MoreVertical size={18} />
-                                                    </button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end" className="w-48">
-                                                    <DropdownMenuItem onClick={() => handleEditOpen(project)} className="cursor-pointer font-medium">
-                                                        <Edit2 className="mr-2 h-4 w-4 text-gray-400" />
-                                                        Edit Project
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => {
-                                                        setSelectedProject(project);
-                                                        setIsDeleteDialogOpen(true);
-                                                    }} className="text-red-600 cursor-pointer font-medium">
-                                                        <Trash2 className="mr-2 h-4 w-4" />
-                                                        Delete Project
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </td>
-                                    </tr>
-                                ))
+                            {viewMode === 'TABLE' && (
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button type="button" variant="outline" size="sm" className="hidden lg:inline-flex h-8 gap-1.5 text-xs">
+                                            <Settings2 className="size-3.5" aria-hidden="true" />
+                                            Columns
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-48">
+                                        <DropdownMenuLabel>Visible Columns</DropdownMenuLabel>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuCheckboxItem
+                                            checked={visibleColumns.dealOwner}
+                                            onCheckedChange={() => toggleColumn('dealOwner')}
+                                        >
+                                            Deal Owner
+                                        </DropdownMenuCheckboxItem>
+                                        <DropdownMenuCheckboxItem
+                                            checked={visibleColumns.estimator}
+                                            onCheckedChange={() => toggleColumn('estimator')}
+                                        >
+                                            Estimator
+                                        </DropdownMenuCheckboxItem>
+                                        <DropdownMenuCheckboxItem
+                                            checked={visibleColumns.dealValue}
+                                            onCheckedChange={() => toggleColumn('dealValue')}
+                                        >
+                                            Deal Value
+                                        </DropdownMenuCheckboxItem>
+                                        <DropdownMenuCheckboxItem
+                                            checked={visibleColumns.created}
+                                            onCheckedChange={() => toggleColumn('created')}
+                                        >
+                                            Expected Close
+                                        </DropdownMenuCheckboxItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             )}
-                        </tbody>
-                    </table>
-                </div>
 
-                {/* Sticky Horizontal Scrollbar */}
-                <div
-                    ref={scrollbarRef}
-                    onScroll={handleScrollbarScroll}
-                    className="overflow-x-auto h-2 bg-gray-50 border-t border-gray-100 sticky bottom-0 z-20"
-                >
-                    <div style={{ width: `${tableScrollWidth}px`, height: '1px' }} />
-                </div>
-
-                {/* Card View (Desktop) */}
-                <div className={cn(
-                    "hidden px-4 py-6",
-                    viewMode === 'CARD' ? "lg:block" : "hidden"
-                )}>
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                        {isGrouped ? (
-                            groupedProjects.map(group => (
-                                <MobileGroupedProjectCard 
-                                    key={group.normalizedName} 
-                                    group={group as any}
-                                    onClick={() => router.push(`/projects/group/${encodeURIComponent(group.normalizedName)}`)}
-                                />
-                            ))
-                        ) : (
-                            projects.map(project => (
-                                <MobileProjectCard 
-                                    key={project.id} 
-                                    project={project as any}
-                                    onEdit={handleEditOpen as any}
-                                    onDelete={((p: any) => {
-                                        setSelectedProject(p as any);
-                                        setIsDeleteDialogOpen(true);
-                                    }) as any}
-                                />
-                            ))
-                        )}
-                    </div>
-                    {projects.length === 0 && !loading && (
-                        <div className="py-20 text-center bg-white rounded-2xl border border-dashed border-gray-200">
-                            <Briefcase className="mx-auto w-12 h-12 text-gray-300 mb-4" />
-                            <p className="text-gray-500 font-medium">No projects found.</p>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={fetchProjects}
+                                disabled={loading}
+                                aria-label="Refresh projects"
+                                className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                            >
+                                <RefreshCcw className={cn('size-3.5', loading && 'animate-spin')} aria-hidden="true" />
+                                <span className="hidden sm:inline">Refresh</span>
+                            </Button>
                         </div>
-                    )}
-                </div>
-
-                {/* Pagination Footer */}
-                <div className="hidden lg:flex px-6 py-4 border-t border-gray-100 bg-gray-50/30 items-center justify-between">
-                    <div className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-                        {totalProjects > 0 ? (
-                            <>
-                                Showing <span className="text-gray-900">{Math.min((page - 1) * pageSize + 1, totalProjects)}</span> – <span className="text-gray-900">{Math.min(page * pageSize, totalProjects)}</span> of <span className="text-gray-900">{totalProjects}</span> projects
-                            </>
-                        ) : (
-                            "No projects to display"
-                        )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page <= 1 || loading}
-                            onClick={() => updateUrl({ page: page - 1 })}
-                            className="rounded-xl h-9 px-4 border-gray-200 text-gray-600 font-bold hover:bg-white hover:text-blue-600 disabled:opacity-30 transition-all flex items-center gap-2"
-                        >
-                            <ChevronLeft size={16} />
-                            Previous
-                        </Button>
-                        <div className="flex items-center gap-1 mx-2">
-                            <span className="text-xs font-bold text-gray-900">{page}</span>
-                            <span className="text-xs font-bold text-gray-400">/</span>
-                            <span className="text-xs font-bold text-gray-400">{totalPages || 1}</span>
-                        </div>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page >= totalPages || loading}
-                            onClick={() => updateUrl({ page: page + 1 })}
-                            className="rounded-xl h-9 px-4 border-gray-200 text-gray-600 font-bold hover:bg-white hover:text-blue-600 disabled:opacity-30 transition-all flex items-center gap-2"
-                        >
-                            Next
-                            <ChevronRight size={16} />
-                        </Button>
                     </div>
                 </div>
-            </div>
 
-            {/* Mobile View */}
-            <div className="lg:hidden">
-                {loading && projects.length === 0 ? (
-                    <div className="py-20 text-center bg-white rounded-2xl border border-gray-100">
-                        <Loader2 className="animate-spin w-8 h-8 text-blue-500 mx-auto mb-4" />
-                        <p className="text-gray-500 font-medium">Loading projects...</p>
-                    </div>
+                {/* Error State */}
+                {fetchError ? (
+                    <ProjectErrorState description={fetchError} onRetry={fetchProjects} />
+                ) : loading && projects.length === 0 ? (
+                    <ProjectsTableSkeleton rows={8} />
+                ) : projects.length === 0 ? (
+                    <ProjectEmptyState
+                        icon={<Briefcase className="size-5" aria-hidden="true" />}
+                        title={hasActiveFilters ? 'No projects match your filters' : 'No projects yet'}
+                        description={
+                            hasActiveFilters
+                                ? 'Try broadening your search terms or clearing active filters.'
+                                : 'Create your first project or synchronise deals from Pipedrive to start quoting.'
+                        }
+                        action={
+                            hasActiveFilters ? (
+                                <Button type="button" variant="outline" size="sm" onClick={clearAllFilters}>
+                                    Clear Filters
+                                </Button>
+                            ) : (
+                                <>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        className={projectPrimaryButton}
+                                        onClick={() => setFormDialog({ open: true, mode: 'create', project: null })}
+                                    >
+                                        <Plus className="size-4" aria-hidden="true" />
+                                        New Project
+                                    </Button>
+                                    {isPipedriveConfigured && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => handleSync('quick')}
+                                        >
+                                            Sync Recent from Pipedrive
+                                        </Button>
+                                    )}
+                                </>
+                            )
+                        }
+                    />
                 ) : (
                     <>
-                        <div className="space-y-1">
-                            {isGrouped ? (
-                                groupedProjects.map(group => (
-                                    <MobileGroupedProjectCard 
-                                        key={group.normalizedName} 
-                                        group={group as any}
-                                        onClick={() => router.push(`/projects/group/${encodeURIComponent(group.normalizedName)}`)}
-                                    />
-                                ))
-                            ) : (
-                                projects.map(project => (
-                                    <MobileProjectCard 
-                                        key={project.id} 
-                                        project={project as any}
-                                        onEdit={handleEditOpen as any}
-                                        onDelete={((p: any) => {
-                                            setSelectedProject(p as any);
-                                            setIsDeleteDialogOpen(true);
-                                        }) as any}
-                                    />
-                                ))
-                            )}
+                        {/* Desktop Table View */}
+                        <div className={cn('hidden overflow-x-auto', viewMode === 'TABLE' && 'lg:block')}>
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="border-b border-border bg-muted/30 text-xs font-medium text-muted-foreground">
+                                        {!isGrouped && (
+                                            <th className="w-10 px-4 py-2.5">
+                                                <input
+                                                    type="checkbox"
+                                                    aria-label="Select all projects on this page"
+                                                    checked={projects.length > 0 && selectedIds.length === projects.length}
+                                                    onChange={toggleSelectAll}
+                                                    className="size-4 rounded border-input accent-[var(--q2c-action,#0062b8)] cursor-pointer"
+                                                />
+                                            </th>
+                                        )}
+                                        <th className="px-4 py-2.5 min-w-[280px]">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSort('projectName')}
+                                                className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors group"
+                                            >
+                                                <span>Project &amp; Customer</span>
+                                                {renderSortIcon('projectName')}
+                                            </button>
+                                        </th>
+                                        {visibleColumns.dealOwner && (
+                                            <th className="px-3 py-2.5 w-20 text-center">Owner</th>
+                                        )}
+                                        {visibleColumns.estimator && (
+                                            <th className="px-3 py-2.5 w-24 text-center">Estimator</th>
+                                        )}
+                                        <th className="px-3 py-2.5 w-28">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSort('projectStatus')}
+                                                className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors group"
+                                            >
+                                                <span>Status</span>
+                                                {renderSortIcon('projectStatus')}
+                                            </button>
+                                        </th>
+                                        <th className="px-3 py-2.5 w-44">Pipedrive Deal</th>
+                                        {visibleColumns.dealValue && (
+                                            <th className="px-3 py-2.5 w-28 text-right">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSort('dealValue')}
+                                                    className="inline-flex items-center justify-end gap-1.5 hover:text-foreground transition-colors group ml-auto"
+                                                >
+                                                    <span>Value</span>
+                                                    {renderSortIcon('dealValue')}
+                                                </button>
+                                            </th>
+                                        )}
+                                        {visibleColumns.created && (
+                                            <th className="px-3 py-2.5 w-36 text-right">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSort('expectedCloseDate')}
+                                                    className="inline-flex items-center justify-end gap-1.5 hover:text-foreground transition-colors group ml-auto"
+                                                >
+                                                    <span>Expected Close</span>
+                                                    {renderSortIcon('expectedCloseDate')}
+                                                </button>
+                                            </th>
+                                        )}
+                                        <th className="w-12 px-3 py-2.5 text-right">
+                                            <span className="sr-only">Actions</span>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border/70">
+                                    {isGrouped
+                                        ? groupedProjects.map((group) => {
+                                              const firstProject = group.projects[0];
+                                              const allQuotes = group.projects.flatMap((p) => p.quotes || []);
+                                              const sortedQuotes = [...allQuotes].sort(
+                                                  (a, b) =>
+                                                      (b.updatedAt ? new Date(b.updatedAt).getTime() : 0) -
+                                                      (a.updatedAt ? new Date(a.updatedAt).getTime() : 0)
+                                              );
+                                              const dealCounts = getGroupDealStatusCounts(group.projects);
+                                              const rollupDealStatus =
+                                                  dealCounts.distinctCount === 1
+                                                      ? getGroupRollupPipedriveDealStatus(group.projects)
+                                                      : null;
+                                              const companyList = Array.from(group.companies);
+                                              const clientList = Array.from(group.clients);
+
+                                              return (
+                                                  <tr
+                                                      key={group.normalizedName}
+                                                      onClick={() =>
+                                                          router.push(`/projects/group/${encodeURIComponent(group.normalizedName)}`)
+                                                      }
+                                                      className={cn(
+                                                          'group cursor-pointer transition-colors duration-[var(--motion-fast)] hover:bg-muted/40',
+                                                          loading && 'opacity-60 pointer-events-none'
+                                                      )}
+                                                  >
+                                                      <td className="px-4 py-3">
+                                                          <div className="min-w-0">
+                                                              <div className="flex items-center gap-2">
+                                                                  <span className="text-sm font-semibold text-foreground group-hover:text-[var(--q2c-action,#0062b8)] transition-colors line-clamp-2">
+                                                                      {group.name}
+                                                                  </span>
+                                                                  {group.projects.length > 1 && (
+                                                                      <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300 shrink-0 tabular-nums">
+                                                                          <Layers className="size-3" aria-hidden="true" />
+                                                                          {group.projects.length}
+                                                                      </span>
+                                                                  )}
+                                                              </div>
+                                                              <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
+                                                                  <TooltipProvider delayDuration={200}>
+                                                                      <Tooltip>
+                                                                          <TooltipTrigger asChild>
+                                                                              <span
+                                                                                  onClick={(e) => e.stopPropagation()}
+                                                                                  className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+                                                                              >
+                                                                                  <Building2 className="size-3 shrink-0" aria-hidden="true" />
+                                                                                  <span className="truncate max-w-[200px]">
+                                                                                      {companyList.length === 0
+                                                                                          ? 'No Company'
+                                                                                          : companyList.length === 1
+                                                                                          ? companyList[0]
+                                                                                          : `${companyList[0]} +${companyList.length - 1}`}
+                                                                                  </span>
+                                                                              </span>
+                                                                          </TooltipTrigger>
+                                                                          {companyList.length > 1 && (
+                                                                              <TooltipContent side="bottom" className="max-w-xs text-xs">
+                                                                                  <p className="font-semibold mb-1">Companies</p>
+                                                                                  <ul className="space-y-0.5">
+                                                                                      {companyList.map((c) => (
+                                                                                          <li key={c}>{c}</li>
+                                                                                      ))}
+                                                                                  </ul>
+                                                                              </TooltipContent>
+                                                                          )}
+                                                                      </Tooltip>
+                                                                  </TooltipProvider>
+
+                                                                  {clientList.length > 0 && (
+                                                                      <>
+                                                                          <span aria-hidden="true">·</span>
+                                                                          <TooltipProvider delayDuration={200}>
+                                                                              <Tooltip>
+                                                                                  <TooltipTrigger asChild>
+                                                                                      <span
+                                                                                          onClick={(e) => e.stopPropagation()}
+                                                                                          className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+                                                                                      >
+                                                                                          <User className="size-3 shrink-0" aria-hidden="true" />
+                                                                                          <span className="truncate max-w-[160px]">
+                                                                                              {clientList.length === 1
+                                                                                                  ? clientList[0]
+                                                                                                  : `${clientList.length} contacts`}
+                                                                                          </span>
+                                                                                      </span>
+                                                                                  </TooltipTrigger>
+                                                                                  {clientList.length > 1 && (
+                                                                                      <TooltipContent side="bottom" className="max-w-xs text-xs">
+                                                                                          <p className="font-semibold mb-1">Contacts</p>
+                                                                                          <ul className="space-y-0.5">
+                                                                                              {clientList.map((c) => (
+                                                                                                  <li key={c}>{c}</li>
+                                                                                              ))}
+                                                                                          </ul>
+                                                                                      </TooltipContent>
+                                                                                  )}
+                                                                              </Tooltip>
+                                                                          </TooltipProvider>
+                                                                      </>
+                                                                  )}
+
+                                                                  <span aria-hidden="true">·</span>
+                                                                  <span className="inline-flex items-center gap-1 tabular-nums">
+                                                                      <FileText className="size-3 shrink-0" aria-hidden="true" />
+                                                                      {group.totalQuotes} {group.totalQuotes === 1 ? 'quote' : 'quotes'}
+                                                                  </span>
+
+                                                                  <span aria-hidden="true">·</span>
+                                                                  <span>{formatRelativeActivity(group.latestActivity)}</span>
+                                                              </div>
+                                                          </div>
+                                                      </td>
+
+                                                      {visibleColumns.dealOwner && (
+                                                          <td className="px-3 py-3 text-center">
+                                                              <div className="flex justify-center">
+                                                                  <PersonAvatar name={firstProject.pipedriveOwnerName} roleLabel="Deal Owner" />
+                                                              </div>
+                                                          </td>
+                                                      )}
+
+                                                      {visibleColumns.estimator && (
+                                                          <td className="px-3 py-3 text-center">
+                                                              <div className="flex justify-center">
+                                                                  <EstimatorStack quotes={sortedQuotes} limit={2} />
+                                                              </div>
+                                                          </td>
+                                                      )}
+
+                                                      <td className="px-3 py-3">
+                                                          <ProjectStatusBadge status={firstProject.projectStatus} />
+                                                      </td>
+
+                                                      <td className="px-3 py-3">
+                                                          {dealCounts.distinctCount === 0 ? (
+                                                              <span className="text-xs text-muted-foreground">—</span>
+                                                          ) : rollupDealStatus ? (
+                                                              <DealStatusBadge status={rollupDealStatus} />
+                                                          ) : (
+                                                              <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-xs font-medium text-foreground tabular-nums">
+                                                                  {dealCounts.open > 0 && (
+                                                                      <span className="inline-flex items-center gap-1">
+                                                                          <span className="size-1.5 rounded-full bg-blue-500" aria-hidden="true" />
+                                                                          {dealCounts.open} Open
+                                                                      </span>
+                                                                  )}
+                                                                  {dealCounts.won > 0 && (
+                                                                      <span className="inline-flex items-center gap-1">
+                                                                          <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                                                                          {dealCounts.won} Won
+                                                                      </span>
+                                                                  )}
+                                                                  {dealCounts.lost > 0 && (
+                                                                      <span className="inline-flex items-center gap-1">
+                                                                          <span className="size-1.5 rounded-full bg-rose-500" aria-hidden="true" />
+                                                                          {dealCounts.lost} Lost
+                                                                      </span>
+                                                                  )}
+                                                              </div>
+                                                          )}
+                                                      </td>
+
+                                                      {visibleColumns.dealValue && (
+                                                          <td className="px-3 py-3 text-right text-xs font-medium text-foreground tabular-nums whitespace-nowrap">
+                                                              {group.totalDealValue > 0 ? formatCurrency(group.totalDealValue, 0) : '—'}
+                                                          </td>
+                                                      )}
+
+                                                      {visibleColumns.created && (
+                                                          <td className="px-3 py-3 text-right">
+                                                              <CloseDateDisplay date={group.expectedCloseDate} align="right" />
+                                                          </td>
+                                                      )}
+
+                                                      <td className="px-3 py-3 text-right">
+                                                          <ChevronRight
+                                                              className="size-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-all ml-auto"
+                                                              aria-hidden="true"
+                                                          />
+                                                      </td>
+                                                  </tr>
+                                              );
+                                          })
+                                        : projects.map((project) => {
+                                              const company = getProjectCompanyDisplay(project);
+                                              const contact = getProjectClientDisplay(project);
+                                              const quoteCount = project._count?.quotes ?? project.quotes?.length ?? 0;
+                                              const isSelected = selectedIds.includes(project.id);
+
+                                              return (
+                                                  <tr
+                                                      key={project.id}
+                                                      onClick={() => router.push(`/projects/${project.id}`)}
+                                                      className={cn(
+                                                          'group cursor-pointer transition-colors duration-[var(--motion-fast)] hover:bg-muted/40',
+                                                          isSelected && 'bg-blue-50/50 dark:bg-blue-950/20',
+                                                          loading && 'opacity-60 pointer-events-none'
+                                                      )}
+                                                  >
+                                                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                                                          <input
+                                                              type="checkbox"
+                                                              aria-label={`Select ${project.projectName}`}
+                                                              checked={isSelected}
+                                                              onChange={() => toggleSelect(project.id)}
+                                                              className="size-4 rounded border-input accent-[var(--q2c-action,#0062b8)] cursor-pointer"
+                                                          />
+                                                      </td>
+
+                                                      <td className="px-4 py-3">
+                                                          <div className="min-w-0">
+                                                              <div className="flex items-center gap-2">
+                                                                  <span className="text-sm font-semibold text-foreground group-hover:text-[var(--q2c-action,#0062b8)] transition-colors line-clamp-2">
+                                                                      {project.projectName}
+                                                                  </span>
+                                                                  {project.pipedrive_deal_id && (
+                                                                      <span className="text-[11px] font-mono text-muted-foreground tabular-nums shrink-0">
+                                                                          #{project.pipedrive_deal_id}
+                                                                      </span>
+                                                                  )}
+                                                              </div>
+                                                              <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
+                                                                  <span className="inline-flex items-center gap-1">
+                                                                      <Building2 className="size-3 shrink-0" aria-hidden="true" />
+                                                                      <span className="truncate max-w-[200px]">{company}</span>
+                                                                  </span>
+                                                                  {contact !== 'No Contact' && (
+                                                                      <>
+                                                                          <span aria-hidden="true">·</span>
+                                                                          <span className="inline-flex items-center gap-1">
+                                                                              <User className="size-3 shrink-0" aria-hidden="true" />
+                                                                              <span className="truncate max-w-[160px]">{contact}</span>
+                                                                          </span>
+                                                                      </>
+                                                                  )}
+                                                                  <span aria-hidden="true">·</span>
+                                                                  <span className="inline-flex items-center gap-1 tabular-nums">
+                                                                      <FileText className="size-3 shrink-0" aria-hidden="true" />
+                                                                      {quoteCount} {quoteCount === 1 ? 'quote' : 'quotes'}
+                                                                  </span>
+                                                                  <span aria-hidden="true">·</span>
+                                                                  <span>{formatRelativeActivity(project.updatedAt || project.createdAt)}</span>
+                                                              </div>
+                                                          </div>
+                                                      </td>
+
+                                                      {visibleColumns.dealOwner && (
+                                                          <td className="px-3 py-3 text-center">
+                                                              <div className="flex justify-center">
+                                                                  <PersonAvatar name={project.pipedriveOwnerName} roleLabel="Deal Owner" />
+                                                              </div>
+                                                          </td>
+                                                      )}
+
+                                                      {visibleColumns.estimator && (
+                                                          <td className="px-3 py-3 text-center">
+                                                              <div className="flex justify-center">
+                                                                  <EstimatorStack quotes={project.quotes} limit={2} />
+                                                              </div>
+                                                          </td>
+                                                      )}
+
+                                                      <td className="px-3 py-3">
+                                                          <ProjectStatusBadge status={project.projectStatus} />
+                                                      </td>
+
+                                                      <td className="px-3 py-3">
+                                                          {project.pipedriveDealStatus && project.pipedriveDealStatus.trim() !== '' ? (
+                                                              <DealStatusBadge status={project.pipedriveDealStatus} />
+                                                          ) : (
+                                                              <span className="text-xs text-muted-foreground">—</span>
+                                                          )}
+                                                      </td>
+
+                                                      {visibleColumns.dealValue && (
+                                                          <td className="px-3 py-3 text-right text-xs font-medium text-foreground tabular-nums whitespace-nowrap">
+                                                              {project.dealValue ? formatCurrency(project.dealValue, 0) : '—'}
+                                                          </td>
+                                                      )}
+
+                                                      {visibleColumns.created && (
+                                                          <td className="px-3 py-3 text-right">
+                                                              <CloseDateDisplay date={project.expectedCloseDate} align="right" />
+                                                          </td>
+                                                      )}
+
+                                                      <td className="px-3 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                                                          <DropdownMenu>
+                                                              <DropdownMenuTrigger asChild>
+                                                                  <Button
+                                                                      type="button"
+                                                                      variant="ghost"
+                                                                      size="icon-xs"
+                                                                      aria-label={`Actions for ${project.projectName}`}
+                                                                      className="text-muted-foreground hover:text-foreground"
+                                                                  >
+                                                                      <MoreHorizontal className="size-4" aria-hidden="true" />
+                                                                  </Button>
+                                                              </DropdownMenuTrigger>
+                                                              <DropdownMenuContent align="end" className="w-48">
+                                                                  <DropdownMenuItem
+                                                                      onClick={() => router.push(`/projects/${project.id}`)}
+                                                                  >
+                                                                      <Briefcase className="size-3.5" aria-hidden="true" />
+                                                                      Open Project
+                                                                  </DropdownMenuItem>
+                                                                  <DropdownMenuItem
+                                                                      onClick={() =>
+                                                                          setFormDialog({ open: true, mode: 'edit', project })
+                                                                      }
+                                                                  >
+                                                                      <Edit2 className="size-3.5" aria-hidden="true" />
+                                                                      Edit Project
+                                                                  </DropdownMenuItem>
+                                                                  {(project.pipedriveDealUrl || project.quoteFolder) && (
+                                                                      <DropdownMenuSeparator />
+                                                                  )}
+                                                                  {project.pipedriveDealUrl && (
+                                                                      <DropdownMenuItem asChild>
+                                                                          <a
+                                                                              href={project.pipedriveDealUrl}
+                                                                              target="_blank"
+                                                                              rel="noopener noreferrer"
+                                                                          >
+                                                                              <ExternalLink className="size-3.5" aria-hidden="true" />
+                                                                              Open in Pipedrive
+                                                                          </a>
+                                                                      </DropdownMenuItem>
+                                                                  )}
+                                                                  {project.quoteFolder && (
+                                                                      <DropdownMenuItem asChild>
+                                                                          <a
+                                                                              href={
+                                                                                  project.quoteFolder.startsWith('http')
+                                                                                      ? project.quoteFolder
+                                                                                      : `https://${project.quoteFolder}`
+                                                                              }
+                                                                              target="_blank"
+                                                                              rel="noopener noreferrer"
+                                                                          >
+                                                                              <FolderOpen className="size-3.5" aria-hidden="true" />
+                                                                              Open Quote Folder
+                                                                          </a>
+                                                                      </DropdownMenuItem>
+                                                                  )}
+                                                                  <DropdownMenuSeparator />
+                                                                  <DropdownMenuItem
+                                                                      className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                                                                      onClick={() => setDeleteTarget(project)}
+                                                                  >
+                                                                      <Trash2 className="size-3.5" aria-hidden="true" />
+                                                                      Delete Project
+                                                                  </DropdownMenuItem>
+                                                              </DropdownMenuContent>
+                                                          </DropdownMenu>
+                                                      </td>
+                                                  </tr>
+                                              );
+                                          })}
+                                </tbody>
+                            </table>
                         </div>
 
-                        {projects.length === 0 && !loading && (
-                            <div className="py-20 text-center bg-white rounded-2xl border border-dashed border-gray-200">
-                                <Briefcase className="mx-auto w-12 h-12 text-gray-300 mb-4" />
-                                <p className="text-gray-500 font-medium">No projects found.</p>
+                        {/* Card Grid View (Desktop CARD mode + Mobile/Tablet always) */}
+                        <div className={cn('p-3 sm:p-4', viewMode === 'TABLE' ? 'lg:hidden' : 'block')}>
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                                {isGrouped
+                                    ? groupedProjects.map((group) => (
+                                          <MobileGroupedProjectCard
+                                              key={group.normalizedName}
+                                              group={group}
+                                              onClick={() =>
+                                                  router.push(`/projects/group/${encodeURIComponent(group.normalizedName)}`)
+                                              }
+                                          />
+                                      ))
+                                    : projects.map((project) => (
+                                          <MobileProjectCard
+                                              key={project.id}
+                                              project={project}
+                                              onOpen={(p) => router.push(`/projects/${p.id}`)}
+                                              onEdit={(p) =>
+                                                  setFormDialog({ open: true, mode: 'edit', project: p as Project })
+                                              }
+                                              onDelete={(p) => setDeleteTarget(p as Project)}
+                                          />
+                                      ))}
                             </div>
-                        )}
+                        </div>
 
-                        {/* Mobile Pagination */}
-                        {totalPages > 1 && (
-                            <div className="flex items-center justify-between pt-4 pb-8 px-1">
+                        {/* Pagination Footer */}
+                        <div className="px-4 py-3 border-t border-border bg-muted/20 flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
+                                <span>
+                                    Showing{' '}
+                                    <span className="font-medium text-foreground">
+                                        {Math.min((page - 1) * pageSize + 1, totalProjects)}
+                                    </span>
+                                    –
+                                    <span className="font-medium text-foreground">
+                                        {Math.min(page * pageSize, totalProjects)}
+                                    </span>{' '}
+                                    of <span className="font-medium text-foreground">{totalProjects}</span>
+                                </span>
+
+                                <label className="hidden sm:inline-flex items-center gap-1.5">
+                                    <span>Rows</span>
+                                    <select
+                                        value={pageSize}
+                                        onChange={(e) => updateUrl({ limit: parseInt(e.target.value, 10), page: 1 })}
+                                        className="h-7 rounded border border-input bg-background px-1.5 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-[var(--q2c-focus,#0062b8)]"
+                                    >
+                                        <option value="10">10</option>
+                                        <option value="25">25</option>
+                                        <option value="27">27</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
                                 <Button
+                                    type="button"
                                     variant="outline"
                                     size="sm"
+                                    disabled={page <= 1 || loading}
                                     onClick={() => updateUrl({ page: page - 1 })}
-                                    disabled={page === 1}
-                                    className="rounded-xl h-10 border-gray-200 font-bold text-gray-600 bg-white"
+                                    className="h-8 px-2.5 text-xs"
                                 >
-                                    <ChevronLeft size={16} />
-                                    Prev
+                                    <ChevronLeft className="size-3.5" aria-hidden="true" />
+                                    Previous
                                 </Button>
-                                <span className="text-xs font-bold text-gray-500">
-                                    Page {page} of {totalPages}
+                                <span className="px-2 text-xs text-muted-foreground tabular-nums">
+                                    <span className="font-medium text-foreground">{page}</span> / {totalPages || 1}
                                 </span>
                                 <Button
+                                    type="button"
                                     variant="outline"
                                     size="sm"
+                                    disabled={page >= totalPages || loading}
                                     onClick={() => updateUrl({ page: page + 1 })}
-                                    disabled={page === totalPages}
-                                    className="rounded-xl h-10 border-gray-200 font-bold text-gray-600 bg-white"
+                                    className="h-8 px-2.5 text-xs"
                                 >
                                     Next
-                                    <ChevronRight size={16} />
+                                    <ChevronRight className="size-3.5" aria-hidden="true" />
                                 </Button>
                             </div>
-                        )}
+                        </div>
                     </>
                 )}
             </div>
 
-            {/* Edit Dialog */}
-            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-                <DialogContent className="sm:max-w-[500px]">
-                    <DialogHeader>
-                        <DialogTitle>Edit Project Details</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <label className="text-sm font-semibold">Project Name</label>
-                                <input
-                                    value={editForm.projectName}
-                                    onChange={(e) => setEditForm({ ...editForm, projectName: e.target.value })}
-                                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-sm font-semibold">Status</label>
-                                <Select
-                                    value={editForm.projectStatus}
-                                    onValueChange={(val) => setEditForm({ ...editForm, projectStatus: val })}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Budget">Budget</SelectItem>
-                                        <SelectItem value="Tender">Tender</SelectItem>
-                                        <SelectItem value="Live">Live</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <label className="text-sm font-semibold">Client Name</label>
-                                <input
-                                    value={editForm.clientName}
-                                    onChange={(e) => setEditForm({ ...editForm, clientName: e.target.value })}
-                                    className="w-full px-3 py-2 border rounded-lg"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-sm font-semibold">Company Name</label>
-                                <input
-                                    value={editForm.companyName}
-                                    onChange={(e) => setEditForm({ ...editForm, companyName: e.target.value })}
-                                    className="w-full px-3 py-2 border rounded-lg"
-                                />
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                            <label className="text-sm font-semibold">Project Reference</label>
-                            <input
-                                value={editForm.projectReference}
-                                onChange={(e) => setEditForm({ ...editForm, projectReference: e.target.value })}
-                                className="w-full px-3 py-2 border rounded-lg"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <label className="text-sm font-semibold">Description</label>
-                            <textarea
-                                value={editForm.projectDescription}
-                                onChange={(e) => setEditForm({ ...editForm, projectDescription: e.target.value })}
-                                className="w-full px-3 py-2 border rounded-lg min-h-[100px]"
-                            />
-                        </div>
+            {/* Create / Edit Project Dialog */}
+            <ProjectFormDialog
+                open={formDialog.open}
+                onOpenChange={(open) => setFormDialog((prev) => ({ ...prev, open }))}
+                mode={formDialog.mode}
+                initialValues={
+                    formDialog.project
+                        ? {
+                              id: formDialog.project.id,
+                              projectName: formDialog.project.projectName,
+                              clientName: formDialog.project.clientName || '',
+                              companyName: formDialog.project.companyName || '',
+                              projectReference: formDialog.project.projectReference || '',
+                              projectDescription: formDialog.project.projectDescription || '',
+                              projectStatus: formDialog.project.projectStatus,
+                          }
+                        : null
+                }
+                onSaved={() => fetchProjects()}
+            />
+
+            {/* Single Delete Confirmation Dialog */}
+            <ConfirmActionDialog
+                open={Boolean(deleteTarget)}
+                onOpenChange={(open) => !open && setDeleteTarget(null)}
+                title="Delete project?"
+                description={
+                    <div className="space-y-2">
+                        <p>
+                            You are about to permanently delete{' '}
+                            <span className="font-semibold text-foreground">{deleteTarget?.projectName}</span>.
+                        </p>
+                        <p>
+                            All associated quotations and revisions will also be permanently deleted. This action cannot be undone.
+                        </p>
                     </div>
-                    <DialogFooter>
-                        <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
-                        <Button
-                            className="bg-blue-600 hover:bg-blue-700 text-white"
-                            onClick={handleUpdate}
-                            disabled={actionLoading}
-                        >
-                            {actionLoading ? <Loader2 className="animate-spin" /> : 'Save Changes'}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                }
+                confirmLabel="Delete Project"
+                destructive
+                busy={actionLoading}
+                onConfirm={handleDeleteSingle}
+            />
 
-            {/* Bulk Delete Dialog */}
-            <Dialog open={isBulkDeleteDialogOpen} onOpenChange={setIsBulkDeleteDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle className="text-red-600 flex items-center gap-2">
-                            <AlertCircle /> Delete Multiple Projects?
-                        </DialogTitle>
-                        <DialogDescription className="py-2">
-                            <div className="space-y-3">
-                                <p className="font-bold text-gray-900 border-l-4 border-red-500 pl-4 bg-red-50 py-2">
-                                    WARNING: You are about to delete {selectedIds.length} projects.
-                                </p>
-                                <p>Deleting these projects will <span className="font-bold underline">permanently delete all associated quotes</span>. This action cannot be undone.</p>
-                            </div>
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter className="gap-2 sm:gap-0">
-                        <Button variant="ghost" onClick={() => setIsBulkDeleteDialogOpen(false)}>Cancel</Button>
-                        <Button
-                            variant="destructive"
-                            onClick={handleBulkDelete}
-                            disabled={actionLoading}
-                        >
-                            {actionLoading ? <Loader2 className="animate-spin" /> : `Delete ${selectedIds.length} Projects`}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            {/* Bulk Actions Bar */}
-            {selectedIds.length > 0 && (
-                <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-4 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-6 animate-in slide-in-from-bottom-8 duration-300 z-50">
-                    <div className="flex items-center gap-3 pr-6 border-r border-slate-700">
-                        <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center font-bold text-sm">
-                            {selectedIds.length}
-                        </div>
-                        <span className="text-sm font-medium">Projects Selected</span>
+            {/* Bulk Delete Confirmation Dialog */}
+            <ConfirmActionDialog
+                open={isBulkDeleteDialogOpen}
+                onOpenChange={setIsBulkDeleteDialogOpen}
+                title={`Delete ${selectedIds.length} selected ${selectedIds.length === 1 ? 'project' : 'projects'}?`}
+                description={
+                    <div className="space-y-2">
+                        <p>
+                            Deleting these {selectedIds.length} projects will permanently remove all associated quotations and revisions.
+                        </p>
+                        <p className="font-medium text-foreground">This action cannot be undone.</p>
                     </div>
+                }
+                confirmLabel={`Delete ${selectedIds.length} ${selectedIds.length === 1 ? 'Project' : 'Projects'}`}
+                destructive
+                busy={actionLoading}
+                onConfirm={handleBulkDelete}
+            />
 
-                    <div className="flex items-center gap-3">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setSelectedIds([])}
-                            className="text-slate-400 hover:text-white hover:bg-slate-800"
-                        >
-                            Clear Selection
-                        </Button>
-
-                        <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => setIsBulkDeleteDialogOpen(true)}
-                            className="bg-red-600 hover:bg-red-700 gap-2"
-                        >
-                            <Trash2 size={16} />
-                            Delete Selected
-                        </Button>
-                    </div>
+            {/* Floating Bulk Selection Bar */}
+            {selectedIds.length > 0 && !isGrouped && (
+                <div
+                    role="region"
+                    aria-label="Bulk project actions"
+                    className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-2.5 shadow-lg animate-in fade-in slide-in-from-bottom-3 duration-[var(--motion-base)]"
+                >
+                    <span className="text-xs font-semibold text-foreground tabular-nums pr-2 border-r border-border">
+                        {selectedIds.length} selected
+                    </span>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 text-xs"
+                        onClick={() => setSelectedIds([])}
+                    >
+                        Clear
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        className="h-8 gap-1.5 text-xs"
+                        onClick={() => setIsBulkDeleteDialogOpen(true)}
+                    >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                        Delete Selected
+                    </Button>
                 </div>
             )}
-        </div>
+        </ProjectPageShell>
     );
 }

@@ -12,11 +12,13 @@
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Scoped roles for the estimating workspace; dark values are reserved for a future theme. */
-.q2c-estimating {
+/* Scoped roles for the estimating and projects workspaces; dark values are defined below for future theme switching. */
+.q2c-estimating,
+.q2c-projects {
   --q2c-surface: #ffffff;
   --q2c-canvas: #f8fafc;
   --q2c-text: #0f172a;
+  --q2c-text-muted: #475569;
   --q2c-border: #e2e8f0;
   --q2c-action: #0062b8;
   --q2c-action-hover: #00549f;
@@ -33,21 +35,37 @@
   --color-blue-800: #00437e;
 }
 
+.dark .q2c-projects {
+  --q2c-surface: var(--card);
+  --q2c-canvas: var(--background);
+  --q2c-text: var(--foreground);
+  --q2c-text-muted: var(--muted-foreground);
+  --q2c-border: var(--border);
+  --q2c-action: #2B95FF;
+  --q2c-action-hover: #53a9ff;
+  --q2c-action-text: #0b1220;
+  --q2c-focus: #2B95FF;
+}
+
 [data-slot="dialog-overlay"], [data-slot="dialog-content"],
 [data-slot="sheet-overlay"], [data-slot="sheet-content"],
 [data-slot="dropdown-menu-content"] {
   animation-duration: var(--motion-base);
   animation-timing-function: var(--motion-ease);
 }
-.q2c-estimating button {
+.q2c-estimating button,
+.q2c-projects button {
   transition-duration: var(--motion-fast);
   transition-timing-function: var(--motion-ease);
 }
-.q2c-estimating button:active:not(:disabled) { transform: scale(0.98); }
+.q2c-estimating button:active:not(:disabled),
+.q2c-projects button:active:not(:disabled) { transform: scale(0.98); }
 @media (prefers-reduced-motion: reduce) {
   [data-slot="dialog-overlay"], [data-slot="dialog-content"],
   [data-slot="sheet-overlay"], [data-slot="sheet-content"],
-  [data-slot="dropdown-menu-content"], .q2c-estimating *, .q2c-estimating *::before, .q2c-estimating *::after {
+  [data-slot="dropdown-menu-content"],
+  .q2c-estimating *, .q2c-estimating *::before, .q2c-estimating *::after,
+  .q2c-projects *, .q2c-projects *::before, .q2c-projects *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

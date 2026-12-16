@@ -142,15 +142,16 @@ export function PipedriveSearchableDropdown({
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <Button
+                    type="button"
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
                     disabled={disabled}
-                    className={cn("w-full justify-between h-10 px-3 bg-white border-gray-200 rounded-lg hover:bg-gray-50 text-left font-normal", className)}
+                    className={cn("w-full justify-between h-9 px-3 bg-background border-input rounded-md hover:bg-accent/50 text-left text-sm font-normal", className)}
                 >
                     <div className="flex items-center gap-2 truncate">
-                        <Icon size={14} className="text-gray-400 shrink-0" />
-                        <span className={cn("truncate", !value && "text-gray-400")}>
+                        <Icon size={14} className="text-muted-foreground shrink-0" />
+                        <span className={cn("truncate", !value && "text-muted-foreground")}>
                             {value || placeholder || `Select ${typeLabel}...`}
                         </span>
                     </div>

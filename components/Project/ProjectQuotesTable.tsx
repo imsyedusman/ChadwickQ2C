@@ -1,9 +1,9 @@
 'use client';
 
-import { ChevronUp, ChevronDown } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import QuoteRow from '@/components/Project/QuoteRow';
 import MobileQuoteCard from '@/components/Dashboard/MobileQuoteCard';
-import { cn } from '@/lib/utils';
+import { ProjectEmptyState } from '@/components/Project/ProjectPrimitives';
 
 interface ProjectQuotesTableProps {
     quotes: any[];
@@ -26,25 +26,25 @@ export default function ProjectQuotesTable({
     onUpdate,
     onDuplicate,
     onCreateRevision,
-    onDelete
+    onDelete,
 }: ProjectQuotesTableProps) {
-
     const parseQuoteNumberForSort = (quoteNumber: string) => {
-        const match = quoteNumber.match(/Q(\d+)-(\d+)/);
+        const match = (quoteNumber || '').match(/Q(\d+)-(\d+)/);
         if (match) {
-            return parseInt(match[1]) * 1000000 + parseInt(match[2]);
+            return parseInt(match[1], 10) * 1000000 + parseInt(match[2], 10);
         }
         return 0;
     };
 
     const sortedQuotes = (() => {
         const sorted = [...quotes].sort((a: any, b: any) => {
-            let aVal, bVal;
-            
+            let aVal: string | number;
+            let bVal: string | number;
+
             switch (currentSort) {
                 case 'total':
-                    aVal = a.totalExGST || 0;
-                    bVal = b.totalExGST || 0;
+                    aVal = a.totalExGST ?? a.total ?? 0;
+                    bVal = b.totalExGST ?? b.total ?? 0;
                     break;
                 case 'status':
                     aVal = a.status || '';
@@ -78,18 +78,16 @@ export default function ProjectQuotesTable({
         }, {} as Record<string, any[]>);
 
         const flat: any[] = [];
-        const processedGroups = new Set();
-        
+        const processedGroups = new Set<string>();
+
         for (const quote of sorted) {
             const groupId = quote.revisionGroupId || quote.id;
-            
             if (processedGroups.has(groupId)) continue;
             processedGroups.add(groupId);
 
             const group = groups[groupId];
-            // Parent remains the one with the earliest createdAt
             group.sort((a: any, b: any) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-            
+
             if (group.length > 0) {
                 flat.push({ ...group[0], _isChild: false });
                 for (let i = 1; i < group.length; i++) {
@@ -100,53 +98,67 @@ export default function ProjectQuotesTable({
         return flat;
     })();
 
+    if (quotes.length === 0) {
+        return (
+            <ProjectEmptyState
+                icon={<FileText className="size-5" aria-hidden="true" />}
+                title="No quotations yet"
+                description="Create a new quotation for this project to begin estimating."
+            />
+        );
+    }
+
     return (
-        <div className="">
-            {/* Desktop View */}
+        <div>
+            {/* Desktop Table */}
             <div className="hidden lg:block overflow-x-auto">
-                <table className="w-full text-left">
+                <table className="w-full text-left border-collapse">
                     <thead>
-                        <tr className="bg-gray-50/50">
-                            <th className="px-6 py-2.5 text-left text-[10px] font-bold text-gray-400 uppercase tracking-widest border-r border-gray-100/50 w-[80px]">Est.</th>
-                            <th 
-                                className="px-6 py-2.5 text-left text-[10px] font-bold text-gray-400 uppercase tracking-widest border-r border-gray-100/50 min-w-[160px] whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
-                                onClick={() => toggleSort('quoteNumber')}
-                            >
-                                <div className="flex items-center gap-2">
-                                    Quote Number
+                        <tr className="border-b border-border bg-muted/30 text-xs font-medium text-muted-foreground">
+                            <th className="px-4 py-2.5 w-14">Est.</th>
+                            <th className="px-3 py-2.5 min-w-[160px] whitespace-nowrap">
+                                <button
+                                    type="button"
+                                    onClick={() => toggleSort('quoteNumber')}
+                                    className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
+                                >
+                                    <span>Quote / Revision</span>
                                     {renderSortIcon('quoteNumber')}
-                                </div>
+                                </button>
                             </th>
-                            <th className="px-6 py-2.5 text-left text-[10px] font-bold text-gray-400 uppercase tracking-widest border-r border-gray-100/50 min-w-[200px]">Project Name</th>
-                            <th className="px-6 py-2.5 text-left text-[10px] font-bold text-gray-400 uppercase tracking-widest border-r border-gray-100/50 min-w-[120px]">Company</th>
-                            <th className="px-6 py-2.5 text-left text-[10px] font-bold text-gray-400 uppercase tracking-widest border-r border-gray-100/50 min-w-[120px]">Client</th>
-                            <th 
-                                className="px-6 py-2.5 text-left text-[10px] font-bold text-gray-400 uppercase tracking-widest border-r border-gray-100/50 w-[110px] cursor-pointer hover:bg-gray-100 transition-colors"
-                                onClick={() => toggleSort('status')}
-                            >
-                                <div className="flex items-center gap-2">
-                                    Status
+                            <th className="px-3 py-2.5 min-w-[180px]">Reference</th>
+                            <th className="px-3 py-2.5 min-w-[170px]">Customer</th>
+                            <th className="px-3 py-2.5 w-28">
+                                <button
+                                    type="button"
+                                    onClick={() => toggleSort('status')}
+                                    className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
+                                >
+                                    <span>Status</span>
                                     {renderSortIcon('status')}
-                                </div>
+                                </button>
                             </th>
-                            <th 
-                                className="px-6 py-2.5 text-right text-[10px] font-bold text-gray-400 uppercase tracking-widest border-r border-gray-100/50 min-w-[140px] whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
-                                onClick={() => toggleSort('total')}
-                            >
-                                <div className="flex items-center justify-end gap-2">
-                                    Total (ex GST)
+                            <th className="px-3 py-2.5 text-right min-w-[130px] whitespace-nowrap">
+                                <button
+                                    type="button"
+                                    onClick={() => toggleSort('total')}
+                                    className="inline-flex items-center justify-end gap-1.5 hover:text-foreground transition-colors ml-auto"
+                                >
+                                    <span>Total (ex GST)</span>
                                     {renderSortIcon('total')}
-                                </div>
+                                </button>
                             </th>
-                            <th className="px-6 py-2.5 text-left text-[10px] font-bold text-gray-400 uppercase tracking-widest">Notes</th>
-                            <th className="px-6 py-2.5 text-right text-[10px] font-bold text-gray-400 uppercase tracking-widest w-[80px]"></th>
+                            <th className="px-3 py-2.5">Internal Notes</th>
+                            <th className="px-3 py-2.5 text-right w-14">
+                                <span className="sr-only">Actions</span>
+                            </th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody>
                         {sortedQuotes.map((quote: any) => (
-                            <QuoteRow 
-                                key={quote.id} 
-                                quote={quote} 
+                            <QuoteRow
+                                key={quote.id}
+                                quote={quote}
                                 isChild={quote._isChild}
                                 onUpdate={onUpdate}
                                 onDuplicate={onDuplicate}
@@ -154,33 +166,22 @@ export default function ProjectQuotesTable({
                                 onDelete={onDelete}
                             />
                         ))}
-                        {quotes.length === 0 && (
-                            <tr>
-                                <td colSpan={9} className="px-6 py-12 text-center text-gray-500 font-medium italic">
-                                    No quotes found for this project.
-                                </td>
-                            </tr>
-                        )}
                     </tbody>
                 </table>
             </div>
 
-            {/* Mobile View */}
-            <div className="lg:hidden p-4 space-y-3 bg-gray-50/30">
+            {/* Mobile & Tablet Cards */}
+            <div className="lg:hidden p-3 space-y-2.5 bg-muted/15">
                 {sortedQuotes.map((quote: any) => (
-                    <MobileQuoteCard 
-                        key={quote.id} 
+                    <MobileQuoteCard
+                        key={quote.id}
                         quote={quote}
+                        isChild={quote._isChild}
                         onDelete={onDelete}
                         onDuplicate={onDuplicate}
                         onRevision={onCreateRevision}
                     />
                 ))}
-                {quotes.length === 0 && (
-                    <div className="py-12 text-center text-gray-500 font-medium italic bg-white rounded-2xl border border-dashed border-gray-200">
-                        No quotes found for this project.
-                    </div>
-                )}
             </div>
         </div>
     );

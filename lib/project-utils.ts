@@ -28,15 +28,100 @@ export function normalizeProjectName(name: string | null | undefined): string {
 }
 
 /**
- * Returns consistent styling and labels for project statuses.
+ * Returns consistent, dark-mode compatible semantic styling and labels for project statuses.
  */
 export function getProjectStatusDisplay(status: string) {
-    const statusMap: Record<string, { label: string; className: string }> = {
-        'Budget': { label: 'Budget', className: 'bg-purple-100 text-purple-700 border-purple-200' },
-        'Tender': { label: 'Tender', className: 'bg-orange-100 text-orange-700 border-orange-200' },
-        'Live': { label: 'Live', className: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+    const statusMap: Record<string, { label: string; className: string; dotClassName: string }> = {
+        'Budget': {
+            label: 'Budget',
+            className: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/70',
+            dotClassName: 'bg-sky-500 dark:bg-sky-400',
+        },
+        'Tender': {
+            label: 'Tender',
+            className: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/70',
+            dotClassName: 'bg-amber-500 dark:bg-amber-400',
+        },
+        'Live': {
+            label: 'Live',
+            className: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70',
+            dotClassName: 'bg-emerald-500 dark:bg-emerald-400',
+        },
     };
-    return statusMap[status] || { label: status, className: 'bg-gray-100 text-gray-700 border-gray-200' };
+    return statusMap[status] || {
+        label: status || 'Unknown',
+        className: 'bg-muted text-muted-foreground border-border',
+        dotClassName: 'bg-muted-foreground',
+    };
+}
+
+/**
+ * Returns consistent, dark-mode compatible semantic styling and labels for Pipedrive deal statuses.
+ */
+export function getDealStatusDisplay(status: string | null | undefined) {
+    const normalized = status?.trim().toLowerCase() || '';
+    const map: Record<string, { label: string; className: string; dotClassName: string }> = {
+        open: {
+            label: 'Open',
+            className: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/70',
+            dotClassName: 'bg-blue-500 dark:bg-blue-400',
+        },
+        won: {
+            label: 'Won',
+            className: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70',
+            dotClassName: 'bg-emerald-500 dark:bg-emerald-400',
+        },
+        lost: {
+            label: 'Lost',
+            className: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/70',
+            dotClassName: 'bg-rose-500 dark:bg-rose-400',
+        },
+        deleted: {
+            label: 'Deleted',
+            className: 'bg-muted text-muted-foreground border-border',
+            dotClassName: 'bg-muted-foreground',
+        },
+    };
+    if (!normalized) return null;
+    return map[normalized] || {
+        label: normalized.charAt(0).toUpperCase() + normalized.slice(1),
+        className: 'bg-muted text-muted-foreground border-border',
+        dotClassName: 'bg-muted-foreground',
+    };
+}
+
+/**
+ * Returns consistent, dark-mode compatible semantic styling and labels for quotation statuses.
+ */
+export function getQuoteStatusDisplay(status: string) {
+    const normalized = (status || '').toUpperCase();
+    const map: Record<string, { label: string; className: string; dotClassName: string }> = {
+        DRAFT: {
+            label: 'Draft',
+            className: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/70',
+            dotClassName: 'bg-amber-500 dark:bg-amber-400',
+        },
+        SENT: {
+            label: 'Sent',
+            className: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/70',
+            dotClassName: 'bg-blue-500 dark:bg-blue-400',
+        },
+        WON: {
+            label: 'Won',
+            className: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70',
+            dotClassName: 'bg-emerald-500 dark:bg-emerald-400',
+        },
+        LOST: {
+            label: 'Lost',
+            className: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/70',
+            dotClassName: 'bg-rose-500 dark:bg-rose-400',
+        },
+    };
+    return map[normalized] || {
+        label: status || 'Draft',
+        className: 'bg-muted text-muted-foreground border-border',
+        dotClassName: 'bg-muted-foreground',
+    };
 }
 
 /**

@@ -128,41 +128,47 @@ export function DateRangePicker({
                 <PopoverTrigger asChild>
                     <Button
                         id="date"
-                        variant={"outline"}
+                        type="button"
+                        variant="outline"
+                        size="sm"
                         className={cn(
-                            "w-full h-10 justify-start text-left font-bold italic rounded-xl border-gray-200 bg-white shadow-sm transition-all hover:bg-slate-50",
-                            selectedPreset !== 'all' ? "border-amber-500 bg-amber-50/50 text-amber-700 ring-1 ring-amber-500/20" : "text-slate-700",
-                            !date && "text-muted-foreground"
+                            "w-full h-9 justify-start text-left text-xs font-medium rounded-md border-input bg-background shadow-none transition-colors hover:bg-accent/60",
+                            selectedPreset !== 'all'
+                                ? "border-blue-300 bg-blue-50/70 text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300"
+                                : "text-foreground"
                         )}
                     >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        <CalendarIcon className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                         <span className="truncate">{displayDate}</span>
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0 rounded-2xl border-gray-200 shadow-2xl overflow-hidden" align="start">
-                    <div className="flex flex-col sm:flex-row h-full min-h-[380px]">
+                <PopoverContent className="w-auto p-0 rounded-xl border-border shadow-lg overflow-hidden" align="start">
+                    <div className="flex flex-col sm:flex-row h-full min-h-[360px]">
                         {/* Sidebar */}
-                        <div className="w-full sm:w-[160px] bg-gray-50/50 border-r border-gray-100 p-3 flex flex-col gap-1">
-                            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-2 mb-2">Presets</div>
+                        <div className="w-full sm:w-[156px] bg-muted/40 border-b sm:border-b-0 sm:border-r border-border p-2.5 flex flex-col gap-0.5">
+                            <div className="text-[11px] font-medium text-muted-foreground px-2.5 py-1.5">Presets</div>
                             {presets.map((preset) => (
                                 <button
                                     key={preset.value}
+                                    type="button"
                                     onClick={() => handlePresetSelect(preset.value)}
                                     className={cn(
-                                        "text-left px-3 py-2 rounded-lg text-sm font-bold transition-all",
+                                        "text-left px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors",
                                         selectedPreset === preset.value
-                                            ? "bg-white text-blue-600 shadow-sm border border-gray-100"
-                                            : "text-gray-500 hover:text-gray-900 hover:bg-white/50"
+                                            ? "bg-background text-[var(--q2c-action,#0062b8)] shadow-xs border border-border"
+                                            : "text-muted-foreground hover:text-foreground hover:bg-background/60"
                                     )}
                                 >
                                     {preset.label}
                                 </button>
                             ))}
-                            <div className="mt-auto pt-4">
-                                <Button 
+                            <div className="mt-auto pt-3">
+                                <Button
+                                    type="button"
+                                    size="sm"
                                     onClick={handleApply}
                                     disabled={!date?.from}
-                                    className="w-full bg-[#0F172A] hover:bg-[#1E293B] text-white font-bold rounded-xl h-10 shadow-lg"
+                                    className="w-full bg-[var(--q2c-action,#0062b8)] hover:bg-[var(--q2c-action-hover,#00549f)] text-[var(--q2c-action-text,#ffffff)]"
                                 >
                                     Apply
                                 </Button>
@@ -170,7 +176,7 @@ export function DateRangePicker({
                         </div>
 
                         {/* Calendar */}
-                        <div className="p-4 bg-white">
+                        <div className="p-3.5 bg-popover">
                             <DayPicker
                                 mode="range"
                                 defaultMonth={date?.from}

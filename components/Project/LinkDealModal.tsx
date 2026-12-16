@@ -1,25 +1,26 @@
 'use client';
 
 import { useState } from 'react';
-import { 
-    Search, 
-    X, 
-    Loader2, 
-    Briefcase, 
-    Building2, 
-    User, 
-    Link as LinkIcon 
+import {
+    Search,
+    Loader2,
+    Briefcase,
+    Building2,
+    User,
+    Link as LinkIcon,
 } from 'lucide-react';
-import { 
-    Dialog, 
-    DialogContent, 
-    DialogHeader, 
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
     DialogTitle,
-    DialogDescription
+    DialogDescription,
+    DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import { DealStatusBadge, projectPrimaryButton } from '@/components/Project/ProjectPrimitives';
 
 interface PipedriveDeal {
     id: number;
@@ -52,12 +53,12 @@ export default function LinkDealModal({ isOpen, onClose, onSelect }: LinkDealMod
         setLoading(true);
         setHasSearched(true);
         try {
-            const res = await fetch(`/api/pipedrive/search?term=${encodeURIComponent(searchTerm)}`);
+            const res = await fetch(`/api/pipedrive/search?term=${encodeURIComponent(searchTerm.trim())}`);
             if (res.ok) {
                 const data = await res.json();
                 setDeals(data.deals || []);
             } else {
-                toast.error('Failed to search deals');
+                toast.error('Failed to search Pipedrive deals');
             }
         } catch (error) {
             console.error('Search error:', error);
@@ -69,103 +70,120 @@ export default function LinkDealModal({ isOpen, onClose, onSelect }: LinkDealMod
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden border-none rounded-3xl shadow-2xl">
-                <DialogHeader className="p-8 bg-slate-900 text-white">
-                    <DialogTitle className="text-2xl font-bold flex items-center gap-3">
-                        <LinkIcon className="text-blue-400" />
+            <DialogContent className="sm:max-w-[580px] max-h-[88vh] p-0 gap-0 flex flex-col overflow-hidden">
+                <DialogHeader className="px-6 pt-5 pb-4 border-b border-border shrink-0">
+                    <DialogTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+                        <LinkIcon className="size-4 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
                         Link Pipedrive Deal
                     </DialogTitle>
-                    <DialogDescription className="text-slate-400 mt-2">
-                        Search and select a Pipedrive deal to link with this project.
+                    <DialogDescription className="text-xs text-muted-foreground">
+                        Search and select a Pipedrive deal to connect its value, contacts, and folder to this project.
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="p-8 space-y-6">
-                    <form onSubmit={handleSearch} className="relative group">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={20} />
-                        <input
-                            type="text"
-                            placeholder="Search by deal title or ID..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:ring-0 focus:border-blue-500 transition-all text-slate-900 font-medium outline-none"
-                            autoFocus
-                        />
-                        <Button 
+                <div className="px-6 py-4 space-y-4 flex flex-col min-h-0 flex-1">
+                    <form onSubmit={handleSearch} className="flex items-center gap-2 shrink-0">
+                        <div className="relative flex-1">
+                            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" aria-hidden="true" />
+                            <Input
+                                type="text"
+                                placeholder="Search by deal title or Pipedrive ID..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-9 h-9"
+                                autoFocus
+                            />
+                        </div>
+                        <Button
                             type="submit"
+                            size="sm"
                             disabled={loading || !searchTerm.trim()}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-10 px-4"
+                            className={projectPrimaryButton}
                         >
-                            {loading ? <Loader2 className="animate-spin" size={18} /> : "Search"}
+                            {loading ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : 'Search'}
                         </Button>
                     </form>
 
-                    <div className="max-h-[400px] overflow-y-auto pr-2 space-y-3 custom-scrollbar">
+                    <div className="min-h-0 flex-1 overflow-y-auto space-y-2 pr-1">
                         {loading ? (
-                            <div className="flex flex-col items-center justify-center py-20 text-slate-400">
-                                <Loader2 className="animate-spin mb-4 text-blue-500" size={32} />
-                                <p className="font-bold uppercase tracking-widest text-xs">Searching Pipedrive...</p>
+                            <div role="status" aria-busy="true" className="space-y-2 py-2">
+                                <span className="sr-only">Searching Pipedrive deals</span>
+                                {[1, 2, 3].map((i) => (
+                                    <div key={i} className="rounded-lg border border-border p-3.5 space-y-2">
+                                        <div className="h-4 w-3/5 rounded bg-muted motion-safe:animate-pulse" />
+                                        <div className="h-3 w-2/5 rounded bg-muted/70 motion-safe:animate-pulse" />
+                                    </div>
+                                ))}
                             </div>
                         ) : deals.length > 0 ? (
                             deals.map((deal) => (
                                 <button
                                     key={deal.id}
+                                    type="button"
                                     onClick={() => onSelect(deal)}
-                                    className="w-full text-left p-6 bg-white border-2 border-slate-50 rounded-2xl hover:border-blue-200 hover:bg-blue-50/30 transition-all group"
+                                    className="w-full text-left p-3.5 bg-card border border-border rounded-lg hover:border-[var(--q2c-focus,#0062b8)]/50 hover:bg-accent/40 transition-[border-color,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--q2c-focus,#0062b8)] group"
                                 >
-                                    <div className="flex justify-between items-start mb-4">
-                                        <div className="flex items-center gap-2">
-                                            <div className="p-2 bg-blue-50 rounded-lg group-hover:bg-blue-100 transition-colors text-blue-600">
-                                                <Briefcase size={18} />
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0 flex items-start gap-2.5">
+                                            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                                                <Briefcase className="size-3.5" aria-hidden="true" />
                                             </div>
-                                            <div>
-                                                <h4 className="font-bold text-slate-900 leading-tight">{deal.title}</h4>
-                                                <p className="text-xs text-slate-400 font-mono mt-0.5">#{deal.id}</p>
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-semibold text-foreground leading-snug group-hover:text-[var(--q2c-action,#0062b8)] transition-colors">
+                                                    {deal.title}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground font-mono tabular-nums mt-0.5">
+                                                    Deal #{deal.id}
+                                                </p>
                                             </div>
                                         </div>
-                                        <div className="text-right">
-                                            <p className="text-sm font-bold text-slate-900">
-                                                ${deal.value.toLocaleString()}
-                                            </p>
-                                            <span className="inline-block px-2 py-0.5 bg-slate-100 text-[10px] font-bold text-slate-500 rounded uppercase mt-1">
-                                                {deal.status}
+                                        <div className="flex flex-col items-end gap-1 shrink-0">
+                                            <span className="text-sm font-semibold text-foreground tabular-nums">
+                                                ${Number(deal.value || 0).toLocaleString()}
                                             </span>
+                                            <DealStatusBadge status={deal.status} />
                                         </div>
                                     </div>
-                                    
-                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-100/50">
-                                        <div className="flex items-center gap-2 text-xs text-slate-500">
-                                            <Building2 size={14} className="text-slate-400" />
-                                            <span className="truncate">{deal.organization_name || 'No Org'}</span>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-xs text-slate-500">
-                                            <User size={14} className="text-slate-400" />
-                                            <span className="truncate">{deal.person_name || 'No Contact'}</span>
-                                        </div>
+
+                                    <div className="mt-3 pt-2.5 border-t border-border/60 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                                        <span className="inline-flex items-center gap-1.5 min-w-0">
+                                            <Building2 className="size-3.5 shrink-0" aria-hidden="true" />
+                                            <span className="truncate">{deal.organization_name || 'No company'}</span>
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5 min-w-0">
+                                            <User className="size-3.5 shrink-0" aria-hidden="true" />
+                                            <span className="truncate">{deal.person_name || 'No contact'}</span>
+                                        </span>
                                     </div>
                                 </button>
                             ))
                         ) : hasSearched ? (
-                            <div className="text-center py-20 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-100">
-                                <Search className="mx-auto w-12 h-12 text-slate-200 mb-4" />
-                                <p className="text-slate-500 font-medium">No deals found for &quot;{searchTerm}&quot;</p>
+                            <div className="py-12 text-center rounded-lg border border-dashed border-border bg-muted/20">
+                                <Search className="mx-auto size-6 text-muted-foreground mb-2" aria-hidden="true" />
+                                <p className="text-sm font-medium text-foreground">No matching deals found</p>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                    No Pipedrive deals matched &ldquo;{searchTerm}&rdquo;. Try a different title or deal ID.
+                                </p>
                             </div>
                         ) : (
-                            <div className="text-center py-20">
-                                <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <LinkIcon className="text-blue-400" size={32} />
+                            <div className="py-12 text-center">
+                                <div className="mx-auto mb-2.5 flex size-10 items-center justify-center rounded-lg border border-border bg-muted/40 text-muted-foreground">
+                                    <LinkIcon className="size-4" aria-hidden="true" />
                                 </div>
-                                <p className="text-slate-500 font-medium">Search for a deal to get started</p>
+                                <p className="text-sm font-medium text-foreground">Search Pipedrive deals</p>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                    Enter a deal name or ID above to find and link a deal.
+                                </p>
                             </div>
                         )}
                     </div>
                 </div>
 
-                <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-                    <Button variant="ghost" onClick={onClose} className="rounded-xl font-bold text-slate-500">
+                <DialogFooter className="px-6 py-3.5 border-t border-border bg-muted/30 shrink-0">
+                    <Button type="button" variant="outline" size="sm" onClick={onClose}>
                         Cancel
                     </Button>
-                </div>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     );
