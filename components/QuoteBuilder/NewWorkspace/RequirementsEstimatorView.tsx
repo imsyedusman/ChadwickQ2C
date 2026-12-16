@@ -1427,7 +1427,7 @@ export default function RequirementsEstimatorView({
                           <div
                             key={row.rowKey}
                             id={row.boardItem ? `est-row-${row.boardItem.id}` : undefined}
-                            className={`px-5 py-2.5 transition-colors ${
+                            className={`group/estimate-row px-5 py-2.5 transition-colors ${
                               isFocused
                                 ? 'bg-selection-bg ring-1 ring-inset ring-ring'
                                 : isSelected
@@ -1438,7 +1438,7 @@ export default function RequirementsEstimatorView({
                             <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_75px_80px_96px_90px] gap-2 items-center">
                               {/* Stronger Product Name + Smaller Muted Part Number */}
                               <div className="min-w-0">
-                                <div className="flex items-center gap-1.5 min-w-0">
+                                <div className="relative flex items-center gap-1.5 min-w-0 pr-6">
                                   {isSelected && row.boardItem && !locked && (
                                     <input
                                       type="checkbox"
@@ -1470,8 +1470,8 @@ export default function RequirementsEstimatorView({
                                     }
                                     aria-label={starred ? `Remove ${row.description} from favourites` : `Save ${row.description} to favourites`}
                                     title={starred ? 'Remove from favourites' : 'Save to favourites'}
-                                    className={`p-0.5 rounded transition-colors shrink-0 ${
-                                      starred ? 'text-amber-500 hover:text-amber-600' : 'text-slate-300 hover:text-amber-500'
+                                    className={`absolute right-0 top-0.5 z-10 rounded p-1 opacity-0 transition-opacity group-hover/estimate-row:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                                      starred ? 'text-amber-500 hover:text-amber-600' : 'text-muted-foreground hover:text-amber-500'
                                     }`}
                                   >
                                     <Star className={`w-3 h-3 ${starred ? 'fill-amber-400' : ''}`} />

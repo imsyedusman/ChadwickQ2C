@@ -20,6 +20,13 @@ rounded:
 
 **Operate mode:** a compact, breathable working environment engineered for prolonged estimating sessions and high-trust AI collaboration. Design variance is `4/10`, motion intensity `5/10`, and density `7/10`. Inter and Chadwick blue remain the Chadwick identity. Avoid marketing-page treatments, decorative containers, and visual clutter.
 
+## Progressive Disclosure
+
+- Keep interfaces calm, organised, and information-dense so estimators can scan their work without distraction.
+- Keep essential information visible at all times. In estimating rows, prioritise component descriptions, part numbers, labour hours, costs, and quantities.
+- Reveal secondary actions only when relevant, such as on hover or keyboard focus. Their appearance must not shift row content or obscure essential information.
+- Avoid repetitive icons, unnecessary badges, and redundant labels. Do not reintroduce visual clutter that has already been removed from the workspace.
+
 ## Theme System (Light, Dark, System)
 
 ### Target State (Phase 2)
