@@ -1,7 +1,6 @@
 'use client';
 
-import { useTheme } from '@/components/Shared/ThemeProvider';
-import { isValidThemePreference } from '@/lib/theme-preference';
+import { ThemeToggle } from '@/components/Shared/ThemeToggle';
 import { BoardSupplierWarnings } from '../SupplierLifecycleNotice';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
@@ -588,7 +587,7 @@ export default function NewWorkspaceShell({
                 setPreselectionMode('edit');
                 setPreselectionOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-[var(--brand-action-hover)]"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-hover"
             >
               <Sliders className="w-3.5 h-3.5" />
               <span>Edit Preselection</span>
@@ -623,7 +622,7 @@ export default function NewWorkspaceShell({
                   setPreselectionMode('edit');
                   setPreselectionOpen(true);
                 }}
-                className="text-xs font-semibold text-blue-700 dark:text-blue-300 hover:underline"
+                className="text-xs font-semibold text-primary-emphasis hover:underline"
               >
                 Edit all fields
               </button>
@@ -709,7 +708,7 @@ export default function NewWorkspaceShell({
                     }}
                     className="cursor-pointer hover:bg-muted/60"
                   >
-                    <td className="py-2.5 px-3 text-xs font-semibold text-blue-700 dark:text-blue-300 tabular-nums">
+                    <td className="py-2.5 px-3 text-xs font-semibold text-primary-emphasis tabular-nums">
                       {visualModel?.refByItemId[item.id] || '—'}
                     </td>
                     <td className="py-2.5 px-4 font-medium text-foreground">
@@ -811,8 +810,6 @@ export default function NewWorkspaceShell({
     });
   };
 
-  const { themePreference, setThemePreference } = useTheme();
-
   return (
     <div className="q2c-estimating min-h-screen flex flex-col bg-[var(--q2c-canvas)] text-[var(--q2c-text)] font-sans">
       {/* SIMPLIFIED HEADER (Workflow stepper lives in the persistent sidebar) */}
@@ -879,19 +876,7 @@ export default function NewWorkspaceShell({
             <span className="text-muted-foreground hidden xl:inline">· {grossMarginPct.toFixed(1)}%</span>
           </button>
 
-          <select
-            aria-label="Theme preference"
-            value={themePreference}
-            onChange={(event) => {
-              const preference = event.target.value;
-              if (isValidThemePreference(preference)) void setThemePreference(preference);
-            }}
-            className="h-8 rounded-lg border border-input bg-card px-2 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-            <option value="system">System</option>
-          </select>
+          <ThemeToggle />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -940,7 +925,7 @@ export default function NewWorkspaceShell({
                 }}
                 className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors border-b-2 ${
                   isActive
-                    ? 'text-blue-700 dark:text-blue-300 font-semibold border-blue-500'
+                    ? 'text-primary-emphasis font-semibold border-ring'
                     : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground border-transparent'
                 }`}
               >
@@ -981,7 +966,7 @@ export default function NewWorkspaceShell({
                   />
                   <button
                     onClick={handleRenameBoard}
-                    className="h-7 px-2 rounded bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-medium"
+                    className="h-7 px-2 rounded bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-medium"
                   >
                     Save
                   </button>
@@ -1101,7 +1086,7 @@ export default function NewWorkspaceShell({
                     onClick={() => setEstimatingTab(t.id)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                       estimatingTab === t.id
-                        ? 'bg-card text-blue-700 dark:text-blue-300 shadow-xs font-semibold'
+                        ? 'bg-card text-primary-emphasis shadow-xs font-semibold'
                         : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -1128,7 +1113,7 @@ export default function NewWorkspaceShell({
                 setPreselectionMode('create');
                 setPreselectionOpen(true);
               }}
-              className="mt-5 inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-[var(--brand-action-hover)]"
+              className="mt-5 inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-hover"
             >
               <Plus className="w-4 h-4" />
               <span>Create First Board</span>
@@ -1194,7 +1179,7 @@ export default function NewWorkspaceShell({
                         onClick={() => setStage(step.id)}
                         className={`w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 border transition-colors ${
                           isCurrent
-                            ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60'
+                            ? 'bg-navigation-selected-bg text-primary-emphasis border-primary-border'
                             : 'border-transparent text-foreground/85 hover:bg-muted/60 hover:text-foreground'
                         }`}
                       >
@@ -1215,7 +1200,7 @@ export default function NewWorkspaceShell({
                         <div className="min-w-0 flex-1">
                           <div
                             className={`text-xs leading-snug ${
-                              isCurrent ? 'font-semibold text-blue-700 dark:text-blue-300' : 'font-medium text-foreground'
+                              isCurrent ? 'font-semibold text-primary-emphasis' : 'font-medium text-foreground'
                             }`}
                           >
                             {step.label}
@@ -1251,7 +1236,7 @@ export default function NewWorkspaceShell({
                                 onClick={() => handleSelectEstimatingCategory(cat.id)}
                                 className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 border transition-colors ${
                                   isCatActive
-                                    ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 font-semibold'
+                                    ? 'bg-navigation-selected-bg text-primary-emphasis border-primary-border font-semibold'
                                     : 'border-transparent text-foreground/85 hover:bg-muted/60 hover:text-foreground font-medium'
                                 }`}
                               >
@@ -1274,7 +1259,7 @@ export default function NewWorkspaceShell({
                                   ) : (
                                     <Circle
                                       className={`w-3.5 h-3.5 shrink-0 ${
-                                        isCatActive ? 'text-blue-400' : 'text-slate-300'
+                                        isCatActive ? 'text-primary-emphasis' : 'text-slate-300'
                                       }`}
                                       aria-label="Not reviewed"
                                     />
@@ -1286,7 +1271,7 @@ export default function NewWorkspaceShell({
                                   aria-label={`${selCount} selected`}
                                   className={`text-[11px] shrink-0 tabular-nums ${
                                     isCatActive
-                                      ? 'text-blue-700 dark:text-blue-300 font-medium'
+                                      ? 'text-primary-emphasis font-medium'
                                       : selCount > 0
                                       ? 'text-muted-foreground font-medium'
                                       : 'text-muted-foreground font-normal'
@@ -1300,7 +1285,7 @@ export default function NewWorkspaceShell({
 
                           {availableBoardTools.length > 0 && (
                             <div className="pt-2 mt-2 border-t border-border space-y-0.5">
-                              <button type="button" onClick={() => setBoardToolsOpen((open) => !open)} aria-expanded={boardToolsOpen} aria-controls="workspace-board-tools" className="w-full px-2.5 py-2 flex items-center justify-between text-xs font-medium text-foreground/85 rounded-md hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
+                              <button type="button" onClick={() => setBoardToolsOpen((open) => !open)} aria-expanded={boardToolsOpen} aria-controls="workspace-board-tools" className="w-full px-2.5 py-2 flex items-center justify-between text-xs font-medium text-foreground/85 rounded-md hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
                                 Board tools <ChevronDown className={`w-3.5 h-3.5 ${boardToolsOpen ? 'rotate-180' : ''}`} />
                               </button>
                               <div id="workspace-board-tools" inert={!boardToolsOpen} className={`grid transition-[grid-template-rows,opacity] duration-[var(--motion-base)] ease-[var(--motion-ease)] ${boardToolsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}><div className="overflow-hidden">
@@ -1321,14 +1306,14 @@ export default function NewWorkspaceShell({
                                     onClick={() => setEstimatingTab(tool.id)}
                                     className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 border transition-colors ${
                                       isToolActive
-                                        ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 font-semibold'
+                                        ? 'bg-navigation-selected-bg text-primary-emphasis border-primary-border font-semibold'
                                         : 'border-transparent text-foreground/85 hover:bg-muted/60 hover:text-foreground font-medium'
                                     }`}
                                   >
                                     <span className="inline-flex items-center gap-2 min-w-0">
                                       <ToolIcon
                                         className={`w-3.5 h-3.5 shrink-0 ${
-                                          isToolActive ? 'text-blue-600 dark:text-blue-400' : 'text-muted-foreground'
+                                          isToolActive ? 'text-primary-emphasis' : 'text-muted-foreground'
                                         }`}
                                       />
                                       <span className="text-xs leading-snug">{tool.label}</span>
@@ -1418,7 +1403,7 @@ export default function NewWorkspaceShell({
                       setStage('estimating');
                       setEstimatingTab('requirements');
                     }}
-                    className="w-full min-h-9 px-3 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-semibold flex items-center justify-between gap-2 transition-colors shadow-xs"
+                    className="w-full min-h-9 px-3 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold flex items-center justify-between gap-2 transition-colors shadow-xs"
                   >
                     <span>Continue to Estimating</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1427,7 +1412,7 @@ export default function NewWorkspaceShell({
                   <button
                     type="button"
                     onClick={() => setStage('review')}
-                    className="w-full min-h-9 px-3 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-semibold flex items-center justify-between gap-2 transition-colors shadow-xs"
+                    className="w-full min-h-9 px-3 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold flex items-center justify-between gap-2 transition-colors shadow-xs"
                   >
                     <span>Review &amp; Export</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1678,12 +1663,12 @@ export default function NewWorkspaceShell({
               <div className="rounded-lg border border-border bg-muted/50 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                    <Link2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                    <Link2 className="w-3.5 h-3.5 text-primary-emphasis" />
                     <span>Pipedrive Deal</span>
                   </div>
                   {pipedriveDealId ? (
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 tabular-nums">
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-primary-tint text-primary-emphasis border border-primary-border tabular-nums">
                         Deal #{pipedriveDealId}
                       </span>
                       <button

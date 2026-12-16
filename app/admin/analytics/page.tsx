@@ -70,7 +70,7 @@ export default function AnalyticsPage() {
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-                <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                <Loader2 className="w-12 h-12 text-primary-emphasis animate-spin" />
                 <p className="text-muted-foreground font-medium animate-pulse">Analyzing system performance...</p>
             </div>
         );
@@ -101,7 +101,7 @@ export default function AnalyticsPage() {
                     title="Total Pipeline Value" 
                     value={formatter.format(data.totalValueWon)} 
                     subvalue="Closed Won Revenue"
-                    icon={<DollarSign className="w-6 h-6 text-primary" />}
+                    icon={<DollarSign className="w-6 h-6 text-primary-emphasis" />}
                     trend="+12% vs last month"
                     trendUp={true}
                 />
@@ -190,7 +190,7 @@ export default function AnalyticsPage() {
                                             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest tabular-nums">{est.won} Won / {est.sent} Sent</p>
                                         </div>
                                     </div>
-                                    <p className="text-sm font-extrabold text-primary tabular-nums">{formatter.format(est.value)}</p>
+                                    <p className="text-sm font-extrabold text-primary-emphasis tabular-nums">{formatter.format(est.value)}</p>
                                 </div>
                             ))}
                             {estimatorArray.length === 0 && (

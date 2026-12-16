@@ -1,5 +1,7 @@
 'use client';
 
+import { ThemeToggle } from '@/components/Shared/ThemeToggle';
+
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { FileText, Building2, Calendar, Hash, CheckCircle2, DollarSign, Clock } from 'lucide-react';
@@ -66,6 +68,7 @@ export default function SharedQuoteView() {
 
     return (
         <div className="min-h-screen bg-background py-12 px-4 text-foreground print:bg-card print:text-foreground">
+            <div className="absolute right-4 top-4 print:hidden"><ThemeToggle /></div>
             <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000">
                 {/* Header Card */}
                 <div className="bg-card p-10 rounded-[40px] shadow-sm border border-border overflow-hidden relative print:rounded-xl print:shadow-none">
@@ -85,14 +88,14 @@ export default function SharedQuoteView() {
                             </div>
                             <div className="text-left md:text-right">
                                 <div className="text-sm font-bold text-muted-foreground uppercase tracking-widest mb-1">Quote Number</div>
-                                <div className="text-2xl font-black text-primary">{quote.quoteNumber}</div>
+                                <div className="text-2xl font-black text-primary-emphasis">{quote.quoteNumber}</div>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 p-6 bg-muted/50 rounded-3xl border border-border">
-                            <InfoItem icon={<Building2 size={18} className="text-primary" />} label="Client Name" value={quote.clientName} />
-                            <InfoItem icon={<FileText size={18} className="text-primary" />} label="Company" value={quote.clientCompany || '---'} />
-                            <InfoItem icon={<Calendar size={18} className="text-primary" />} label="Issued On" value={format(new Date(quote.updatedAt), 'MMMM d, yyyy')} />
+                            <InfoItem icon={<Building2 size={18} className="text-primary-emphasis" />} label="Client Name" value={quote.clientName} />
+                            <InfoItem icon={<FileText size={18} className="text-primary-emphasis" />} label="Company" value={quote.clientCompany || '---'} />
+                            <InfoItem icon={<Calendar size={18} className="text-primary-emphasis" />} label="Issued On" value={format(new Date(quote.updatedAt), 'MMMM d, yyyy')} />
                         </div>
                     </div>
                 </div>
@@ -127,8 +130,8 @@ export default function SharedQuoteView() {
                 </div>
 
                 {/* Final Total */}
-                <div className="bg-gradient-to-br from-slate-900 to-blue-950 p-10 rounded-[40px] shadow-2xl text-white relative overflow-hidden group print:bg-none print:bg-muted/50 print:text-foreground print:border print:border-input print:shadow-none print:rounded-xl">
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full -mr-32 -mt-32 blur-3xl group-hover:bg-blue-500/20 transition-all duration-1000 print:hidden" />
+                <div className="bg-gradient-to-br from-slate-900 to-primary p-10 rounded-[40px] shadow-2xl text-white relative overflow-hidden group print:bg-none print:bg-muted/50 print:text-foreground print:border print:border-input print:shadow-none print:rounded-xl">
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full -mr-32 -mt-32 blur-3xl group-hover:bg-primary-hover/20 transition-all duration-1000 print:hidden" />
                     
                     <div className="relative flex flex-col md:flex-row items-center justify-between gap-8">
                         <div>
@@ -141,7 +144,7 @@ export default function SharedQuoteView() {
                             </div>
                         </div>
                         <div className="text-center md:text-right tabular-nums">
-                            <div className="text-[11px] font-black text-blue-300 uppercase tracking-[0.3em] mb-2 print:text-blue-800 dark:text-blue-300">Grand Total Incl. GST</div>
+                            <div className="text-[11px] font-black text-primary-emphasis uppercase tracking-[0.3em] mb-2 print:text-primary-emphasis">Grand Total Incl. GST</div>
                             <div className="text-6xl md:text-7xl font-black tracking-tighter">
                                 ${grandTotals.sellPriceInclGst.toLocaleString()}
                             </div>

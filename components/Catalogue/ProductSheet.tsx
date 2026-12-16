@@ -134,7 +134,7 @@ function ProductForm({ product, categories, onChanged, onPreview, onDetails }: O
         {(invalid || error) && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{invalid || error}</p>}
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border p-4">
-        <Button type="submit" disabled={busy || !dirty || Boolean(invalid)} className="bg-blue-700 hover:bg-blue-800">{busy ? 'Saving…' : 'Save changes'}</Button>
+        <Button type="submit" disabled={busy || !dirty || Boolean(invalid)} className="bg-primary hover:bg-primary-hover">{busy ? 'Saving…' : 'Save changes'}</Button>
         <Button type="button" variant="outline" onClick={onDetails}>Product details</Button>
         {manufacturer === 'Schneider Electric' && product.partNumber && (
           <Button type="button" variant="outline" onClick={() => onPreview(product.partNumber!)}>Check with Schneider</Button>

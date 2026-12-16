@@ -313,7 +313,7 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                         variant="outline"
                                         role="combobox"
                                         aria-expanded={isComboboxOpen}
-                                        className="w-full justify-between bg-card border-border h-12 text-left font-normal hover:bg-card hover:border-blue-300 transition-all"
+                                        className="w-full justify-between bg-card border-border h-12 text-left font-normal hover:bg-card hover:border-primary-border transition-all"
                                     >
                                         <div className="flex flex-col items-start truncate overflow-hidden">
                                             {selectedProject ? (
@@ -340,7 +340,7 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                                 value={searchQuery}
                                                 onChange={(e) => setSearchQuery(e.target.value)}
                                             />
-                                            {fetchingProjects && <Loader2 className="h-4 w-4 animate-spin text-blue-500 ml-2" />}
+                                            {fetchingProjects && <Loader2 className="h-4 w-4 animate-spin text-primary-emphasis ml-2" />}
                                             
                                             <TooltipProvider>
                                                 <Tooltip>
@@ -356,7 +356,7 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                                                 handleSync();
                                                             }}
                                                             className={cn(
-                                                                "h-8 px-2 ml-2 hover:bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 gap-1 border border-blue-100 dark:border-blue-800/60 rounded-lg",
+                                                                "h-8 px-2 ml-2 hover:bg-primary-tint-hover dark:bg-primary-tint text-primary-emphasis gap-1 border border-primary-border rounded-lg",
                                                                 !isPipedriveConfigured && "opacity-50 grayscale cursor-not-allowed"
                                                             )}
                                                         >
@@ -398,10 +398,10 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                                             setSelectedProject(project);
                                                             setIsComboboxOpen(false);
                                                         }}
-                                                        className="flex flex-col items-start py-3 px-4 aria-selected:bg-blue-50 dark:bg-blue-950/40 cursor-pointer"
+                                                        className="flex flex-col items-start py-3 px-4 aria-selected:bg-primary-tint dark:bg-primary-tint cursor-pointer"
                                                     >
                                                         <div className="flex items-center justify-between w-full">
-                                                            <span className="font-bold text-foreground group-aria-selected:text-blue-700 dark:text-blue-300">
+                                                            <span className="font-bold text-foreground group-aria-selected:text-primary-emphasis dark:text-primary-emphasis">
                                                                 {project.projectName}
                                                             </span>
                                                             <span className={cn(
@@ -448,7 +448,7 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                         type="text"
                                         value={projectReference}
                                         onChange={(e) => setProjectReference(e.target.value)}
-                                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring text-sm"
                                         placeholder="Internal Ref / Job #"
                                     />
                                 </div>
@@ -500,7 +500,7 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
                                 <textarea
                                     value={projectDescription}
                                     onChange={(e) => setProjectDescription(e.target.value)}
-                                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm min-h-[80px]"
+                                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring text-sm min-h-[80px]"
                                     placeholder="High-level project scope..."
                                 />
                             </div>
@@ -552,7 +552,7 @@ export default function NewQuoteDialog({ isOpen, onClose }: NewQuoteDialogProps)
 
                             <div className="flex flex-col gap-2 pt-2">
                                 <Button 
-                                    className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-11"
+                                    className="w-full bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl h-11"
                                     onClick={() => {
                                         setShowDuplicateWarning(false);
                                         // Next time handleSubmit is called, it will bypass the check

@@ -70,7 +70,7 @@ export default function SingleDatePicker({
                     type="button"
                     disabled={disabled}
                     className={cn(
-                        "w-full h-9 px-3 flex items-center justify-between text-left text-sm rounded-lg border border-input bg-card transition-colors hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500",
+                        "w-full h-9 px-3 flex items-center justify-between text-left text-sm rounded-lg border border-input bg-card transition-colors hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring",
                         !selectedDate && "text-muted-foreground",
                         disabled && "opacity-50 cursor-not-allowed bg-muted/50",
                         className
@@ -118,10 +118,10 @@ export default function SingleDatePicker({
                         weekday: "text-muted-foreground rounded-md w-8 font-medium text-xs text-center",
                         week: "flex w-full mt-1",
                         day: cn(
-                            "h-8 w-8 p-0 text-sm font-normal aria-selected:opacity-100 hover:bg-blue-50 dark:bg-blue-950/40 hover:text-blue-600 dark:text-blue-400 rounded-md transition-colors flex items-center justify-center"
+                            "h-8 w-8 p-0 text-sm font-normal aria-selected:opacity-100 hover:bg-primary-tint-hover dark:bg-primary-tint hover:text-primary-emphasis dark:text-primary-emphasis rounded-md transition-colors flex items-center justify-center"
                         ),
-                        selected: "bg-blue-600 text-white font-medium hover:bg-blue-700 hover:text-white focus:bg-blue-600 focus:text-white",
-                        today: "bg-muted font-semibold text-blue-600 dark:text-blue-400",
+                        selected: "bg-primary text-primary-foreground font-medium hover:bg-primary-hover hover:text-white focus:bg-primary focus:text-white",
+                        today: "bg-muted font-semibold text-primary-emphasis",
                         outside: "text-gray-300 opacity-50",
                         disabled: "text-gray-300 opacity-40 cursor-not-allowed",
                         hidden: "invisible",

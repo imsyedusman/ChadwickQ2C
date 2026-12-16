@@ -89,7 +89,7 @@ export default function RevisionSelector({ currentId, revisionGroupId }: Revisio
                                 className={cn(
                                     "px-3 py-1 rounded-md text-xs font-medium transition-all cursor-pointer",
                                     isActive
-                                        ? "bg-blue-600 text-white shadow-sm scale-105"
+                                        ? "bg-primary text-primary-foreground shadow-sm scale-105"
                                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                                 )}
                             >

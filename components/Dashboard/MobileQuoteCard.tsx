@@ -66,7 +66,7 @@ export default function MobileQuoteCard({
         <div
             onClick={() => router.push(`/quote/${quote.id}`)}
             className={cn(
-                'rounded-xl border border-border bg-card p-3.5 cursor-pointer transition-[border-color,background-color] duration-[var(--motion-fast)] hover:border-blue-300/80 dark:hover:border-blue-800/80',
+                'rounded-xl border border-border bg-card p-3.5 cursor-pointer transition-[border-color,background-color] duration-[var(--motion-fast)] hover:border-primary-border dark:hover:border-primary-border',
                 isChild && 'ml-4 border-dashed'
             )}
         >
@@ -76,7 +76,7 @@ export default function MobileQuoteCard({
                         {isChild && (
                             <CornerDownRight className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
                         )}
-                        <span className="text-xs font-semibold text-[var(--q2c-action,#0062b8)] tabular-nums">
+                        <span className="text-xs font-semibold text-primary-emphasis tabular-nums">
                             {formatQuoteNumber(quote.quoteNumber, quote.revision)}
                         </span>
                         {quote.revision > 0 && (

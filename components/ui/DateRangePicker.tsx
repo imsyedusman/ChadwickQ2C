@@ -134,7 +134,7 @@ export function DateRangePicker({
                         className={cn(
                             "w-full h-9 justify-start text-left text-xs font-medium rounded-md border-input bg-background shadow-none transition-colors hover:bg-accent/60",
                             selectedPreset !== 'all'
-                                ? "border-blue-300 bg-blue-50/70 text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300"
+                                ? "border-primary-border bg-primary-tint text-primary-emphasis"
                                 : "text-foreground"
                         )}
                     >
@@ -155,7 +155,7 @@ export function DateRangePicker({
                                     className={cn(
                                         "text-left px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors",
                                         selectedPreset === preset.value
-                                            ? "bg-background text-[var(--q2c-action,#0062b8)] shadow-xs border border-border"
+                                            ? "bg-background text-primary-emphasis shadow-xs border border-border"
                                             : "text-muted-foreground hover:text-foreground hover:bg-background/60"
                                     )}
                                 >
@@ -168,7 +168,7 @@ export function DateRangePicker({
                                     size="sm"
                                     onClick={handleApply}
                                     disabled={!date?.from}
-                                    className="w-full bg-[var(--q2c-action,#0062b8)] hover:bg-[var(--q2c-action-hover,#00549f)] text-[var(--q2c-action-text,#ffffff)]"
+                                    className="w-full bg-primary hover:bg-primary-hover text-primary-foreground"
                                 >
                                     Apply
                                 </Button>
@@ -191,10 +191,10 @@ export function DateRangePicker({
                                     caption_label: "text-sm font-bold text-foreground",
                                     nav: "flex items-center gap-1",
                                     button_previous: cn(
-                                        "absolute left-1 h-7 w-7 bg-card border border-border flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary hover:border-primary/40 transition-all shadow-xs z-10"
+                                        "absolute left-1 h-7 w-7 bg-card border border-border flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary-emphasis hover:border-primary/40 transition-all shadow-xs z-10"
                                     ),
                                     button_next: cn(
-                                        "absolute right-1 h-7 w-7 bg-card border border-border flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary hover:border-primary/40 transition-all shadow-xs z-10"
+                                        "absolute right-1 h-7 w-7 bg-card border border-border flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary-emphasis hover:border-primary/40 transition-all shadow-xs z-10"
                                     ),
                                     month_grid: "w-full border-collapse space-y-1",
                                     weekdays: "flex",
@@ -206,7 +206,7 @@ export function DateRangePicker({
                                     range_start: "bg-primary text-primary-foreground rounded-l-md hover:bg-primary hover:text-primary-foreground",
                                     range_end: "bg-primary text-primary-foreground rounded-r-md hover:bg-primary hover:text-primary-foreground",
                                     selected: "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
-                                    today: "bg-muted text-primary",
+                                    today: "bg-muted text-primary-emphasis",
                                     outside: "text-muted-foreground opacity-45",
                                     disabled: "text-muted-foreground opacity-45",
                                     range_middle: "aria-selected:bg-primary/15 aria-selected:text-foreground",

@@ -62,7 +62,7 @@ export default function PermissionsPage() {
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-                <Loader2 className="w-12 h-12 text-blue-600 dark:text-blue-400 animate-spin" />
+                <Loader2 className="w-12 h-12 text-primary-emphasis animate-spin" />
                 <p className="text-muted-foreground font-medium animate-pulse">Mapping security protocols...</p>
             </div>
         );
@@ -82,9 +82,9 @@ export default function PermissionsPage() {
                     <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Permissions Matrix</h1>
                     <p className="text-muted-foreground mt-1">Overview of role-based access control and system permissions.</p>
                 </div>
-                <div className="flex items-center gap-2 p-1.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 rounded-2xl">
-                    <div className="px-4 py-2 bg-card rounded-xl shadow-sm border border-blue-100 dark:border-blue-800/60 flex items-center gap-2">
-                        <Lock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <div className="flex items-center gap-2 p-1.5 bg-primary-tint border border-primary-border rounded-2xl">
+                    <div className="px-4 py-2 bg-card rounded-xl shadow-sm border border-primary-border flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-primary-emphasis" />
                         <span className="text-xs font-bold text-foreground uppercase tracking-widest">Read-Only View</span>
                     </div>
                 </div>
@@ -98,7 +98,7 @@ export default function PermissionsPage() {
                             <tr className="bg-muted/50">
                                 <th className="px-8 py-8 w-64 border-b border-r border-border">
                                     <div className="flex items-center gap-3">
-                                        <div className="p-2 rounded-xl bg-blue-600 text-white">
+                                        <div className="p-2 rounded-xl bg-primary text-primary-foreground">
                                             <Shield className="w-5 h-5" />
                                         </div>
                                         <span className="text-sm font-black text-foreground uppercase tracking-widest">Modules</span>
@@ -110,7 +110,7 @@ export default function PermissionsPage() {
                                             <span className={cn(
                                                 "text-xs font-black uppercase tracking-[0.2em] px-3 py-1 rounded-full",
                                                 role.name === 'ADMIN' ? "bg-purple-100 text-purple-700" : 
-                                                role.name === 'ESTIMATOR' ? "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300" : 
+                                                role.name === 'ESTIMATOR' ? "bg-primary-tint text-primary-emphasis" :
                                                 "bg-muted text-muted-foreground"
                                             )}>
                                                 {role.name}
@@ -128,7 +128,7 @@ export default function PermissionsPage() {
                                 <>
                                     <tr key={category} className="bg-muted/50">
                                         <td colSpan={data.roles.length + 1} className="px-8 py-3 border-b border-border">
-                                            <span className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-[0.3em] font-sans">
+                                            <span className="text-[10px] font-black text-primary-emphasis uppercase tracking-[0.3em] font-sans">
                                                 {category}
                                             </span>
                                         </td>
@@ -137,7 +137,7 @@ export default function PermissionsPage() {
                                         <tr key={action} className="group hover:bg-muted/60 transition-colors">
                                             <td className="px-8 py-4 border-r border-border group-last:border-b">
                                                 <div className="flex items-center gap-2">
-                                                    <ChevronRight className="w-3 h-3 text-gray-300 group-hover:text-blue-500 transition-colors" />
+                                                    <ChevronRight className="w-3 h-3 text-gray-300 group-hover:text-primary-emphasis transition-colors" />
                                                     <span className="text-sm font-bold text-foreground/85">{action.split(':').reverse().filter(part => part !== 'admin').join(' ').replace(/_/g, ' ').replace('catalog', 'catalogue')}</span>
                                                     <TooltipProvider>
                                                         <Tooltip>
@@ -178,7 +178,7 @@ export default function PermissionsPage() {
             {/* Help / Notes section */}
             <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8">
                 <div className="p-6 bg-card rounded-3xl border border-border shadow-lg shadow-gray-200/30 flex gap-4">
-                    <div className="h-10 w-10 shrink-0 rounded-2xl bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                    <div className="h-10 w-10 shrink-0 rounded-2xl bg-primary-tint flex items-center justify-center text-primary-emphasis">
                         <Key className="w-5 h-5" />
                     </div>
                     <div>

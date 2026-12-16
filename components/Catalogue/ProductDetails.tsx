@@ -105,7 +105,7 @@ export function ProductDetailsView({ details, onOpenProduct }: { details: Produc
           <ul className="divide-y divide-border text-[13px]">
             {details.relationships.map(item => (
               <li key={item.kind + item.partNumber} className="flex items-baseline justify-between gap-3 py-1">
-                <button type="button" onClick={() => onOpenProduct(item.catalogueId)} className="min-w-0 text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
+                <button type="button" onClick={() => onOpenProduct(item.catalogueId)} className="min-w-0 text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
                   <span className="font-mono font-medium">{item.partNumber}</span>
                   <span className="block truncate text-xs text-muted-foreground">{item.description}</span>
                 </button>
@@ -132,7 +132,7 @@ export function ProductDetailsView({ details, onOpenProduct }: { details: Produc
               ))}
             </ul>
           ) : (
-            <button type="button" onClick={() => setShowImages(true)} className="text-[13px] font-medium text-blue-800 dark:text-blue-300 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300">
+            <button type="button" onClick={() => setShowImages(true)} className="text-[13px] font-medium text-primary-emphasis underline underline-offset-2 hover:text-primary-emphasis">
               Show images ({details.images.length})
             </button>
           )}
@@ -144,7 +144,7 @@ export function ProductDetailsView({ details, onOpenProduct }: { details: Produc
           <ul className="space-y-1 text-[13px]">
             {details.documents.map(doc => (
               <li key={doc.url}>
-                <a href={doc.url} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-800 dark:text-blue-300 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300">
+                <a href={doc.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary-emphasis underline underline-offset-2 hover:text-primary-emphasis">
                   {doc.label}<span className="sr-only"> (opens in a new tab)</span>
                 </a>
                 {doc.locale && <span className="text-xs text-muted-foreground"> · {doc.locale}</span>}

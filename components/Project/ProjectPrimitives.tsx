@@ -29,15 +29,15 @@ import {
 
 /** Primary accessible Chadwick blue action button classes (matches Review & Export and DESIGN.md). */
 export const projectPrimaryButton =
-    'bg-[var(--q2c-action,#0062b8)] text-[var(--q2c-action-text,#ffffff)] hover:bg-[var(--q2c-action-hover,#00549f)] focus-visible:ring-2 focus-visible:ring-[var(--q2c-focus,#0062b8)]/40';
+    'bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring/40';
 
 /** Uniform h-9 form control classes matching Catalogue & Admin workspaces. */
 export const projectControl =
-    'h-9 min-w-0 rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-none focus-visible:border-[var(--q2c-focus,#0062b8)] focus-visible:ring-2 focus-visible:ring-[var(--q2c-focus,#0062b8)]/25 disabled:cursor-not-allowed disabled:opacity-50';
+    'h-9 min-w-0 rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50';
 
 export function ProjectPageShell({ children, className }: { children: ReactNode; className?: string }) {
     return (
-        <div className="q2c-projects min-h-[calc(100dvh-4rem)] bg-slate-50/80 dark:bg-background font-sans text-foreground selection:bg-blue-100 selection:text-blue-950 dark:selection:bg-blue-900/50 dark:selection:text-blue-100">
+        <div className="q2c-projects min-h-[calc(100dvh-4rem)] bg-slate-50/80 dark:bg-background font-sans text-foreground selection:bg-primary-tint selection:text-primary-emphasis dark:selection:bg-primary-tint dark:selection:text-primary-emphasis">
             <div className={cn(adminContainer, 'py-5 sm:py-6', className)}>
                 {children}
             </div>
@@ -106,7 +106,7 @@ export function getPersonInitials(name: string | null | undefined): string {
 }
 
 const AVATAR_TONES = [
-    'bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/70',
+    'bg-primary-tint text-primary-emphasis border-primary-border',
     'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70',
     'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70',
     'bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/70',
@@ -146,7 +146,7 @@ export function PersonAvatar({
                         tabIndex={0}
                         aria-label={roleLabel ? `${roleLabel}: ${name}` : name}
                         className={cn(
-                            'inline-flex items-center justify-center rounded-full border font-semibold shrink-0 cursor-default select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--q2c-focus,#0062b8)]',
+                            'inline-flex items-center justify-center rounded-full border font-semibold shrink-0 cursor-default select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                             sizeClasses,
                             getAvatarTone(name)
                         )}

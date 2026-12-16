@@ -143,7 +143,7 @@ export default function ProjectCard({
                             Board: <strong className="text-foreground">{project.boardId}</strong>
                         </span>
                         {project.enclosureType && (
-                            <span className="px-2 py-0.5 rounded text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
+                            <span className="px-2 py-0.5 rounded text-xs font-medium bg-primary-tint text-primary-emphasis border border-primary-border">
                                 {project.enclosureType} Enclosure
                             </span>
                         )}
@@ -169,7 +169,7 @@ export default function ProjectCard({
                                     "w-full h-9 px-3 text-sm rounded-lg border font-semibold transition-colors focus:outline-none focus:ring-2",
                                     isDuplicate 
                                         ? "border-rose-400 bg-rose-50/30 dark:bg-red-950/40 text-rose-900 dark:text-red-300 focus:ring-rose-500/20"
-                                        : "border-input bg-card text-foreground focus:border-blue-500 focus:ring-blue-500/20"
+                                        : "border-input bg-card text-foreground focus:border-ring focus:ring-ring/20"
                                 )}
                             />
                         </div>
@@ -183,7 +183,7 @@ export default function ProjectCard({
                                 value={project.projectName}
                                 onChange={e => handleFieldChange('projectName', e.target.value)}
                                 placeholder="Project Name"
-                                className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-medium transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-medium transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
                             />
                         </div>
                     </div>
@@ -205,7 +205,7 @@ export default function ProjectCard({
                     </div>
                     <div className="text-right">
                         <div className="text-[11px] text-muted-foreground font-medium">Labour Hours</div>
-                        <div className="text-sm font-semibold text-blue-700 dark:text-blue-300">
+                        <div className="text-sm font-semibold text-primary-emphasis">
                             {project.financials.totalLabourHours} hrs
                         </div>
                     </div>
@@ -234,7 +234,7 @@ export default function ProjectCard({
                             <select
                                 value={project.templateId}
                                 onChange={e => handleFieldChange('templateId', e.target.value as WorkGuruTemplateId)}
-                                className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
                             >
                                 {templateOptions.map(t => (
                                     <option key={t} value={t}>
@@ -289,7 +289,7 @@ export default function ProjectCard({
                                             handleFieldChange('billingCustomerName', project.clientName);
                                             handleFieldChange('billingClientId', project.clientId);
                                         }}
-                                        className="text-[10px] text-blue-600 hover:text-blue-700 dark:text-blue-300 font-medium"
+                                        className="text-[10px] text-primary-emphasis hover:text-primary-emphasis font-medium"
                                     >
                                         Same as Customer
                                     </button>
@@ -352,7 +352,7 @@ export default function ProjectCard({
                                 value={project.projectDescription}
                                 onChange={e => handleFieldChange('projectDescription', e.target.value)}
                                 placeholder="Short description for WorkGuru"
-                                className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
                             />
                         </div>
                     </div>
@@ -373,7 +373,7 @@ export default function ProjectCard({
                                 className={cn(
                                     "pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5",
                                     activeTab === 'tasks'
-                                        ? "border-blue-600 text-blue-600 dark:text-blue-400"
+                                        ? "border-primary-border text-primary-emphasis"
                                         : "border-transparent text-muted-foreground hover:text-foreground"
                                 )}
                             >
@@ -386,7 +386,7 @@ export default function ProjectCard({
                                 className={cn(
                                     "pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5",
                                     activeTab === 'products'
-                                        ? "border-blue-600 text-blue-600 dark:text-blue-400"
+                                        ? "border-primary-border text-primary-emphasis"
                                         : "border-transparent text-muted-foreground hover:text-foreground"
                                 )}
                             >
@@ -399,7 +399,7 @@ export default function ProjectCard({
                                 className={cn(
                                     "pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5",
                                     activeTab === 'estimate'
-                                        ? "border-blue-600 text-blue-600 dark:text-blue-400"
+                                        ? "border-primary-border text-primary-emphasis"
                                         : "border-transparent text-muted-foreground hover:text-foreground"
                                 )}
                             >
@@ -453,7 +453,7 @@ export default function ProjectCard({
                                                         min="0"
                                                         value={task.budgetHours}
                                                         onChange={e => handleTaskHoursChange(task.name, Math.max(0, parseFloat(e.target.value) || 0))}
-                                                        className="w-20 h-7 text-right px-2 rounded border border-border text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                                        className="w-20 h-7 text-right px-2 rounded border border-border text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring"
                                                     />
                                                 </td>
                                                 <td className="py-2 px-3 text-right">
@@ -466,7 +466,7 @@ export default function ProjectCard({
                                                             value={task.taskCostRate}
                                                             onChange={e => handleTaskCostRateChange(task.name, Math.max(0, parseFloat(e.target.value) || 0))}
                                                             placeholder="0"
-                                                            className="w-16 h-7 text-right px-2 rounded border border-border text-xs font-normal text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                                            className="w-16 h-7 text-right px-2 rounded border border-border text-xs font-normal text-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring"
                                                         />
                                                         <span className="text-muted-foreground">/h</span>
                                                     </div>
@@ -568,7 +568,7 @@ export default function ProjectCard({
 
                                     <div className="p-3 bg-muted/50 rounded-lg border border-border">
                                         <div className="text-[11px] text-muted-foreground font-medium">Labour (Q2C Estimate)</div>
-                                        <div className="text-base font-bold text-blue-700 dark:text-blue-300 mt-0.5">
+                                        <div className="text-base font-bold text-primary-emphasis mt-0.5">
                                             {formatCurrency(project.financials.calculatedLabourCost)}
                                         </div>
                                         <div className="text-[10px] text-muted-foreground mt-1">
@@ -611,7 +611,7 @@ export default function ProjectCard({
                                             value={project.customerPurchaseOrder}
                                             onChange={e => handleFieldChange('customerPurchaseOrder', e.target.value)}
                                             placeholder="e.g. PO-987654"
-                                            className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                            className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
                                         />
                                     </div>
 
@@ -630,7 +630,7 @@ export default function ProjectCard({
                                             type="text"
                                             value={project.warehouseName}
                                             onChange={e => handleFieldChange('warehouseName', e.target.value)}
-                                            className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                            className="w-full h-9 px-3 text-sm rounded-lg border border-input bg-card text-foreground font-normal focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
                                         />
                                         {project.warehouseWarning && (
                                             <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">

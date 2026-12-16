@@ -355,7 +355,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                     checked={false} // OFF
                                     onChange={() => toggleNSX100Handle(false)} // Enable (disable=false)
                                 />
-                                <div className="w-9 h-5 bg-muted peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-card after:border-input after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                                <div className="w-9 h-5 bg-muted peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-ring rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-card after:border-input after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
                             </label>
                         </div>
                     </div>
@@ -367,7 +367,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
 
         if (editingItemId === item.id) {
             return (
-                <div key={item.id} className="p-0 border-b border-blue-100 dark:border-blue-800/60 bg-blue-50/5 dark:bg-blue-950/40 transition-all duration-200 min-h-[140px] flex flex-col justify-center">
+                <div key={item.id} className="p-0 border-b border-border bg-card transition-all duration-200 min-h-[140px] flex flex-col justify-center">
                     <ManualItemForm
                         isEditing
                         initialData={{
@@ -480,7 +480,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                         <span className="font-medium">{getDisplayPartNumber(item.name)}</span>
                     </div>
                     {item.systemTag === 'POWER_METER_DEP' && (
-                        <div className="text-[10px] text-blue-600 dark:text-blue-400 mt-0.5">
+                        <div className="text-[10px] text-primary-emphasis mt-0.5">
                             <span className="font-medium">Required accessory</span>
                             <br />
                             <span className="opacity-80">Source: {(() => {
@@ -557,7 +557,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                         onClick={() => handleQuantityChange(item.id, parseFloat(item.quantity as any) + (isCopper ? 0.1 : 1))}
                         className={cn(
                             "transition-colors enabled:hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-                            isQtyLocked ? "text-muted-foreground opacity-40 cursor-not-allowed" : "text-muted-foreground hover:text-blue-600 dark:text-blue-400"
+                            isQtyLocked ? "text-muted-foreground opacity-40 cursor-not-allowed" : "text-muted-foreground hover:text-primary-emphasis"
                         )}
                         disabled={isQtyLocked}
                     >
@@ -613,7 +613,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                         // But wait, if it's NOT locked, we want the delete button.
                         // If it IS locked, we want the lock icon which triggers explanation.
                         >
-                            {isDeleteLocked ? <LockIcon size={14} className="cursor-pointer text-gray-300 hover:text-blue-600 dark:text-blue-400" /> : null}
+                            {isDeleteLocked ? <LockIcon size={14} className="cursor-pointer text-muted-foreground hover:text-foreground" /> : null}
                         </button>
                     </SystemItemHoverCard>
                 )}
@@ -622,7 +622,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                         {item.category === 'Other' && (
                             <button
                                 onClick={() => setEditingItemId(item.id)}
-                                className="text-gray-300 hover:text-blue-500 p-1 rounded"
+                                className="text-gray-300 hover:text-primary-emphasis p-1 rounded"
                                 title="Edit manual item"
                             >
                                 <Edit2 size={14} />
@@ -941,7 +941,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
 
                                 onAddItems?.(likelyCategory);
                             }}
-                            className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-all"
+                            className="bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-all"
                         >
                             <Plus size={16} />
                             Add Items
@@ -1064,7 +1064,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                         ) : (
                                             <button
                                                 onClick={() => setShowManualForm(true)}
-                                                className="w-full py-3 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-blue-600 dark:text-blue-400 hover:border-blue-300 hover:bg-card transition-all text-sm font-medium flex items-center justify-center gap-2"
+                                                className="w-full py-3 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-primary-emphasis hover:border-input hover:bg-muted/50 transition-all text-sm font-medium flex items-center justify-center gap-2"
                                             >
                                                 <Plus size={16} />
                                                 Add Line Item Manually
@@ -1089,7 +1089,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                             <div className="flex items-center justify-between">
                                 <div>
                                     <DialogTitle className="text-xl font-bold text-foreground flex items-center gap-2">
-                                        <FileText className="text-blue-600 dark:text-blue-400" size={24} />
+                                        <FileText className="text-primary-emphasis" size={24} />
                                         Board DOCX Description
                                     </DialogTitle>
                                     <DialogDescription className="text-xs text-muted-foreground mt-1">
@@ -1105,7 +1105,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                         setDescriptionDraft(refreshed);
                                         saveDescriptionDraft(refreshed, []);
                                     }}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 rounded-md transition-all border border-blue-100 dark:border-blue-800/60 shadow-sm"
+                                    className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-primary-emphasis bg-primary-tint hover:bg-primary-tint-hover rounded-md transition-all border border-primary-border shadow-sm"
                                     title="Re-sync system values from latest preselection"
                                 >
                                     <RefreshCw size={14} />
@@ -1132,7 +1132,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                                 {bullet.id ? (
                                                     isEdited ? (
                                                         <div title="System-linked but modified">
-                                                            <Edit2 size={16} className="text-blue-400" />
+                                                            <Edit2 size={16} className="text-primary-emphasis" />
                                                         </div>
                                                     ) : (
                                                         <div title="Live-synced to preselection">
@@ -1163,7 +1163,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                                         }
                                                         saveDescriptionDraft(descriptionDraft, newEditedIds);
                                                     }}
-                                                    className="w-full text-sm py-2 px-3 border border-border rounded-lg focus:border-blue-300 focus:ring-4 focus:ring-blue-50 outline-none transition-all text-foreground/85 bg-muted/50 hover:bg-card"
+                                                    className="w-full text-sm py-2 px-3 border border-border rounded-lg focus:border-ring focus:ring-4 focus:ring-ring outline-none transition-all text-foreground/85 bg-muted/50 hover:bg-card"
                                                 />
                                             </div>
 
@@ -1190,7 +1190,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                     // Don't save to DB until they blur or close? 
                                     // Actually, adding an empty bullet is better saved on blur
                                 }}
-                                className="w-full py-2.5 border-2 border-dashed border-border rounded-xl text-muted-foreground hover:text-blue-500 hover:border-blue-200 dark:border-blue-800/60 hover:bg-blue-50/30 dark:bg-blue-950/40 transition-all text-xs font-semibold flex items-center justify-center gap-2"
+                                className="w-full py-2.5 border-2 border-dashed border-border rounded-xl text-muted-foreground hover:text-primary-emphasis hover:border-input hover:bg-muted/50 transition-all text-xs font-semibold flex items-center justify-center gap-2"
                             >
                                 <Plus size={14} />
                                 Add Extra Bullet
@@ -1203,7 +1203,7 @@ export default function BoardContent({ onAddItems, activeStep, onStepClick }: Bo
                                     <Zap size={12} className="text-amber-400" /> Live
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
-                                    <Edit2 size={12} className="text-blue-400" /> Edited
+                                    <Edit2 size={12} className="text-primary-emphasis" /> Edited
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
                                     <User size={12} className="text-gray-300" /> Manual

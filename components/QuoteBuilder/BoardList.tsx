@@ -183,7 +183,7 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                             setEditingBoard(null);
                             setIsWizardOpen(true);
                         }}
-                        className="p-1.5 hover:bg-blue-100 dark:bg-blue-950/60 hover:text-blue-600 dark:text-blue-400 rounded-md text-muted-foreground transition-colors"
+                        className="p-1.5 hover:bg-primary-tint-hover dark:bg-primary-tint hover:text-primary-emphasis dark:text-primary-emphasis rounded-md text-muted-foreground transition-colors"
                         title="Add Board"
                     >
                         <Plus size={20} />
@@ -207,7 +207,7 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                                 className={cn(
                                     "group flex flex-col items-center justify-center p-2 rounded-lg cursor-pointer transition-all relative w-full aspect-square",
                                     isSelected
-                                        ? "bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-300 shadow-sm ring-1 ring-blue-500"
+                                        ? "bg-primary-tint text-primary-emphasis shadow-sm ring-1 ring-ring"
                                         : "hover:bg-muted text-foreground/85 hover:shadow-sm"
                                 )}
                                 title={board.name} // Native Tooltip
@@ -232,7 +232,7 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                             className={cn(
                                 "group flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all border-l-4",
                                 isSelected
-                                    ? "bg-blue-50 dark:bg-blue-950/40 border-blue-500 text-blue-900 dark:text-blue-300 shadow-sm"
+                                    ? "bg-primary-tint border-ring text-primary-emphasis shadow-sm"
                                     : "hover:bg-muted border-transparent text-foreground/85"
                             )}
                         >
@@ -248,13 +248,13 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                                         )}
                                         title={status === 'orange' ? "Has Warnings" : (status === 'gray' ? "Empty" : "Ready")}
                                     />
-                                    <span className={cn("font-medium truncate", isSelected ? "text-blue-900 dark:text-blue-300" : "text-foreground")}>
+                                    <span className={cn("font-medium truncate", isSelected ? "text-primary-emphasis" : "text-foreground")}>
                                         {board.name}
                                     </span>
                                 </div>
                                 <div className="pl-4 flex flex-col">
                                     <span className="text-xs opacity-70 truncate">{board.type || 'Generic'}</span>
-                                    <span className={cn("text-xs font-medium mt-0.5", isSelected ? "text-blue-700 dark:text-blue-300" : "text-muted-foreground")}>
+                                    <span className={cn("text-xs font-medium mt-0.5", isSelected ? "text-primary-emphasis" : "text-muted-foreground")}>
                                         Sell: {new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 }).format(boardTotal?.sellPriceRounded || 0)} (ex GST)
                                     </span>
                                 </div>
@@ -271,7 +271,7 @@ export default function BoardList({ boards, selectedBoardId, onSelectBoard, quot
                                 )}
                                 <button
                                     onClick={(e) => handleEditBoard(e, board)}
-                                    className="p-1.5 hover:bg-blue-100 dark:bg-blue-950/60 hover:text-blue-600 dark:text-blue-400 rounded-md"
+                                    className="p-1.5 hover:bg-primary-tint-hover dark:bg-primary-tint hover:text-primary-emphasis dark:text-primary-emphasis rounded-md"
                                     title="Edit Configuration"
                                 >
                                     <Settings size={14} />

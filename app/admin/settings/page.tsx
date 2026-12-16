@@ -90,7 +90,7 @@ export default function AdminSettingsPage() {
                             placeholder="Search basics..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-9 pr-4 py-2 bg-card border border-input rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                            className="w-full pl-9 pr-4 py-2 bg-card border border-input rounded-lg text-sm focus:ring-2 focus:ring-ring focus:border-ring outline-none"
                         />
                     </div>
                 </div>
@@ -129,8 +129,8 @@ export default function AdminSettingsPage() {
                                             <button
                                                 onClick={() => toggleAutoAdd(item.id, item.isAutoAdd)}
                                                 className={cn(
-                                                    "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
-                                                    item.isAutoAdd ? "bg-blue-600" : "bg-muted"
+                                                    "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+                                                    item.isAutoAdd ? "bg-primary" : "bg-muted"
                                                 )}
                                             >
                                                 <span

@@ -58,8 +58,8 @@ export default function DashboardStats() {
             label: 'Active Quotes',
             value: stats?.activeQuotes || 0,
             icon: FileText,
-            color: 'text-blue-600 dark:text-blue-400',
-            bgColor: 'bg-blue-50 dark:bg-blue-950/40',
+            color: 'text-primary-emphasis',
+            bgColor: 'bg-primary-tint',
             trend: stats?.trends.activeQuotes || 0,
             description: 'Total number of quotes currently in the system (excluding Trash).',
             format: (v: number) => v.toString()

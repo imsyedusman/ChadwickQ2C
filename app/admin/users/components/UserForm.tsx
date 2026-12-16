@@ -108,13 +108,13 @@ export default function UserForm({ user, isOpen, onClose, onSuccess }: UserFormP
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-[480px] p-0 overflow-hidden border-none rounded-3xl shadow-2xl">
-                <div className="bg-blue-600 p-8 text-white relative">
+                <div className="bg-primary p-8 text-white relative">
                     <DialogHeader>
                         <DialogTitle className="text-2xl font-bold flex items-center gap-2">
                             {user ? <User className="w-6 h-6" /> : <PlusCircle className="w-6 h-6" />}
                             {user ? 'Edit User Profile' : 'Register New User'}
                         </DialogTitle>
-                        <DialogDescription className="text-blue-100 mt-1">
+                        <DialogDescription className="text-primary-foreground mt-1">
                             {user 
                                 ? "Update account details and permissions." 
                                 : "Create a new team member account for the system."}
@@ -128,13 +128,13 @@ export default function UserForm({ user, isOpen, onClose, onSuccess }: UserFormP
                         <div className="space-y-1.5">
                             <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider ml-1">Full Name</label>
                             <div className="relative group">
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-blue-600 dark:text-blue-400 transition-colors" />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary-emphasis dark:text-primary-emphasis transition-colors" />
                                 <input
                                     type="text"
                                     required
                                     value={formData.name}
                                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                    className="w-full bg-muted/50 border border-border rounded-2xl py-2.5 pl-11 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium"
+                                    className="w-full bg-muted/50 border border-border rounded-2xl py-2.5 pl-11 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-ring/10 focus:border-ring transition-all font-medium"
                                     placeholder="e.g. John Doe"
                                 />
                             </div>
@@ -144,13 +144,13 @@ export default function UserForm({ user, isOpen, onClose, onSuccess }: UserFormP
                         <div className="space-y-1.5">
                             <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider ml-1">Email Address</label>
                             <div className="relative group">
-                                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-blue-600 dark:text-blue-400 transition-colors" />
+                                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary-emphasis dark:text-primary-emphasis transition-colors" />
                                 <input
                                     type="email"
                                     required
                                     value={formData.email}
                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                    className="w-full bg-muted/50 border border-border rounded-2xl py-2.5 pl-11 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium"
+                                    className="w-full bg-muted/50 border border-border rounded-2xl py-2.5 pl-11 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-ring/10 focus:border-ring transition-all font-medium"
                                     placeholder="john.doe@chadwickswitchboards.com.au"
                                 />
                             </div>
@@ -163,13 +163,13 @@ export default function UserForm({ user, isOpen, onClose, onSuccess }: UserFormP
                         <div className="space-y-1.5">
                             <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider ml-1">System Role</label>
                             <div className="relative group">
-                                <Shield className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-blue-600 dark:text-blue-400 transition-colors pointer-events-none" />
+                                <Shield className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary-emphasis dark:text-primary-emphasis transition-colors pointer-events-none" />
                                 <select
                                     required
                                     disabled={isFetchingRoles}
                                     value={formData.roleId}
                                     onChange={(e) => setFormData({ ...formData, roleId: e.target.value })}
-                                    className="w-full bg-muted/50 border border-border rounded-2xl py-2.5 pl-11 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium appearance-none cursor-pointer"
+                                    className="w-full bg-muted/50 border border-border rounded-2xl py-2.5 pl-11 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-ring/10 focus:border-ring transition-all font-medium appearance-none cursor-pointer"
                                 >
                                     {isFetchingRoles ? (
                                         <option>Loading roles...</option>
@@ -193,13 +193,13 @@ export default function UserForm({ user, isOpen, onClose, onSuccess }: UserFormP
                                 )}
                             </div>
                             <div className="relative group">
-                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-blue-600 dark:text-blue-400 transition-colors" />
+                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary-emphasis dark:text-primary-emphasis transition-colors" />
                                 <input
                                     type="password"
                                     required={!user}
                                     value={formData.password}
                                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                    className="w-full bg-muted/50 border border-border rounded-2xl py-2.5 pl-11 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium"
+                                    className="w-full bg-muted/50 border border-border rounded-2xl py-2.5 pl-11 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-ring/10 focus:border-ring transition-all font-medium"
                                     placeholder={user ? "••••••••" : "Min 8 characters"}
                                 />
                             </div>
@@ -227,7 +227,7 @@ export default function UserForm({ user, isOpen, onClose, onSuccess }: UserFormP
                         <Button 
                             type="submit" 
                             disabled={isLoading || isFetchingRoles}
-                            className="flex-2 rounded-2xl py-6 h-auto font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 border-none"
+                            className="flex-2 rounded-2xl py-6 h-auto font-bold bg-primary hover:bg-primary-hover text-primary-foreground shadow-lg shadow-primary/20 flex items-center justify-center gap-2 border-none"
                         >
                             {isLoading ? (
                                 <>

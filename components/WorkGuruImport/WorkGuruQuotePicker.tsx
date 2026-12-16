@@ -107,7 +107,7 @@ export default function WorkGuruQuotePicker({
                 <DialogHeader className="space-y-1.5 pb-2 border-b border-border">
                     <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-2">
                         <span>Select Quotes</span>
-                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary-tint text-primary-emphasis border border-primary-border">
                             {tempSelected.size} selected
                         </span>
                     </DialogTitle>
@@ -124,7 +124,7 @@ export default function WorkGuruQuotePicker({
                         value={searchQuery}
                         onChange={handleSearchChange}
                         placeholder="Search by quote number, project name, or customer..."
-                        className="w-full pl-10 pr-4 py-2 bg-muted/50 border border-border rounded-xl text-sm focus:bg-card focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder:text-muted-foreground"
+                        className="w-full pl-10 pr-4 py-2 bg-muted/50 border border-border rounded-xl text-sm focus:bg-card focus:outline-none focus:ring-2 focus:ring-ring transition-all placeholder:text-muted-foreground"
                     />
                 </div>
 
@@ -132,7 +132,7 @@ export default function WorkGuruQuotePicker({
                 <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[300px] max-h-[420px]">
                     {loading ? (
                         <div className="flex flex-col items-center justify-center h-48 gap-2 text-muted-foreground">
-                            <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={24} />
+                            <Loader2 className="animate-spin text-primary-emphasis" size={24} />
                             <span className="text-xs font-medium">Loading quotes...</span>
                         </div>
                     ) : quotes.length === 0 ? (
@@ -151,7 +151,7 @@ export default function WorkGuruQuotePicker({
                                     className={cn(
                                         "p-3 rounded-xl border transition-all flex items-center justify-between gap-4",
                                         !hasBoards && "opacity-60 bg-muted/50 border-border cursor-not-allowed",
-                                        hasBoards && isSelected && "bg-blue-50/70 dark:bg-blue-950/40 border-blue-300 shadow-sm cursor-pointer",
+                                        hasBoards && isSelected && "bg-primary-tint border-primary-border shadow-sm cursor-pointer",
                                         hasBoards && !isSelected && "bg-card border-border hover:border-border hover:bg-muted/60 cursor-pointer"
                                     )}
                                 >
@@ -159,7 +159,7 @@ export default function WorkGuruQuotePicker({
                                         <div className={cn(
                                             "w-5 h-5 rounded-md flex items-center justify-center border transition-colors flex-shrink-0",
                                             !hasBoards && "border-border bg-muted",
-                                            hasBoards && isSelected && "bg-blue-600 border-blue-600 text-white",
+                                            hasBoards && isSelected && "bg-primary border-primary text-white",
                                             hasBoards && !isSelected && "border-input bg-card"
                                         )}>
                                             {hasBoards && isSelected && <Check size={14} strokeWidth={3} />}
@@ -223,7 +223,7 @@ export default function WorkGuruQuotePicker({
                             size="sm" 
                             onClick={handleSave} 
                             disabled={tempSelected.size === 0} 
-                            className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium"
+                            className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl font-medium"
                         >
                             Apply Selection ({tempSelected.size})
                         </Button>

@@ -28,7 +28,7 @@ export default async function ProfilePage() {
                     <Card className="md:col-span-2 border border-border shadow-sm rounded-3xl overflow-hidden bg-card">
                         <CardHeader className="bg-card border-b border-border p-8">
                             <div className="flex items-center gap-6">
-                                <div className="w-20 h-20 rounded-full bg-[var(--q2c-action)] flex items-center justify-center text-[var(--q2c-action-text)] text-3xl font-bold shadow-md">
+                                <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-3xl font-bold shadow-md">
                                     {(user.name || user.email || '?')[0].toUpperCase()}
                                 </div>
                                 <div>
@@ -83,7 +83,7 @@ export default async function ProfilePage() {
                     <div className="space-y-6">
                         <Card className="border border-border shadow-sm rounded-3xl p-6 bg-slate-900 dark:bg-card text-white dark:text-foreground">
                             <div className="w-12 h-12 rounded-2xl bg-white/10 dark:bg-primary/15 flex items-center justify-center mb-6">
-                                <ShieldCheck className="w-6 h-6 text-[#2B95FF]" />
+                                <ShieldCheck className="w-6 h-6 text-primary-emphasis" />
                             </div>
                             <h3 className="text-lg font-bold mb-2">Security Verification</h3>
                             <p className="text-slate-300 dark:text-muted-foreground text-sm leading-relaxed mb-6">

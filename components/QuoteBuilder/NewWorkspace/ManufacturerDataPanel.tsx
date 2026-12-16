@@ -29,7 +29,7 @@ function ProductImage({ catalogueId }: { catalogueId: string }) {
           .then((details: { images?: { url: string }[] }) => setState(details.images?.[0] ? { status: 'idle', url: details.images[0].url } : { status: 'none' }))
           .catch(() => setState({ status: 'error' }));
       }}
-      className="mt-2 text-xs font-medium text-blue-700 dark:text-blue-300 underline underline-offset-2 hover:text-blue-800 dark:text-blue-300 disabled:opacity-60"
+      className="mt-2 text-xs font-medium text-primary-emphasis underline underline-offset-2 hover:text-primary-emphasis disabled:opacity-60"
     >
       {state.status === 'loading' ? 'Loading image…' : state.status === 'none' ? 'No manufacturer image recorded' : state.status === 'error' ? 'Image unavailable. Try again' : 'Show manufacturer image'}
     </button>
@@ -93,7 +93,7 @@ export function ManufacturerDataPanel({ data, dimensions, constraints }: {
             <ul className="space-y-0.5">
               {data.documents.map(document => (
                 <li key={document.url}>
-                  <a href={document.url} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-700 dark:text-blue-300 underline underline-offset-2 hover:text-blue-800 dark:text-blue-300">{document.label}</a>
+                  <a href={document.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary-emphasis underline underline-offset-2 hover:text-primary-emphasis">{document.label}</a>
                   <span className="text-muted-foreground"> · opens on the manufacturer site</span>
                 </li>
               ))}

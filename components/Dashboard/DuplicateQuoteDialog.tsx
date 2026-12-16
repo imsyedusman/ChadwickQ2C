@@ -73,7 +73,7 @@ export default function DuplicateQuoteDialog({
             <DialogContent className="sm:max-w-[460px] p-0 gap-0 overflow-hidden" showCloseButton={!isSubmitting}>
                 <DialogHeader className="px-6 pt-5 pb-4 border-b border-border">
                     <DialogTitle className="text-base font-semibold text-foreground flex items-center gap-2">
-                        <Copy className="size-4 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
+                        <Copy className="size-4 text-primary-emphasis" aria-hidden="true" />
                         Duplicate Quote
                     </DialogTitle>
                     <DialogDescription className="text-xs text-muted-foreground">

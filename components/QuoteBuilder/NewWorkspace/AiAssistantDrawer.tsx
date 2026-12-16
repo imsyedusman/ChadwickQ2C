@@ -998,7 +998,7 @@ export default function AiAssistantDrawer({
         <SheetHeader className="px-5 py-3.5 pr-12 border-b border-border space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-primary-tint text-primary-emphasis flex items-center justify-center shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -1031,7 +1031,7 @@ export default function AiAssistantDrawer({
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge
               variant="secondary"
-              className="text-[11px] font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60 rounded-md px-2 py-0.5 tabular-nums"
+              className="text-[11px] font-medium bg-primary-tint text-primary-emphasis border border-primary-border rounded-md px-2 py-0.5 tabular-nums"
             >
               {board ? `${board.name} · ${board.items.length} items` : 'No board selected'}
             </Badge>
@@ -1055,7 +1055,7 @@ export default function AiAssistantDrawer({
           {messages.map((m) => (
             <Message key={m.id} from={m.role}>
               {m.attachmentName && (
-                <div className="mb-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-blue-700/60 text-white text-[11px]">
+                <div className="mb-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-primary/60 text-white text-[11px]">
                   <Paperclip className="w-3 h-3 shrink-0" />
                   <span className="truncate max-w-[260px]">{m.attachmentName}</span>
                 </div>
@@ -1221,7 +1221,7 @@ export default function AiAssistantDrawer({
                                 <button
                                   type="button"
                                   onClick={() => onNavigateToTarget(finding.navigation!)}
-                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:text-blue-300 hover:underline"
+                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-primary-emphasis hover:text-primary-emphasis hover:underline"
                                 >
                                   <span>{finding.navigation.label}</span>
                                   <ArrowUpRight className="w-3 h-3" />
@@ -1314,7 +1314,7 @@ export default function AiAssistantDrawer({
                               className={
                                 alreadyAdded
                                   ? 'h-7 px-2.5 text-xs bg-emerald-600 text-white hover:bg-emerald-600 shrink-0'
-                                  : 'h-7 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-[var(--brand-action-hover)] shrink-0'
+                                  : 'h-7 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-primary-hover shrink-0'
                               }
                             >
                               {alreadyAdded ? (
@@ -1400,7 +1400,7 @@ export default function AiAssistantDrawer({
                                     label: `Open ${sug.targetCategoryId?.replace(/_/g, ' ')}`,
                                   })
                                 }
-                                className="h-7 px-2 text-xs text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:text-blue-300 hover:bg-blue-50 dark:bg-blue-950/40"
+                                className="h-7 px-2 text-xs text-primary-emphasis hover:text-primary-emphasis hover:bg-muted"
                               >
                                 <ArrowUpRight className="w-3 h-3 mr-0.5" />
                                 Section

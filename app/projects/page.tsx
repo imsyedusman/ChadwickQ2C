@@ -492,9 +492,9 @@ export default function ProjectsPage() {
             return <ArrowUpDown className="size-3.5 text-muted-foreground/50 group-hover:text-muted-foreground" aria-hidden="true" />;
         }
         return sortOrder === 'asc' ? (
-            <ArrowUp className="size-3.5 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
+            <ArrowUp className="size-3.5 text-primary-emphasis" aria-hidden="true" />
         ) : (
-            <ArrowDown className="size-3.5 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
+            <ArrowDown className="size-3.5 text-primary-emphasis" aria-hidden="true" />
         );
     };
 
@@ -597,7 +597,7 @@ export default function ProjectsPage() {
 
                 <div className="flex flex-wrap items-center gap-2">
                     {syncingPipedrive && (
-                        <div className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-800 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300 tabular-nums">
+                        <div className="inline-flex items-center gap-2 rounded-md border border-primary-border bg-primary-tint px-2.5 py-1.5 text-xs font-medium text-primary-emphasis tabular-nums">
                             <Loader2 className="size-3.5 animate-spin shrink-0" aria-hidden="true" />
                             <span>
                                 {syncProgress ? `Syncing (${syncProgress.processed})` : 'Syncing Pipedrive...'}
@@ -709,7 +709,7 @@ export default function ProjectsPage() {
                                 aria-label="Filter by project status"
                                 className={cn(
                                     'h-9 w-[132px] text-xs bg-background',
-                                    statusFilter !== 'all' && 'border-blue-300 bg-blue-50/60 text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300'
+                                    statusFilter !== 'all' && 'border-primary-border bg-primary-tint text-primary-emphasis'
                                 )}
                             >
                                 <SelectValue placeholder="Status" />
@@ -731,7 +731,7 @@ export default function ProjectsPage() {
                                 aria-label="Filter by deal owner"
                                 className={cn(
                                     'h-9 w-[160px] text-xs bg-background',
-                                    dealOwner !== 'all' && 'border-blue-300 bg-blue-50/60 text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300'
+                                    dealOwner !== 'all' && 'border-primary-border bg-primary-tint text-primary-emphasis'
                                 )}
                             >
                                 <SelectValue placeholder="Deal Owner" />
@@ -756,7 +756,7 @@ export default function ProjectsPage() {
                                 aria-label="Filter by estimator"
                                 className={cn(
                                     'h-9 w-[160px] text-xs bg-background',
-                                    estimatorId !== 'all' && 'border-blue-300 bg-blue-50/60 text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300'
+                                    estimatorId !== 'all' && 'border-primary-border bg-primary-tint text-primary-emphasis'
                                 )}
                             >
                                 <SelectValue placeholder="Estimator" />
@@ -997,7 +997,7 @@ export default function ProjectsPage() {
                                                     aria-label="Select all projects on this page"
                                                     checked={projects.length > 0 && selectedIds.length === projects.length}
                                                     onChange={toggleSelectAll}
-                                                    className="size-4 rounded border-input accent-[var(--q2c-action,#0062b8)] cursor-pointer"
+                                                    className="size-4 rounded border-input accent-primary cursor-pointer"
                                                 />
                                             </th>
                                         )}
@@ -1089,11 +1089,11 @@ export default function ProjectsPage() {
                                                       <td className="px-4 py-3">
                                                           <div className="min-w-0">
                                                               <div className="flex items-center gap-2">
-                                                                  <span className="text-sm font-semibold text-foreground group-hover:text-[var(--q2c-action,#0062b8)] transition-colors line-clamp-2">
+                                                                  <span className="text-sm font-semibold text-foreground group-hover:text-primary-emphasis transition-colors line-clamp-2">
                                                                       {group.name}
                                                                   </span>
                                                                   {group.projects.length > 1 && (
-                                                                      <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300 shrink-0 tabular-nums">
+                                                                      <span className="inline-flex items-center gap-1 rounded-md border border-primary-border bg-primary-tint px-1.5 py-0.5 text-[11px] font-medium text-primary-emphasis shrink-0 tabular-nums">
                                                                           <Layers className="size-3" aria-hidden="true" />
                                                                           {group.projects.length}
                                                                       </span>
@@ -1204,7 +1204,7 @@ export default function ProjectsPage() {
                                                               <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-xs font-medium text-foreground tabular-nums">
                                                                   {dealCounts.open > 0 && (
                                                                       <span className="inline-flex items-center gap-1">
-                                                                          <span className="size-1.5 rounded-full bg-blue-500" aria-hidden="true" />
+                                                                          <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
                                                                           {dealCounts.open} Open
                                                                       </span>
                                                                   )}
@@ -1257,7 +1257,7 @@ export default function ProjectsPage() {
                                                       onClick={() => router.push(`/projects/${project.id}`)}
                                                       className={cn(
                                                           'group cursor-pointer transition-colors duration-[var(--motion-fast)] hover:bg-muted/40',
-                                                          isSelected && 'bg-blue-50/50 dark:bg-blue-950/20',
+                                                          isSelected && 'bg-primary-tint',
                                                           loading && 'opacity-60 pointer-events-none'
                                                       )}
                                                   >
@@ -1267,14 +1267,14 @@ export default function ProjectsPage() {
                                                               aria-label={`Select ${project.projectName}`}
                                                               checked={isSelected}
                                                               onChange={() => toggleSelect(project.id)}
-                                                              className="size-4 rounded border-input accent-[var(--q2c-action,#0062b8)] cursor-pointer"
+                                                              className="size-4 rounded border-input accent-primary cursor-pointer"
                                                           />
                                                       </td>
 
                                                       <td className="px-4 py-3">
                                                           <div className="min-w-0">
                                                               <div className="flex items-center gap-2">
-                                                                  <span className="text-sm font-semibold text-foreground group-hover:text-[var(--q2c-action,#0062b8)] transition-colors line-clamp-2">
+                                                                  <span className="text-sm font-semibold text-foreground group-hover:text-primary-emphasis transition-colors line-clamp-2">
                                                                       {project.projectName}
                                                                   </span>
                                                                   {project.pipedrive_deal_id && (
@@ -1472,7 +1472,7 @@ export default function ProjectsPage() {
                                     <select
                                         value={pageSize}
                                         onChange={(e) => updateUrl({ limit: parseInt(e.target.value, 10), page: 1 })}
-                                        className="h-7 rounded border border-input bg-background px-1.5 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-[var(--q2c-focus,#0062b8)]"
+                                        className="h-7 rounded border border-input bg-background px-1.5 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                                     >
                                         <option value="10">10</option>
                                         <option value="25">25</option>

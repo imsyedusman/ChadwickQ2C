@@ -120,13 +120,13 @@ test('RootLayout, ThemeProvider, and Preferences API enforce hydration safety, s
   assert.match(apiSrc, /no-store/);
 });
 
-test('Global CSS defines semantic Light/Dark tokens, estimating dark scope, print preservation, and reduced-motion support', () => {
+test('Global CSS defines semantic Light/Dark tokens, global theme scope, print preservation, and reduced-motion support', () => {
   const cssSrc = fs.readFileSync(path.join(process.cwd(), 'app', 'globals.css'), 'utf8');
 
   assert.match(cssSrc, /--brand-chadwick:\s*#2B95FF/i);
   assert.match(cssSrc, /\.dark\s*\{/);
-  assert.match(cssSrc, /\.dark\s+\.q2c-estimating/);
-  assert.match(cssSrc, /\.dark\s+\.q2c-projects/);
+  assert.match(cssSrc, /--brand-action:\s*#0062b8/i);
+  assert.match(cssSrc, /--brand-action-hover:\s*#00549f/i);
   assert.match(cssSrc, /@media\s+print/);
   assert.match(cssSrc, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
   assert.doesNotMatch(cssSrc, /@apply\s+text-gray-900/);
@@ -149,4 +149,21 @@ test('Settings Appearance selector exposes Light, Dark, and System options with 
   assert.match(selectorSrc, /value:\s*'dark'/);
   assert.match(selectorSrc, /value:\s*'system'/);
   assert.match(settingsSrc, /AppearanceSelector/);
+});
+
+test('The main navigation and New Workspace use the same shadcn theme toggle', () => {
+  const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), 'utf8');
+  const toggle = read('components/Shared/ThemeToggle.tsx');
+  assert.match(toggle, /<Button variant="outline" size="icon-sm"/);
+  assert.match(toggle, /<DropdownMenuTrigger asChild>/);
+  assert.match(toggle, /onValueChange=/);
+  for (const option of THEME_PREFERENCES) {
+    assert.ok(toggle.includes(`<DropdownMenuRadioItem value="${option}">`));
+  }
+  for (const file of [
+    'components/Shared/Navbar.tsx',
+    'components/QuoteBuilder/NewWorkspace/NewWorkspaceShell.tsx',
+  ]) {
+    assert.match(read(file), /<ThemeToggle \/>/);
+  }
 });

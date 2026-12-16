@@ -7,8 +7,7 @@
 /*
  * Chadwick Q2C Semantic Design Tokens (Operate Mode)
  * - Official Chadwick blue: #2B95FF
- * - Light mode primary action: #0062b8 (WCAG AA with white text)
- * - Dark mode primary action: #2B95FF (WCAG AA with deep navy text #071324)
+ * - Shared primary action: #0062B8 with white foreground in both themes
  * - Cube Group brand seam: override --brand-primary / --brand-action per company
  */
 :root {
@@ -18,6 +17,17 @@
   --brand-action: #0062b8;
   --brand-action-hover: #00549f;
   --brand-action-foreground: #ffffff;
+  --primary: var(--brand-action);
+  --primary-hover: var(--brand-action-hover);
+  --primary-foreground: var(--brand-action-foreground);
+  --primary-emphasis: #00549f;
+  --primary-tint: #F0F7FF;
+  --primary-tint-hover: #EAF4FF;
+  --primary-subtle: #F0F7FF;
+  --primary-border: #D5E6F7;
+  --selection-bg: #F0F7FF;
+  --selection-hover: #EAF4FF;
+  --navigation-selected-bg: #EAF4FF;
 
   --motion-fast: 140ms;
   --motion-base: 220ms;
@@ -35,8 +45,6 @@
   --popover-foreground: #0f172a;
 
   /* Action & emphasis */
-  --primary: var(--brand-action);
-  --primary-foreground: var(--brand-action-foreground);
   --secondary: #f1f5f9;
   --secondary-foreground: #0f172a;
   --muted: #f1f5f9;
@@ -50,7 +58,7 @@
   --border: #e2e8f0;
   --input: #cbd5e1;
   --ring: var(--brand-action);
-  --selection-bg: color-mix(in srgb, var(--brand-chadwick) 18%, white);
+  --selection-bg: var(--primary-subtle);
   --selection-fg: #0f172a;
 
   /* Status tokens (accessible on light surfaces) */
@@ -77,8 +85,8 @@
   /* Sidebar tokens */
   --sidebar: #ffffff;
   --sidebar-foreground: #0f172a;
-  --sidebar-primary: var(--brand-action);
-  --sidebar-primary-foreground: #ffffff;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: #f1f5f9;
   --sidebar-accent-foreground: #0f172a;
   --sidebar-border: #e2e8f0;
@@ -90,14 +98,18 @@
   --q2c-text: var(--foreground);
   --q2c-text-muted: var(--muted-foreground);
   --q2c-border: var(--border);
-  --q2c-action: var(--brand-action);
-  --q2c-action-hover: var(--brand-action-hover);
-  --q2c-action-text: var(--brand-action-foreground);
-  --q2c-focus: var(--ring);
 }
 
 .dark {
   color-scheme: dark;
+  --primary-emphasis: #7cc4ff;
+  --primary-tint: color-mix(in srgb, var(--primary-emphasis) 12%, var(--background));
+  --primary-tint-hover: color-mix(in srgb, var(--primary-emphasis) 19%, var(--background));
+  --primary-subtle: #142235;
+  --primary-border: color-mix(in srgb, var(--primary-emphasis) 32%, var(--border));
+  --selection-bg: #17283A;
+  --selection-hover: #1C3045;
+  --navigation-selected-bg: #1A2A3B;
 
   /* Calm, low-glare cool slate elevation tiers */
   --background: #0b111b;
@@ -108,8 +120,6 @@
   --popover-foreground: #f1f5f9;
 
   /* Action & emphasis */
-  --primary: var(--brand-action);
-  --primary-foreground: var(--brand-action-foreground);
   --secondary: #1e293b;
   --secondary-foreground: #f1f5f9;
   --muted: #182234;
@@ -122,8 +132,8 @@
   /* Borders, inputs, focus & selection */
   --border: #243044;
   --input: #334155;
-  --ring: #2B95FF;
-  --selection-bg: color-mix(in srgb, var(--brand-chadwick) 32%, #0b111b);
+  --ring: var(--primary-emphasis);
+  --selection-bg: var(--primary-subtle);
   --selection-fg: #f8fafc;
 
   /* Status tokens (accessible on dark surfaces) */
@@ -150,12 +160,10 @@
   /* Sidebar tokens */
   --sidebar: #0f172a;
   --sidebar-foreground: #f1f5f9;
-  --sidebar-primary: var(--brand-action);
-  --sidebar-primary-foreground: #071324;
   --sidebar-accent: #1e293b;
   --sidebar-accent-foreground: #f8fafc;
   --sidebar-border: #243044;
-  --sidebar-ring: #2B95FF;
+  --sidebar-ring: var(--ring);
 
   /* Workspace aliases */
   --q2c-surface: var(--card);
@@ -163,40 +171,6 @@
   --q2c-text: var(--foreground);
   --q2c-text-muted: var(--muted-foreground);
   --q2c-border: var(--border);
-  --q2c-action: var(--brand-action);
-  --q2c-action-hover: var(--brand-action-hover);
-  --q2c-action-text: var(--brand-action-foreground);
-  --q2c-focus: var(--ring);
-}
-
-/* Scoped Chadwick blue scale for estimating and projects workspaces */
-.q2c-estimating,
-.q2c-projects {
-  --q2c-action: #0062b8;
-  --q2c-action-hover: #00549f;
-  --q2c-action-text: #ffffff;
-  --color-blue-50: color-mix(in srgb, var(--brand-chadwick) 7%, white);
-  --color-blue-100: color-mix(in srgb, var(--brand-chadwick) 14%, white);
-  --color-blue-200: color-mix(in srgb, var(--brand-chadwick) 25%, white);
-  --color-blue-300: color-mix(in srgb, var(--brand-chadwick) 42%, white);
-  --color-blue-400: var(--brand-chadwick);
-  --color-blue-500: var(--brand-chadwick);
-  --color-blue-600: #0062b8;
-  --color-blue-700: #00549f;
-  --color-blue-800: #00437e;
-}
-
-.dark .q2c-estimating,
-.dark .q2c-projects {
-  --color-blue-50: color-mix(in srgb, var(--brand-chadwick) 14%, #0b111b);
-  --color-blue-100: color-mix(in srgb, var(--brand-chadwick) 22%, #0b111b);
-  --color-blue-200: color-mix(in srgb, var(--brand-chadwick) 34%, #0b111b);
-  --color-blue-300: #7cc4ff;
-  --color-blue-400: #53a9ff;
-  --color-blue-500: var(--brand-chadwick);
-  --color-blue-600: #2B95FF;
-  --color-blue-700: #53a9ff;
-  --color-blue-800: #7cc4ff;
 }
 
 [data-slot="dialog-overlay"], [data-slot="dialog-content"],
@@ -237,6 +211,17 @@
 
   /* Brand & semantic tokens */
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-emphasis: var(--primary-emphasis);
+  --color-primary-tint: var(--primary-tint);
+  --color-primary-tint-hover: var(--primary-tint-hover);
+  --color-primary-border: var(--primary-border);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-selection-bg: var(--selection-bg);
+  --color-selection-hover: var(--selection-hover);
+  --color-navigation-selected-bg: var(--navigation-selected-bg);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-brand: var(--brand-chadwick);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -254,13 +239,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-blue-50: #eff8ff;
-  --color-blue-100: #dbeafe;
-  --color-blue-200: #bfdbfe;
-  --color-blue-300: #93c5fd;
-  --color-blue-400: #60a5fa;
-  --color-blue-500: #3b82f6;
-  --color-blue-600: var(--brand-chadwick);
 
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -325,12 +303,12 @@ body {
   }
 }
 
-/* react-day-picker dark theme alignment */
-.dark .rdp-root {
-  --rdp-accent-color: #2B95FF;
-  --rdp-accent-background-color: color-mix(in srgb, #2B95FF 20%, #111827);
-  --rdp-range_middle-background-color: color-mix(in srgb, #2B95FF 18%, #111827);
-  --rdp-range_middle-color: #f1f5f9;
+/* Keep calendar controls aligned with shared action and selection tokens. */
+.rdp-root {
+  --rdp-accent-color: var(--primary-emphasis);
+  --rdp-accent-background-color: var(--primary-tint-hover);
+  --rdp-range_middle-background-color: var(--primary-tint);
+  --rdp-range_middle-color: var(--foreground);
   --rdp-day_button-border-radius: 0.375rem;
   color: var(--foreground);
 }
@@ -340,6 +318,7 @@ body {
   :root,
   .dark {
     color-scheme: light !important;
+    --primary-emphasis: #00549f;
     --background: #ffffff !important;
     --foreground: #0f172a !important;
     --card: #ffffff !important;

@@ -248,16 +248,16 @@ export function MobileGroupedProjectCard({
         <button
             type="button"
             onClick={onClick}
-            className="w-full text-left rounded-xl border border-border bg-card p-4 transition-[border-color,box-shadow,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:border-input focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--q2c-focus,#0062b8)] group"
+            className="w-full text-left rounded-xl border border-border bg-card p-4 transition-[border-color,box-shadow,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:border-input focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group"
         >
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-foreground leading-snug line-clamp-2 group-hover:text-[var(--q2c-action,#0062b8)] transition-colors">
+                        <h3 className="text-sm font-semibold text-foreground leading-snug line-clamp-2 group-hover:text-primary-emphasis transition-colors">
                             {group.name}
                         </h3>
                         {group.projects.length > 1 && (
-                            <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300 shrink-0 tabular-nums">
+                            <span className="inline-flex items-center gap-1 rounded-md border border-primary-border bg-primary-tint px-1.5 py-0.5 text-[11px] font-medium text-primary-emphasis shrink-0 tabular-nums">
                                 <Layers className="size-3" aria-hidden="true" />
                                 {group.projects.length}
                             </span>
@@ -268,7 +268,7 @@ export function MobileGroupedProjectCard({
                         <span className="truncate">
                             {firstCompany}
                             {group.companies.size > 1 && (
-                                <span className="ml-1 text-[var(--q2c-action,#0062b8)] font-medium">
+                                <span className="ml-1 text-primary-emphasis font-medium">
                                     +{group.companies.size - 1} more
                                 </span>
                             )}

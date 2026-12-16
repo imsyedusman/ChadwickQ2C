@@ -233,8 +233,8 @@ test('Unified New Workspace Layout & UI: persistent vertical stepper, status ico
   assert.match(shellSrc, /aria-label="Quotation workflow"/);
   assert.doesNotMatch(shellSrc, /aria-label="Quotation stages"/); // Moved out of header
   // Chadwick blue active navigation & primary CTAs
-  assert.match(shellSrc, /bg-blue-50 text-blue-700 border-blue-200/);
-  assert.match(shellSrc, /bg-primary hover:bg-\[var\(--brand-action-hover\)\] text-primary-foreground/);
+  assert.match(shellSrc, /bg-navigation-selected-bg text-primary-emphasis border-primary-border/);
+  assert.match(shellSrc, /bg-primary hover:bg-primary-hover text-primary-foreground/);
   assert.match(shellSrc, /Review &amp; Export/);
   // Clear status icons + labelled selected counts
   assert.match(shellSrc, /aria-label="Needs attention"/);
@@ -247,7 +247,7 @@ test('Unified New Workspace Layout & UI: persistent vertical stepper, status ico
   // Estimating sheet refinements
   assert.doesNotMatch(viewSrc, /font-mono/);
   assert.doesNotMatch(viewSrc, /Schneider/);
-  assert.match(viewSrc, /bg-blue-50\/40/);
+  assert.match(viewSrc, /bg-primary-tint/);
   assert.match(viewSrc, />Labour</);
   assert.match(viewSrc, /\/ea/);
   assert.match(viewSrc, /sticky top-0/);

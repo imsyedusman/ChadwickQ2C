@@ -118,7 +118,7 @@ export default function TemplateManager() {
                 </h3>
 
                 <div className="flex items-center gap-4">
-                    <label className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer transition-colors">
+                    <label className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary-hover cursor-pointer transition-colors">
                         <Upload size={18} />
                         {uploading ? 'Uploading...' : 'Select .docx File'}
                         <input
@@ -164,7 +164,7 @@ export default function TemplateManager() {
                             {templates.map((template) => (
                                 <tr key={template.id} className="hover:bg-muted/60 transition-colors">
                                     <td className="px-4 py-3 font-medium text-foreground flex items-center gap-2">
-                                        <FileText size={16} className="text-blue-500" />
+                                        <FileText size={16} className="text-primary-emphasis" />
                                         {template.id === 'system-default' ? (
                                             <div>
                                                 <span className="font-bold text-foreground">Default (System)</span>
@@ -188,7 +188,7 @@ export default function TemplateManager() {
                                         {!template.isDefault && (
                                             <button
                                                 onClick={() => handleSetDefault(template.id)}
-                                                className="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-300 font-medium"
+                                                className="text-xs text-primary-emphasis hover:text-primary-emphasis font-medium"
                                             >
                                                 Make Default
                                             </button>
@@ -211,16 +211,16 @@ export default function TemplateManager() {
             </div>
 
             {/* Placeholder Guide */}
-            <div className="bg-blue-50 dark:bg-blue-950/40 p-6 rounded-xl border border-blue-100 dark:border-blue-800/60">
-                <h3 className="text-sm font-semibold text-blue-900 dark:text-blue-300 mb-4 flex items-center gap-2">
+            <div className="bg-primary-tint p-6 rounded-xl border border-primary-border">
+                <h3 className="text-sm font-semibold text-primary-emphasis mb-4 flex items-center gap-2">
                     <Info size={18} />
                     Placeholder Guide
                 </h3>
-                <p className="text-xs text-blue-600 dark:text-blue-400 mb-4">Click any placeholder to copy it to your clipboard.</p>
+                <p className="text-xs text-primary-emphasis mb-4">Click any placeholder to copy it to your clipboard.</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
                     <div>
-                        <h4 className="font-medium text-blue-800 dark:text-blue-300 mb-2">Header & Footer</h4>
-                        <ul className="space-y-1 text-blue-700 dark:text-blue-300">
+                        <h4 className="font-medium text-primary-emphasis mb-2">Header & Footer</h4>
+                        <ul className="space-y-1 text-primary-emphasis">
                             <PlaceholderItem code="{clientName}" label="Client Name" />
                             <PlaceholderItem code="{companyName}" label="Client Company" />
                             <PlaceholderItem code="{projectName}" label="Project Name" />
@@ -235,8 +235,8 @@ export default function TemplateManager() {
                         </ul>
                     </div>
                     <div>
-                        <h4 className="font-medium text-blue-800 dark:text-blue-300 mb-2">Switchboard Table Loop</h4>
-                        <ul className="space-y-1 text-blue-700 dark:text-blue-300">
+                        <h4 className="font-medium text-primary-emphasis mb-2">Switchboard Table Loop</h4>
+                        <ul className="space-y-1 text-primary-emphasis">
                             <PlaceholderItem code="{#boards}...{/boards}" label="Start/End Board Loop" />
                             <PlaceholderItem code="{itemNo}" label="Item Number (1, 2...)" />
                             <PlaceholderItem code="{boardTitle}" label="Board Name + Type" />
@@ -263,10 +263,10 @@ function PlaceholderItem({ code, label }: { code: string; label: string }) {
 
     return (
         <li className="flex items-center gap-2 group cursor-pointer" onClick={copyToClipboard} title="Click to copy">
-            <code className="bg-card px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800/60 text-blue-800 dark:text-blue-300 font-mono text-xs group-hover:border-blue-400 group-hover:bg-blue-50 dark:bg-blue-950/40 transition-colors">
+            <code className="bg-card px-1.5 py-0.5 rounded border border-primary-border text-primary-emphasis font-mono text-xs group-hover:border-ring group-hover:bg-primary-tint-hover dark:bg-primary-tint transition-colors">
                 {code}
             </code>
-            <span className="text-xs text-blue-600/80 group-hover:text-blue-800 dark:text-blue-300">- {label}</span>
+            <span className="text-xs text-primary-emphasis/80 group-hover:text-primary-emphasis dark:text-primary-emphasis">- {label}</span>
         </li>
     );
 }

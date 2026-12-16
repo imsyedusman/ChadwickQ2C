@@ -105,7 +105,7 @@ function QuoteBuilderContent() {
     if (loading || !workspacePrefLoaded) {
         return (
             <div className="flex h-[calc(100vh-64px)] items-center justify-center">
-                <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={32} />
+                <Loader2 className="animate-spin text-primary-emphasis" size={32} />
             </div>
         );
     }
@@ -122,7 +122,7 @@ function QuoteBuilderContent() {
     const getStatusColor = (status: string) => {
         switch (status) {
             case 'DRAFT': return 'bg-yellow-100 text-yellow-700 border-yellow-200';
-            case 'SENT': return 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60';
+            case 'SENT': return 'bg-primary-tint text-primary-emphasis border-primary-border';
             case 'WON': return 'bg-green-100 dark:bg-emerald-950/60 text-green-700 dark:text-emerald-300 border-green-200 dark:border-emerald-800/60';
             case 'LOST': return 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60';
             default: return 'bg-muted text-foreground/85 border-border';
@@ -211,7 +211,7 @@ function QuoteBuilderContent() {
                                 {status}
                             </span>
                             {saving ? (
-                                <Loader2 className="w-3 h-3 animate-spin text-blue-500" />
+                                <Loader2 className="w-3 h-3 animate-spin text-primary-emphasis" />
                             ) : (
                                 <Check className="w-3 h-3 text-green-500" />
                             )}
@@ -253,7 +253,7 @@ function QuoteBuilderContent() {
                                     value={projectRef ?? ""}
                                     onSelect={(item) => { updateMetadata({ projectRef: item.name }); }}
                                     placeholder="Project Reference"
-                                    className="text-sm font-medium text-foreground bg-transparent border-b border-transparent hover:border-input focus-within:border-blue-500 focus-within:outline-none w-full transition-colors h-9"
+                                    className="text-sm font-medium text-foreground bg-transparent border-b border-transparent hover:border-input focus-within:border-ring focus-within:outline-none w-full transition-colors h-9"
                                 />
                             </div>
 
@@ -268,7 +268,7 @@ function QuoteBuilderContent() {
                                     value={clientName ?? ""}
                                     onSelect={(item) => { updateMetadata({ clientName: item.name, pipedrive_person_id: item.pipedriveId }); }}
                                     placeholder="Client Name"
-                                    className="text-sm font-medium text-foreground bg-transparent border-b border-transparent hover:border-input focus-within:border-blue-500 focus-within:outline-none w-full transition-colors h-9"
+                                    className="text-sm font-medium text-foreground bg-transparent border-b border-transparent hover:border-input focus-within:border-ring focus-within:outline-none w-full transition-colors h-9"
                                 />
                             </div>
 
@@ -306,7 +306,7 @@ function QuoteBuilderContent() {
                                             type="text"
                                             value={quoteNumber ?? ""}
                                             onChange={(e) => updateMetadata({ quoteNumber: e.target.value })}
-                                            className="text-base font-bold text-foreground bg-transparent border-b border-transparent hover:border-input focus:border-blue-500 focus:outline-none w-32 transition-colors"
+                                            className="text-base font-bold text-foreground bg-transparent border-b border-transparent hover:border-input focus:border-ring focus:outline-none w-32 transition-colors"
                                             placeholder="Q-..."
                                         />
                                     </div>
@@ -342,7 +342,7 @@ function QuoteBuilderContent() {
                                         value={projectStatus}
                                         onChange={(e) => updateProjectStatus(e.target.value)}
                                         className={cn(
-                                            "text-[10px] font-bold px-3 py-1.5 rounded-md border uppercase tracking-widest bg-card cursor-pointer transition-colors focus:ring-2 focus:ring-blue-500 focus:outline-none",
+                                            "text-[10px] font-bold px-3 py-1.5 rounded-md border uppercase tracking-widest bg-card cursor-pointer transition-colors focus:ring-2 focus:ring-ring focus:outline-none",
                                             getProjectStatusColor(projectStatus)
                                         )}
                                     >
@@ -362,7 +362,7 @@ function QuoteBuilderContent() {
                                     <div
                                         className={cn(
                                             "text-[10px] font-bold px-3 py-1.5 rounded-md border tracking-widest flex items-center h-full",
-                                            pipedriveDealStatus.toLowerCase() === 'open' ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60' :
+                                            pipedriveDealStatus.toLowerCase() === 'open' ? 'bg-primary-tint text-primary-emphasis border-primary-border' :
                                             pipedriveDealStatus.toLowerCase() === 'won' ? 'bg-green-100 dark:bg-emerald-950/60 text-green-700 dark:text-emerald-300 border-green-200 dark:border-emerald-800/60' :
                                             pipedriveDealStatus.toLowerCase() === 'lost' ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60' :
                                             pipedriveDealStatus.toLowerCase() === 'deleted' ? 'bg-muted text-muted-foreground border-border' :
@@ -378,7 +378,7 @@ function QuoteBuilderContent() {
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 {saving ? (
                                     <span className="flex items-center gap-1.5">
-                                        <Loader2 className="w-3 h-3 animate-spin text-blue-500" />
+                                        <Loader2 className="w-3 h-3 animate-spin text-primary-emphasis" />
                                         Saving...
                                     </span>
                                 ) : (

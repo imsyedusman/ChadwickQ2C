@@ -99,7 +99,7 @@ export default function AuditLogPage() {
                             placeholder="User, action or entity"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="h-10 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700"
+                            className="h-10 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                         />
                     </div>
                 }
@@ -145,7 +145,7 @@ export default function AuditLogPage() {
                                                 </div>
                                                 <div className="flex flex-col">
                                                     <span className="text-sm font-bold text-foreground">{log.user.name || 'Unknown'}</span>
-                                                    <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest">{log.user.role.name}</span>
+                                                    <span className="text-[10px] font-bold text-primary-emphasis uppercase tracking-widest">{log.user.role.name}</span>
                                                 </div>
                                             </div>
                                         </td>
@@ -173,7 +173,7 @@ export default function AuditLogPage() {
                                         <td className="px-6 py-4 whitespace-nowrap text-right">
                                             <button 
                                                 onClick={() => setSelectedLog(log)}
-                                                className="inline-flex items-center justify-center p-2 rounded-xl border border-border bg-card text-muted-foreground hover:text-blue-600 dark:text-blue-400 hover:border-blue-100 dark:border-blue-800/60 hover:shadow-md transition-all"
+                                                className="inline-flex items-center justify-center p-2 rounded-xl border border-border bg-card text-muted-foreground hover:text-primary-emphasis dark:text-primary-emphasis hover:border-primary-border dark:border-primary-border hover:shadow-md transition-all"
                                             >
                                                 <Eye className="w-4 h-4" />
                                             </button>
@@ -209,7 +209,7 @@ export default function AuditLogPage() {
                                     <div className="space-y-1">
                                         <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Executor</label>
                                         <div className="flex items-center gap-2">
-                                            <User className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                            <User className="w-4 h-4 text-primary-emphasis" />
                                             <p className="text-sm font-bold text-foreground">{selectedLog.user.name || 'System'}</p>
                                         </div>
                                         <p className="text-xs text-muted-foreground ml-6">{selectedLog.user.email}</p>
@@ -217,7 +217,7 @@ export default function AuditLogPage() {
                                     <div className="space-y-1">
                                         <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Timestamp</label>
                                         <div className="flex items-center gap-2">
-                                            <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                            <Clock className="w-4 h-4 text-primary-emphasis" />
                                             <p className="text-sm font-bold text-foreground">{format(new Date(selectedLog.createdAt), 'PPpp')}</p>
                                         </div>
                                     </div>
@@ -226,7 +226,7 @@ export default function AuditLogPage() {
                                     <div className="space-y-1">
                                         <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Entity Target</label>
                                         <div className="flex items-center gap-2">
-                                            <Database className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                            <Database className="w-4 h-4 text-primary-emphasis" />
                                             <p className="text-sm font-bold text-foreground">{selectedLog.entityType}</p>
                                         </div>
                                         <p className="text-[10px] font-mono text-muted-foreground ml-6">{selectedLog.entityId}</p>

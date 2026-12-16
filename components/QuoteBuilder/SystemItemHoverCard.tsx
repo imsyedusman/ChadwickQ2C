@@ -46,11 +46,11 @@ export const SystemItemHoverCard: React.FC<SystemItemHoverCardProps> = ({
     }
 
     const title = isCalculated ? "Calculated Item" : "System Managed Item";
-    const icon = isCalculated ? <Calculator size={16} className="text-amber-600" /> : <ShieldCheck size={16} className="text-blue-600 dark:text-blue-400" />;
+    const icon = isCalculated ? <Calculator size={16} className="text-amber-600" /> : <ShieldCheck size={16} className="text-primary-emphasis" />;
 
     // Header Style
-    const headerBg = isCalculated ? "bg-amber-50/50 dark:bg-amber-950/40" : "bg-blue-50/50 dark:bg-blue-950/40";
-    const titleColor = isCalculated ? "text-amber-800 dark:text-amber-300" : "text-blue-900 dark:text-blue-300";
+    const headerBg = isCalculated ? "bg-amber-50/50 dark:bg-amber-950/40" : "bg-primary-tint";
+    const titleColor = isCalculated ? "text-amber-800 dark:text-amber-300" : "text-primary-emphasis";
 
     return (
         <HoverCard openDelay={200} closeDelay={100}>

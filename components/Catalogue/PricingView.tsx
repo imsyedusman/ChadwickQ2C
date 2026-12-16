@@ -175,7 +175,7 @@ export function PricingView({ request }: { request: { reference: string } | null
                 {rows.map(row => (
                   <TableRow key={row.catalogueId} className="border-border">
                     <TableCell className={cell}>
-                      <input type="checkbox" aria-label={`Select ${row.reference}`} className="accent-blue-700" disabled={!approvable(row)} checked={selected.has(row.catalogueId)}
+                      <input type="checkbox" aria-label={`Select ${row.reference}`} className="accent-primary" disabled={!approvable(row)} checked={selected.has(row.catalogueId)}
                         onChange={event => setSelected(prev => { const next = new Set(prev); if (event.target.checked) next.add(row.catalogueId); else next.delete(row.catalogueId); return next; })} />
                     </TableCell>
                     <TableCell className={cn(cell, 'max-w-0 whitespace-normal')}>
@@ -206,7 +206,7 @@ export function PricingView({ request }: { request: { reference: string } | null
           )}
         </div>
         {chosen.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 px-3 py-2 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary-border bg-primary-tint px-3 py-2 text-sm">
             <span>{plural(chosen.length, 'price')} selected</span>
             <Button size="sm" onClick={() => setApproving(true)}>Review and approve</Button>
           </div>
@@ -260,7 +260,7 @@ function ApproveDialog({ rows, post, onClose, onDone }: { rows: Row[]; post: (bo
             <legend className="font-medium text-foreground">Not confirmed by Schneider</legend>
             {unverified.map(code => (
               <label key={code} className="flex items-start gap-2">
-                <input type="checkbox" className="mt-1 accent-blue-700" checked={confirmed.has(code)}
+                <input type="checkbox" className="mt-1 accent-primary" checked={confirmed.has(code)}
                   onChange={event => setConfirmed(prev => { const next = new Set(prev); if (event.target.checked) next.add(code); else next.delete(code); return next; })} />
                 <span>{blockerLabels[code]}. I accept this for these prices.</span>
               </label>
@@ -329,7 +329,7 @@ function PolicyDialog({ row, post, onClose, onDone, defaults }: { row: Row; post
           <label className="text-sm font-medium">Maximum change (AUD)
             <input className={cn(control, 'mt-1 w-full')} inputMode="decimal" value={absolute} onChange={event => setAbsolute(event.target.value)} /></label>
         </div>
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 accent-blue-700" checked={exception} onChange={event => setException(event.target.checked)} />
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 accent-primary" checked={exception} onChange={event => setException(event.target.checked)} />
           <span>Manual exception: never update this product automatically</span></label>
         <label className="block text-sm font-medium" htmlFor="policy-reason">Reason</label>
         <input id="policy-reason" className={cn(control, 'w-full')} value={reason} maxLength={500} onChange={event => setReason(event.target.value)} />

@@ -26,13 +26,9 @@ import {
     Search,
     Boxes,
     Command,
-    Sun,
-    Moon,
-    Monitor,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { useTheme } from '@/components/Shared/ThemeProvider';
-import type { ThemePreference } from '@/lib/theme-preference';
+import { ThemeToggle } from "@/components/Shared/ThemeToggle";
 
 const workGuruSoonBadge = (
     <span className="rounded border border-border bg-muted px-1 py-0.5 text-[10px] font-medium leading-none text-muted-foreground">
@@ -40,16 +36,9 @@ const workGuruSoonBadge = (
     </span>
 );
 
-const QUICK_THEMES: ReadonlyArray<{ value: ThemePreference; label: string; icon: typeof Sun }> = [
-    { value: 'light', label: 'Light', icon: Sun },
-    { value: 'dark', label: 'Dark', icon: Moon },
-    { value: 'system', label: 'System', icon: Monitor },
-];
-
 export default function Navbar() {
     const pathname = usePathname();
     const { data: session } = useSession();
-    const { themePreference, setThemePreference } = useTheme();
     const user = session?.user as { name?: string | null; email?: string | null; role?: string } | undefined;
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [hiddenForNewWorkspace, setHiddenForNewWorkspace] = useState(false);
@@ -221,13 +210,15 @@ export default function Navbar() {
                             </kbd>
                         </button>
 
+                        <ThemeToggle />
+
                         <div className="flex-shrink-0">
                             {user && (
                                 <DropdownMenu>
-                                    <DropdownMenuTrigger className="focus:outline-none">
+                                    <DropdownMenuTrigger className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                                         <div className="flex items-center gap-2 group cursor-pointer">
                                             <div className={cn(
-                                                "rounded-full bg-blue-100 dark:bg-blue-950/70 flex items-center justify-center text-xs font-bold text-blue-700 dark:text-blue-300 transition-all border border-blue-200 dark:border-blue-800/70 ring-0 group-hover:ring-2 group-hover:ring-primary/25",
+                                                "rounded-full bg-primary-tint flex items-center justify-center text-xs font-bold text-primary-emphasis transition-all border border-primary-border ring-0 group-hover:ring-2 group-hover:ring-primary/25",
                                                 isQuotePage ? "h-6 w-6" : "h-9 w-9"
                                             )}>
                                                 {getInitials(user.name || user.email || 'User')}
@@ -237,7 +228,7 @@ export default function Navbar() {
                                                     <span className={cn("text-sm font-semibold text-foreground leading-none mb-0.5", isAdmin && "max-w-36 truncate")}>
                                                         {user.name || 'User'}
                                                     </span>
-                                                    <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded uppercase tracking-wider">
+                                                    <span className="text-[10px] font-bold text-primary-emphasis bg-primary-tint px-1.5 py-0.5 rounded uppercase tracking-wider">
                                                         {user.role}
                                                     </span>
                                                 </div>
@@ -252,37 +243,6 @@ export default function Navbar() {
                                                 <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
                                             </div>
                                         </DropdownMenuLabel>
-                                        <DropdownMenuSeparator />
-                                        <div className="px-2 py-1.5">
-                                            <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">Appearance</p>
-                                            <div
-                                                role="group"
-                                                aria-label="Theme preference"
-                                                className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-0.5"
-                                            >
-                                                {QUICK_THEMES.map((item) => {
-                                                    const Icon = item.icon;
-                                                    const active = themePreference === item.value;
-                                                    return (
-                                                        <button
-                                                            key={item.value}
-                                                            type="button"
-                                                            aria-pressed={active}
-                                                            onClick={() => void setThemePreference(item.value)}
-                                                            className={cn(
-                                                                "flex items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
-                                                                active
-                                                                    ? "bg-card text-foreground shadow-xs"
-                                                                    : "text-muted-foreground hover:text-foreground"
-                                                            )}
-                                                        >
-                                                            <Icon className="size-3.5" aria-hidden="true" />
-                                                            <span>{item.label}</span>
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
                                         <DropdownMenuSeparator />
                                         <Link href="/profile">
                                             <DropdownMenuItem className="cursor-pointer rounded-lg py-2">
@@ -343,7 +303,7 @@ export default function Navbar() {
                             onClick={() => setIsMobileMenuOpen(false)}
                             className={cn(
                                 "flex items-center gap-4 px-4 py-3 rounded-xl font-bold transition-all",
-                                isProjects ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                isProjects ? "bg-navigation-selected-bg text-primary-emphasis" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                             )}
                         >
                             <Briefcase size={20} />
@@ -354,7 +314,7 @@ export default function Navbar() {
                             onClick={() => setIsMobileMenuOpen(false)}
                             className={cn(
                                 "flex items-center gap-4 px-4 py-3 rounded-xl font-bold transition-all",
-                                isSettings ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                isSettings ? "bg-navigation-selected-bg text-primary-emphasis" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                             )}
                         >
                             <Settings size={20} />
@@ -365,7 +325,7 @@ export default function Navbar() {
                             onClick={() => setIsMobileMenuOpen(false)}
                             className={cn(
                                 "flex items-center gap-4 px-4 py-3 rounded-xl font-bold transition-all",
-                                isWorkGuru ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                isWorkGuru ? "bg-navigation-selected-bg text-primary-emphasis" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                             )}
                         >
                             <Boxes size={20} />
@@ -377,7 +337,7 @@ export default function Navbar() {
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className={cn(
                                     "flex items-center gap-4 px-4 py-3 rounded-xl font-bold transition-all",
-                                    isAdmin ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    isAdmin ? "bg-navigation-selected-bg text-primary-emphasis" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                                 )}
                             >
                                 <Shield size={20} />

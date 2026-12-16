@@ -175,9 +175,9 @@ export default function PipedriveImporter() {
                     <p className="text-muted-foreground mt-2">Sync Organizations, People, and Deals with strict deterministic linking.</p>
                 </div>
                 {activeBatch && (
-                    <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-2xl px-4 py-2 flex items-center gap-3 animate-pulse shadow-sm shadow-blue-100">
-                        <Activity className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                        <span className="text-sm font-bold text-blue-700 dark:text-blue-300">Import in Progress...</span>
+                    <div className="bg-primary-tint border border-primary-border rounded-2xl px-4 py-2 flex items-center gap-3 animate-pulse shadow-sm shadow-primary">
+                        <Activity className="w-4 h-4 text-primary-emphasis" />
+                        <span className="text-sm font-bold text-primary-emphasis">Import in Progress...</span>
                     </div>
                 )}
             </div>
@@ -188,7 +188,7 @@ export default function PipedriveImporter() {
                     <div className="bg-card rounded-3xl border border-border p-8 shadow-sm space-y-8">
                         <div className="flex items-center justify-between">
                             <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-                                <Upload className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                                <Upload className="w-5 h-5 text-primary-emphasis" />
                                 Source Files
                             </h2>
                             <label className="flex items-center gap-2 cursor-pointer group">
@@ -238,7 +238,7 @@ export default function PipedriveImporter() {
                                     onClick={() => setMode('UPDATE')}
                                     className={cn(
                                         "flex-1 md:flex-none px-6 py-2 rounded-xl text-sm font-bold transition-all",
-                                        mode === 'UPDATE' ? "bg-card text-blue-600 dark:text-blue-400 shadow-sm" : "text-muted-foreground hover:text-foreground"
+                                        mode === 'UPDATE' ? "bg-card text-primary-emphasis shadow-sm" : "text-muted-foreground hover:text-foreground"
                                     )}
                                 >
                                     Update Only
@@ -259,7 +259,7 @@ export default function PipedriveImporter() {
                                 disabled={isUploading || activeBatch || orgs.status !== 'valid' || people.status !== 'valid' || deals.status !== 'valid'}
                                 className={cn(
                                     "w-full md:w-auto px-10 py-3 rounded-2xl font-bold transition-all flex items-center justify-center gap-2 shadow-lg",
-                                    isUploading || activeBatch ? "bg-muted text-muted-foreground cursor-not-allowed" : "bg-blue-600 text-white hover:bg-blue-700 active:scale-95 shadow-blue-200"
+                                    isUploading || activeBatch ? "bg-muted text-muted-foreground cursor-not-allowed" : "bg-primary text-primary-foreground hover:bg-primary-hover active:scale-95 shadow-primary"
                                 )}
                             >
                                 {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCcw className="w-5 h-5" />}
@@ -323,14 +323,14 @@ export default function PipedriveImporter() {
 
                     <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl shadow-slate-200">
                         <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                            <Activity className="w-5 h-5 text-blue-400" />
+                            <Activity className="w-5 h-5 text-primary-emphasis" />
                             System Pulse
                         </h3>
                         {activeBatch ? (
                             <div className="space-y-3">
                                 <div className="flex justify-between items-center text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">
                                     <span>Active Batch</span>
-                                    <span className="text-blue-400">Processing</span>
+                                    <span className="text-primary-emphasis">Processing</span>
                                 </div>
                                 <div className="text-sm font-bold font-mono tracking-tight bg-slate-800 p-2 rounded-xl text-center shadow-inner">
                                     {activeBatch.id.slice(0, 16)}...
@@ -440,7 +440,7 @@ export default function PipedriveImporter() {
                                                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
                                                         <div className="space-y-6">
                                                             <h4 className="text-[10px] font-extrabold text-muted-foreground uppercase tracking-widest flex items-center gap-2">
-                                                                <Activity className="w-3.5 h-3.5 text-blue-500" />
+                                                                <Activity className="w-3.5 h-3.5 text-primary-emphasis" />
                                                                 Sequential Metrics
                                                             </h4>
                                                             <div className="grid grid-cols-2 gap-4">
@@ -498,7 +498,7 @@ function FileCard({ title, icon, subtitle, state, onChange }: {
             "relative block cursor-pointer group rounded-3xl border p-5 transition-all duration-300",
             state.status === 'valid' ? "bg-emerald-50/50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60" : 
             state.status === 'invalid' ? "bg-rose-50/50 dark:bg-red-950/40 border-rose-200 dark:border-red-800/60" :
-            "bg-muted/50 border-border border-dashed hover:border-blue-400 hover:bg-card"
+            "bg-muted/50 border-border border-dashed hover:border-ring hover:bg-card"
         )}>
             <input 
                 type="file" 
@@ -519,7 +519,7 @@ function FileCard({ title, icon, subtitle, state, onChange }: {
                 </div>
                 
                 <div>
-                    <h4 className="text-sm font-extrabold text-foreground group-hover:text-blue-600 dark:text-blue-400 transition-colors uppercase tracking-tight">{title}</h4>
+                    <h4 className="text-sm font-extrabold text-foreground group-hover:text-primary-emphasis dark:text-primary-emphasis transition-colors uppercase tracking-tight">{title}</h4>
                     <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5 opacity-70 group-hover:opacity-100">{subtitle}</p>
                 </div>
 
@@ -551,7 +551,7 @@ function StatusBadge({ status }: { status: string }) {
         'SUCCESS': { bg: 'bg-emerald-50 dark:bg-emerald-950/40', text: 'text-emerald-600', dot: 'bg-emerald-500', label: 'Healthy' },
         'WARNING': { bg: 'bg-amber-50 dark:bg-amber-950/40', text: 'text-amber-600', dot: 'bg-amber-500', label: 'Partial Success' },
         'FAILED': { bg: 'bg-rose-50 dark:bg-red-950/40', text: 'text-rose-600 dark:text-red-300', dot: 'bg-rose-500', label: 'Failure' },
-        'PENDING': { bg: 'bg-blue-50 dark:bg-blue-950/40', text: 'text-blue-600 dark:text-blue-400', dot: 'bg-blue-500', animate: 'animate-pulse', label: 'Processing' }
+        'PENDING': { bg: 'bg-primary-tint', text: 'text-primary-emphasis', dot: 'bg-primary', animate: 'animate-pulse', label: 'Processing' }
     };
     const c = config[status] || config.PENDING;
     return (
@@ -629,7 +629,7 @@ function ErrorLogView({ log }: { log: unknown }) {
 
             {data.debugInfo && (
                 <div className="mt-8 pt-8 border-t border-border">
-                    <div className="bg-slate-900 rounded-2xl p-4 text-[10px] font-mono text-blue-300 overflow-x-auto shadow-xl">
+                    <div className="bg-slate-900 rounded-2xl p-4 text-[10px] font-mono text-primary-emphasis overflow-x-auto shadow-xl">
                         <div className="text-white font-bold mb-2 flex items-center gap-2">
                              Debug Map Diagnostic
                         </div>

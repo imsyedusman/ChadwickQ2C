@@ -166,8 +166,8 @@ export default function BackupManager() {
         <div className="space-y-6">
             <div className="bg-card rounded-xl shadow-sm border border-border p-6">
                 <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 bg-blue-50 dark:bg-blue-950/40 rounded-lg">
-                        <Database className="text-blue-600 dark:text-blue-400" size={24} />
+                    <div className="p-2 bg-primary-tint rounded-lg">
+                        <Database className="text-primary-emphasis" size={24} />
                     </div>
                     <div>
                         <h2 className="text-lg font-semibold text-foreground">Catalogue Backup & Restore</h2>
@@ -233,7 +233,7 @@ export default function BackupManager() {
                             />
                             <button
                                 disabled={restoring}
-                                className="w-full py-2 px-4 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                                className="w-full py-2 px-4 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-hover disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
                             >
                                 {restoring ? <Loader2 className="animate-spin" size={18} /> : <Upload size={18} />}
                                 {restoring ? 'Restoring...' : 'Select Backup File'}

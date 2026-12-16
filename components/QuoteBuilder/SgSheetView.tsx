@@ -60,7 +60,7 @@ function CellInput({ item, existingQty, onAdd }: { item: CatalogItem, existingQt
             onBlur={(e) => {
                 handleAction(e.currentTarget.value);
             }}
-            className="w-14 h-8 text-center text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500 bg-card border border-input rounded shadow-sm text-foreground"
+            className="w-14 h-8 text-center text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-ring bg-card border border-input rounded shadow-sm text-foreground"
         />
     );
 }
@@ -156,7 +156,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
         return (
             <div className={cn(
                 "flex items-center justify-between px-4 py-2 border-b border-border transition-colors h-full",
-                existingQty > 0 ? "bg-blue-50/30 dark:bg-blue-950/40 hover:bg-blue-50/50 dark:bg-blue-950/40" : "bg-card hover:bg-muted/60"
+                existingQty > 0 ? "bg-primary-tint hover:bg-primary-tint-hover" : "bg-card hover:bg-muted/60"
             )}>
                 <div className="flex flex-col flex-1 pr-4">
                     <div className="text-sm text-foreground break-words">
@@ -165,14 +165,14 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                         <span className="font-mono text-xs text-muted-foreground">{item.partNumber}</span>
                         {existingQty > 0 && (
-                            <span className="inline-flex items-center rounded-full bg-blue-100 dark:bg-blue-950/60 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
+                            <span className="inline-flex items-center rounded-full bg-primary-tint px-1.5 py-0.5 text-[10px] font-medium text-primary-emphasis">
                                 {existingQty} on board
                             </span>
                         )}
                     </div>
                     {isTrip && basePart && (
                         <span className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1 font-medium uppercase tracking-wider flex-wrap">
-                            Base: {basePart} <span className="bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 px-1 rounded text-[9px]">AUTO</span>
+                            Base: {basePart} <span className="bg-primary-tint text-primary-emphasis px-1 rounded text-[9px]">AUTO</span>
                         </span>
                     )}
                 </div>
@@ -317,7 +317,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
     if (loading) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center bg-muted/50">
-                <Loader2 className="animate-spin text-blue-500 mb-2" size={24} />
+                <Loader2 className="animate-spin text-primary-emphasis mb-2" size={24} />
                 <span className="text-sm text-muted-foreground font-medium">Loading catalog data...</span>
             </div>
         );
@@ -331,7 +331,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                     className={cn(
                         "px-4 py-2 border-b-2 font-semibold text-sm rounded-t-md transition-colors",
                         activeTab === 'cbs' 
-                            ? "border-blue-600 text-blue-700 dark:text-blue-300 bg-card" 
+                            ? "border-primary-border text-primary-emphasis bg-card"
                             : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                 >
@@ -342,7 +342,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                     className={cn(
                         "px-4 py-2 border-b-2 font-semibold text-sm rounded-t-md transition-colors",
                         activeTab === 'special-cbs' 
-                            ? "border-blue-600 text-blue-700 dark:text-blue-300 bg-card" 
+                            ? "border-primary-border text-primary-emphasis bg-card"
                             : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                 >
@@ -353,7 +353,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                     className={cn(
                         "px-4 py-2 border-b-2 font-semibold text-sm rounded-t-md transition-colors",
                         activeTab === 'misc' 
-                            ? "border-blue-600 text-blue-700 dark:text-blue-300 bg-card" 
+                            ? "border-primary-border text-primary-emphasis bg-card"
                             : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                 >
@@ -364,7 +364,7 @@ export default function SgSheetView({ onAdd }: SgSheetViewProps) {
                     className={cn(
                         "px-4 py-2 border-b-2 font-semibold text-sm rounded-t-md transition-colors",
                         activeTab === 'switches' 
-                            ? "border-blue-600 text-blue-700 dark:text-blue-300 bg-card" 
+                            ? "border-primary-border text-primary-emphasis bg-card"
                             : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                 >

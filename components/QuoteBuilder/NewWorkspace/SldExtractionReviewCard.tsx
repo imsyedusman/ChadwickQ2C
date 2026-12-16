@@ -39,7 +39,7 @@ const CONFIDENCE_STYLES: Record<SldConfidenceStatus, { label: string; className:
   },
   inferred: {
     label: 'Inferred',
-    className: 'border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300',
+    className: 'border-primary-border bg-primary-tint text-primary-emphasis',
   },
   ambiguous: {
     label: 'Ambiguous',
@@ -198,7 +198,7 @@ export default function SldExtractionReviewCard({
       {/* Header + Document metadata */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <FileText className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+          <FileText className="w-3.5 h-3.5 text-primary-emphasis shrink-0" />
           <span className="text-xs font-semibold text-foreground truncate">
             Editable Extraction Review
           </span>
@@ -332,7 +332,7 @@ export default function SldExtractionReviewCard({
             className={
               isBoardApplied
                 ? 'h-7 px-2.5 text-xs bg-emerald-600 text-white hover:bg-emerald-600'
-                : 'h-7 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-[var(--brand-action-hover)]'
+                : 'h-7 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-primary-hover'
             }
           >
             {isBoardApplied ? (
@@ -461,7 +461,7 @@ export default function SldExtractionReviewCard({
                               {chosenProduct.labourHours}h
                             </span>
                             {chosenProduct.isComposite && (
-                              <span className="inline-flex items-center gap-0.5 text-blue-700 dark:text-blue-300 font-medium">
+                              <span className="inline-flex items-center gap-0.5 text-primary-emphasis font-medium">
                                 <Layers className="w-2.5 h-2.5" />
                                 Composite
                               </span>
@@ -490,7 +490,7 @@ export default function SldExtractionReviewCard({
                           className={
                             isAdded
                               ? 'h-7 px-2.5 text-xs bg-emerald-600 text-white hover:bg-emerald-600 shrink-0'
-                              : 'h-7 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-[var(--brand-action-hover)] shrink-0'
+                              : 'h-7 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-primary-hover shrink-0'
                           }
                         >
                           {isAdded ? (

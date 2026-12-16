@@ -157,7 +157,7 @@ const TreeNodeView = ({ node, depth, group, matches, activeMatchIndex, searchQue
     return (
         <div className="flex flex-col border-b border-border last:border-0">
             <div 
-                className={`py-2 px-6 flex justify-between items-center cursor-pointer hover:bg-muted/60 transition-colors bg-muted/50 border-l-[3px] border-l-blue-200`}
+                className={`py-2 px-6 flex justify-between items-center cursor-pointer hover:bg-muted/60 transition-colors bg-muted/50 border-l-[3px] border-l-primary-border`}
                 style={{ paddingLeft: `${Math.max(1.5, depth * 1.5)}rem` }}
                 onClick={() => setIsExpanded(!isExpanded)}
             >
@@ -433,7 +433,7 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter') jumpToMatch(activeMatchIndex + 1);
                             }}
-                            className="w-full pl-9 pr-8 py-1.5 text-sm border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                            className="w-full pl-9 pr-8 py-1.5 text-sm border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all"
                         />
                         {searchQuery && (
                             <button
@@ -472,7 +472,7 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
 
                 {/* Expand / Collapse All Controls */}
                 <div className="flex items-center gap-2 border-l border-border pl-4 ml-2 shrink-0">
-                    <button onClick={expandAll} className="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-300 transition-colors">Expand All</button>
+                    <button onClick={expandAll} className="text-xs font-medium text-primary-emphasis hover:text-primary-emphasis transition-colors">Expand All</button>
                     <span className="text-gray-300">|</span>
                     <button onClick={collapseAll} className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">Collapse All</button>
                 </div>
@@ -567,7 +567,7 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                                     <div className="flex gap-3">
                                         <button 
                                             onClick={() => handleAddClick(group)} 
-                                            className="flex-1 py-2.5 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-blue-600 dark:text-blue-400 hover:border-blue-300 hover:bg-card transition-all text-sm font-medium flex items-center justify-center gap-2"
+                                            className="flex-1 py-2.5 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-primary-emphasis dark:text-primary-emphasis hover:border-primary-border hover:bg-card transition-all text-sm font-medium flex items-center justify-center gap-2"
                                         >
                                             <Plus size={16} /> Add Catalog Item
                                         </button>
@@ -604,7 +604,7 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                                 <div className="p-4 border-t border-border bg-muted/50 mt-auto">
                                     <button 
                                         onClick={() => handleAddClick(group)} 
-                                        className="w-full py-2.5 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-blue-600 dark:text-blue-400 hover:border-blue-300 hover:bg-card transition-all text-sm font-medium flex items-center justify-center gap-2"
+                                        className="w-full py-2.5 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-primary-emphasis dark:text-primary-emphasis hover:border-primary-border hover:bg-card transition-all text-sm font-medium flex items-center justify-center gap-2"
                                     >
                                         <Plus size={16} /> Add {group === 'Basic' ? 'Basic Item' : group.slice(0, -1)}
                                     </button>
@@ -627,13 +627,13 @@ export default function EstimatorBoardContent({ items, setPresentationMode, onQu
                             onClick={() => scrollToSection(group)}
                             className={`px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all flex gap-2 items-center border border-b-0 rounded-t-md mx-0.5 ${
                                 activeTab === group
-                                    ? 'text-blue-700 dark:text-blue-300 bg-card border-input shadow-[0_-2px_0_0_#2563eb]'
+                                    ? 'text-primary-emphasis bg-card border-input shadow-[0_-2px_0_0_#2563eb]'
                                     : 'text-muted-foreground bg-[#e5e7eb] border-transparent hover:bg-gray-300 hover:text-foreground'
                             }`}
                         >
                             {group} 
                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                                activeTab === group ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' : 'bg-card/60 text-muted-foreground'
+                                activeTab === group ? 'bg-primary-tint text-primary-emphasis' : 'bg-card/60 text-muted-foreground'
                             }`}>{groupedItems[group].length}</span>
                         </button>
                     ))}

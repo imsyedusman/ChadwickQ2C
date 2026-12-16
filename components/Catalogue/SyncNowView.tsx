@@ -252,7 +252,7 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
               {connectionCheck === 'testing' ? 'Testing…' : 'Test connection'}
             </Button>
             <Button
-              className="bg-blue-700 hover:bg-blue-800"
+              className="bg-primary hover:bg-primary-hover"
               disabled={!data || busy || holdsSlot || blockers.length > 0}
               aria-describedby="sync-explanation"
               onClick={() => void act({ action: 'start', full: effectiveMode === 'full' })}
@@ -441,7 +441,7 @@ export function SyncNowView({ active, request, onReview, onPrice, onShowHistory,
                   aria-label="Synchronisation progress"
                   max={progress.max}
                   value={progress.value}
-                  className="h-2 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-blue-600"
+                  className="h-2 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
                 />
                 <dl className="flex flex-wrap gap-x-6 gap-y-1.5 tabular-nums">
                   {metrics.map(([label, value, isError]) => (

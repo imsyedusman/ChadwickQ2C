@@ -315,7 +315,7 @@ export default function QuoteList() {
     const getStatusDisplay = (status: string) => {
         const statusMap: Record<string, { label: string; className: string }> = {
             'DRAFT': { label: 'Draft', className: 'bg-yellow-100 text-yellow-700' },
-            'SENT': { label: 'Sent', className: 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' },
+            'SENT': { label: 'Sent', className: 'bg-primary-tint text-primary-emphasis' },
             'WON': { label: 'Won', className: 'bg-green-100 dark:bg-emerald-950/60 text-green-700 dark:text-emerald-300' },
             'LOST': { label: 'Lost', className: 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300' },
         };
@@ -599,7 +599,7 @@ export default function QuoteList() {
                             className={cn(
                                 "px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-widest rounded-lg transition-all",
                                 view === 'ACTIVE'
-                                    ? "bg-card text-blue-600 dark:text-blue-400 shadow-sm"
+                                    ? "bg-card text-primary-emphasis shadow-sm"
                                     : "text-muted-foreground hover:text-muted-foreground"
                             )}
                         >
@@ -627,7 +627,7 @@ export default function QuoteList() {
                             onClick={() => toggleViewMode('TABLE')}
                             className={cn(
                                 "p-1.5 rounded-lg transition-all",
-                                viewMode === 'TABLE' ? "bg-card text-blue-600 dark:text-blue-400 shadow-sm" : "text-muted-foreground hover:text-muted-foreground"
+                                viewMode === 'TABLE' ? "bg-card text-primary-emphasis shadow-sm" : "text-muted-foreground hover:text-muted-foreground"
                             )}
                             title="Table View"
                         >
@@ -637,7 +637,7 @@ export default function QuoteList() {
                             onClick={() => toggleViewMode('CARD')}
                             className={cn(
                                 "p-1.5 rounded-lg transition-all",
-                                viewMode === 'CARD' ? "bg-card text-blue-600 dark:text-blue-400 shadow-sm" : "text-muted-foreground hover:text-muted-foreground"
+                                viewMode === 'CARD' ? "bg-card text-primary-emphasis shadow-sm" : "text-muted-foreground hover:text-muted-foreground"
                             )}
                             title="Card View"
                         >
@@ -648,7 +648,7 @@ export default function QuoteList() {
                     {view === 'ACTIVE' && (
                         <button
                             onClick={handleCreate}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/20 font-extrabold h-11"
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-primary-foreground rounded-xl hover:bg-primary-hover transition-all shadow-lg shadow-primary/20 font-extrabold h-11"
                         >
                             <Plus size={20} />
                             New Quote
@@ -665,7 +665,7 @@ export default function QuoteList() {
                         placeholder="Search quotes, clients, or projects..."
                         value={searchInput}
                         onChange={(e) => setSearchInput(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 sm:py-2 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm sm:text-base text-foreground placeholder:text-muted-foreground bg-card shadow-sm hover:border-input"
+                        className="w-full pl-10 pr-4 py-2.5 sm:py-2 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-ring transition-all text-sm sm:text-base text-foreground placeholder:text-muted-foreground bg-card shadow-sm hover:border-input"
                     />
                 </div>
 
@@ -797,7 +797,7 @@ export default function QuoteList() {
                                     type="checkbox"
                                     checked={quotes.length > 0 && selectedIds.length === quotes.length}
                                     onChange={toggleSelectAll}
-                                    className="rounded border-input text-blue-600 dark:text-blue-400 focus:ring-blue-500 cursor-pointer"
+                                    className="rounded border-input text-primary-emphasis focus:ring-ring cursor-pointer"
                                 />
                             </div>
                             <div className="flex items-center gap-2 border-r border-border h-full py-1 pl-4">Quote Number</div>
@@ -832,7 +832,7 @@ export default function QuoteList() {
                                         <div
                                             className={cn(
                                                 "grid gap-0 px-4 py-4 items-center hover:bg-muted/60 transition-all group duration-200",
-                                                !isCollapsed && group.children.length > 0 && "bg-blue-50/20 dark:bg-blue-950/40"
+                                                !isCollapsed && group.children.length > 0 && "bg-primary-tint"
                                             )}
                                             style={{
                                                 gridTemplateColumns: `40px 1.5fr ${columnVisibility.projectName ? '2.5fr' : ''} ${columnVisibility.clientName ? '1.5fr' : ''} ${columnVisibility.company ? '1fr' : ''} ${columnVisibility.projectStatus ? '0.8fr' : ''} ${columnVisibility.quoteStatus ? '0.8fr' : ''} ${columnVisibility.total ? '0.8fr' : ''} ${columnVisibility.internalNotes ? '1.2fr' : ''} ${columnVisibility.activity ? '1fr' : ''} 40px`.replace(/\s+/g, ' ')
@@ -845,7 +845,7 @@ export default function QuoteList() {
                                                     checked={selectedIds.includes(parent.id)}
                                                     onChange={(e) => toggleSelect(e as any, parent.id)}
                                                     onClick={(e) => e.stopPropagation()}
-                                                    className="rounded border-input text-blue-600 dark:text-blue-400 focus:ring-blue-500 cursor-pointer"
+                                                    className="rounded border-input text-primary-emphasis focus:ring-ring cursor-pointer"
                                                 />
                                             </div>
                                             {/* Debug Validation */}
@@ -874,7 +874,7 @@ export default function QuoteList() {
                                                     )}
                                                 </div>
                                                 <div>
-                                                    <div className="font-bold text-foreground flex items-center gap-2 text-sm group-hover/nav:text-blue-600 dark:text-blue-400 group-hover/nav:underline">
+                                                    <div className="font-bold text-foreground flex items-center gap-2 text-sm group-hover/nav:text-primary-emphasis dark:text-primary-emphasis group-hover/nav:underline">
                                                         {formatQuoteNumber(parent.quoteNumber, parent.revision)}
                                                         {/* Only show 'Latest' on parent if no children exist */}
                                                         {group.children.length === 0 && (
@@ -895,7 +895,7 @@ export default function QuoteList() {
                                                 <div
                                                     className={cn(
                                                         "font-semibold text-foreground truncate text-sm flex items-center gap-2 group/cell h-full border-r border-border pl-4 pr-2 hover:bg-muted/60 cursor-pointer transition-colors duration-200",
-                                                        editingCell?.id === parent.id && editingCell?.field === 'projectName' && "bg-blue-50/50 dark:bg-blue-950/40"
+                                                        editingCell?.id === parent.id && editingCell?.field === 'projectName' && "bg-primary-tint"
                                                     )}
                                                     title={parent.project?.projectName || parent.projectRef || ''}
                                                     onClick={(e) => {
@@ -906,7 +906,7 @@ export default function QuoteList() {
                                                     {editingCell?.id === parent.id && editingCell?.field === 'projectName' ? (
                                                         <input
                                                             autoFocus
-                                                            className="w-full px-2 py-1 text-sm border-b-2 border-blue-500 focus:outline-none bg-transparent"
+                                                            className="w-full px-2 py-1 text-sm border-b-2 border-ring focus:outline-none bg-transparent"
                                                             value={editingCell.value}
                                                             onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
                                                             onKeyDown={(e) => {
@@ -917,7 +917,7 @@ export default function QuoteList() {
                                                         />
                                                     ) : (
                                                         <span className="flex items-center gap-2 w-full">
-                                                            <span className="truncate group-hover:text-blue-600 dark:text-blue-400 border-b border-transparent hover:border-blue-200 dark:border-blue-800/60 pb-0.5 transition-all">
+                                                            <span className="truncate group-hover:text-primary-emphasis dark:text-primary-emphasis border-b border-transparent hover:border-primary-border dark:border-primary-border pb-0.5 transition-all">
                                                                 {parent.project?.projectName || parent.projectRef || <span className="text-gray-300 italic">Untitled</span>}
                                                             </span>
                                                             <Pencil size={12} className="text-muted-foreground opacity-0 group-hover/cell:opacity-100 transition-opacity duration-200 ml-auto flex-shrink-0" />
@@ -931,7 +931,7 @@ export default function QuoteList() {
                                                 <div
                                                     className={cn(
                                                         "text-sm text-muted-foreground truncate flex items-center gap-2 group/cell h-full border-r border-border pl-4 pr-2 hover:bg-muted/60 cursor-pointer transition-colors duration-200",
-                                                        editingCell?.id === parent.id && editingCell?.field === 'clientName' && "bg-blue-50/50 dark:bg-blue-950/40"
+                                                        editingCell?.id === parent.id && editingCell?.field === 'clientName' && "bg-primary-tint"
                                                     )}
                                                     title={parent.project?.contact?.name || parent.project?.clientName || parent.clientName || ''}
                                                     onClick={(e) => {
@@ -942,7 +942,7 @@ export default function QuoteList() {
                                                     {editingCell?.id === parent.id && editingCell?.field === 'clientName' ? (
                                                         <input
                                                             autoFocus
-                                                            className="w-full px-2 py-1 text-sm border-b-2 border-blue-500 focus:outline-none bg-transparent"
+                                                            className="w-full px-2 py-1 text-sm border-b-2 border-ring focus:outline-none bg-transparent"
                                                             value={editingCell.value}
                                                             onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
                                                             onKeyDown={(e) => {
@@ -953,7 +953,7 @@ export default function QuoteList() {
                                                         />
                                                     ) : (
                                                         <span className="flex items-center gap-2 w-full">
-                                                            <span className="truncate group-hover:text-blue-600 dark:text-blue-400 border-b border-transparent hover:border-blue-200 dark:border-blue-800/60 pb-0.5 transition-all">
+                                                            <span className="truncate group-hover:text-primary-emphasis dark:text-primary-emphasis border-b border-transparent hover:border-primary-border dark:border-primary-border pb-0.5 transition-all">
                                                                 {parent.project?.contact?.name || parent.project?.clientName || parent.clientName || <span className="text-gray-300">---</span>}
                                                             </span>
                                                             <Pencil size={12} className="text-muted-foreground opacity-0 group-hover/cell:opacity-100 transition-opacity duration-200 ml-auto flex-shrink-0" />
@@ -967,7 +967,7 @@ export default function QuoteList() {
                                                 <div
                                                     className={cn(
                                                         "text-sm text-muted-foreground truncate h-full flex items-center group/cell border-r border-border pl-4 pr-2 hover:bg-muted/60 cursor-pointer transition-colors duration-200",
-                                                        editingCell?.id === parent.id && editingCell?.field === 'clientCompany' && "bg-blue-50/50 dark:bg-blue-950/40"
+                                                        editingCell?.id === parent.id && editingCell?.field === 'clientCompany' && "bg-primary-tint"
                                                     )}
                                                     title={parent.project?.client?.name || parent.project?.companyName || parent.clientCompany || ''}
                                                     onClick={(e) => {
@@ -978,7 +978,7 @@ export default function QuoteList() {
                                                     {editingCell?.id === parent.id && editingCell?.field === 'clientCompany' ? (
                                                         <input
                                                             autoFocus
-                                                            className="w-full px-2 py-1 text-sm border-b-2 border-blue-500 focus:outline-none bg-transparent"
+                                                            className="w-full px-2 py-1 text-sm border-b-2 border-ring focus:outline-none bg-transparent"
                                                             value={editingCell.value}
                                                             onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
                                                             onKeyDown={(e) => {
@@ -990,7 +990,7 @@ export default function QuoteList() {
                                                     ) : (
                                                         <span className="flex items-center gap-2 w-full">
                                                             <span
-                                                                className="hover:text-blue-600 dark:text-blue-400 border-b border-transparent hover:border-blue-200 dark:border-blue-800/60 pb-0.5 transition-all truncate"
+                                                                className="hover:text-primary-emphasis dark:text-primary-emphasis border-b border-transparent hover:border-primary-border dark:border-primary-border pb-0.5 transition-all truncate"
                                                             >
                                                                 {parent.project?.client?.name || parent.project?.companyName || parent.clientCompany || <span className="text-gray-300">---</span>}
                                                             </span>
@@ -1070,7 +1070,7 @@ export default function QuoteList() {
                                                     {editingCell?.id === parent.id && editingCell?.field === 'gridInternalNotes' ? (
                                                         <textarea
                                                             autoFocus
-                                                            className="w-full p-2 text-xs border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-card shadow-lg"
+                                                            className="w-full p-2 text-xs border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card shadow-lg"
                                                             value={editingCell.value}
                                                             onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
                                                             onKeyDown={(e) => {
@@ -1093,7 +1093,7 @@ export default function QuoteList() {
                                                     <HoverCard openDelay={200}>
                                                         <HoverCardTrigger asChild>
                                                             <div className="flex items-center gap-2 cursor-help group/activity">
-                                                                <div className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 flex items-center justify-center text-[10px] font-bold text-blue-700 dark:text-blue-300 shadow-sm transition-transform group-hover/activity:scale-110">
+                                                                <div className="w-6 h-6 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-[10px] font-bold text-primary-emphasis shadow-sm transition-transform group-hover/activity:scale-110">
                                                                     {getInitials(parent.modifier?.name || parent.creator?.name, parent.modifier?.email || parent.creator?.email)}
                                                                 </div>
                                                                 <div className="flex flex-col">
@@ -1109,8 +1109,8 @@ export default function QuoteList() {
                                                         <HoverCardContent className="w-80 rounded-2xl p-4 shadow-xl border-border" side="left">
                                                             <div className="flex flex-col gap-4">
                                                                 <div className="flex items-center gap-3">
-                                                                    <div className="p-2 bg-blue-50 dark:bg-blue-950/40 rounded-xl">
-                                                                        <Clock size={20} className="text-blue-600 dark:text-blue-400" />
+                                                                    <div className="p-2 bg-primary-tint rounded-xl">
+                                                                        <Clock size={20} className="text-primary-emphasis" />
                                                                     </div>
                                                                     <div>
                                                                         <h4 className="text-sm font-bold text-foreground">Activity History</h4>
@@ -1159,7 +1159,7 @@ export default function QuoteList() {
                                                                     Create Revision
                                                                 </DropdownMenuItem>
                                                                 <DropdownMenuItem onClick={(e) => handleDuplicateClick(e, parent as any)} className="rounded-md gap-3 py-2 cursor-pointer font-medium">
-                                                                    <Copy size={16} className="text-blue-500" />
+                                                                    <Copy size={16} className="text-primary-emphasis" />
                                                                     Duplicate Quote
                                                                 </DropdownMenuItem>
                                                                 <DropdownMenuSeparator className="my-1 border-border" />
@@ -1190,7 +1190,7 @@ export default function QuoteList() {
                                         {!collapsedGroups[group.parent.id] && group.children.length > 0 && (
                                             <div className="flex flex-col relative animate-in fade-in slide-in-from-top-2 duration-200">
                                                 {/* Vertical Connector Line */}
-                                                <div className="absolute left-[32px] top-0 bottom-4 w-px bg-blue-200/50 z-10" />
+                                                <div className="absolute left-[32px] top-0 bottom-4 w-px bg-primary-tint z-10" />
 
                                                 {group.children.map((child: Quote) => {
                                                     const childTotal = child.totalExGST ?? child.total ?? 0;
@@ -1216,11 +1216,11 @@ export default function QuoteList() {
                                                                 onClick={() => router.push(`/quote/${child.id}`)}
                                                             >
                                                                 {/* Horizontal branch from vertical line */}
-                                                                <div className="absolute left-[-8px] top-1/2 w-6 h-px bg-blue-200/50" />
+                                                                <div className="absolute left-[-8px] top-1/2 w-6 h-px bg-primary-tint" />
 
-                                                                <div className="w-1.5 h-1.5 rounded-full bg-blue-400/30 shrink-0" />
+                                                                <div className="w-1.5 h-1.5 rounded-full bg-primary/30 shrink-0" />
                                                                 <div>
-                                                                    <div className="text-xs font-bold text-muted-foreground flex items-center gap-2 group-hover/nav:text-blue-600 dark:text-blue-400 group-hover/nav:underline">
+                                                                    <div className="text-xs font-bold text-muted-foreground flex items-center gap-2 group-hover/nav:text-primary-emphasis dark:text-primary-emphasis group-hover/nav:underline">
                                                                         {formatQuoteNumber(child.quoteNumber, child.revision)}
                                                                         {child.revision === group.highestRevision && (
                                                                             <span className="text-[7px] font-black px-1 py-0.25 bg-green-500 text-white rounded-full uppercase tracking-tighter no-underline">
@@ -1239,7 +1239,7 @@ export default function QuoteList() {
                                                                 <div
                                                                     className={cn(
                                                                         "text-xs text-muted-foreground truncate italic border-r border-border h-full flex items-center pl-4 pr-2 group/cell hover:bg-muted/60 cursor-pointer transition-colors duration-200",
-                                                                        editingCell?.id === child.id && editingCell?.field === 'projectName' && "bg-blue-50/50 dark:bg-blue-950/40"
+                                                                        editingCell?.id === child.id && editingCell?.field === 'projectName' && "bg-primary-tint"
                                                                     )}
                                                                     title={child.project?.projectName || child.projectRef || ''}
                                                                     onClick={(e) => {
@@ -1250,7 +1250,7 @@ export default function QuoteList() {
                                                                     {editingCell?.id === child.id && editingCell?.field === 'projectName' ? (
                                                                         <input
                                                                             autoFocus
-                                                                            className="w-full px-2 py-1 text-xs border-b border-blue-500 focus:outline-none bg-transparent font-normal not-italic text-foreground"
+                                                                            className="w-full px-2 py-1 text-xs border-b border-ring focus:outline-none bg-transparent font-normal not-italic text-foreground"
                                                                             value={editingCell.value}
                                                                             onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
                                                                             onKeyDown={(e) => {
@@ -1262,7 +1262,7 @@ export default function QuoteList() {
                                                                         />
                                                                     ) : (
                                                                         <span className="flex items-center gap-2 w-full">
-                                                                            <span className="truncate group-hover/child:text-blue-600 dark:text-blue-400 border-b border-transparent hover:border-blue-200 dark:border-blue-800/60 pb-0.5 transition-all">{child.project?.projectName || child.projectRef || 'No description'}</span>
+                                                                            <span className="truncate group-hover/child:text-primary-emphasis dark:text-primary-emphasis border-b border-transparent hover:border-primary-border dark:border-primary-border pb-0.5 transition-all">{child.project?.projectName || child.projectRef || 'No description'}</span>
                                                                             <Pencil size={10} className="text-muted-foreground opacity-0 group-hover/cell:opacity-100 transition-opacity duration-200 ml-auto flex-shrink-0" />
                                                                         </span>
                                                                     )}
@@ -1274,7 +1274,7 @@ export default function QuoteList() {
                                                                 <div
                                                                     className={cn(
                                                                         "text-xs text-muted-foreground truncate border-r border-border h-full flex items-center pl-4 pr-2 group/cell hover:bg-muted/60 cursor-pointer transition-colors duration-200",
-                                                                        editingCell?.id === child.id && editingCell?.field === 'clientName' && "bg-blue-50/50 dark:bg-blue-950/40"
+                                                                        editingCell?.id === child.id && editingCell?.field === 'clientName' && "bg-primary-tint"
                                                                     )}
                                                                     title={child.project?.clientName || child.clientName || ''}
                                                                     onClick={(e) => {
@@ -1285,7 +1285,7 @@ export default function QuoteList() {
                                                                     {editingCell?.id === child.id && editingCell?.field === 'clientName' ? (
                                                                         <input
                                                                             autoFocus
-                                                                            className="w-full px-2 py-1 text-xs border-b border-blue-500 focus:outline-none bg-transparent"
+                                                                            className="w-full px-2 py-1 text-xs border-b border-ring focus:outline-none bg-transparent"
                                                                             value={editingCell.value}
                                                                             onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
                                                                             onKeyDown={(e) => {
@@ -1297,7 +1297,7 @@ export default function QuoteList() {
                                                                         />
                                                                     ) : (
                                                                         <span className="flex items-center gap-2 w-full">
-                                                                            <span className="truncate group-hover/child:text-blue-600 dark:text-blue-400 border-b border-transparent hover:border-blue-200 dark:border-blue-800/60 pb-0.5 transition-all">{child.project?.clientName || child.clientName || '---'}</span>
+                                                                            <span className="truncate group-hover/child:text-primary-emphasis dark:text-primary-emphasis border-b border-transparent hover:border-primary-border dark:border-primary-border pb-0.5 transition-all">{child.project?.clientName || child.clientName || '---'}</span>
                                                                             <Pencil size={10} className="text-muted-foreground opacity-0 group-hover/cell:opacity-100 transition-opacity duration-200 ml-auto flex-shrink-0" />
                                                                         </span>
                                                                     )}
@@ -1309,7 +1309,7 @@ export default function QuoteList() {
                                                                 <div
                                                                     className={cn(
                                                                         "text-xs text-muted-foreground truncate border-r border-border h-full flex items-center pl-4 pr-2 group/cell hover:bg-muted/60 cursor-pointer transition-colors duration-200",
-                                                                        editingCell?.id === child.id && editingCell?.field === 'clientCompany' && "bg-blue-50/50 dark:bg-blue-950/40"
+                                                                        editingCell?.id === child.id && editingCell?.field === 'clientCompany' && "bg-primary-tint"
                                                                     )}
                                                                     title={child.project?.companyName || child.clientCompany || ''}
                                                                     onClick={(e) => {
@@ -1320,7 +1320,7 @@ export default function QuoteList() {
                                                                     {editingCell?.id === child.id && editingCell?.field === 'clientCompany' ? (
                                                                         <input
                                                                             autoFocus
-                                                                            className="w-full px-2 py-1 text-xs border-b border-blue-500 focus:outline-none bg-transparent"
+                                                                            className="w-full px-2 py-1 text-xs border-b border-ring focus:outline-none bg-transparent"
                                                                             value={editingCell.value}
                                                                             onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
                                                                             onKeyDown={(e) => {
@@ -1333,7 +1333,7 @@ export default function QuoteList() {
                                                                     ) : (
                                                                         <span className="flex items-center gap-2 w-full">
                                                                             <span
-                                                                                className="truncate hover:text-blue-600 dark:text-blue-400 border-b border-transparent hover:border-blue-200 dark:border-blue-800/60 pb-0.5 transition-all"
+                                                                                className="truncate hover:text-primary-emphasis dark:text-primary-emphasis border-b border-transparent hover:border-primary-border dark:border-primary-border pb-0.5 transition-all"
                                                                             >
                                                                                 {child.project?.companyName || child.clientCompany || '---'}
                                                                             </span>
@@ -1413,7 +1413,7 @@ export default function QuoteList() {
                                                                     {editingCell?.id === child.id && editingCell?.field === 'gridInternalNotes' ? (
                                                                         <input
                                                                             autoFocus
-                                                                            className="w-full px-2 py-1 text-[10px] border border-blue-500 rounded focus:outline-none bg-card font-normal non-italic"
+                                                                            className="w-full px-2 py-1 text-[10px] border border-ring rounded focus:outline-none bg-card font-normal non-italic"
                                                                             value={editingCell.value}
                                                                             onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
                                                                             onKeyDown={(e) => {
@@ -1432,7 +1432,7 @@ export default function QuoteList() {
                                                             {/* Activity */}
                                                             {columnVisibility.activity && (
                                                                 <div className="pl-4 flex items-center gap-2 opacity-70">
-                                                                    <div className="w-4 h-4 rounded-full bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center text-[8px] font-bold text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800/60">
+                                                                    <div className="w-4 h-4 rounded-full bg-primary-tint flex items-center justify-center text-[8px] font-bold text-primary-emphasis border border-primary-border">
                                                                         {getInitials(child.modifier?.name || child.creator?.name, child.modifier?.email || child.creator?.email)}
                                                                     </div>
                                                                     <span className="text-[8px] text-muted-foreground">
@@ -1560,7 +1560,7 @@ export default function QuoteList() {
                                             onClick={() => setPage(p)}
                                             className={cn(
                                                 "h-9 w-9 rounded-xl p-0",
-                                                page === p ? "bg-blue-600 hover:bg-blue-700" : "border-border bg-card"
+                                                page === p ? "bg-primary hover:bg-primary-hover" : "border-border bg-card"
                                             )}
                                         >
                                             {p}
@@ -1686,7 +1686,7 @@ export default function QuoteList() {
             {selectedIds.length > 0 && (
                 <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-4 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-6 animate-in slide-in-from-bottom-8 duration-300 z-50">
                     <div className="flex items-center gap-3 pr-6 border-r border-slate-700">
-                        <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center font-bold text-sm">
+                        <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center font-bold text-sm">
                             {selectedIds.length}
                         </div>
                         <span className="text-sm font-medium">Quotes Selected</span>

@@ -26,7 +26,7 @@ function statusBadgeClass(job: Pick<SyncJobSummary, 'status' | 'interrupted'>) {
     case 'COMPLETED':
       return 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300';
     case 'RUNNING':
-      return 'border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
+      return 'border-primary-border bg-primary-tint text-primary-emphasis';
     case 'PAUSED':
       return 'border-amber-300 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300';
     case 'FAILED':

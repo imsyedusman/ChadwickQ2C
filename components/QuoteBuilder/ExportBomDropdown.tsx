@@ -19,12 +19,12 @@ export function ExportBomDropdown({ quoteId, boardId }: ExportBomDropdownProps) 
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <button
-                    className="text-[10px] font-medium text-muted-foreground hover:text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:bg-blue-950/40 px-2 py-1 rounded transition-colors flex items-center gap-1 outline-none ring-0 focus:ring-2 focus:ring-blue-100"
+                    className="text-[10px] font-medium text-muted-foreground hover:text-primary-emphasis dark:text-primary-emphasis hover:bg-primary-tint-hover dark:bg-primary-tint px-2 py-1 rounded transition-colors flex items-center gap-1 outline-none ring-0 focus:ring-2 focus:ring-ring"
                     title="Download Engineering BOM"
                 >
                     <FileText size={10} />
                     Export BOM
-                    <ChevronDown size={10} className="text-muted-foreground group-hover:text-blue-500" />
+                    <ChevronDown size={10} className="text-muted-foreground group-hover:text-primary-emphasis" />
                 </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64 bg-card shadow-lg border border-border p-1">
@@ -45,7 +45,7 @@ export function ExportBomDropdown({ quoteId, boardId }: ExportBomDropdownProps) 
                     onClick={() => window.open(`/api/quotes/${quoteId}/boards/${boardId}/export-bom?format=human`, '_blank')}
                     className="gap-2 cursor-pointer focus:bg-muted/50 rounded-sm px-2 py-1.5 outline-none"
                 >
-                    <FileSpreadsheet size={14} className="text-blue-600 dark:text-blue-400" />
+                    <FileSpreadsheet size={14} className="text-primary-emphasis" />
                     <div className="flex flex-col">
                         <span className="text-sm font-medium text-foreground/85">Export CSV</span>
                         <span className="text-[10px] text-muted-foreground">Detailed list (Excel ready)</span>
@@ -70,7 +70,7 @@ export function ExportBomDropdown({ quoteId, boardId }: ExportBomDropdownProps) 
                     onClick={() => window.open(`/api/quotes/${quoteId}/export-bom?format=human`, '_blank')}
                     className="gap-2 cursor-pointer focus:bg-muted/50 rounded-sm px-2 py-1.5 outline-none"
                 >
-                    <FileSpreadsheet size={14} className="text-blue-600 dark:text-blue-400" />
+                    <FileSpreadsheet size={14} className="text-primary-emphasis" />
                     <div className="flex flex-col">
                         <span className="text-sm font-medium text-foreground/85">Export Full CSV</span>
                         <span className="text-[10px] text-muted-foreground">Flat table with &apos;Board&apos; column</span>

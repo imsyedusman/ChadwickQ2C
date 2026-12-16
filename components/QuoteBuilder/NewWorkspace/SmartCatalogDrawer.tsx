@@ -836,7 +836,7 @@ export default function SmartCatalogDrawer({
               onClick={() => setDetailsId(item.id)}
               aria-label={`Product details for ${item.description}`}
               title="Product details"
-              className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+              className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
               <Info className="w-3.5 h-3.5" />
             </button>
@@ -1614,7 +1614,7 @@ export default function SmartCatalogDrawer({
             type="button"
             disabled={selectedEntries.length === 0 || saving}
             onClick={handleConfirmAdd}
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-semibold transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>

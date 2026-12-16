@@ -219,7 +219,7 @@ export default function ProjectDetail() {
                         </span>
                         <Button
                             variant="link"
-                            className="h-auto p-0 text-[var(--q2c-action,#0062b8)] justify-start font-semibold"
+                            className="h-auto p-0 text-primary-emphasis justify-start font-semibold"
                             onClick={() => router.push(`/projects/${newQuote.projectId}`)}
                         >
                             View Project
@@ -306,9 +306,9 @@ export default function ProjectDetail() {
     const renderSortIcon = (column: string) => {
         if (currentSort !== column) return null;
         return currentDir === 'asc' ? (
-            <ArrowUp className="size-3 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
+            <ArrowUp className="size-3 text-primary-emphasis" aria-hidden="true" />
         ) : (
-            <ArrowDown className="size-3 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
+            <ArrowDown className="size-3 text-primary-emphasis" aria-hidden="true" />
         );
     };
 

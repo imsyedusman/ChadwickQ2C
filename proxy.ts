@@ -73,6 +73,6 @@ export const config = {
      * - login (auth page)
      * - shared-quote (publicly shared links)
      */
-    "/((?!api/auth|api/mcp|api/public|_next|favicon.ico|login|shared-quote).*)",
+    "/((?!api/auth|api/mcp|api/public|_next|favicon.ico|login|shared-quote|chadwick-logo\\.svg$).*)",
   ],
 };

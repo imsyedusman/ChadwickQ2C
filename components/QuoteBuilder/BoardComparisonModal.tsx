@@ -89,7 +89,7 @@ export default function BoardComparisonModal({ isOpen, onClose, boards, initialB
                 <DialogHeader className="p-4 border-b border-border flex-shrink-0">
                     <div className="flex items-center justify-between">
                         <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-2">
-                            <ArrowLeftRight size={20} className="text-blue-600 dark:text-blue-400" />
+                            <ArrowLeftRight size={20} className="text-primary-emphasis" />
                             Board Comparison
                         </DialogTitle>
                     </div>
@@ -130,15 +130,15 @@ export default function BoardComparisonModal({ isOpen, onClose, boards, initialB
 
                 {/* Summary Banner */}
                 {comparison && (
-                    <div className="p-3 bg-blue-50 dark:bg-blue-950/40 border-b border-blue-100 dark:border-blue-800/60 flex items-center justify-between flex-shrink-0 px-6">
-                        <div className="flex items-center gap-2 text-xs text-blue-700 dark:text-blue-300 font-medium">
+                    <div className="p-3 bg-primary-tint border-b border-primary-border flex items-center justify-between flex-shrink-0 px-6">
+                        <div className="flex items-center gap-2 text-xs text-primary-emphasis font-medium">
                             <AlertCircle size={14} />
                             <span>Delta = Comparison − Baseline</span>
                         </div>
 
                         <div className="flex gap-8">
                             <div className="text-right">
-                                <span className="block text-[10px] text-blue-600 dark:text-blue-400 uppercase font-bold tracking-wider">Material Cost Change</span>
+                                <span className="block text-[10px] text-primary-emphasis uppercase font-bold tracking-wider">Material Cost Change</span>
                                 <div className="flex items-baseline gap-2 justify-end">
                                     <span className={`text-lg font-bold ${comparison.summary.deltaMaterialCost > 0 ? 'text-red-600 dark:text-red-300' : (comparison.summary.deltaMaterialCost < 0 ? 'text-green-600' : 'text-foreground/85')}`}>
                                         {comparison.summary.deltaMaterialCost > 0 ? '+' : ''}{currency.format(comparison.summary.deltaMaterialCost)}
@@ -149,7 +149,7 @@ export default function BoardComparisonModal({ isOpen, onClose, boards, initialB
                                 </div>
                             </div>
                             <div className="text-right">
-                                <span className="block text-[10px] text-blue-600 dark:text-blue-400 uppercase font-bold tracking-wider">Labour Hours Change</span>
+                                <span className="block text-[10px] text-primary-emphasis uppercase font-bold tracking-wider">Labour Hours Change</span>
                                 <div className="flex items-baseline gap-2 justify-end">
                                     <span className={`text-lg font-bold ${comparison.summary.deltaLabourHours > 0 ? 'text-red-600 dark:text-red-300' : (comparison.summary.deltaLabourHours < 0 ? 'text-green-600' : 'text-foreground/85')}`}>
                                         {comparison.summary.deltaLabourHours > 0 ? '+' : ''}{decimal.format(comparison.summary.deltaLabourHours)} hrs
@@ -249,7 +249,7 @@ export default function BoardComparisonModal({ isOpen, onClose, boards, initialB
                                                         const diffClass = isPos ? 'text-green-600 bg-green-50/30 dark:bg-emerald-950/40' : (isNeg ? 'text-red-500 bg-red-50/30 dark:bg-red-950/40' : 'text-gray-300');
 
                                                         return (
-                                                            <div key={row.key} className="grid grid-cols-[180px_1fr_100px_100px_100px_140px_120px] gap-0 hover:bg-blue-50/10 dark:bg-blue-950/40 transition-colors text-sm items-center">
+                                                            <div key={row.key} className="grid grid-cols-[180px_1fr_100px_100px_100px_140px_120px] gap-0 hover:bg-primary-tint-hover dark:bg-primary-tint transition-colors text-sm items-center">
                                                                 <div className="px-4 py-2 font-mono text-xs font-medium text-muted-foreground break-words" title={row.partNumber}>
                                                                     {row.partNumber}
                                                                 </div>

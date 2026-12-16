@@ -307,7 +307,7 @@ export default function GuidedBoardContent({
               aria-label="Board category checklist progress"
             >
               <div
-                className="h-full bg-[#2b95ff] transition-all duration-200"
+                className="h-full bg-primary transition-all duration-200"
                 style={{ width: `${evaluation.completeness.percent}%` }}
               />
             </div>
@@ -332,7 +332,7 @@ export default function GuidedBoardContent({
                     'text-left rounded-lg border px-3 py-2.5 text-xs transition-colors flex items-start gap-2.5',
                     flag.severity === 'warning'
                       ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-950 hover:bg-amber-100/70'
-                      : 'bg-blue-50/70 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/60 text-foreground hover:bg-blue-100/60'
+                      : 'bg-primary-tint border-primary-border text-foreground hover:bg-primary-tint-hover'
                   )}
                 >
                   {flag.severity === 'warning' ? (
@@ -356,7 +356,7 @@ export default function GuidedBoardContent({
             {evaluation.recommendations.map((rec) => (
               <div
                 key={rec.id}
-                className="flex-1 min-w-[240px] rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/40 px-3.5 py-2.5 flex items-center justify-between gap-3"
+                className="flex-1 min-w-[240px] rounded-lg border border-primary-border bg-primary-tint px-3.5 py-2.5 flex items-center justify-between gap-3"
               >
                 <div className="text-xs">
                   <p className="font-semibold text-foreground flex items-center gap-1.5">
@@ -394,7 +394,7 @@ export default function GuidedBoardContent({
                 className={cn(
                   'text-left rounded-lg border p-2.5 transition-colors flex flex-col gap-1.5',
                   isActive
-                    ? 'border-[#2b95ff] bg-blue-50/40 dark:bg-blue-950/40 ring-1 ring-[#2b95ff]'
+                    ? 'border-ring bg-primary-tint ring-1 ring-ring'
                     : 'border-border bg-card hover:bg-muted/60'
                 )}
               >
@@ -541,7 +541,7 @@ export default function GuidedBoardContent({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Search catalog by part number or keyword to add to ${activeCategory.label}...`}
-              className="flex-1 text-xs py-1.5 px-2 border border-border rounded-md focus:border-[#2b95ff]"
+              className="flex-1 text-xs py-1.5 px-2 border border-border rounded-md focus:border-ring"
             />
             <button
               type="submit"
@@ -554,7 +554,7 @@ export default function GuidedBoardContent({
           </form>
 
           {searchResults.length > 0 && (
-            <div className="border-b border-border bg-blue-50/30 dark:bg-blue-950/40 divide-y divide-border max-h-52 overflow-y-auto">
+            <div className="border-b border-border bg-primary-tint divide-y divide-border max-h-52 overflow-y-auto">
               {searchResults.map((hit) => (
                 <div key={hit.id} className="px-4 py-2 flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
@@ -622,7 +622,7 @@ export default function GuidedBoardContent({
                                 type="button"
                                 onClick={() => setExpandedItemId(isExpanded ? null : item.id)}
                                 aria-expanded={isExpanded}
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0066CC] bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 px-2 py-0.5 rounded-full hover:bg-blue-100"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0066CC] bg-primary-tint border border-primary-border px-2 py-0.5 rounded-full hover:bg-primary-tint-hover"
                               >
                                 {exp.badgeLabel} · Why?
                               </button>
@@ -632,7 +632,7 @@ export default function GuidedBoardContent({
                             <p className="text-muted-foreground mt-0.5">{item.description}</p>
                           )}
                           {isExpanded && (
-                            <div className="mt-2 rounded-md border border-blue-200 dark:border-blue-800/60 bg-blue-50/60 dark:bg-blue-950/40 px-3 py-2 text-foreground space-y-0.5">
+                            <div className="mt-2 rounded-md border border-primary-border bg-primary-tint px-3 py-2 text-foreground space-y-0.5">
                               <p className="font-medium">{exp.reason}</p>
                               {exp.calculation && <p className="text-muted-foreground">{exp.calculation}</p>}
                             </div>

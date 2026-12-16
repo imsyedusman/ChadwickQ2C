@@ -172,7 +172,7 @@ export default function QuoteRow({
                     )}
                     <span
                         className={cn(
-                            'text-xs font-semibold tabular-nums group-hover:text-[var(--q2c-action,#0062b8)] transition-colors',
+                            'text-xs font-semibold tabular-nums group-hover:text-primary-emphasis transition-colors',
                             isChild ? 'text-muted-foreground font-medium' : 'text-foreground'
                         )}
                     >
@@ -217,7 +217,7 @@ export default function QuoteRow({
                         value={statusValue}
                         onChange={(e) => handleSaveStatus(e.target.value)}
                         onBlur={() => setIsEditingStatus(false)}
-                        className="h-7 w-full rounded-md border border-[var(--q2c-focus,#0062b8)] bg-background px-1.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--q2c-focus,#0062b8)]/30"
+                        className="h-7 w-full rounded-md border border-ring bg-background px-1.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30"
                     >
                         {STATUS_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -230,7 +230,7 @@ export default function QuoteRow({
                         type="button"
                         onClick={() => setIsEditingStatus(true)}
                         aria-label={`Change quote status (currently ${statusValue})`}
-                        className="inline-flex items-center gap-1 rounded-full group/status focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--q2c-focus,#0062b8)]"
+                        className="inline-flex items-center gap-1 rounded-full group/status focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         <QuoteStatusBadge status={statusValue} />
                         <Pencil
@@ -265,7 +265,7 @@ export default function QuoteRow({
                                 'h-7 w-full rounded-md border bg-background px-2 pr-7 text-xs text-foreground focus:outline-none focus:ring-2',
                                 notesError
                                     ? 'border-destructive focus:ring-destructive/30'
-                                    : 'border-[var(--q2c-focus,#0062b8)] focus:ring-[var(--q2c-focus,#0062b8)]/25'
+                                    : 'border-ring focus:ring-ring/25'
                             )}
                             placeholder="Add internal note..."
                         />
@@ -283,7 +283,7 @@ export default function QuoteRow({
                                 <button
                                     type="button"
                                     onClick={() => setIsEditingNotes(true)}
-                                    className="w-full text-left flex items-center gap-1.5 rounded-md px-2 py-1 -mx-2 hover:bg-muted/60 transition-colors group/notes focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--q2c-focus,#0062b8)]"
+                                    className="w-full text-left flex items-center gap-1.5 rounded-md px-2 py-1 -mx-2 hover:bg-muted/60 transition-colors group/notes focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                                 >
                                     <span
                                         className={cn(

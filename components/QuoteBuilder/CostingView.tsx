@@ -64,14 +64,14 @@ export default function CostingView() {
                             <span className="text-[10px] font-medium text-muted-foreground italic">Total Cost: {formatCurrency(totalCost, 0)}</span>
                         </div>
                         <div className="h-1 w-full flex rounded-full overflow-hidden bg-card border border-border shadow-sm">
-                            <div style={{ width: `${materialPct}%` }} className="h-full bg-blue-600" title={`Material: ${materialPct.toFixed(1)}%`} />
+                            <div style={{ width: `${materialPct}%` }} className="h-full bg-brand" title={`Material: ${materialPct.toFixed(1)}%`} />
                             <div style={{ width: `${labourPct}%` }} className="h-full bg-[#f43f5e]" title={`Labour: ${labourPct.toFixed(1)}%`} />
                             <div style={{ width: `${overheadPct}%` }} className="h-full bg-[#eab308]" title={`Overhead: ${overheadPct.toFixed(1)}%`} />
                             <div style={{ width: `${engineeringPct}%` }} className="h-full bg-[#14b8a6]" title={`Engineering: ${engineeringPct.toFixed(1)}%`} />
                         </div>
                         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1">
                             <div className="flex items-center gap-1.5">
-                                <div className="w-2 h-2 rounded-sm bg-blue-600"></div>
+                                <div className="w-2 h-2 rounded-sm bg-brand"></div>
                                 <span className="text-[10px] text-muted-foreground font-medium">Material</span>
                             </div>
                             <div className="flex items-center gap-1.5">
@@ -92,10 +92,10 @@ export default function CostingView() {
                     {/* Manufacturing Section */}
                     <div className="space-y-4">
                         <div className="flex items-center justify-between border-b border-border pb-2">
-                            <h3 className="text-[11px] font-bold text-foreground uppercase tracking-widest text-blue-600 dark:text-blue-400/80">Manufacturing</h3>
+                            <h3 className="text-[11px] font-bold text-foreground uppercase tracking-widest text-primary-emphasis dark:text-primary-emphasis/80">Manufacturing</h3>
                             <button 
                                 onClick={() => setIsDetailed(!isDetailed)}
-                                className="text-[10px] font-medium text-blue-600 hover:text-blue-700 dark:text-blue-300 transition-colors uppercase tracking-wider"
+                                className="text-[10px] font-medium text-primary-emphasis hover:text-primary-emphasis transition-colors uppercase tracking-wider"
                             >
                                 {isDetailed ? 'Less' : 'More'}
                             </button>
@@ -115,8 +115,8 @@ export default function CostingView() {
                                             <TooltipTrigger asChild>
                                                 <div className="flex justify-between items-center text-muted-foreground cursor-help group/item">
                                                     <div className="flex items-center gap-1.5">
-                                                        <span className="text-[13px] font-normal group-hover/item:text-blue-600 dark:text-blue-400 transition-colors">Material Total (Raw)</span>
-                                                        <Info size={11} className="text-gray-300 group-hover/item:text-blue-400" />
+                                                        <span className="text-[13px] font-normal group-hover/item:text-primary-emphasis dark:text-primary-emphasis transition-colors">Material Total (Raw)</span>
+                                                        <Info size={11} className="text-gray-300 group-hover/item:text-primary-emphasis" />
                                                     </div>
                                                     <span className="text-[13px] font-medium">{formatCurrency(baseMaterialCost, 0)}</span>
                                                 </div>
@@ -130,10 +130,10 @@ export default function CostingView() {
                                         {sheetmetalUplift > 0 && (
                                             <Tooltip delayDuration={100}>
                                                 <TooltipTrigger asChild>
-                                                    <div className="flex justify-between items-center text-muted-foreground pl-3 border-l-2 border-blue-100/50 dark:border-blue-800/60 italic cursor-help group/item">
+                                                    <div className="flex justify-between items-center text-muted-foreground pl-3 border-l-2 border-primary-border italic cursor-help group/item">
                                                         <div className="flex items-center gap-1.5">
-                                                            <span className="text-[12px] font-normal group-hover/item:text-blue-600 dark:text-blue-400 transition-colors">+ Material Uplift (Sheetmetal)</span>
-                                                            <Info size={10} className="text-gray-300 group-hover/item:text-blue-400" />
+                                                            <span className="text-[12px] font-normal group-hover/item:text-primary-emphasis dark:text-primary-emphasis transition-colors">+ Material Uplift (Sheetmetal)</span>
+                                                            <Info size={10} className="text-gray-300 group-hover/item:text-primary-emphasis" />
                                                         </div>
                                                         <span className="text-[12px] font-medium">{formatCurrency(sheetmetalUplift, 0)}</span>
                                                     </div>
@@ -148,10 +148,10 @@ export default function CostingView() {
                                         {consumablesCost > 0 && (
                                             <Tooltip delayDuration={100}>
                                                 <TooltipTrigger asChild>
-                                                    <div className="flex justify-between items-center text-muted-foreground pl-3 border-l-2 border-blue-100/50 dark:border-blue-800/60 italic cursor-help group/item">
+                                                    <div className="flex justify-between items-center text-muted-foreground pl-3 border-l-2 border-primary-border italic cursor-help group/item">
                                                         <div className="flex items-center gap-1.5">
-                                                            <span className="text-[12px] font-normal group-hover/item:text-blue-600 dark:text-blue-400 transition-colors">+ Consumables ({consumablesPctLabel}%)</span>
-                                                            <Info size={10} className="text-gray-300 group-hover/item:text-blue-400" />
+                                                            <span className="text-[12px] font-normal group-hover/item:text-primary-emphasis dark:text-primary-emphasis transition-colors">+ Consumables ({consumablesPctLabel}%)</span>
+                                                            <Info size={10} className="text-gray-300 group-hover/item:text-primary-emphasis" />
                                                         </div>
                                                         <span className="text-[12px] font-medium">{formatCurrency(consumablesCost, 0)}</span>
                                                     </div>
@@ -167,8 +167,8 @@ export default function CostingView() {
                                             <TooltipTrigger asChild>
                                                 <div className="flex justify-between items-center pt-1.5 border-t border-border text-foreground/85 cursor-help group/item">
                                                     <div className="flex items-center gap-1.5">
-                                                        <span className="text-[13px] font-bold group-hover/item:text-blue-600 dark:text-blue-400 transition-colors">Final Material Total</span>
-                                                        <Info size={12} className="text-gray-300 group-hover/item:text-blue-400" />
+                                                        <span className="text-[13px] font-bold group-hover/item:text-primary-emphasis dark:text-primary-emphasis transition-colors">Final Material Total</span>
+                                                        <Info size={12} className="text-gray-300 group-hover/item:text-primary-emphasis" />
                                                     </div>
                                                     <span className="text-[13px] font-bold">{formatCurrency(baseMaterialCost + sheetmetalUplift + consumablesCost, 0)}</span>
                                                 </div>
@@ -214,7 +214,7 @@ export default function CostingView() {
                         <div className="flex justify-between items-center text-muted-foreground">
                             <div className="flex items-center gap-2">
                                 <span className="text-[12px] font-medium">Margin</span>
-                                <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400/80 bg-blue-50/50 dark:bg-blue-950/40 px-1.5 py-0.5 rounded border border-blue-100/50 dark:border-blue-800/60">
+                                <span className="text-[10px] font-bold text-primary-emphasis dark:text-primary-emphasis/80 bg-primary-tint px-1.5 py-0.5 rounded border border-primary-border">
                                     {marginPercent.toFixed(1)}%
                                 </span>
                                 {hasDeviation && (
@@ -229,7 +229,7 @@ export default function CostingView() {
 
                     <div className="pt-4 border-t border-dashed border-border flex justify-between items-end">
                         <div className="flex flex-col">
-                            <span className="text-sm font-bold text-foreground leading-none mb-1 text-blue-600 dark:text-blue-400">Selling Price</span>
+                            <span className="text-sm font-bold text-foreground leading-none mb-1 text-primary-emphasis">Selling Price</span>
                             <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">ex GST</span>
                         </div>
                         <span className="text-3xl font-black text-foreground tracking-tighter leading-none">{formatCurrency(sellPriceRounded, 0)}</span>

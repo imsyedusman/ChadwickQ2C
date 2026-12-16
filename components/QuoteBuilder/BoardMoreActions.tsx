@@ -31,7 +31,7 @@ export function BoardMoreActions({ onOpenDocxDescription, onRefreshPrices }: Boa
                         onClick={() => onOpenDocxDescription()}
                         className="gap-2 cursor-pointer focus:bg-muted/50 rounded-sm px-2 py-1.5 outline-none"
                     >
-                        <FileText size={14} className="text-blue-600 dark:text-blue-400" />
+                        <FileText size={14} className="text-primary-emphasis" />
                         <div className="flex flex-col">
                             <span className="text-sm font-medium text-foreground/85">DOCX Description</span>
                             <span className="text-[10px] text-muted-foreground">Edit proposal bullets</span>

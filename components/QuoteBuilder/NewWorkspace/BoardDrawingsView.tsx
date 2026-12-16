@@ -928,7 +928,7 @@ export default function BoardDrawingsView({
                 setIsFullscreen(false);
                 onBackToEstimating();
               }}
-              className="h-7 px-2 text-xs font-medium text-foreground/85 hover:text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:bg-blue-950/40"
+              className="h-7 px-2 text-xs font-medium text-foreground/85 hover:text-primary-emphasis hover:bg-muted"
             >
               <ArrowLeft className="w-3.5 h-3.5 mr-1" />
               <span>Estimating</span>
@@ -946,7 +946,7 @@ export default function BoardDrawingsView({
               onClick={() => setDrawingType('elevation')}
               className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md text-xs font-medium transition-colors ${
                 drawingType === 'elevation'
-                  ? 'bg-card text-blue-700 dark:text-blue-300 shadow-xs font-semibold'
+                  ? 'bg-card text-primary-emphasis shadow-xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -958,7 +958,7 @@ export default function BoardDrawingsView({
               onClick={() => setDrawingType('sld')}
               className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md text-xs font-medium transition-colors ${
                 drawingType === 'sld'
-                  ? 'bg-card text-blue-700 dark:text-blue-300 shadow-xs font-semibold'
+                  ? 'bg-card text-primary-emphasis shadow-xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -1089,7 +1089,7 @@ export default function BoardDrawingsView({
             onClick={handleDownloadPdf}
             title="Download PDF"
             aria-label="Download PDF"
-            className="h-7 px-2.5 text-xs font-semibold bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground"
+            className="h-7 px-2.5 text-xs font-semibold bg-primary hover:bg-primary-hover text-primary-foreground"
           >
             <FileText className="w-3.5 h-3.5 mr-1" />
             <span>PDF</span>

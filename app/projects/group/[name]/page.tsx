@@ -226,9 +226,9 @@ export default function GroupDetail() {
     const renderSortIcon = (column: string) => {
         if (currentSort !== column) return null;
         return currentDir === 'asc' ? (
-            <ArrowUp className="size-3 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
+            <ArrowUp className="size-3 text-primary-emphasis" aria-hidden="true" />
         ) : (
-            <ArrowDown className="size-3 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
+            <ArrowDown className="size-3 text-primary-emphasis" aria-hidden="true" />
         );
     };
 
@@ -351,7 +351,7 @@ export default function GroupDetail() {
                             </span>
                             <Button
                                 variant="link"
-                                className="h-auto p-0 text-[var(--q2c-action,#0062b8)] justify-start font-semibold"
+                                className="h-auto p-0 text-primary-emphasis justify-start font-semibold"
                                 onClick={() => router.push(`/projects/${newQuote.projectId}`)}
                             >
                                 View Project
@@ -632,7 +632,7 @@ export default function GroupDetail() {
                                     }
                                 }}
                                 className={cn(
-                                    'px-4 py-3.5 flex flex-wrap items-center justify-between gap-4 cursor-pointer select-none transition-colors hover:bg-muted/30 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--q2c-focus,#0062b8)]',
+                                    'px-4 py-3.5 flex flex-wrap items-center justify-between gap-4 cursor-pointer select-none transition-colors hover:bg-muted/30 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-ring',
                                     isExpanded && 'border-b border-border bg-muted/20'
                                 )}
                             >

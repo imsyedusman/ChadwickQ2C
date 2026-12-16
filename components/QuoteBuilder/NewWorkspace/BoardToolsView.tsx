@@ -76,7 +76,7 @@ export default function BoardToolsView({
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-primary-tint text-primary-emphasis flex items-center justify-center shrink-0">
               <Layers className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -118,12 +118,12 @@ export default function BoardToolsView({
                 Applied automatically for Custom boards
               </div>
             </div>
-            <div className="rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50/60 dark:bg-blue-950/40 p-3.5">
-              <div className="text-xs font-medium text-blue-700 dark:text-blue-300">Quoted Sheetmetal Total</div>
-              <div className="mt-1 text-lg font-semibold text-blue-900 dark:text-blue-300 tabular-nums">
+            <div className="rounded-lg border border-primary-border bg-primary-tint p-3.5">
+              <div className="text-xs font-medium text-primary-emphasis">Quoted Sheetmetal Total</div>
+              <div className="mt-1 text-lg font-semibold text-primary-emphasis tabular-nums">
                 {formatCurrency(quotedTotal)}
               </div>
-              <div className="text-[11px] text-blue-700 dark:text-blue-300/80 mt-0.5">
+              <div className="text-[11px] text-primary-emphasis  mt-0.5">
                 Included in board material cost
               </div>
             </div>
@@ -189,7 +189,7 @@ export default function BoardToolsView({
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-primary-tint text-primary-emphasis flex items-center justify-center shrink-0">
               <Box className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -222,12 +222,12 @@ export default function BoardToolsView({
                 {cubicItems.length} Cubic {cubicItems.length === 1 ? 'item' : 'items'}
               </div>
             </div>
-            <div className="rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50/60 dark:bg-blue-950/40 p-3.5">
-              <div className="text-xs font-medium text-blue-700 dark:text-blue-300">Quoted Cubic Total</div>
-              <div className="mt-1 text-lg font-semibold text-blue-900 dark:text-blue-300 tabular-nums">
+            <div className="rounded-lg border border-primary-border bg-primary-tint p-3.5">
+              <div className="text-xs font-medium text-primary-emphasis">Quoted Cubic Total</div>
+              <div className="mt-1 text-lg font-semibold text-primary-emphasis tabular-nums">
                 {formatCurrency(cubicSubtotal)}
               </div>
-              <div className="text-[11px] text-blue-700 dark:text-blue-300/80 mt-0.5">
+              <div className="text-[11px] text-primary-emphasis  mt-0.5">
                 No sheetmetal uplift applied to Cubic enclosures
               </div>
             </div>
@@ -295,7 +295,7 @@ export default function BoardToolsView({
       <div className="bg-card border border-border rounded-xl overflow-hidden font-sans">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-primary-tint text-primary-emphasis flex items-center justify-center shrink-0">
               <PieChart className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -449,7 +449,7 @@ export default function BoardToolsView({
     <div className="bg-card border border-border rounded-xl overflow-hidden">
       <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-primary-tint text-primary-emphasis flex items-center justify-center shrink-0">
             <Wrench className="w-4 h-4" />
           </div>
           <div className="min-w-0">

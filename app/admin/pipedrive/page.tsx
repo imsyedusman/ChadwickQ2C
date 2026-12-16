@@ -96,7 +96,7 @@ export default function PipedriveSettingsPage() {
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[400px]">
-                <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={32} />
+                <Loader2 className="animate-spin text-primary-emphasis" size={32} />
             </div>
         );
     }
@@ -139,7 +139,7 @@ export default function PipedriveSettingsPage() {
                     <div className="flex items-start justify-between mb-8">
                         <div>
                             <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-                                <ShieldCheck className="text-blue-600 dark:text-blue-400" size={20} />
+                                <ShieldCheck className="text-primary-emphasis" size={20} />
                                 API Authentication
                             </h2>
                             <p className="text-muted-foreground text-sm mt-1">
@@ -150,7 +150,7 @@ export default function PipedriveSettingsPage() {
                             href="https://app.pipedrive.com/settings/api" 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="flex items-center gap-1.5 text-sm font-bold text-blue-600 hover:text-blue-700 dark:text-blue-300 transition-colors"
+                            className="flex items-center gap-1.5 text-sm font-bold text-primary-emphasis hover:text-primary-emphasis transition-colors"
                         >
                             Get API Token
                             <ExternalLink size={14} />
@@ -166,7 +166,7 @@ export default function PipedriveSettingsPage() {
                                     value={token}
                                     onChange={(e) => setToken(e.target.value)}
                                     placeholder={isTokenSet ? "••••••••••••••••••••••••••••" : "Paste your Pipedrive API token here"}
-                                    className="w-full px-5 py-4 bg-muted/50 border border-border rounded-2xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
+                                    className="w-full px-5 py-4 bg-muted/50 border border-border rounded-2xl focus:ring-2 focus:ring-ring focus:bg-card transition-all text-foreground"
                                 />
                                 {isTokenSet && !token && (
                                     <span className="absolute right-5 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded">
@@ -197,7 +197,7 @@ export default function PipedriveSettingsPage() {
                             <button
                                 onClick={handleSaveToken}
                                 disabled={saving || !token}
-                                className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xl shadow-blue-500/20 shadow-lg"
+                                className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-primary text-primary-foreground rounded-2xl font-bold hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xl shadow-primary/20 shadow-lg"
                             >
                                 {saving ? (
                                     <>

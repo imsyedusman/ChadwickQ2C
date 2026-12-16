@@ -168,7 +168,7 @@ export function PipedriveSearchableDropdown({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
-                        {(isLoadingLocal || isLoadingRemote) && <Loader2 className="h-4 w-4 animate-spin text-blue-500 ml-2" />}
+                        {(isLoadingLocal || isLoadingRemote) && <Loader2 className="h-4 w-4 animate-spin text-primary-emphasis ml-2" />}
                     </div>
                     <CommandList className="max-h-[300px]">
                         <CommandEmpty className="py-2 px-4 text-sm text-muted-foreground">
@@ -191,7 +191,7 @@ export function PipedriveSearchableDropdown({
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                         {item.pipedriveId ? (
-                                            <div className="flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 rounded text-[9px] font-bold border border-blue-200/70 dark:border-blue-800/60 uppercase tracking-tighter shrink-0">
+                                            <div className="flex items-center gap-1 px-1.5 py-0.5 bg-primary-tint text-primary-emphasis rounded text-[9px] font-bold border border-primary-border uppercase tracking-tighter shrink-0">
                                                 <img src="/pipedrive.jpeg" alt="PD" className="w-2.5 h-2.5 rounded-sm" />
                                                 Pipedrive
                                             </div>
@@ -200,7 +200,7 @@ export function PipedriveSearchableDropdown({
                                                 Local
                                             </div>
                                         )}
-                                        {value === item.name && <Check className="h-4 w-4 text-primary" />}
+                                        {value === item.name && <Check className="h-4 w-4 text-primary-emphasis" />}
                                     </div>
                                 </CommandItem>
                             ))}
@@ -211,7 +211,7 @@ export function PipedriveSearchableDropdown({
                                         onSelect({ name: search, type: 'manual' });
                                         setOpen(false);
                                     }}
-                                    className="flex items-center gap-2 py-2 px-3 cursor-pointer text-primary font-medium"
+                                    className="flex items-center gap-2 py-2 px-3 cursor-pointer text-primary-emphasis font-medium"
                                 >
                                     <Plus size={14} />
                                     <span>Use &quot;{search}&quot;</span>

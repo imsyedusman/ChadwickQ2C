@@ -77,7 +77,7 @@ export function SaveBoardTemplateDialog({
       <DialogContent className="q2c-estimating sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <BookmarkPlus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <BookmarkPlus className="w-4 h-4 text-primary-emphasis" />
             <span>Save board as reusable template</span>
           </DialogTitle>
           <DialogDescription className="text-xs">
@@ -97,7 +97,7 @@ export function SaveBoardTemplateDialog({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Standard 800A Custom MSB"
-              className="w-full h-8 px-2.5 rounded-lg border border-input text-xs text-foreground focus:outline-none focus:border-blue-500"
+              className="w-full h-8 px-2.5 rounded-lg border border-input text-xs text-foreground focus:outline-none focus:border-ring"
             />
           </div>
           <div>
@@ -110,7 +110,7 @@ export function SaveBoardTemplateDialog({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. 2-tier indoor custom, CT metering, 36kA"
-              className="w-full h-8 px-2.5 rounded-lg border border-input text-xs text-foreground focus:outline-none focus:border-blue-500"
+              className="w-full h-8 px-2.5 rounded-lg border border-input text-xs text-foreground focus:outline-none focus:border-ring"
             />
           </div>
         </div>
@@ -127,7 +127,7 @@ export function SaveBoardTemplateDialog({
             type="button"
             disabled={saving || !name.trim()}
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] disabled:opacity-50 text-xs font-medium text-primary-foreground"
+            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-xs font-medium text-primary-foreground"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>Save template</span>
@@ -233,7 +233,7 @@ export function AddFromTemplateDialog({
       <DialogContent className="q2c-estimating sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <Layers className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <Layers className="w-4 h-4 text-primary-emphasis" />
             <span>New board from template</span>
           </DialogTitle>
           <DialogDescription className="text-xs">
@@ -243,7 +243,7 @@ export function AddFromTemplateDialog({
 
         {loading ? (
           <div className="py-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400" />
+            <Loader2 className="w-4 h-4 animate-spin text-primary-emphasis" />
             <span>Loading templates…</span>
           </div>
         ) : templates.length === 0 ? (
@@ -261,7 +261,7 @@ export function AddFromTemplateDialog({
                     key={tpl.id}
                     onClick={() => handleSelect(tpl)}
                     className={`flex items-center justify-between gap-2 px-3 py-2.5 cursor-pointer text-xs transition-colors ${
-                      active ? 'bg-blue-50/70 dark:bg-blue-950/40' : 'hover:bg-muted/60'
+                      active ? 'bg-primary-tint' : 'hover:bg-muted/60'
                     }`}
                   >
                     <div className="min-w-0">
@@ -304,7 +304,7 @@ export function AddFromTemplateDialog({
                 value={boardName}
                 onChange={(e) => setBoardName(e.target.value)}
                 placeholder="e.g. MSB-2"
-                className="w-full h-8 px-2.5 rounded-lg border border-input text-xs text-foreground focus:outline-none focus:border-blue-500"
+                className="w-full h-8 px-2.5 rounded-lg border border-input text-xs text-foreground focus:outline-none focus:border-ring"
               />
             </div>
           </div>
@@ -322,7 +322,7 @@ export function AddFromTemplateDialog({
             type="button"
             disabled={creating || !selectedId}
             onClick={handleCreate}
-            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] disabled:opacity-50 text-xs font-medium text-primary-foreground"
+            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-xs font-medium text-primary-foreground"
           >
             {creating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>Create board</span>

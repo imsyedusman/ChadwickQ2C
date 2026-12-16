@@ -145,7 +145,7 @@ export default function SettingsPage() {
                                 className={cn(
                                     "flex-1 whitespace-nowrap flex items-center justify-center lg:justify-start gap-3 px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-widest rounded-xl transition-all",
                                     activeTab === 'appearance'
-                                        ? "bg-card text-primary shadow-sm"
+                                        ? "bg-card text-primary-emphasis shadow-sm"
                                         : "text-muted-foreground hover:text-foreground"
                                 )}
                             >
@@ -158,7 +158,7 @@ export default function SettingsPage() {
                                 className={cn(
                                     "flex-1 whitespace-nowrap flex items-center justify-center lg:justify-start gap-3 px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-widest rounded-xl transition-all",
                                     activeTab === 'catalogs'
-                                        ? "bg-card text-primary shadow-sm"
+                                        ? "bg-card text-primary-emphasis shadow-sm"
                                         : "text-muted-foreground hover:text-foreground"
                                 )}
                             >
@@ -171,7 +171,7 @@ export default function SettingsPage() {
                                 className={cn(
                                     "flex-1 whitespace-nowrap flex items-center justify-center lg:justify-start gap-3 px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-widest rounded-xl transition-all",
                                     activeTab === 'costing'
-                                        ? "bg-card text-primary shadow-sm"
+                                        ? "bg-card text-primary-emphasis shadow-sm"
                                         : "text-muted-foreground hover:text-foreground"
                                 )}
                             >
@@ -196,7 +196,7 @@ export default function SettingsPage() {
                                         <button
                                             type="button"
                                             onClick={fetchCatalogStats}
-                                            className="p-2 text-muted-foreground hover:text-primary transition-colors"
+                                            className="p-2 text-muted-foreground hover:text-primary-emphasis transition-colors"
                                             title="Refresh Data"
                                         >
                                             <RefreshCw size={18} className={loadingCatalogs ? "animate-spin" : ""} />
@@ -205,7 +205,7 @@ export default function SettingsPage() {
 
                                     {loadingCatalogs ? (
                                         <div className="flex items-center justify-center py-20">
-                                            <Loader2 className="animate-spin text-primary" size={32} />
+                                            <Loader2 className="animate-spin text-primary-emphasis" size={32} />
                                         </div>
                                     ) : (
                                         <div className="grid grid-cols-1 gap-4">
@@ -219,7 +219,7 @@ export default function SettingsPage() {
                                                     <div key={stat.brand} className="group flex items-center justify-between p-6 bg-card border border-border rounded-2xl hover:border-primary/40 hover:shadow-md transition-all">
                                                         <div className="flex items-center gap-4">
                                                             <div className="p-3 bg-primary/10 rounded-xl group-hover:bg-primary/15 transition-colors">
-                                                                <FileText className="w-6 h-6 text-primary" />
+                                                                <FileText className="w-6 h-6 text-primary-emphasis" />
                                                             </div>
                                                             <div>
                                                                 <p className="font-bold text-foreground text-lg">{stat.brand}</p>
@@ -254,7 +254,7 @@ export default function SettingsPage() {
 
                                     {loadingSettings ? (
                                         <div className="flex items-center justify-center py-20">
-                                            <Loader2 className="animate-spin text-primary" size={32} />
+                                            <Loader2 className="animate-spin text-primary-emphasis" size={32} />
                                         </div>
                                     ) : (
                                         <div className="space-y-8">
@@ -377,7 +377,7 @@ export default function SettingsPage() {
                                                     type="button"
                                                     onClick={handleSaveSettings}
                                                     disabled={saving}
-                                                    className="w-full md:w-auto flex items-center justify-center gap-2 px-10 py-4 bg-[var(--q2c-action)] text-[var(--q2c-action-text)] rounded-2xl font-bold hover:bg-[var(--q2c-action-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg active:scale-[0.98]"
+                                                    className="w-full md:w-auto flex items-center justify-center gap-2 px-10 py-4 bg-primary text-primary-foreground rounded-2xl font-bold hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg active:scale-[0.98]"
                                                 >
                                                     {saving ? (
                                                         <>

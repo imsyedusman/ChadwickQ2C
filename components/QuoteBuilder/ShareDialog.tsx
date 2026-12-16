@@ -106,7 +106,7 @@ export default function ShareDialog({ quoteId, isOpen, onClose }: ShareDialogPro
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-[540px] p-0 overflow-hidden border-none rounded-3xl shadow-2xl">
-                <div className="bg-blue-600 p-8 text-white">
+                <div className="bg-primary p-8 text-white">
                     <DialogHeader>
                         <DialogTitle className="text-2xl font-bold flex items-center gap-3">
                             <div className="p-2 bg-card/10 rounded-xl">
@@ -114,7 +114,7 @@ export default function ShareDialog({ quoteId, isOpen, onClose }: ShareDialogPro
                             </div>
                             Share Quote Access
                         </DialogTitle>
-                        <DialogDescription className="text-blue-100 mt-2 font-medium">
+                        <DialogDescription className="text-primary-foreground mt-2 font-medium">
                             Generate secure, read-only links to share this quote with clients or contractors.
                         </DialogDescription>
                     </DialogHeader>
@@ -122,11 +122,11 @@ export default function ShareDialog({ quoteId, isOpen, onClose }: ShareDialogPro
 
                 <div className="p-8 space-y-8 bg-card max-h-[70vh] overflow-y-auto">
                     {/* Security Note */}
-                    <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 flex items-start gap-4">
-                        <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                    <div className="p-4 rounded-2xl bg-primary-tint border border-primary-border flex items-start gap-4">
+                        <ShieldCheck className="w-5 h-5 text-primary-emphasis shrink-0 mt-0.5" />
                         <div className="space-y-1">
-                            <p className="text-xs font-bold text-blue-900 dark:text-blue-300 uppercase tracking-wider">Secure Access Only</p>
-                            <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed font-medium">
+                            <p className="text-xs font-bold text-primary-emphasis uppercase tracking-wider">Secure Access Only</p>
+                            <p className="text-xs text-primary-emphasis leading-relaxed font-medium">
                                 Recipients can view board details and calculations but cannot edit any data or access internal notes.
                             </p>
                         </div>
@@ -167,7 +167,7 @@ export default function ShareDialog({ quoteId, isOpen, onClose }: ShareDialogPro
                         ) : (
                             <div className="space-y-3">
                                 {links.map((link) => (
-                                    <div key={link.id} className="p-4 rounded-2xl bg-muted/50 border border-border group hover:border-blue-200 dark:border-blue-800/60 transition-all">
+                                    <div key={link.id} className="p-4 rounded-2xl bg-muted/50 border border-border group hover:border-primary-border dark:border-primary-border transition-all">
                                         <div className="flex items-center justify-between mb-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-8 h-8 rounded-full bg-card border border-border flex items-center justify-center shadow-sm">

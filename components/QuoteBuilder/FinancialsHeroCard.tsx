@@ -43,12 +43,12 @@ export default function FinancialsHeroCard({
                     
                     {/* Profit & Margin */}
                     <div className="flex items-center gap-2 mt-2.5">
-                        <span className="text-[13px] font-medium text-blue-600 dark:text-blue-400">
+                        <span className="text-[13px] font-medium text-primary-emphasis">
                             Profit {formatCurrency(profit, 0)}
                         </span>
                         <div className="h-3 w-[1px] bg-muted"></div>
                         <div className="flex items-center gap-2">
-                            <span className="text-[13px] font-medium text-blue-600 dark:text-blue-400">
+                            <span className="text-[13px] font-medium text-primary-emphasis">
                                 {marginPercent.toFixed(1)}% Margin
                             </span>
                             {hasDeviation && (

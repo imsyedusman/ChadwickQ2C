@@ -113,7 +113,7 @@ export default function CopyComponentsDialog({
       <DialogContent className="q2c-estimating sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <Copy className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <Copy className="w-4 h-4 text-primary-emphasis" />
             <span>Copy components to another board</span>
           </DialogTitle>
           <DialogDescription className="text-xs">
@@ -151,7 +151,7 @@ export default function CopyComponentsDialog({
                   type="checkbox"
                   checked={mergeExisting}
                   onChange={(e) => setMergeExisting(e.target.checked)}
-                  className="rounded border-input text-blue-600 dark:text-blue-400"
+                  className="rounded border-input text-primary-emphasis"
                 />
                 <span>Merge quantities if already on target</span>
               </label>
@@ -169,7 +169,7 @@ export default function CopyComponentsDialog({
                     </span>
                   )}
                   {plan.duplicateCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 font-medium">
+                    <span className="px-2 py-0.5 rounded-full bg-primary-tint text-primary-emphasis border border-primary-border font-medium">
                       {plan.duplicateCount} already on target
                     </span>
                   )}
@@ -204,7 +204,7 @@ export default function CopyComponentsDialog({
                                 [entry.sourceItemId]: e.target.checked,
                               }))
                             }
-                            className="mt-0.5 rounded border-input text-blue-600 dark:text-blue-400"
+                            className="mt-0.5 rounded border-input text-primary-emphasis"
                           />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
@@ -220,7 +220,7 @@ export default function CopyComponentsDialog({
                               <span>·</span>
                               <span>{entry.groupLabel}</span>
                               {entry.existingTargetQuantity > 0 && (
-                                <span className="inline-flex items-center gap-1 text-blue-700 dark:text-blue-300 font-medium">
+                                <span className="inline-flex items-center gap-1 text-primary-emphasis font-medium">
                                   <Info className="w-3 h-3" />
                                   {mergeExisting
                                     ? `Will merge with existing qty ${entry.existingTargetQuantity}`
@@ -257,7 +257,7 @@ export default function CopyComponentsDialog({
             type="button"
             disabled={submitting || selectedCount === 0 || !targetBoard}
             onClick={handleConfirm}
-            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] disabled:opacity-50 text-xs font-medium text-primary-foreground"
+            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-xs font-medium text-primary-foreground"
           >
             {submitting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

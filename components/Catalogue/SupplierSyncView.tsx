@@ -259,7 +259,7 @@ export function SupplierSyncView({ request, active, embedded = false, onShowProd
       {run.state === 'running' && (
         <div className="space-y-1 text-sm text-muted-foreground">
           <p role="status">{run.planned ? `Checked batch ${run.attempted} of ${run.planned}` : 'Starting'}…</p>
-          <progress aria-label="Preview progress" max={run.planned || 1} value={run.attempted} className="h-1.5 w-full max-w-md overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-blue-600" />
+          <progress aria-label="Preview progress" max={run.planned || 1} value={run.attempted} className="h-1.5 w-full max-w-md overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary" />
         </div>
       )}
       {run.state === 'cancelled' && <p role="status" className="text-sm text-muted-foreground">Preview cancelled. Nothing was changed.</p>}

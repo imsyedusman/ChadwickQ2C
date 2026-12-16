@@ -99,7 +99,7 @@ export default function AdminCostingPage() {
                     <div className="p-8">
                         {loading ? (
                             <div className="flex items-center justify-center py-12">
-                                <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={32} />
+                                <Loader2 className="animate-spin text-primary-emphasis" size={32} />
                             </div>
                         ) : (
                             <div className="space-y-8">
@@ -119,7 +119,7 @@ export default function AdminCostingPage() {
                                                 step="0.01"
                                                 value={settings.labourRate}
                                                 onChange={(e) => setSettings({ ...settings, labourRate: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-8 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
+                                                className="w-full pl-8 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:bg-card transition-all text-foreground"
                                             />
                                         </div>
                                     </div>
@@ -135,7 +135,7 @@ export default function AdminCostingPage() {
                                                 step="0.10"
                                                 value={settings.copperPricePerKg}
                                                 onChange={(e) => setSettings({ ...settings, copperPricePerKg: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-8 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
+                                                className="w-full pl-8 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:bg-card transition-all text-foreground"
                                             />
                                         </div>
                                     </div>
@@ -150,7 +150,7 @@ export default function AdminCostingPage() {
                                                 type="number"
                                                 value={settings.roundingIncrement}
                                                 onChange={(e) => setSettings({ ...settings, roundingIncrement: parseInt(e.target.value) || 0 })}
-                                                className="w-full pl-8 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
+                                                className="w-full pl-8 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:bg-card transition-all text-foreground"
                                             />
                                         </div>
                                     </div>
@@ -165,7 +165,7 @@ export default function AdminCostingPage() {
                                                 step="0.01"
                                                 value={settings.gstPct}
                                                 onChange={(e) => setSettings({ ...settings, gstPct: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
+                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:bg-card transition-all text-foreground"
                                             />
                                             <span className="absolute right-3 top-2.5 text-muted-foreground">%</span>
                                         </div>
@@ -181,7 +181,7 @@ export default function AdminCostingPage() {
                                                 step="0.01"
                                                 value={settings.targetMarginPct}
                                                 onChange={(e) => setSettings({ ...settings, targetMarginPct: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
+                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:bg-card transition-all text-foreground"
                                             />
                                             <span className="absolute right-3 top-2.5 text-muted-foreground">%</span>
                                         </div>
@@ -197,7 +197,7 @@ export default function AdminCostingPage() {
                                                 step="0.01"
                                                 value={settings.consumablesPct}
                                                 onChange={(e) => setSettings({ ...settings, consumablesPct: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
+                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:bg-card transition-all text-foreground"
                                             />
                                             <span className="absolute right-3 top-2.5 text-muted-foreground">%</span>
                                         </div>
@@ -213,7 +213,7 @@ export default function AdminCostingPage() {
                                                 step="0.01"
                                                 value={settings.overheadPct}
                                                 onChange={(e) => setSettings({ ...settings, overheadPct: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
+                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:bg-card transition-all text-foreground"
                                             />
                                             <span className="absolute right-3 top-2.5 text-muted-foreground">%</span>
                                         </div>
@@ -229,7 +229,7 @@ export default function AdminCostingPage() {
                                                 step="0.01"
                                                 value={settings.engineeringPct}
                                                 onChange={(e) => setSettings({ ...settings, engineeringPct: parseFloat(e.target.value) || 0 })}
-                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
+                                                className="w-full pl-4 pr-8 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:bg-card transition-all text-foreground"
                                             />
                                             <span className="absolute right-3 top-2.5 text-muted-foreground">%</span>
                                         </div>
@@ -247,7 +247,7 @@ export default function AdminCostingPage() {
                                                 type="text"
                                                 value={settings.companyName}
                                                 onChange={(e) => setSettings({ ...settings, companyName: e.target.value })}
-                                                className="w-full px-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
+                                                className="w-full px-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:bg-card transition-all text-foreground"
                                             />
                                         </div>
 
@@ -259,7 +259,7 @@ export default function AdminCostingPage() {
                                                 value={settings.companyAddress}
                                                 onChange={(e) => setSettings({ ...settings, companyAddress: e.target.value })}
                                                 rows={3}
-                                                className="w-full px-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all text-foreground"
+                                                className="w-full px-4 py-2 bg-muted/50 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:bg-card transition-all text-foreground"
                                             />
                                         </div>
                                     </div>
@@ -269,7 +269,7 @@ export default function AdminCostingPage() {
                                     <button
                                         onClick={handleSaveSettings}
                                         disabled={saving}
-                                        className="flex items-center justify-center gap-2 w-full md:w-auto px-8 py-3 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-blue-500/20"
+                                        className="flex items-center justify-center gap-2 w-full md:w-auto px-8 py-3 bg-primary text-primary-foreground rounded-2xl font-bold hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/20"
                                     >
                                         {saving ? (
                                             <>

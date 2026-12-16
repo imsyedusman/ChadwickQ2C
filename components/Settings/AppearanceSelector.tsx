@@ -45,14 +45,14 @@ function MiniWorkspacePreview({ variant }: { variant: 'light' | 'dark' | 'system
           <div className="flex flex-col bg-[#f8fafc] p-2.5">
             <div className="mb-2 flex items-center justify-between border-b border-[#e2e8f0] pb-1.5">
               <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#2B95FF]" />
+                <span className="h-2 w-2 rounded-full bg-brand" />
                 <span className="h-1.5 w-8 rounded-full bg-[#0f172a]/80" />
               </div>
-              <span className="h-2.5 w-6 rounded bg-[#0062b8]" />
+              <span className="h-2.5 w-6 rounded bg-primary" />
             </div>
             <div className="grid flex-1 grid-cols-3 gap-1.5">
               <div className="space-y-1 rounded bg-[#ffffff] p-1 border border-[#e2e8f0]">
-                <div className="h-1.5 w-full rounded bg-[#0062b8]/20" />
+                <div className="h-1.5 w-full rounded bg-primary/20" />
                 <div className="h-1.5 w-3/4 rounded bg-[#cbd5e1]" />
                 <div className="h-1.5 w-4/5 rounded bg-[#cbd5e1]" />
               </div>
@@ -68,14 +68,14 @@ function MiniWorkspacePreview({ variant }: { variant: 'light' | 'dark' | 'system
           <div className="flex flex-col border-l border-[#243044] bg-[#0b111b] p-2.5">
             <div className="mb-2 flex items-center justify-between border-b border-[#243044] pb-1.5">
               <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#2B95FF]" />
+                <span className="h-2 w-2 rounded-full bg-brand" />
                 <span className="h-1.5 w-8 rounded-full bg-[#f1f5f9]/85" />
               </div>
-              <span className="h-2.5 w-6 rounded bg-[#2B95FF]" />
+              <span className="h-2.5 w-6 rounded bg-primary" />
             </div>
             <div className="grid flex-1 grid-cols-3 gap-1.5">
               <div className="space-y-1 rounded bg-[#111827] p-1 border border-[#243044]">
-                <div className="h-1.5 w-full rounded bg-[#2B95FF]/35" />
+                <div className="h-1.5 w-full rounded bg-primary/35" />
                 <div className="h-1.5 w-3/4 rounded bg-[#334155]" />
                 <div className="h-1.5 w-4/5 rounded bg-[#334155]" />
               </div>
@@ -111,7 +111,7 @@ function MiniWorkspacePreview({ variant }: { variant: 'light' | 'dark' | 'system
         )}
       >
         <div className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#2B95FF]" />
+          <span className="h-2 w-2 rounded-full bg-brand" />
           <span
             className={cn(
               'h-1.5 w-12 rounded-full',
@@ -128,7 +128,7 @@ function MiniWorkspacePreview({ variant }: { variant: 'light' | 'dark' | 'system
         <span
           className={cn(
             'h-3 w-10 rounded',
-            isDark ? 'bg-[#2B95FF]' : 'bg-[#0062b8]'
+            'bg-primary'
           )}
         />
       </div>
@@ -146,7 +146,7 @@ function MiniWorkspacePreview({ variant }: { variant: 'light' | 'dark' | 'system
           <div
             className={cn(
               'h-2 w-full rounded',
-              isDark ? 'bg-[#2B95FF]/30' : 'bg-[#0062b8]/15'
+              'bg-primary/20'
             )}
           />
           <div
@@ -209,7 +209,7 @@ function MiniWorkspacePreview({ variant }: { variant: 'light' | 'dark' | 'system
             <span
               className={cn(
                 'h-2 w-12 rounded',
-                isDark ? 'bg-[#2B95FF]/80' : 'bg-[#0062b8]/85'
+                'bg-primary/85'
               )}
             />
           </div>
@@ -234,7 +234,7 @@ export function AppearanceSelector() {
         <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground">
           {isSaving ? (
             <>
-              <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
+              <Loader2 className="size-3.5 animate-spin text-primary-emphasis" aria-hidden="true" />
               <span>Saving preference...</span>
             </>
           ) : (
@@ -242,7 +242,7 @@ export function AppearanceSelector() {
               <span
                 className={cn(
                   'size-2 rounded-full',
-                  resolvedTheme === 'dark' ? 'bg-[#2B95FF]' : 'bg-[#0062b8]'
+                  'bg-primary-emphasis'
                 )}
                 aria-hidden="true"
               />
@@ -277,7 +277,7 @@ export function AppearanceSelector() {
               className={cn(
                 'group flex flex-col rounded-xl border p-3.5 text-left transition-[border-color,background-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                 isSelected
-                  ? 'border-primary bg-primary/[0.06] ring-1 ring-primary/40 shadow-xs'
+                  ? 'border-primary-border bg-primary-tint ring-1 ring-ring/40 shadow-xs'
                   : 'border-border bg-card hover:border-primary/40 hover:bg-muted/40'
               )}
             >
@@ -288,7 +288,7 @@ export function AppearanceSelector() {
                   <Icon
                     className={cn(
                       'size-4 shrink-0',
-                      isSelected ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'
+                      isSelected ? 'text-primary-emphasis' : 'text-muted-foreground group-hover:text-foreground'
                     )}
                     aria-hidden="true"
                   />

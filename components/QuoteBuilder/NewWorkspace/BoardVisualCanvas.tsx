@@ -459,7 +459,7 @@ export default function BoardVisualCanvas({
                 key={item.id}
                 onClick={() => onSelectItem(item.id)}
                 className={`cursor-pointer transition-colors ${
-                  isSel ? 'bg-primary/10' : 'hover:bg-muted/60'
+                  isSel ? 'bg-selection-bg' : 'hover:bg-muted/60'
                 }`}
               >
                 <td className="py-2.5 px-3 font-medium text-foreground">
@@ -621,7 +621,7 @@ export default function BoardVisualCanvas({
                   <button
                     disabled={addingId === it.id}
                     onClick={() => handleQuickAdd(it)}
-                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-[var(--brand-action-hover)] disabled:opacity-50 shrink-0"
+                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary-hover disabled:opacity-50 shrink-0"
                   >
                     {addingId === it.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
                     <span>Add</span>

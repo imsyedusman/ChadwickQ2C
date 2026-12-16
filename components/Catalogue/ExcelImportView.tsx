@@ -153,8 +153,8 @@ export function ExcelImportView() {
         {steps.map(([key, label], index) => {
           const done = step === 'SUCCESS' || index < current;
           return (
-            <li key={key} aria-current={step === key ? 'step' : undefined} className={cn('flex items-center gap-2 text-muted-foreground', step === key && 'font-semibold text-blue-700 dark:text-blue-300')}>
-              <span aria-hidden="true" className={cn('flex size-5 items-center justify-center rounded-full border border-input text-[11px] tabular-nums', step === key && 'border-blue-700 bg-blue-700 text-white', done && 'border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300')}>
+            <li key={key} aria-current={step === key ? 'step' : undefined} className={cn('flex items-center gap-2 text-muted-foreground', step === key && 'font-semibold text-primary-emphasis')}>
+              <span aria-hidden="true" className={cn('flex size-5 items-center justify-center rounded-full border border-input text-[11px] tabular-nums', step === key && 'border-primary bg-primary text-primary-foreground', done && 'border-primary-border bg-primary-tint text-primary-emphasis')}>
                 {done ? <Check className="size-3" /> : index + 1}
               </span>
               {label}
@@ -164,7 +164,7 @@ export function ExcelImportView() {
       </ol>
 
       {error && <p role="alert" className="rounded-lg border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-sm text-red-800 dark:text-red-300">{error}</p>}
-      <p role="status" className={cn('text-sm font-medium text-blue-700 dark:text-blue-300', !busy && 'sr-only')}>{busy ? busy + '…' : ''}</p>
+      <p role="status" className={cn('text-sm font-medium text-primary-emphasis', !busy && 'sr-only')}>{busy ? busy + '…' : ''}</p>
 
       {step === 'UPLOAD' && (
         <section aria-label="Choose a price list" className="max-w-xl space-y-4">
@@ -175,7 +175,7 @@ export function ExcelImportView() {
           </label>
           <label className="grid gap-1 text-sm font-medium text-foreground/85">
             Excel price list (.xlsx or .xls)
-            <input type="file" accept=".xlsx,.xls" onChange={read} disabled={Boolean(busy)} className="rounded-lg border border-dashed border-input bg-card p-4 text-sm font-normal text-foreground/85 file:mr-3 file:rounded-md file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700" />
+            <input type="file" accept=".xlsx,.xls" onChange={read} disabled={Boolean(busy)} className="rounded-lg border border-dashed border-input bg-card p-4 text-sm font-normal text-foreground/85 file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring" />
           </label>
           <p className="text-sm text-muted-foreground">Partial updates are supported. Nothing is saved until you confirm on the review step.</p>
         </section>
@@ -226,7 +226,7 @@ export function ExcelImportView() {
           </div>
           <div className="flex flex-wrap justify-between gap-2">
             <Button variant="ghost" onClick={reset}>Choose another file</Button>
-            <Button onClick={compare} disabled={!mapping.partNumber} className="bg-blue-700 hover:bg-blue-800">Compare with catalogue</Button>
+            <Button onClick={compare} disabled={!mapping.partNumber} className="bg-primary hover:bg-primary-hover">Compare with catalogue</Button>
           </div>
         </section>
       )}
@@ -291,7 +291,7 @@ export function ExcelImportView() {
           )}
           <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-3">
             <Button variant="ghost" disabled={Boolean(busy)} onClick={() => { setStep('MAPPING'); setError(null); }}>Edit mapping</Button>
-            <Button onClick={runImport} disabled={Boolean(busy) || !summary} className="bg-blue-700 hover:bg-blue-800">Import {plural(items.length, 'row')}</Button>
+            <Button onClick={runImport} disabled={Boolean(busy) || !summary} className="bg-primary hover:bg-primary-hover">Import {plural(items.length, 'row')}</Button>
           </div>
         </section>
       )}

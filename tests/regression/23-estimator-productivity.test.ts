@@ -477,11 +477,11 @@ test('Estimator Productivity UI & API contracts: accounts, templates, copy, undo
   assert.match(reqView, /computeActiveEstimatingViewSummary/);
   assert.doesNotMatch(reqView, /ArrowUpRight/);
   assert.match(shell, /categorySelectionTick/);
-  assert.match(reqView, /bg-primary hover:bg-\[var\(--brand-action-hover\)\] text-primary-foreground/);
-  assert.match(drawer, /bg-primary hover:bg-\[var\(--brand-action-hover\)\] text-primary-foreground/);
+  assert.match(reqView, /bg-primary hover:bg-primary-hover text-primary-foreground/);
+  assert.match(drawer, /bg-primary hover:bg-primary-hover text-primary-foreground/);
   const globalsCss = fs.readFileSync(path.join(process.cwd(), 'app', 'globals.css'), 'utf8');
   assert.match(globalsCss, /--brand-chadwick:\s*#2B95FF/i);
-  assert.match(globalsCss, /--q2c-action-text:\s*#ffffff/i);
+  assert.match(globalsCss, /--brand-action-foreground:\s*#ffffff/i);
   assert.match(drawer, /SupplierLifecycleNotice/);
   const details = fs.readFileSync(path.join(process.cwd(), 'components', 'Catalogue', 'ProductDetails.tsx'), 'utf8');
   assert.match(details, /freshness/);

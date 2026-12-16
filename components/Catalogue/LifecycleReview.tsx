@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -104,7 +104,7 @@ function ActivationForm({ entry, disabled, submit }: {
   }
   return (
     <details className="mt-2">
-      <summary className="w-fit cursor-pointer font-medium text-blue-700 dark:text-blue-300">Configure activation</summary>
+      <summary className="w-fit cursor-pointer font-medium text-primary-emphasis">Configure activation</summary>
       <form onSubmit={activate} className="mt-3 space-y-3">
         <fieldset disabled={disabled} className="grid gap-2 sm:grid-cols-2">
           <label className="grid gap-1">Category
@@ -190,7 +190,7 @@ export function LifecycleReview({ preview, ticket, onSaved }: { preview: Preview
         {visible.map(entry => (
           <li key={entry.reference} className="space-y-1 p-3 text-sm">
             <div className="flex items-start gap-2">
-              {ticket && <input type="checkbox" className="mt-1 accent-blue-700" disabled={busy || saved}
+              {ticket && <input type="checkbox" className="mt-1 accent-primary" disabled={busy || saved}
                 checked={selected.includes(entry.reference)} aria-label={'Review ' + entry.reference}
                 onChange={event => {
                   const checked = event.target.checked;

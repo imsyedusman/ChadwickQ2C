@@ -97,21 +97,21 @@ export function Message({
         className={cn(
           'w-7 h-7 rounded-full flex items-center justify-center shrink-0 border mt-0.5',
           from === 'user'
-            ? 'bg-blue-600 text-white border-blue-600'
+            ? 'bg-primary text-primary-foreground border-primary'
             : 'bg-muted text-foreground/85 border-border'
         )}
       >
         {from === 'user' ? (
           <User className="w-3.5 h-3.5" />
         ) : (
-          <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+          <Sparkles className="w-3.5 h-3.5 text-primary-emphasis" />
         )}
       </div>
       <div
         className={cn(
           'rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed max-w-[88%] min-w-0',
           from === 'user'
-            ? 'bg-blue-600 text-white'
+            ? 'bg-primary text-primary-foreground'
             : 'bg-muted/50 text-foreground border border-border'
         )}
       >
@@ -185,7 +185,7 @@ export function Suggestion({
       disabled={disabled}
       onClick={() => onClick(suggestion)}
       className={cn(
-        'h-7 px-2.5 text-xs font-medium rounded-full border-border bg-card text-foreground/85 hover:bg-blue-50 dark:bg-blue-950/40 hover:text-blue-700 dark:text-blue-300 hover:border-blue-200 dark:border-blue-800/60',
+        'h-7 px-2.5 text-xs font-medium rounded-full border-border bg-card text-foreground/85 hover:bg-primary-tint-hover dark:bg-primary-tint hover:text-primary-emphasis dark:text-primary-emphasis hover:border-primary-border dark:border-primary-border',
         className
       )}
     >
@@ -205,7 +205,7 @@ export function PromptInput({
 }) {
   return (
     <form onSubmit={onSubmit} className={cn('font-sans', className)}>
-      <InputGroup className="flex-col items-stretch rounded-xl border-input bg-card shadow-xs focus-within:border-blue-500">
+      <InputGroup className="flex-col items-stretch rounded-xl border-input bg-card shadow-xs focus-within:border-ring">
         {children}
       </InputGroup>
     </form>
@@ -240,19 +240,19 @@ export function PromptInputAttachment({
   return (
     <Badge
       variant="secondary"
-      className="gap-1.5 py-1 pl-2 pr-1 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 font-normal"
+      className="gap-1.5 py-1 pl-2 pr-1 rounded-md bg-primary-tint text-primary-emphasis border border-primary-border font-normal"
     >
-      <Paperclip className="w-3 h-3 shrink-0 text-blue-600 dark:text-blue-400" />
+      <Paperclip className="w-3 h-3 shrink-0 text-primary-emphasis" />
       <span className="max-w-[200px] truncate text-xs font-medium">{name}</span>
       {sizeLabel && (
-        <span className="text-[10px] text-blue-600 dark:text-blue-400/80 tabular-nums">{sizeLabel}</span>
+        <span className="text-[10px] text-primary-emphasis dark:text-primary-emphasis/80 tabular-nums">{sizeLabel}</span>
       )}
       <button
         type="button"
         disabled={disabled}
         onClick={onRemove}
         aria-label={`Remove attachment ${name}`}
-        className="ml-0.5 rounded p-0.5 text-blue-600 hover:bg-blue-100 dark:bg-blue-950/60 hover:text-blue-900 dark:text-blue-300 disabled:opacity-40"
+        className="ml-0.5 rounded p-0.5 text-primary-emphasis hover:bg-primary-tint-hover dark:bg-primary-tint hover:text-primary-emphasis disabled:opacity-40"
       >
         <X className="w-3 h-3" />
       </button>
@@ -322,7 +322,7 @@ export function PromptInputSubmit({
       variant="default"
       size="sm"
       disabled={disabled || isBusy}
-      className="h-7 px-3 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold disabled:opacity-50"
+      className="h-7 px-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold disabled:opacity-50"
     >
       {isBusy ? (
         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -359,7 +359,7 @@ function ActivityKindIcon({
   state: ToolActivityState;
 }) {
   if (state === 'running') {
-    return <Loader2 className="w-3.5 h-3.5 text-[#2B95FF] animate-spin shrink-0" />;
+    return <Loader2 className="w-3.5 h-3.5 text-primary-emphasis animate-spin shrink-0" />;
   }
   if (state === 'error') {
     return <AlertCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-300 shrink-0" />;
@@ -400,7 +400,7 @@ export function ToolActivity({
 
   const badgeProps =
     state === 'running'
-      ? { label: 'In progress', className: 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60' }
+      ? { label: 'In progress', className: 'bg-primary-tint text-primary-emphasis border-primary-border' }
       : state === 'completed'
       ? { label: 'Completed', className: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60' }
       : state === 'aborted'
@@ -412,7 +412,7 @@ export function ToolActivity({
       <div
         className={cn(
           'rounded-lg border bg-card overflow-hidden transition-colors',
-          state === 'running' ? 'border-[#2B95FF]/40' : 'border-border'
+          state === 'running' ? 'border-primary-border' : 'border-border'
         )}
       >
         <CollapsibleTrigger asChild>
@@ -422,7 +422,7 @@ export function ToolActivity({
           >
             <span className="inline-flex items-center gap-2 min-w-0">
               {state === 'running' ? (
-                <Loader2 className="w-3.5 h-3.5 text-[#2B95FF] animate-spin shrink-0" />
+                <Loader2 className="w-3.5 h-3.5 text-primary-emphasis animate-spin shrink-0" />
               ) : state === 'error' ? (
                 <AlertCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-300 shrink-0" />
               ) : (
@@ -507,9 +507,9 @@ export function StreamingPlaceholder({ label }: { label?: string }) {
       aria-live="polite"
     >
       <span className="inline-flex items-center gap-1" aria-hidden="true">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#2B95FF] animate-pulse" />
-        <span className="w-1.5 h-1.5 rounded-full bg-[#2B95FF]/70 animate-pulse [animation-delay:150ms]" />
-        <span className="w-1.5 h-1.5 rounded-full bg-[#2B95FF]/40 animate-pulse [animation-delay:300ms]" />
+        <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
+        <span className="w-1.5 h-1.5 rounded-full bg-brand/70 animate-pulse [animation-delay:150ms]" />
+        <span className="w-1.5 h-1.5 rounded-full bg-brand/40 animate-pulse [animation-delay:300ms]" />
       </span>
       <span>{label || 'Preparing response...'}</span>
     </div>
@@ -557,7 +557,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
           href={match[3]}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-blue-700 dark:text-blue-300 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300"
+          className="text-primary-emphasis underline underline-offset-2 hover:text-primary-emphasis"
         >
           {match[2]}
         </a>
@@ -757,7 +757,7 @@ export function AiMarkdown({
       {isStreaming && (
         <span
           aria-hidden="true"
-          className="inline-block w-1.5 h-3.5 align-middle rounded-xs bg-[#2B95FF] animate-pulse ml-0.5"
+          className="inline-block w-1.5 h-3.5 align-middle rounded-xs bg-brand animate-pulse ml-0.5"
         />
       )}
     </div>
@@ -781,7 +781,7 @@ export function Sources({
           type="button"
           className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
-          <BookOpen className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+          <BookOpen className="w-3.5 h-3.5 text-primary-emphasis" />
           <span className="tabular-nums">
             Used {count} {count === 1 ? 'source' : 'sources'}
           </span>
@@ -883,7 +883,7 @@ export function ToolConfirmation({
             'h-7 px-3 text-xs font-semibold',
             applied
               ? 'bg-emerald-600 text-white hover:bg-emerald-600'
-              : 'bg-blue-600 text-white hover:bg-blue-700'
+              : 'bg-primary text-primary-foreground hover:bg-primary-hover'
           )}
         >
           {busy ? (

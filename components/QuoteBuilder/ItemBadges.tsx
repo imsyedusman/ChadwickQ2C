@@ -34,7 +34,7 @@ export function ItemBadges({ item, boardItems, copperPricePerKg, showConsolidati
     return (
         <>
             {showConsolidationBadges && consolidatedItem.isConsolidated && (
-                <span className="inline-flex items-center rounded-full bg-indigo-50 dark:bg-indigo-950/40 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:text-indigo-300 ring-1 ring-inset ring-indigo-600/10">
+                <span className="inline-flex items-center rounded-full bg-primary-tint px-1.5 py-0.5 text-[10px] font-medium text-primary-emphasis ring-1 ring-inset ring-ring/10">
                     Aggregated
                 </span>
             )}
@@ -65,8 +65,8 @@ export function ItemBadges({ item, boardItems, copperPricePerKg, showConsolidati
             {autoManaged && !formulaPriced && !isCopper && (
                 <div className="flex items-center gap-1">
                     <SystemItemHoverCard item={item} boardItems={boardItems}>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300 ring-1 ring-inset ring-blue-600/20 hover:bg-blue-100 transition-colors">
-                            <LockIcon size={8} className="text-blue-700 dark:text-blue-300" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-primary-tint px-1.5 py-0.5 text-[10px] font-medium text-primary-emphasis ring-1 ring-inset ring-ring/20 hover:bg-primary-tint-hover transition-colors">
+                            <LockIcon size={8} className="text-primary-emphasis" />
                             {item.subcategory?.includes('MCCB Base') ? 'Auto (Base)' : 'Auto'}
                         </span>
                     </SystemItemHoverCard>

@@ -65,7 +65,7 @@ export default function SelectedElementInspector({
                 variant="outline"
                 className={
                   selectedItem.isSystemManaged
-                    ? 'text-[10px] font-medium px-2 py-0.5 border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 shrink-0'
+                    ? 'text-[10px] font-medium px-2 py-0.5 border-primary-border bg-primary-tint text-primary-emphasis shrink-0'
                     : 'text-[10px] font-medium px-2 py-0.5 border-border bg-muted/50 text-foreground/85 shrink-0'
                 }
               >
@@ -138,7 +138,7 @@ export default function SelectedElementInspector({
           <Button
             type="button"
             onClick={() => onNavigateToEstimatingItem(selectedItem)}
-            className="w-full h-9 bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-semibold justify-between px-3.5"
+            className="w-full h-9 bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold justify-between px-3.5"
           >
             <span>Open in Estimating Sheet</span>
             <ArrowUpRight className="w-4 h-4" />

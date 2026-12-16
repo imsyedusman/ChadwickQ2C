@@ -339,7 +339,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
                         <div>
                             <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-                                <Briefcase size={16} className="text-blue-600 dark:text-blue-400" />
+                                <Briefcase size={16} className="text-primary-emphasis" />
                                 Project Group
                             </h2>
                             <p className="text-xs text-muted-foreground mt-0.5">
@@ -381,7 +381,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                                 value={projectGroupNumber}
                                 onChange={e => setProjectGroupNumber(e.target.value)}
                                 placeholder="e.g. 12611"
-                                className="w-full text-sm font-semibold px-3 py-1.5 h-9 bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors text-foreground"
+                                className="w-full text-sm font-semibold px-3 py-1.5 h-9 bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring transition-colors text-foreground"
                             />
                         </div>
 
@@ -394,7 +394,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                                 value={projectGroupDescription}
                                 onChange={e => setProjectGroupDescription(e.target.value)}
                                 placeholder="e.g. Switchboards for Commercial Extension"
-                                className="w-full text-sm font-normal px-3 py-1.5 h-9 bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors text-foreground"
+                                className="w-full text-sm font-normal px-3 py-1.5 h-9 bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring transition-colors text-foreground"
                             />
                         </div>
 
@@ -407,7 +407,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                                     <button
                                         type="button"
                                         onClick={handleApplyGroupManagerToAll}
-                                        className="text-[11px] text-blue-600 hover:text-blue-700 dark:text-blue-300 font-medium"
+                                        className="text-[11px] text-primary-emphasis hover:text-primary-emphasis font-medium"
                                         title="Apply this manager to all projects in this group"
                                     >
                                         Apply to All
@@ -445,7 +445,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                                     <span className="text-muted-foreground">•</span>
                                     <span>{q.clientCompany}</span>
                                     <span className="text-muted-foreground">•</span>
-                                    <span className="text-blue-600 dark:text-blue-400 font-medium">{q.boardCount} {q.boardCount === 1 ? 'board' : 'boards'}</span>
+                                    <span className="text-primary-emphasis font-medium">{q.boardCount} {q.boardCount === 1 ? 'board' : 'boards'}</span>
                                 </span>
                             ))}
                         </div>
@@ -515,7 +515,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                             <span className="text-xs font-medium text-muted-foreground block mb-1">
                                 Labour Hours
                             </span>
-                            <div className="text-xl font-bold text-blue-700 dark:text-blue-300 tabular-nums">
+                            <div className="text-xl font-bold text-primary-emphasis tabular-nums">
                                 {previewData.batchTotals.totalLabourHours.toFixed(1)} hrs
                             </div>
                             <span className="text-xs text-muted-foreground mt-0.5 block">
@@ -563,13 +563,13 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                 {/* Projects List */}
                 {loading && !previewData ? (
                     <div className="bg-card rounded-xl border border-border p-16 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                        <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={28} />
+                        <Loader2 className="animate-spin text-primary-emphasis" size={28} />
                         <span className="text-sm font-semibold text-foreground">Calculating project preview...</span>
                         <span className="text-xs text-muted-foreground">Loading quotes, pricing snapshots, and workshop activities</span>
                     </div>
                 ) : !previewData || previewData.projects.length === 0 ? (
                     <div className="bg-card rounded-xl border border-border p-16 text-center space-y-4">
-                        <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
+                        <div className="w-12 h-12 rounded-xl bg-primary-tint text-primary-emphasis flex items-center justify-center mx-auto">
                             <Briefcase size={22} />
                         </div>
                         <div className="space-y-1">
@@ -578,7 +578,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                                 Select one or more Q2C quotations to preview proposed WorkGuru projects, templates, and workshop task allocations.
                             </p>
                         </div>
-                        <Button onClick={() => setIsQuotePickerOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium">
+                        <Button onClick={() => setIsQuotePickerOpen(true)} className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-lg text-xs font-medium">
                             Select Quotes
                         </Button>
                     </div>
@@ -605,7 +605,7 @@ export default function WorkGuruImportView({ initialQuoteId }: WorkGuruImportVie
                 {previewData && previewData.projects.length > 0 && (
                     <div className="bg-card rounded-xl border border-border p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-start gap-3">
-                            <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center text-blue-600 dark:text-blue-400 flex-shrink-0">
+                            <div className="w-9 h-9 rounded-lg bg-primary-tint flex items-center justify-center text-primary-emphasis flex-shrink-0">
                                 <Briefcase size={18} />
                             </div>
                             <div className="space-y-1">

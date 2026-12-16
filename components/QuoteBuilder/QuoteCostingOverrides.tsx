@@ -71,7 +71,7 @@ export default function QuoteCostingOverrides() {
                                     updateOverrides({ [overrideKey]: null });
                                 }
                             }}
-                            className={`text-[10px] flex items-center gap-1 transition-colors ${isOverridden ? 'text-blue-600 hover:text-blue-800 dark:text-blue-300' : 'text-muted-foreground cursor-default'
+                            className={`text-[10px] flex items-center gap-1 transition-colors ${isOverridden ? 'text-primary-emphasis hover:text-primary-emphasis' : 'text-muted-foreground cursor-default'
                                 }`}
                             title={isOverridden ? "Clear override to use snapshot/global" : "Using snapshot value"}
                             disabled={!isOverridden}
@@ -90,8 +90,8 @@ export default function QuoteCostingOverrides() {
                         value={displayValue}
                         onChange={(e) => handleChange(overrideKey, e.target.value, isPercentage)}
                         placeholder={placeholderValue.toString()}
-                        className={`w-full text-sm border rounded px-2 py-1.5 pr-7 focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors ${isOverridden
-                            ? 'border-blue-300 bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-300 font-medium'
+                        className={`w-full text-sm border rounded px-2 py-1.5 pr-7 focus:outline-none focus:ring-1 focus:ring-ring transition-colors ${isOverridden
+                            ? 'border-primary-border bg-primary-tint text-primary-emphasis font-medium'
                             : isSnapshotted
                                 ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300'
                                 : 'border-border text-foreground placeholder:text-muted-foreground'

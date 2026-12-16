@@ -73,7 +73,7 @@ export default function LinkDealModal({ isOpen, onClose, onSelect }: LinkDealMod
             <DialogContent className="sm:max-w-[580px] max-h-[88vh] p-0 gap-0 flex flex-col overflow-hidden">
                 <DialogHeader className="px-6 pt-5 pb-4 border-b border-border shrink-0">
                     <DialogTitle className="text-base font-semibold text-foreground flex items-center gap-2">
-                        <LinkIcon className="size-4 text-[var(--q2c-action,#0062b8)]" aria-hidden="true" />
+                        <LinkIcon className="size-4 text-primary-emphasis" aria-hidden="true" />
                         Link Pipedrive Deal
                     </DialogTitle>
                     <DialogDescription className="text-xs text-muted-foreground">
@@ -121,15 +121,15 @@ export default function LinkDealModal({ isOpen, onClose, onSelect }: LinkDealMod
                                     key={deal.id}
                                     type="button"
                                     onClick={() => onSelect(deal)}
-                                    className="w-full text-left p-3.5 bg-card border border-border rounded-lg hover:border-[var(--q2c-focus,#0062b8)]/50 hover:bg-accent/40 transition-[border-color,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--q2c-focus,#0062b8)] group"
+                                    className="w-full text-left p-3.5 bg-card border border-border rounded-lg hover:border-ring/50 hover:bg-accent/40 transition-[border-color,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring group"
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0 flex items-start gap-2.5">
-                                            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                                            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-primary-tint text-primary-emphasis">
                                                 <Briefcase className="size-3.5" aria-hidden="true" />
                                             </div>
                                             <div className="min-w-0">
-                                                <p className="text-sm font-semibold text-foreground leading-snug group-hover:text-[var(--q2c-action,#0062b8)] transition-colors">
+                                                <p className="text-sm font-semibold text-foreground leading-snug group-hover:text-primary-emphasis transition-colors">
                                                     {deal.title}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground font-mono tabular-nums mt-0.5">

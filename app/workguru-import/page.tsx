@@ -8,7 +8,7 @@ export default function WorkGuruImportPage() {
     return (
         <Suspense fallback={
             <div className="q2c-projects flex h-[calc(100vh-64px)] items-center justify-center bg-background">
-                <Loader2 className="animate-spin text-primary" size={32} />
+                <Loader2 className="animate-spin text-primary-emphasis" size={32} />
             </div>
         }>
             <WorkGuruImportView />

@@ -13,7 +13,7 @@ const dateTime = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'shor
 const plural = (count: number, word: string) => number.format(count) + ' ' + word + (count === 1 ? '' : 's');
 const sentence = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).toLowerCase().replace(/_/g, ' ');
 
-const linkClass = 'rounded-sm font-semibold text-blue-800 dark:text-blue-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
+const linkClass = 'rounded-sm font-semibold text-primary-emphasis underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 const headClass = 'h-9 px-4 text-xs font-semibold text-muted-foreground';
 
 function Unavailable() {

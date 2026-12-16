@@ -212,7 +212,7 @@ export default function CommercialPriceAdjustments() {
 
                 if (isEditing) {
                   return (
-                    <div key={item.id} className="p-2.5 bg-blue-50/40 dark:bg-blue-950/40 space-y-2">
+                    <div key={item.id} className="p-2.5 bg-primary-tint space-y-2">
                       <input
                         type="text"
                         value={editDesc}
@@ -237,7 +237,7 @@ export default function CommercialPriceAdjustments() {
                           type="button"
                           disabled={submitting}
                           onClick={() => handleSaveEdit(item)}
-                          className="h-8 px-2.5 rounded bg-primary text-primary-foreground font-medium hover:bg-[var(--brand-action-hover)] inline-flex items-center gap-1 disabled:opacity-50"
+                          className="h-8 px-2.5 rounded bg-primary text-primary-foreground font-medium hover:bg-primary-hover inline-flex items-center gap-1 disabled:opacity-50"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>Save</span>
@@ -320,7 +320,7 @@ export default function CommercialPriceAdjustments() {
           )}
 
           {showAddForm ? (
-            <form onSubmit={handleAdd} className="rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50/30 dark:bg-blue-950/40 p-3 space-y-2.5">
+            <form onSubmit={handleAdd} className="rounded-lg border border-primary-border bg-primary-tint p-3 space-y-2.5">
               <div className="space-y-1">
                 <label className="text-[11px] font-medium text-muted-foreground">Description</label>
                 <input
@@ -329,7 +329,7 @@ export default function CommercialPriceAdjustments() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="e.g. Commercial discount, Rush fabrication"
-                  className="w-full h-8 px-2.5 rounded-md border border-input bg-card text-xs text-foreground focus:outline-none focus:border-blue-500"
+                  className="w-full h-8 px-2.5 rounded-md border border-input bg-card text-xs text-foreground focus:outline-none focus:border-ring"
                   autoFocus
                 />
               </div>
@@ -346,7 +346,7 @@ export default function CommercialPriceAdjustments() {
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="-500.00"
-                    className="w-full h-8 pl-6 pr-2.5 rounded-md border border-input bg-card text-xs text-foreground tabular-nums focus:outline-none focus:border-blue-500"
+                    className="w-full h-8 pl-6 pr-2.5 rounded-md border border-input bg-card text-xs text-foreground tabular-nums focus:outline-none focus:border-ring"
                   />
                 </div>
               </div>
@@ -366,7 +366,7 @@ export default function CommercialPriceAdjustments() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-[var(--brand-action-hover)] disabled:opacity-50"
+                  className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-hover disabled:opacity-50"
                 >
                   {submitting ? 'Adding...' : 'Add adjustment'}
                 </button>

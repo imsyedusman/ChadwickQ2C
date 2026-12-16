@@ -83,7 +83,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
     return (
         <form onSubmit={handleSubmit} className={cn(
             "bg-card transition-all flex flex-col gap-3",
-            isEditing ? "p-4 border-y border-blue-50 shadow-none bg-blue-50/10 dark:bg-blue-950/40" : "rounded-lg p-4 mb-4 border border-blue-200 dark:border-blue-800/60 shadow-sm"
+            isEditing ? "p-4 border-y border-primary-border shadow-none bg-primary-tint" : "rounded-lg p-4 mb-4 border border-primary-border shadow-sm"
         )}>
             {/* Item Type Toggle & Helper */}
             <div className="flex flex-col gap-2">
@@ -114,7 +114,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
 
             {/* Headers for larger screens */}
             <div className="hidden md:flex items-center gap-3 px-1">
-                <div className="flex-1 min-w-[200px] text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Description <span className="text-blue-500">*</span></div>
+                <div className="flex-1 min-w-[200px] text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Description <span className="text-primary-emphasis">*</span></div>
                 <div className="w-32 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Part No.</div>
                 <div className="w-28 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Unit Price</div>
                 {itemType === 'Item' && <div className="w-24 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Labour</div>}
@@ -134,7 +134,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                         value={description ?? ""}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder="e.g. Supplier discount, External enclosure..."
-                        className="w-full text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-muted-foreground py-1.5 px-3 transition-colors"
+                        className="w-full text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-ring/20 focus:border-ring placeholder:text-muted-foreground py-1.5 px-3 transition-colors"
                     />
                 </div>
 
@@ -146,7 +146,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                         value={partNumber ?? ""}
                         onChange={(e) => setPartNumber(e.target.value)}
                         placeholder="Optional"
-                        className="w-full text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-muted-foreground py-1.5 px-3 transition-colors"
+                        className="w-full text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-ring/20 focus:border-ring placeholder:text-muted-foreground py-1.5 px-3 transition-colors"
                     />
                 </div>
 
@@ -162,7 +162,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                         value={unitPrice ?? ""}
                         onChange={(e) => setUnitPrice(e.target.value)}
                         placeholder="0.00"
-                        className="w-full pl-7 pr-3 text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 py-1.5 transition-colors"
+                        className="w-full pl-7 pr-3 text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-ring/20 focus:border-ring py-1.5 transition-colors"
                     />
                 </div>
 
@@ -177,7 +177,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                             value={labourHours ?? ""}
                             onChange={(e) => setLabourHours(e.target.value)}
                             placeholder="0.0"
-                            className="w-full pr-8 pl-3 text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 py-1.5 transition-colors"
+                            className="w-full pr-8 pl-3 text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-ring/20 focus:border-ring py-1.5 transition-colors"
                         />
                         <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
                             <span className="text-muted-foreground text-xs font-medium">h</span>
@@ -194,7 +194,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                         value={quantity ?? ""}
                         onChange={(e) => setQuantity(e.target.value)}
                         placeholder="1"
-                        className="w-full pr-8 pl-3 text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 py-1.5 transition-colors"
+                        className="w-full pr-8 pl-3 text-sm bg-muted/50 border border-border rounded-md focus:bg-card focus:ring-2 focus:ring-ring/20 focus:border-ring py-1.5 transition-colors"
                     />
                     <div className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none">
                         <span className="text-muted-foreground text-[10px] font-medium">ea</span>
@@ -217,7 +217,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="px-3 py-1.5 bg-blue-600 text-white font-medium text-xs rounded hover:bg-blue-700 transition-colors flex items-center gap-1.5 shadow-sm"
+                                className="px-3 py-1.5 bg-primary text-primary-foreground font-medium text-xs rounded hover:bg-primary-hover transition-colors flex items-center gap-1.5 shadow-sm"
                             >
                                 {loading ? 'Saving...' : <><Save size={14} /> Save</>}
                             </button>
@@ -236,7 +236,7 @@ export default function ManualItemForm({ initialData, onSave, onCancel, isEditin
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="px-3 py-1.5 bg-blue-600 text-white font-medium text-sm rounded hover:bg-blue-700 transition-colors shadow-sm flex items-center gap-1.5"
+                                className="px-3 py-1.5 bg-primary text-primary-foreground font-medium text-sm rounded hover:bg-primary-hover transition-colors shadow-sm flex items-center gap-1.5"
                             >
                                 {loading ? '...' : <><Plus size={16} /> Add</>}
                             </button>

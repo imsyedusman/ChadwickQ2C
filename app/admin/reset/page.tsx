@@ -116,11 +116,11 @@ export default function DataResetPage() {
 
                 <div className="grid grid-cols-1 gap-8">
                     {/* Reset Quotes Card */}
-                    <Card className="border-border shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden group hover:border-blue-200 dark:border-blue-800/60 transition-all duration-300">
+                    <Card className="border-border shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden group hover:border-primary-border dark:border-primary-border transition-all duration-300">
                         <CardHeader className="bg-card p-8 pb-4">
                             <div className="flex items-center gap-4 mb-2">
-                                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center">
-                                    <Database className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                                <div className="w-10 h-10 rounded-xl bg-primary-tint flex items-center justify-center">
+                                    <Database className="w-5 h-5 text-primary-emphasis" />
                                 </div>
                                 <CardTitle className="text-2xl font-bold text-foreground">Quotes Reset</CardTitle>
                             </div>
@@ -139,7 +139,7 @@ export default function DataResetPage() {
                                         'Historical Snapshots'
                                     ].map((item) => (
                                         <div key={item} className="flex items-center text-sm text-muted-foreground font-bold">
-                                            <div className="w-2 h-2 rounded-full bg-blue-500 mr-3 shadow-sm shadow-blue-500/40" />
+                                            <div className="w-2 h-2 rounded-full bg-primary mr-3 shadow-sm shadow-primary/40" />
                                             {item}
                                         </div>
                                     ))}

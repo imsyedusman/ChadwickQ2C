@@ -871,7 +871,7 @@ export default function RequirementsEstimatorView({
               onClick={() => setShowManualForm((v) => !v)}
               className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border text-xs font-medium transition-colors ${
                 showManualForm
-                  ? 'border-blue-300 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
+                  ? 'border-primary-border bg-primary-tint text-primary-emphasis'
                   : 'border-input bg-card text-foreground hover:bg-muted/60'
               }`}
             >
@@ -889,7 +889,7 @@ export default function RequirementsEstimatorView({
                   activeCategoryDef.label
                 )
               }
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary hover:bg-[var(--brand-action-hover)] text-primary-foreground text-xs font-semibold transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add from catalogue</span>
@@ -911,7 +911,7 @@ export default function RequirementsEstimatorView({
                   ? 'Search all selected items across this board... (press /)'
                   : `Filter ${activeCategoryDef.label.toLowerCase()} by description or part number... (press /)`
               }
-              className="w-full h-9 pl-8 pr-7 rounded-md border border-input bg-muted/50 text-xs text-foreground placeholder:text-muted-foreground focus:bg-card focus:outline-2 focus:outline-blue-700"
+              className="w-full h-9 pl-8 pr-7 rounded-md border border-input bg-muted/50 text-xs text-foreground placeholder:text-muted-foreground focus:bg-card focus:outline-2 focus:outline-ring"
             />
             {search && (
               <button
@@ -953,7 +953,7 @@ export default function RequirementsEstimatorView({
               onClick={() => setViewFilter('board_selected')}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors tabular-nums ${
                 viewFilter === 'board_selected'
-                  ? 'bg-card text-blue-700 dark:text-blue-300 shadow-xs font-semibold'
+                  ? 'bg-card text-primary-emphasis shadow-xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -983,7 +983,7 @@ export default function RequirementsEstimatorView({
               disabled={undoBusy}
               onClick={handleUndo}
               title={`Undo: ${boardUndoStack[boardUndoStack.length - 1].label} (Ctrl+Z)`}
-              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-xs font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 disabled:opacity-50 shrink-0"
+              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-input bg-card text-xs font-medium text-foreground/85 hover:bg-muted disabled:opacity-50 shrink-0"
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>Undo</span>
@@ -1017,7 +1017,7 @@ export default function RequirementsEstimatorView({
             aria-label="Keyboard shortcuts"
             className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border text-xs transition-colors shrink-0 ${
               shortcutsHelpOpen
-                ? 'border-blue-300 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
+                ? 'border-primary-border bg-primary-tint text-primary-emphasis'
                 : 'border-border bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground'
             }`}
           >
@@ -1071,8 +1071,8 @@ export default function RequirementsEstimatorView({
 
         {/* Contextual Bulk Action Bar (Only appears when 1+ manual selected items are ticked) */}
         {checkedItems.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-xs">
-            <span className="font-semibold text-blue-900 dark:text-blue-300 tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-primary-tint border border-primary-border text-xs">
+            <span className="font-semibold text-primary-emphasis tabular-nums">
               {checkedItems.length} selected
             </span>
             <div className="flex items-center gap-1.5 ml-1">
@@ -1084,13 +1084,13 @@ export default function RequirementsEstimatorView({
                 onChange={(e) => setBulkQtyValue(e.target.value)}
                 placeholder="Set qty"
                 aria-label="Bulk quantity value"
-                className="w-20 h-7 px-2 rounded-md border border-blue-300 bg-card text-xs text-foreground tabular-nums"
+                className="w-20 h-7 px-2 rounded-md border border-primary-border bg-card text-xs text-foreground tabular-nums"
               />
               <button
                 type="button"
                 disabled={bulkBusy || !bulkQtyValue}
                 onClick={handleBulkApplyQty}
-                className="h-7 px-2.5 rounded-md bg-primary hover:bg-[var(--brand-action-hover)] disabled:opacity-50 text-xs font-medium text-primary-foreground"
+                className="h-7 px-2.5 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-50 text-xs font-medium text-primary-foreground"
               >
                 Apply qty
               </button>
@@ -1100,7 +1100,7 @@ export default function RequirementsEstimatorView({
                 type="button"
                 disabled={bulkBusy}
                 onClick={() => onRequestCopyItems(checkedItems)}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-blue-300 bg-card hover:bg-blue-50 dark:bg-blue-950/40 text-xs font-medium text-blue-800 dark:text-blue-300"
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-input bg-card hover:bg-muted text-xs font-medium text-foreground/85"
               >
                 <Copy className="w-3 h-3" />
                 <span>Copy to board</span>
@@ -1196,7 +1196,7 @@ export default function RequirementsEstimatorView({
                         {catGroup.categoryLabel}
                       </span>
                       <div className="flex items-center gap-3 shrink-0 text-[11px] text-muted-foreground tabular-nums">
-                        <span className="font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 px-1.5 py-0.5 rounded">
+                        <span className="font-semibold text-primary-emphasis bg-primary-tint border border-primary-border px-1.5 py-0.5 rounded">
                           {catGroup.items.length} selected
                         </span>
                         <span>{formatCurrency(catGroup.materialTotal)}</span>
@@ -1216,7 +1216,7 @@ export default function RequirementsEstimatorView({
                         return (
                           <div
                             key={it.id}
-                            className="px-5 py-2.5 bg-blue-50/30 dark:bg-blue-950/40 hover:bg-blue-50/50 dark:bg-blue-950/40 transition-colors"
+                            className="px-5 py-2.5 bg-card hover:bg-muted/50 transition-colors"
                           >
                             <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_75px_80px_96px_90px] gap-2 items-center">
                               <div className="min-w-0 flex items-start gap-2">
@@ -1231,7 +1231,7 @@ export default function RequirementsEstimatorView({
                                       }))
                                     }
                                     aria-label={`Select ${it.description || it.name} for bulk action`}
-                                    className="mt-1 rounded border-input text-blue-600 dark:text-blue-400 shrink-0"
+                                    className="mt-1 rounded border-input text-primary-emphasis shrink-0"
                                   />
                                 ) : (
                                   <span className="w-3.5 shrink-0" />
@@ -1311,7 +1311,7 @@ export default function RequirementsEstimatorView({
                                     }}
                                     onKeyDown={(e) => handleQtyKeyDown(e, inputIdx)}
                                     aria-label={`Quantity for ${it.description || it.name}`}
-                                    className="w-14 h-7 text-center text-xs font-semibold rounded-md border border-blue-300 bg-card tabular-nums"
+                                    className="w-14 h-7 text-center text-xs font-semibold rounded-md border border-primary-border bg-card tabular-nums"
                                   />
                                 )}
                               </div>
@@ -1389,7 +1389,7 @@ export default function RequirementsEstimatorView({
                     </div>
                     <div className="flex items-center gap-2 shrink-0 tabular-nums">
                       {group.selectedCount > 0 && (
-                        <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 px-1.5 py-0.5 rounded">
+                        <span className="text-[11px] font-semibold text-primary-emphasis bg-primary-tint border border-primary-border px-1.5 py-0.5 rounded">
                           {group.selectedCount} selected
                         </span>
                       )}
@@ -1429,9 +1429,9 @@ export default function RequirementsEstimatorView({
                             id={row.boardItem ? `est-row-${row.boardItem.id}` : undefined}
                             className={`px-5 py-2.5 transition-colors ${
                               isFocused
-                                ? 'bg-blue-50 dark:bg-blue-950/40 ring-1 ring-inset ring-blue-400'
+                                ? 'bg-selection-bg ring-1 ring-inset ring-ring'
                                 : isSelected
-                                ? 'bg-blue-50/40 dark:bg-blue-950/40 hover:bg-blue-50/60 dark:bg-blue-950/40'
+                                ? 'bg-selection-bg hover:bg-selection-hover'
                                 : 'bg-card hover:bg-muted/60'
                             }`}
                           >
@@ -1450,7 +1450,7 @@ export default function RequirementsEstimatorView({
                                         }))
                                       }
                                       aria-label={`Select ${row.description} for bulk action`}
-                                      className="rounded border-input text-blue-600 dark:text-blue-400 shrink-0"
+                                      className="rounded border-input text-primary-emphasis shrink-0"
                                     />
                                   )}
                                   <button

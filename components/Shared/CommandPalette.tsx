@@ -97,7 +97,7 @@ export function CommandPalette() {
                                 onSelect={() => handleSelect(() => router.push(`/quote/${quote.id}`))}
                                 className="cursor-pointer"
                             >
-                                <FileText className="mr-2 h-4 w-4 text-primary" />
+                                <FileText className="mr-2 h-4 w-4 text-primary-emphasis" />
                                 <div className="flex flex-col">
                                     <span className="font-medium">{quote.quoteNumber}</span>
                                     <span className="text-xs text-muted-foreground">

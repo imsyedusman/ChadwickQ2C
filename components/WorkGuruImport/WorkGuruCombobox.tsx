@@ -76,7 +76,7 @@ export default function WorkGuruCombobox({
                     type="button"
                     disabled={disabled}
                     className={cn(
-                        "w-full h-9 px-3 flex items-center justify-between text-left text-sm rounded-lg border border-input bg-card transition-colors hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500",
+                        "w-full h-9 px-3 flex items-center justify-between text-left text-sm rounded-lg border border-input bg-card transition-colors hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring",
                         !value && "text-muted-foreground",
                         disabled && "opacity-50 cursor-not-allowed bg-muted/50",
                         className
@@ -118,7 +118,7 @@ export default function WorkGuruCombobox({
                     )}
 
                     {suggestedMatch && !selectedId && (
-                        <div className="p-2 bg-blue-50 dark:bg-blue-950/40 border-b border-blue-100 dark:border-blue-800/60 flex items-center justify-between text-xs text-blue-900 dark:text-blue-300">
+                        <div className="p-2 bg-primary-tint border-b border-primary-border flex items-center justify-between text-xs text-primary-emphasis">
                             <span className="truncate">Suggested: <strong>{suggestedMatch}</strong></span>
                             {options.find(o => o.name === suggestedMatch) && (
                                 <button
@@ -127,7 +127,7 @@ export default function WorkGuruCombobox({
                                         const opt = options.find(o => o.name === suggestedMatch);
                                         if (opt) handleSelectOption(opt);
                                     }}
-                                    className="px-2 py-0.5 bg-blue-600 text-white rounded text-[11px] font-medium hover:bg-blue-700 ml-2"
+                                    className="px-2 py-0.5 bg-primary text-primary-foreground rounded text-[11px] font-medium hover:bg-primary-hover ml-2"
                                 >
                                     Select
                                 </button>
@@ -143,7 +143,7 @@ export default function WorkGuruCombobox({
                                     <button
                                         type="button"
                                         onClick={handleCustomSubmit}
-                                        className="mt-2 text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-300 underline"
+                                        className="mt-2 text-xs font-medium text-primary-emphasis hover:text-primary-emphasis underline"
                                     >
                                         Use &quot;{query.trim()}&quot; as manual name
                                     </button>
@@ -174,7 +174,7 @@ export default function WorkGuruCombobox({
                                                     <span className="text-[10px] text-muted-foreground font-normal">#{opt.id}</span>
                                                 )}
                                                 {isSelected && (
-                                                    <Check className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                                                    <Check className="h-4 w-4 text-primary-emphasis" />
                                                 )}
                                             </div>
                                         </CommandItem>

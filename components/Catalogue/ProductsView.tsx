@@ -70,7 +70,7 @@ export function ProductsView({ query, onQuery, onPreview }: Props) {
     const Arrow = query.direction === 'asc' ? ArrowUp : ArrowDown;
     return (
       <TableHead scope="col" className={cn(head, className)} aria-sort={active ? (query.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
-        <button type="button" onClick={() => sortBy(field)} className={cn('inline-flex items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700', active && 'text-blue-700 dark:text-blue-300')}>
+        <button type="button" onClick={() => sortBy(field)} className={cn('inline-flex items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', active && 'text-primary-emphasis')}>
           {label}
           {active && <Arrow aria-hidden="true" className="size-3" />}
         </button>

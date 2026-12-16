@@ -181,7 +181,7 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                         onClick={() => handleToggle('composition')}
                         className={cn(
                             "font-mono text-[10px] uppercase tracking-wider flex items-center gap-1 hover:text-muted-foreground transition-colors",
-                            activeView === 'composition' ? "text-blue-600 dark:text-blue-400 font-bold" : "text-muted-foreground"
+                            activeView === 'composition' ? "text-primary-emphasis font-bold" : "text-muted-foreground"
                         )}
                     >
                         <span>Composition</span>
@@ -193,7 +193,7 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                         onClick={() => handleToggle('workshop')}
                         className={cn(
                             "font-mono text-[10px] uppercase tracking-wider flex items-center gap-1 hover:text-muted-foreground transition-colors",
-                            activeView === 'workshop' ? "text-blue-600 dark:text-blue-400 font-bold" : "text-muted-foreground"
+                            activeView === 'workshop' ? "text-primary-emphasis font-bold" : "text-muted-foreground"
                         )}
                     >
                         <span>Workshop Activities</span>
@@ -223,7 +223,7 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                                 const labPct = safePercentNum(group.bucket.labour, totalBoardLabour);
 
                                 return (
-                                    <div key={`expanded-comp-${group.key}`} className="bg-card p-3 rounded-lg border border-border hover:border-blue-200/60 dark:border-blue-800/60 transition-colors shadow-sm">
+                                    <div key={`expanded-comp-${group.key}`} className="bg-card p-3 rounded-lg border border-border hover:border-primary-border dark:border-primary-border transition-colors shadow-sm">
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
                                                 <div className={cn("w-2 h-2 rounded-full", group.color)}></div>
@@ -287,7 +287,7 @@ const BoardComposition: React.FC<BoardCompositionProps> = ({ items, leftHeaderCo
                                 const labPct = safePercentNum(group.bucket.labour, totalBoardLabour);
 
                                 return (
-                                    <div key={`expanded-ws-${group.key}`} className="bg-card p-3 rounded-lg border border-border hover:border-blue-200/60 dark:border-blue-800/60 transition-colors shadow-sm">
+                                    <div key={`expanded-ws-${group.key}`} className="bg-card p-3 rounded-lg border border-border hover:border-primary-border dark:border-primary-border transition-colors shadow-sm">
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
                                                 <div className={cn("w-2 h-2 rounded-full", group.color)}></div>

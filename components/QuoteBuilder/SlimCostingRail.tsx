@@ -18,8 +18,8 @@ export default function SlimCostingRail() {
                 {/* Sell Price */}
                 <div className="flex flex-col items-center gap-1">
                     <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Sell</span>
-                    <div className="flex flex-col items-center bg-blue-100/50 dark:bg-blue-950/60 rounded p-1 w-full border border-blue-100 dark:border-blue-800/60">
-                        <span className="text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">
+                    <div className="flex flex-col items-center bg-primary-tint rounded p-1 w-full border border-primary-border">
+                        <span className="text-xs font-bold text-primary-emphasis whitespace-nowrap">
                             {formatCurrency(sellPriceRounded, 0)}
                         </span>
                     </div>

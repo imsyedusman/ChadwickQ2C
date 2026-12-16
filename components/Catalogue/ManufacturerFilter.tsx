@@ -9,7 +9,7 @@ export interface ManufacturerOption { name: string; count: number }
 export function ManufacturerFilter({ options, value, onChange, className }: {
   options: readonly ManufacturerOption[]; value: string; onChange: (value: string) => void; className?: string;
 }) {
-  const chip = 'inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700';
+  const chip = 'inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring';
   return (
     <div role="group" aria-label="Manufacturer" className={cn('flex flex-wrap items-center gap-1.5', className)}>
       <button type="button" aria-pressed={value === 'All'} onClick={() => onChange('All')}

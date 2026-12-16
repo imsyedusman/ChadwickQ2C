@@ -102,7 +102,7 @@ function ItemRow({ item, existingQty = 0, existingItemId, isSystemManaged, onAdd
         <div
             className={cn(
                 "group px-6 py-5 border-b border-border transition-all flex items-center gap-6 rounded-none shadow-none",
-                existingQty > 0 ? "bg-blue-50/40 dark:bg-blue-950/40" : "bg-card hover:bg-muted/60"
+                existingQty > 0 ? "bg-primary-tint" : "bg-card hover:bg-muted/60"
             )}
         >
             {/* Item Details */}
@@ -140,7 +140,7 @@ function ItemRow({ item, existingQty = 0, existingItemId, isSystemManaged, onAdd
 
                     {/* Existing Badge */}
                     {existingQty > 0 && (
-                        <span className="ml-2 inline-flex items-center rounded-full bg-blue-100 dark:bg-blue-950/60 px-2 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-300">
+                        <span className="ml-2 inline-flex items-center rounded-full bg-primary-tint px-2 py-0.5 text-xs font-medium text-primary-emphasis">
                             {existingQty} on board
                         </span>
                     )}
@@ -195,7 +195,7 @@ function ItemRow({ item, existingQty = 0, existingItemId, isSystemManaged, onAdd
                         e.stopPropagation();
                     }}
                     className={cn(
-                        "w-14 h-9 text-center text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500 bg-card border border-input rounded-[4px] shadow-sm",
+                        "w-14 h-9 text-center text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-ring bg-card border border-input rounded-[4px] shadow-sm",
                         autoManaged ? "text-muted-foreground bg-muted/50 cursor-not-allowed" : "text-foreground"
                     )}
                 />
@@ -239,8 +239,8 @@ function ItemRow({ item, existingQty = 0, existingItemId, isSystemManaged, onAdd
                         autoManaged
                             ? "bg-muted text-muted-foreground cursor-not-allowed"
                             : existingQty > 0
-                                ? "bg-card border border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:bg-blue-950/40"
-                                : "bg-blue-600 text-white hover:bg-blue-700 hover:shadow-md active:transform active:scale-95"
+                                ? "bg-card border border-primary-border text-primary-emphasis hover:bg-primary-tint-hover dark:bg-primary-tint"
+                                : "bg-primary text-primary-foreground hover:bg-primary-hover hover:shadow-md active:transform active:scale-95"
                     )}
                 >
                     {existingQty > 0 ? (
@@ -822,7 +822,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                     <>
                         <button
                             onClick={() => { setSelectedL1(null); setSelectedL2(null); setSelectedL3(null); setItems([]); }}
-                            className="text-blue-600 dark:text-blue-400 hover:underline font-medium flex items-center gap-1"
+                            className="text-primary-emphasis hover:underline font-medium flex items-center gap-1"
                         >
                             All Categories
                         </button>
@@ -833,7 +833,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                             <>
                                 <button
                                     onClick={() => { setSelectedL2(null); setSelectedL3(null); setItems([]); }}
-                                    className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                    className="text-primary-emphasis hover:underline font-medium"
                                 >
                                     {selectedL1}
                                 </button>
@@ -842,7 +842,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                     <>
                                         <button
                                             onClick={() => { setSelectedL3(null); setItems([]); }}
-                                            className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                            className="text-primary-emphasis hover:underline font-medium"
                                         >
                                             {selectedL2}
                                         </button>
@@ -923,7 +923,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                     placeholder="Search items..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full pl-9 pr-4 py-2 bg-muted border-transparent focus:bg-card border focus:border-blue-500 rounded-lg text-sm transition-all outline-none text-foreground placeholder:text-muted-foreground"
+                                    className="w-full pl-9 pr-4 py-2 bg-muted border-transparent focus:bg-card border focus:border-ring rounded-lg text-sm transition-all outline-none text-foreground placeholder:text-muted-foreground"
                                 />
                             </div>
                         )}
@@ -942,14 +942,14 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                 className={cn(
                                     "flex-1 py-1.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-2",
                                     activeCategory === cat.value
-                                        ? "bg-card text-blue-600 dark:text-blue-400 shadow-sm ring-1 ring-border"
+                                        ? "bg-card text-primary-emphasis shadow-sm ring-1 ring-border"
                                         : "text-muted-foreground hover:text-foreground hover:bg-muted"
                                 )}
                             >
                                 <cat.icon size={14} />
                                 {cat.label}
                                 {tabCounts[cat.value] > 0 && (
-                                    <span className="bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[16px] text-center">
+                                    <span className="bg-primary-tint text-primary-emphasis text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[16px] text-center">
                                         {tabCounts[cat.value]}
                                     </span>
                                 )}
@@ -1002,12 +1002,12 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                         <button
                                             key={cat}
                                             onClick={() => setSelectedL1(cat)}
-                                            className="px-3 py-2 bg-card border border-border rounded-md hover:border-blue-400 hover:shadow-sm transition-all text-left flex items-center gap-2 group"
+                                            className="px-3 py-2 bg-card border border-border rounded-md hover:border-ring hover:shadow-sm transition-all text-left flex items-center gap-2 group"
                                         >
-                                            <Folder size={16} className="text-blue-500 shrink-0" />
-                                            <span className="text-sm font-medium text-foreground/85 group-hover:text-blue-700 dark:text-blue-300">{cat}</span>
+                                            <Folder size={16} className="text-primary-emphasis shrink-0" />
+                                            <span className="text-sm font-medium text-foreground/85 group-hover:text-primary-emphasis dark:text-primary-emphasis">{cat}</span>
                                             {l1Counts[cat] > 0 && (
-                                                <span className="ml-auto bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                                                <span className="ml-auto bg-primary-tint text-primary-emphasis text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                                                     {l1Counts[cat]}
                                                 </span>
                                             )}
@@ -1022,12 +1022,12 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                         <button
                                             key={cat}
                                             onClick={() => setSelectedL2(cat)}
-                                            className="px-3 py-2 bg-card border border-border rounded-md hover:border-blue-400 hover:shadow-sm transition-all text-left flex items-center gap-2 group"
+                                            className="px-3 py-2 bg-card border border-border rounded-md hover:border-ring hover:shadow-sm transition-all text-left flex items-center gap-2 group"
                                         >
-                                            <Folder size={14} className="text-blue-500 shrink-0" />
-                                            <span className="text-xs font-medium text-foreground/85 group-hover:text-blue-700 dark:text-blue-300">{cat}</span>
+                                            <Folder size={14} className="text-primary-emphasis shrink-0" />
+                                            <span className="text-xs font-medium text-foreground/85 group-hover:text-primary-emphasis dark:text-primary-emphasis">{cat}</span>
                                             {l2Counts[cat] > 0 && (
-                                                <span className="ml-auto bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                                                <span className="ml-auto bg-primary-tint text-primary-emphasis text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                                                     {l2Counts[cat]}
                                                 </span>
                                             )}
@@ -1042,11 +1042,11 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                         <button
                                             key={cat}
                                             onClick={() => setSelectedL3(cat)}
-                                            className="px-3 py-2 bg-card border border-border rounded-full hover:border-blue-400 hover:shadow-sm transition-all text-sm text-foreground/85 hover:text-blue-700 dark:text-blue-300 whitespace-nowrap flex items-center justify-center gap-2"
+                                            className="px-3 py-2 bg-card border border-border rounded-full hover:border-ring hover:shadow-sm transition-all text-sm text-foreground/85 hover:text-primary-emphasis dark:text-primary-emphasis whitespace-nowrap flex items-center justify-center gap-2"
                                         >
                                             <span>{cat}</span>
                                             {l3Counts[`${selectedL2} > ${cat}`] > 0 && (
-                                                <span className="bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                                                <span className="bg-primary-tint text-primary-emphasis text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                                                     {l3Counts[`${selectedL2} > ${cat}`]}
                                                 </span>
                                             )}
@@ -1064,12 +1064,12 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                 <button
                                     key={cat}
                                     onClick={() => setSelectedL1(cat)}
-                                    className="px-3 py-2 bg-card border border-border rounded-md hover:border-blue-400 hover:shadow-sm transition-all text-left flex items-center gap-2 group"
+                                    className="px-3 py-2 bg-card border border-border rounded-md hover:border-ring hover:shadow-sm transition-all text-left flex items-center gap-2 group"
                                 >
-                                    <Folder size={16} className="text-blue-500 shrink-0" />
-                                    <span className="text-sm font-medium text-foreground/85 group-hover:text-blue-700 dark:text-blue-300">{cat}</span>
+                                    <Folder size={16} className="text-primary-emphasis shrink-0" />
+                                    <span className="text-sm font-medium text-foreground/85 group-hover:text-primary-emphasis dark:text-primary-emphasis">{cat}</span>
                                     {l1Counts[cat] > 0 && (
-                                        <span className="ml-auto bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                                        <span className="ml-auto bg-primary-tint text-primary-emphasis text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                                             {l1Counts[cat]}
                                         </span>
                                     )}
@@ -1092,10 +1092,10 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
             <div className="flex-1 overflow-y-auto py-4">
                 {/* Busbar Insulation Configuration */}
                 {activeCategory === 'Busbar' && (
-                    <div className="mb-4 bg-blue-50 dark:bg-blue-950/40 p-4 rounded-lg border border-blue-100 dark:border-blue-800/60 flex items-center justify-between">
+                    <div className="mb-4 bg-primary-tint p-4 rounded-lg border border-primary-border flex items-center justify-between">
                         <div>
-                            <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-300">Busbar Insulation</h4>
-                            <p className="text-xs text-blue-700 dark:text-blue-300 mt-1">
+                            <h4 className="text-sm font-semibold text-primary-emphasis">Busbar Insulation</h4>
+                            <p className="text-xs text-primary-emphasis mt-1">
                                 Applies insulation cost to all Busbars on this board.
                             </p>
                         </div>
@@ -1107,7 +1107,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                     updateBoardConfig(selectedBoardId, { ...currentConfig, insulationLevel: e.target.value });
                                 }
                             }}
-                            className="block w-48 rounded-md border-input py-1.5 text-sm font-medium text-foreground focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                            className="block w-48 rounded-md border-input py-1.5 text-sm font-medium text-foreground focus:border-ring focus:ring-ring sm:text-sm"
                         >
                             <option value="none">None</option>
                             <option value="air">Air Insulated (0.25)</option>
@@ -1137,7 +1137,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                             <div className="grid grid-cols-1 gap-0">
                                 {/* Power Metering: Filter UI Header */}
                                 {isPowerMeterSelection && (
-                                    <div className="mb-4 bg-card p-4 rounded-lg border border-blue-100 dark:border-blue-800/60 shadow-sm space-y-4">
+                                    <div className="mb-4 bg-card p-4 rounded-lg border border-primary-border shadow-sm space-y-4">
                                         {/* Brand Tabs */}
                                         <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-border no-scrollbar">
                                             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mr-2 shrink-0">Brand:</span>
@@ -1146,7 +1146,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                                 className={cn(
                                                     "px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap",
                                                     meterBrandFilter === 'All'
-                                                        ? "bg-blue-600 text-white shadow-md"
+                                                        ? "bg-primary text-primary-foreground shadow-md"
                                                         : "bg-muted text-muted-foreground hover:bg-muted"
                                                 )}
                                             >
@@ -1159,7 +1159,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                                     className={cn(
                                                         "px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap",
                                                         meterBrandFilter === brand
-                                                            ? "bg-blue-600 text-white shadow-md"
+                                                            ? "bg-primary text-primary-foreground shadow-md"
                                                             : "bg-muted text-muted-foreground hover:bg-muted"
                                                     )}
                                                 >
@@ -1172,7 +1172,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
 
                                 {/* MCCB: Filter UI Header */}
                                 {isMccbSelection && (
-                                    <div className="mb-4 bg-card p-4 rounded-lg border border-blue-100 dark:border-blue-800/60 shadow-sm">
+                                    <div className="mb-4 bg-card p-4 rounded-lg border border-primary-border shadow-sm">
                                         <div className="flex items-center gap-6 overflow-x-auto no-scrollbar pb-1 pr-10">
                                              {/* Item Type */}
                                              <div className="space-y-2 shrink-0">
@@ -1191,8 +1191,8 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                                              className={cn(
                                                                  "px-3 py-1.5 rounded-lg text-xs font-bold transition-all border shadow-sm",
                                                                  mccbItemTypeFilter === type.value
-                                                                     ? "bg-blue-600 border-blue-600 text-white ring-2 ring-blue-100"
-                                                                     : "bg-card border-border text-muted-foreground hover:border-blue-300 hover:text-blue-600 dark:text-blue-400 active:scale-95"
+                                                                     ? "bg-primary border-primary text-white ring-2 ring-ring"
+                                                                     : "bg-card border-border text-muted-foreground hover:border-primary-border hover:text-primary-emphasis dark:text-primary-emphasis active:scale-95"
                                                              )}
                                                          >
                                                              {type.label}
@@ -1214,8 +1214,8 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                                              className={cn(
                                                                  "px-3 py-1.5 rounded-lg text-xs font-bold transition-all border shadow-sm",
                                                                  (mccbCapacityFilter === (cap === 'All' ? 'All' : cap.toUpperCase()))
-                                                                     ? "bg-blue-600 border-blue-600 text-white ring-2 ring-blue-100"
-                                                                     : "bg-card border-border text-muted-foreground hover:border-blue-300 hover:text-blue-600 dark:text-blue-400 active:scale-95"
+                                                                     ? "bg-primary border-primary text-white ring-2 ring-ring"
+                                                                     : "bg-card border-border text-muted-foreground hover:border-primary-border hover:text-primary-emphasis dark:text-primary-emphasis active:scale-95"
                                                              )}
                                                          >
                                                              {cap}
@@ -1242,8 +1242,8 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                                              className={cn(
                                                                  "px-3 py-1.5 rounded-lg text-xs font-bold transition-all border shadow-sm",
                                                                  mccbTypeFilter === type.value
-                                                                     ? "bg-blue-600 border-blue-600 text-white ring-2 ring-blue-100"
-                                                                     : "bg-card border-border text-muted-foreground hover:border-blue-300 hover:text-blue-600 dark:text-blue-400 active:scale-95"
+                                                                     ? "bg-primary border-primary text-white ring-2 ring-ring"
+                                                                     : "bg-card border-border text-muted-foreground hover:border-primary-border hover:text-primary-emphasis dark:text-primary-emphasis active:scale-95"
                                                              )}
                                                          >
                                                              {type.label}
@@ -1287,7 +1287,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                         {totalMccbMatchingCount === 0 && (
                                             <button 
                                                 onClick={() => { setMccbItemTypeFilter('All'); setMccbCapacityFilter('All'); setMccbTypeFilter('All'); }}
-                                                className="text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-300 hover:underline flex items-center gap-1"
+                                                className="text-xs font-bold text-primary-emphasis hover:text-primary-emphasis hover:underline flex items-center gap-1"
                                             >
                                                 Reset all filters
                                             </button>
@@ -1303,7 +1303,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                 {/* 1. Top Hits */}
                                 {groupedItems.topHits.length > 0 && (
                                     <div>
-                                        <h3 className="text-sm font-semibold text-blue-800 dark:text-blue-300 uppercase tracking-wider mb-2 flex items-center gap-2">
+                                        <h3 className="text-sm font-semibold text-primary-emphasis uppercase tracking-wider mb-2 flex items-center gap-2">
                                             <Zap size={16} className="text-amber-500 fill-amber-500" />
                                             Top Hits
                                         </h3>
@@ -1318,7 +1318,7 @@ export default function ItemSelection({ onClose, initialCategory, initialL1, ini
                                 {/* 2. Switchgears */}
                                 {groupedItems.switchgears.length > 0 && (
                                     <div>
-                                        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 pl-1 border-l-4 border-blue-500">
+                                        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 pl-1 border-l-4 border-ring">
                                             Switchgears
                                         </h3>
                                         <div className="grid grid-cols-1 gap-0">

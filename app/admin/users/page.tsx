@@ -114,7 +114,7 @@ export default function UserManagementPage() {
                 </div>
                 <Button 
                     onClick={handleAdd}
-                    className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-10 shadow-lg shadow-blue-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                    className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl px-5 h-10 shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
                 >
                     <Plus className="w-4 h-4 mr-2" />
                     Add New User
@@ -136,7 +136,7 @@ export default function UserManagementPage() {
                     <p className="text-2xl font-bold text-foreground">{users.filter(u => u.status === 'DISABLED').length}</p>
                 </div>
                 <div className="bg-card p-6 rounded-2xl border border-border shadow-sm">
-                    <p className="text-sm font-medium text-blue-600 dark:text-blue-400 mb-1">Admins</p>
+                    <p className="text-sm font-medium text-primary-emphasis mb-1">Admins</p>
                     <p className="text-2xl font-bold text-foreground">{users.filter(u => u.role.name === 'ADMIN').length}</p>
                 </div>
             </div>
@@ -152,7 +152,7 @@ export default function UserManagementPage() {
                             placeholder="Search users..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-card border border-border rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium"
+                            className="w-full bg-card border border-border rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-ring/10 focus:border-ring transition-all font-medium"
                         />
                     </div>
                     <div className="flex items-center gap-2">
@@ -206,11 +206,11 @@ export default function UserManagementPage() {
                                     <tr key={user.id} className="hover:bg-muted/60 transition-colors group">
                                         <td className="px-6 py-4 whitespace-nowrap">
                                             <div className="flex items-center gap-3">
-                                                <div className="h-10 w-10 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 flex items-center justify-center text-blue-700 dark:text-blue-300 font-bold text-xs ring-0 group-hover:ring-4 group-hover:ring-blue-100 transition-all">
+                                                <div className="h-10 w-10 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary-emphasis font-bold text-xs ring-0 group-hover:ring-4 group-hover:ring-ring transition-all">
                                                     {getInitials(user.name, user.email)}
                                                 </div>
                                                 <div className="flex flex-col">
-                                                    <span className="text-sm font-bold text-foreground group-hover:text-blue-600 dark:text-blue-400 transition-colors">
+                                                    <span className="text-sm font-bold text-foreground group-hover:text-primary-emphasis dark:text-primary-emphasis transition-colors">
                                                         {user.name || 'Anonymous User'}
                                                     </span>
                                                     <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -226,7 +226,7 @@ export default function UserManagementPage() {
                                                 user.role.name === 'ADMIN' 
                                                     ? "bg-purple-100 text-purple-700 border border-purple-200"
                                                     : user.role.name === 'ESTIMATOR'
-                                                    ? "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60"
+                                                    ? "bg-primary-tint text-primary-emphasis border border-primary-border"
                                                     : "bg-muted text-muted-foreground border border-border"
                                             )}>
                                                 <Shield className="w-3 h-3 mr-1" />
