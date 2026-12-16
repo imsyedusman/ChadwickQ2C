@@ -1,12 +1,15 @@
 ---
 name: Chadwick Q2C
-description: Estimating workspace design guidance
+description: Estimating workspace, AI interface, and multi-theme design system
 colors:
   brand-blue: "#2b95ff"
+  action-light: "#0062b8"
   foreground: "#111827"
 typography:
   body:
     fontFamily: "Inter, sans-serif"
+  mono:
+    fontFamily: "Geist Mono, monospace"
 rounded:
   base: "0.625rem"
 ---
@@ -15,28 +18,75 @@ rounded:
 
 ## Overview
 
-Operate mode: a compact, breathable working environment for long estimating sessions. Design variance is 4/10, motion intensity 5/10 and density 7/10. Inter and Chadwick blue remain the identity. Avoid marketing-page treatments and unnecessary containers.
+**Operate mode:** a compact, breathable working environment engineered for prolonged estimating sessions and high-trust AI collaboration. Design variance is `4/10`, motion intensity `5/10`, and density `7/10`. Inter and Chadwick blue remain the Chadwick identity. Avoid marketing-page treatments, decorative containers, and visual clutter.
 
-## Colors
+## Theme System (Light, Dark, System)
 
-Official Chadwick blue is #2B95FF, centralised as `--brand-chadwick` and preserved for brand accents and derived blue tints. Primary blue action buttons use accessible brand-derived Chadwick blue (`#0062b8`, hover `#00549f`) with white text and icons for consistent WCAG AA contrast across the workspace, matching Review & Export. Use darker blue for text and focus on light surfaces where brand blue alone lacks contrast. Workspace semantic roles cover canvas, surface, text, border, action and focus. Dark theme mappings and switching remain future work; do not infer dark readiness from token names.
+### Target State (Phase 2)
+- Support **Light**, **Dark**, and **System** theme modes selectable from the user account menu/preferences and persisted per user account (with non-blocking client hydration to avoid theme flash).
+- All surfaces, text, borders, inputs, focus rings, tables, badges, drawers, AI elements, and drawing canvases must use semantic CSS tokens (`--background`, `--foreground`, `--card`, `--muted`, `--border`, `--q2c-*`) rather than hardcoded light-only Tailwind utilities (`bg-white`, `text-gray-900`, `border-slate-200`).
+- **Brand & Contrast:**
+  - Official Chadwick blue is `#2B95FF` (`--brand-chadwick`).
+  - **Light mode:** Primary action buttons use accessible brand-derived blue (`#0062b8`, hover `#00549f`) with white text/icons for WCAG AA contrast. Use darker blue for text and focus rings on light surfaces.
+  - **Dark mode:** Use dark neutral canvas/surface elevation tiers with `#2B95FF` / `#53a9ff` accents and high-contrast foreground tokens verified to WCAG AA (≥ 4.5:1 text, ≥ 3:1 UI/focus indicators).
+- **Cube Group theming seam:** Centralise company brand tokens (`--brand-primary`, `--brand-action`, logo assets) so future Cube Group tenants (Bovara, Integra, Reagle, T&G Sheetmetal) can override brand identity without changing component styles.
+
+### Current State (Baseline)
+- **Light mode:** Implemented across Classic, New Estimating Workspace, Projects, and Admin.
+- **Dark mode:** Partially implemented — `.dark` base tokens and `.dark .q2c-projects` exist in [app/globals.css](app/globals.css), but `.dark .q2c-estimating` is unmapped, `input`/`textarea`/`select` hardcode `@apply text-gray-900`, and no theme provider, toggle, or persistent user theme preference exists.
 
 ## Typography
 
-Inter is the body face. Use a restrained hierarchy, legible secondary text and tabular numerals for costs, hours, quantities and totals. Avoid relying on truncation or hover titles to convey a product description or part number.
+- **Inter** is the primary UI face; **Geist Mono** is used for part numbers, drawing references, telemetry, and code/rule IDs where appropriate.
+- Use tabular numerals (`tabular-nums`) for all unit costs, labour hours, quantities, margins, percentages, and totals.
+- Never rely on truncation or hover `title` attributes alone to convey a product description or part number.
 
-## Layout
+## Workspace Layouts
 
-Use a balanced 25/75 navigation and estimating layout on desktop, with subtle rounded surfaces for each. Allow navigation labels to wrap rather than truncate, and keep button labels intact. Place material and labour totals alongside the category title. Allocate numeric columns only the space their controls and values need, leaving the remaining width to descriptions and part numbers.
+All three layouts operate on the **same underlying quotation and board state** (`QuoteContext` + server persistence) without losing context when switching:
 
-## Components
+1. **Manual Layout:** Full-width estimating workspace (Classic or New Estimating 25/75 navigation-to-content split on desktop). AI panel collapsed to an unobtrusive toggle rail.
+2. **Collaborative Layout:** Persistent, resizable, collapsible AI side panel docked beside the active estimating workspace using `react-resizable-panels`. Panel width and collapsed state persist per user.
+3. **AI-First Layout:** Expanded AI workspace prioritising tender ingestion, evidence review, multi-board drafting, and interactive annotations, with one-click jump/split into the underlying board BOM, costing, or drawings.
 
-Prefer existing project primitives and semantic styles. Use a consistent focus ring, accessible names and clear control states. Catalogue rows should align description and part number, unit cost, labour and quantity; retain meaningful units. Use a single obvious selection mechanism, with direct quantity entry and an accessible way to change it. Show automation status as understated text. Keep price freshness in product details and administration, not estimating or catalogue selection rows; retain actionable cost and technical warnings.
+### Estimating Grid & Navigation Rules
+- Place material and labour totals alongside category titles.
+- Allocate numeric columns only the width their values and controls require, preserving maximum width for descriptions and part numbers.
+- Allow navigation labels to wrap rather than truncate; keep button labels intact.
 
-## Interaction
+## Official AI Interface (shadcn AI Elements)
 
-Keep search and selection in context; preserve the existing search shortcut and keyboard access. Dialogs and sheets use the shared primitives for focus and entry/exit. Use `--motion-fast`, `--motion-base`, `--motion-slow` and `--motion-ease` for responsive feedback and transitions. Animate overlays, drawers, menus and collapsible navigation without decorative loops. Respect reduced-motion preferences and preserve focus when content opens or closes.
+### Standard
+- Use **official shadcn AI Elements** (installed from the official registry) rather than custom imitations.
+- **Current baseline gap:** [components/ui/ai/index.tsx](components/ui/ai/index.tsx) (931 lines) is a custom local imitation and must be replaced in Phase 2 with official shadcn AI Elements.
+
+### AI UX Requirements
+- **Genuine streaming:** Token-by-token prose streaming and live structured state updates over SSE/streaming protocol, with immediate stop/abort and retry controls.
+- **Real tool activity:** Display actual server-side tool invocations (name, inputs summary, running/succeeded/failed state, duration, affected entities) in collapsible tool-call blocks — never fabricated progress messages.
+- **Citations & evidence:** Link extracted requirements and AI claims directly to source document page, clause, or drawing bounding region; clicking a citation opens/highlights the source in the document viewer.
+- **Draft vs Approval UX:**
+  - Routine draft-building actions (extracting requirements, populating a draft board, running deterministic automation) execute smoothly with a clear summary and one-click undo/revert.
+  - Consequential actions (engineering overrides, protected commercial changes, quotation release, live WorkGuru push) render explicit approval cards showing before/after impact and require authorised human confirmation.
+- **Exception & Confidence Semantics:** Consistently distinguish `Explicit` (verified in source), `Inferred` (derived by rule/AI), `Ambiguous`, `Missing`, and `Conflict` with accessible colour + icon + text labels (never colour alone).
+
+## Components & Estimating Controls
+
+- Prefer shared shadcn/ui primitives (`components/ui/*`) and semantic styles.
+- Catalogue rows align description, part number, unit cost, labour hours, and quantity with explicit units. Use a single clear selection control with direct numeric entry.
+- Show automation status (`Auto`, rule provenance, dependency links) as understated metadata; surface full rule justification in the inspector on demand.
+- Keep supplier price freshness in product details and administration, not estimating selection rows; always surface actionable cost, lifecycle (discontinued/replacement), and technical warnings in context.
+- **Interactive Document Annotations (Phase 3+):** Support pinned highlights, bounding boxes on SLDs/PDFs, requirement-to-BOM trace links, and exception resolution controls without obscuring source drawings.
+- **Technical Drawings (Phase 7+):** Interactive zoom/pan/fit/fullscreen canvas (`BoardDrawingsView`) with synced element inspector, clear distinction between verified ETIM dimensions and indicative placeholders, and clean A4/A3 PDF & SVG export typography.
+
+## Interaction & Motion
+
+- Preserve keyboard shortcuts (global command palette, catalogue search, quick quantity entry, undo `Ctrl/Cmd+Z`).
+- Use `--motion-fast` (`140ms`), `--motion-base` (`220ms`), `--motion-slow` (`300ms`), and `--motion-ease` (`cubic-bezier(0.22, 1, 0.36, 1)`).
+- Apply restrained, purposeful microanimations to panel resize/collapse, streaming message appearance, tool-state transitions, overlay entry/exit, and exception highlights. Avoid decorative loops or distracting motion.
+- Strictly honour `prefers-reduced-motion: reduce` and preserve keyboard focus when drawers, dialogs, or AI panels open, resize, or close.
 
 ## Responsive Design
 
-At smaller widths prioritise description, part number, price, labour and quantity; allow deliberate horizontal scrolling or a legible stacked row rather than clipping data. Ensure modal height fits the viewport and its header, results and selection actions remain reachable. Validate at desktop, laptop and mobile widths, zoom and large text.
+- Desktop-first (`>= 1280px` optimal for Collaborative split; `1024px–1279px` graceful panel collapse/overlay).
+- At smaller widths, prioritise description, part number, unit cost, labour, and quantity; use deliberate horizontal scrolling or stacked rows rather than clipping data.
+- Validate all primary views at desktop, laptop, and mobile widths, 125–200% zoom, large text, and both Light and Dark themes.
